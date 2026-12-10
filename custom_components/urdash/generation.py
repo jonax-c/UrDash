@@ -2,6 +2,13 @@
 
 from hashlib import sha256
 
+from .composition import (
+    add_habits,
+    add_shortcuts,
+    arrange,
+    decorate_reading,
+    history_style,
+)
 from .contract import CONTRACT, Problem, validate
 
 
@@ -149,7 +156,10 @@ def fixture_document(project, catalog):
                     actionId=action_id,
                 )
                 dest = lighting
+            decorate_reading(node, field, cap.get("unit"), brief)
             dest.append(node)
+            if node.get("shape") == "tank":
+                dest.append({**node, "id": node["id"] + "_bar", "shape": "bar"})
             if field == "condition":
                 overview.append(
                     {
@@ -161,14 +171,12 @@ def fixture_document(project, catalog):
                 )
             if field == "value" and entity.startswith("sensor.") and wants_history:
                 history = f"history_{key}"
+                query, style = history_style(cap["label"], brief)
                 bindings[history] = {
                     "source": "history",
                     "entityId": entity,
                     "field": field,
-                    "window": "rolling",
-                    "hours": 24,
-                    "bucketMinutes": 60,
-                    "aggregation": "mean",
+                    **query,
                 }
                 overview.append(
                     {
@@ -176,8 +184,7 @@ def fixture_document(project, catalog):
                         "type": "chart",
                         "bindingId": history,
                         "label": cap["label"] + " history",
-                        "shape": "sparkline",
-                        "showExtrema": True,
+                        **style,
                     }
                 )
         if "forecast" in brief or "weather" in brief:
@@ -245,6 +252,8 @@ def fixture_document(project, catalog):
             diagnostics.append(
                 "Select one through sixteen door or window sensors for the security summary."
             )
+    if "habit ring" in brief:
+        add_habits(overview, bindings, catalog)
     if "fan" in brief and "tab" in brief and not group_fans(lighting, actions, catalog):
         diagnostics.append(
             "Select two through sixteen controllable fans for tabbed controls."
@@ -293,7 +302,7 @@ def fixture_document(project, catalog):
             if legacy
             else "No supported control in scope."
         )
-    if legacy and not any(b["field"] == "value" for b in bindings.values()):
+    if legacy and not any(b.get("field") == "value" for b in bindings.values()):
         diagnostics.append("No temperature reading in scope.")
     doc = {
         "schemaVersion": 1,
@@ -306,6 +315,8 @@ def fixture_document(project, catalog):
         "bindings": bindings,
         "actions": actions,
     }
+    add_shortcuts(views, brief)
+    arrange(views, brief, doc["theme"], bindings)
     if images:
         doc["assets"] = images
     return doc, diagnostics

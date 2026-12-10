@@ -317,6 +317,9 @@ async def run(folder, session, url):
         await verify_images(owner, viewer_token, user, session, url, headers)
         await verify_kiosk(owner, viewer, user, session, url, headers)
         await verify_provider_options(owner, session, url, headers)
+        from ha_references import verify_references
+
+        await verify_references(owner, viewer, session, url, headers, wait_job)
         await owner.ws.close()
         await viewer.ws.close()
     print(

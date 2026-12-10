@@ -386,3 +386,71 @@ input.slider-vertical {
   width: 100%;
   height: 100%;
 }
+
+.dashboard-shell {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-areas: "navigation" "content";
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashboard-shell > nav {
+  grid-area: navigation;
+}
+.dashboard-shell > .dashboard-content {
+  grid-area: content;
+}
+.dashboard-shell[data-navigation="rail"] {
+  grid-template-areas: "navigation content";
+  grid-template-columns: minmax(5rem, 10rem) minmax(0, 1fr);
+  align-items: start;
+}
+.dashboard-shell[data-navigation="rail"] > nav {
+  flex-direction: column;
+  align-items: stretch;
+}
+.dashboard-shell[data-navigation="dock"] {
+  grid-template-areas: "content" "navigation";
+}
+.dashboard-shell[data-navigation="dock"] > nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: center;
+  padding: 0.35rem 0.5rem max(0.35rem, env(safe-area-inset-bottom));
+  background: #f2f4ef;
+  border-top: 1px solid #b5c6c0;
+}
+.layer-with-backdrop {
+  position: relative;
+  min-height: 12rem;
+  isolation: isolate;
+  overflow: hidden;
+}
+.layer-with-backdrop > :not(.layer-backdrop) {
+  z-index: 1;
+}
+.layer-with-backdrop > .layer-backdrop {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.layer-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #0a1520bf, #0a152000);
+}
+
+button[data-shape="round"],
+button[data-shape="pill"] {
+  border-radius: 999px;
+}
+button[data-shape="round"] {
+  width: 4.25rem;
+  height: 4.25rem;
+  padding: 0.25rem;
+  overflow-wrap: anywhere;
+}

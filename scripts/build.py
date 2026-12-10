@@ -9,6 +9,10 @@ component = ROOT / "custom_components/urdash"
 
 
 def build():
+    release = json.loads((ROOT / "hacs.json").read_bytes())
+    manifest = json.loads((component / "manifest.json").read_bytes())
+    assert manifest["config_flow"] is True and manifest["domain"] == component.name
+    assert release["name"] == manifest["name"] and (ROOT / "README.md").is_file()
     output = ROOT / "dist/urdash.zip"
     output.parent.mkdir(exist_ok=True)
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:

@@ -221,7 +221,10 @@ def catalog(hass, user, scope=None):
             "fields": fields,
             "operations": list(controls),
             "controls": {
-                name: {**details, "risk": "normal"}
+                name: {
+                    **details,
+                    "risk": "confirm" if name == "start_vacuum" else "normal",
+                }
                 for name, details in controls.items()
             },
             **(

@@ -489,7 +489,7 @@ export function drawChart(host, node, series, locale, assets = {}) {
     extrema.textContent = ["min", "max"]
       .map((key) => {
         const sample = series.extrema[key];
-        return `${key === "min" ? "Minimum" : "Maximum"} ${text(sample.value, series.unit)} · ${formatTimestamp(sample.time, locale, series.timeZone)}`;
+        return `${key === "min" ? "Minimum" : "Maximum"} ${text(sample.value, series.unit)} · ${sample.time ? formatTimestamp(sample.time, locale, series.timeZone) : "Occurrence time unavailable"}`;
       })
       .join(" · ");
     host.append(extrema);

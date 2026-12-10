@@ -291,14 +291,16 @@ class UrDashPanel extends HTMLElement {
     const view = new Dashboard(
       host,
       rules,
-      async (revisionId, actionId, input) => {
+      async (revisionId, actionId, input, risk) => {
+        const command = { projectId: pid, revisionId, actionId, input };
         try {
-          return await this.ws("actions/invoke", {
-            projectId: pid,
-            revisionId,
-            actionId,
-            input,
-          });
+          if (risk === "confirm") {
+            const request = await this.ws("actions/prepare", command);
+            if (!globalThis.confirm(`Start ${request.device}?`))
+              return { status: "canceled" };
+            command.confirmation = request.confirmation;
+          }
+          return await this.ws("actions/invoke", command);
         } catch (e) {
           if (e.code === "stale_revision") await this.navigate();
           throw e;

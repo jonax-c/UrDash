@@ -3,6 +3,7 @@
 from copy import deepcopy
 from hashlib import sha256
 
+from .composition import add_shortcuts
 from .contract import CONTRACT, Problem, identifier, require, validate
 from .derived import binding_type
 from .generation import fixture_document
@@ -261,7 +262,7 @@ def decoration_nodes(proposal, slots):
     return appearances, assets
 
 
-def build_document(source, plan, proposal, slots, catalog):
+def build_document(source, plan, proposal, slots, catalog, brief):
     groups = {view["id"]: view for view in plan["views"]}
     layouts = {view["id"]: view for view in proposal["views"]}
     require(
@@ -316,7 +317,18 @@ def build_document(source, plan, proposal, slots, catalog):
         for slot in order:
             item = {**slots[slot], **appearances.get(slot, {})}
             if primary_view[slot] != key:
+                require(
+                    item["type"] != "layer",
+                    "$.views.order",
+                    "Place each layered card once",
+                )
                 item["id"] = f"{slot}_{view_key}"
+            if (
+                placement := item.get("responsive", {})
+                .get("desktop", {})
+                .get("placement")
+            ) and placement.get("columns", 1) > columns["desktop"]:
+                item["responsive"] = {**item["responsive"], "desktop": {}}
             children.append(item)
             if binding_id := item.get("bindingId"):
                 include_binding(binding_id)
@@ -328,6 +340,9 @@ def build_document(source, plan, proposal, slots, catalog):
                     item["variants"] = weather_variants[binding["entityId"]]
             if item["type"] == "image":
                 assets[item["assetId"]] = source["assets"][item["assetId"]]
+            if backdrop := item.get("backdrop"):
+                asset_id = backdrop["assetId"]
+                assets[asset_id] = source["assets"][asset_id]
             for edge in item.get("connections", []):
                 include_binding(edge["bindingId"])
             for member in nodes(item):
@@ -353,12 +368,13 @@ def build_document(source, plan, proposal, slots, catalog):
         )
     document = {
         **source,
-        "theme": proposal["theme"],
+        "theme": {**source["theme"], **proposal["theme"]},
         "views": views,
         "defaultViewId": views[0]["id"],
         "bindings": bindings,
         "actions": actions,
     }
+    add_shortcuts(views, brief)
     document.pop("assets", None)
     if assets:
         document["assets"] = assets
@@ -545,7 +561,7 @@ async def generate(provider, project, catalog, request):
         for node in view["root"]["children"]
         if "bindingId" in node
         or "actionId" in node
-        or node["type"] in ("clock", "image", "flow", "tabs")
+        or node["type"] in ("clock", "image", "flow", "tabs", "layer")
     }
     context["slots"] = []
     for key, node in slots.items():
@@ -554,7 +570,7 @@ async def generate(provider, project, catalog, request):
         entity = (binding or action).get("entityId")
         summary = {
             "id": key,
-            "label": node.get("label", node.get("alt")),
+            "label": node.get("label", node.get("alt", "Photo-backed weather")),
             "kind": node["type"],
             "device": entity,
         }
@@ -579,7 +595,7 @@ async def generate(provider, project, catalog, request):
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
-        "Put value, clock, icon, image, details, flow and chart slots in readings and "
+        "Put value, clock, icon, image, details, flow, layered card and chart slots in readings and "
         "switch, slider, select, tabs and button slots in controls. Include all requested supported slots and list unsupported needs.",
         context,
         PLAN,
@@ -610,6 +626,8 @@ async def generate(provider, project, catalog, request):
         + visual_prompt,
         {**context, "plan": plan},
         CARD_LAYOUT if graphics else LAYOUT,
-        lambda proposal: build_document(source, plan, proposal, slots, catalog),
+        lambda proposal: build_document(
+            source, plan, proposal, slots, catalog, context["brief"].casefold()
+        ),
     )
     return doc, plan["unresolved"], plan, provider.provenance

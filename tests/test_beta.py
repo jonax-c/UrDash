@@ -299,6 +299,28 @@ class WeatherProposalTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(doc["bindings"][icon["bindingId"]]["entityId"], entity)
         self.assertIn("artwork", stub.calls[-1][2]["properties"])
         validate(doc, catalog)
+        warm = deepcopy(proposal)
+        warm["artwork"][0]["shapes"][0]["color"] = "#ad732d"
+        warm["artwork"][0]["shapes"][0]["rx"] = 30
+        warm["artwork"].append({**warm["artwork"][0], "phase": "night"})
+        changed, _, _, _ = await generate(
+            ProviderStub(plan, warm),
+            {"title": "Weather", "brief": "Rounded amber rain art for day and night"},
+            catalog,
+            {},
+        )
+        self.assertEqual(doc["bindings"], changed["bindings"])
+        self.assertNotEqual(
+            doc["assets"]["weather_0"]["layers"],
+            changed["assets"]["weather_0"]["layers"],
+        )
+        self.assertEqual(
+            [
+                item["phase"]
+                for item in changed["views"][0]["root"]["children"][0]["variants"]
+            ],
+            ["day", "night"],
+        )
 
 
 class RecorderBucketsTest(unittest.TestCase):
@@ -576,3 +598,44 @@ class CompoundGenerationTest(unittest.IsolatedAsyncioTestCase):
                 },
                 {"fan." + panel["label"].split()[0]},
             )
+
+
+class ConfirmationTest(unittest.TestCase):
+    def test_token_is_bound_to_actor_revision_operation_and_typed_input(self):
+        from custom_components.urdash.confirmation import Confirmations
+
+        confirmations = Confirmations()
+        subject = ("owner", "project", "revision", "action", int, 5)
+        token = confirmations.prepare(subject)
+        for index, other in (
+            (0, "viewer"),
+            (1, "other"),
+            (2, "new"),
+            (3, "different"),
+            (4, float),
+            (5, 6),
+        ):
+            data = list(subject)
+            data[index] = other
+            with self.assertRaisesRegex(Problem, "Confirm this device action again"):
+                confirmations.consume(token, tuple(data))
+        confirmations.consume(token, subject)
+        with self.assertRaises(Problem):
+            confirmations.consume(token, subject)
+
+    def test_expiration_and_replacing_pending_consent(self):
+        from unittest.mock import patch
+
+        from custom_components.urdash.confirmation import Confirmations
+
+        confirmations = Confirmations()
+        with patch(
+            "custom_components.urdash.confirmation.monotonic",
+            side_effect=[100, 101, 132],
+        ):
+            first = confirmations.prepare(("actor",))
+            second = confirmations.prepare(("actor",))
+            with self.assertRaises(Problem):
+                confirmations.consume(first, ("actor",))
+            with self.assertRaises(Problem):
+                confirmations.consume(second, ("actor",))

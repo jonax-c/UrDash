@@ -10,6 +10,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.json import save_json
 
+from .confirmation import Confirmations
 from .images import UrDashImages
 from .jobs import GenerationJobs
 from .projects import Projects
@@ -70,6 +71,7 @@ async def async_setup_entry(hass, entry):
         "jobs": jobs,
         "image_uploads": asyncio.Semaphore(2),
         "watches": StateWatches(hass),
+        "confirmations": Confirmations(),
     }
     await panel_custom.async_register_panel(
         hass,

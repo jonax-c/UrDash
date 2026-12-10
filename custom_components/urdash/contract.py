@@ -129,6 +129,24 @@ def validate_flow(node, path, bindings):
             require(False, key + ".curve", "Expected a valid curve control point")
 
 
+def validate_image(image, path, assets):
+    ref = image["assetId"]
+    require(
+        isinstance(ref, str) and assets.get(ref, {}).get("type") == "image",
+        path + ".assetId",
+        "Expected approved raster image",
+    )
+    if "focalPoint" in image:
+        point = image["focalPoint"]
+        require(
+            isinstance(point, list)
+            and len(point) == 2
+            and all(finite(value) and 0 <= value <= 100 for value in point),
+            path + ".focalPoint",
+            "Expected two percentages from 0 to 100",
+        )
+
+
 def validate(doc, catalog):
     c = CONTRACT
     try:
@@ -173,7 +191,16 @@ def validate(doc, catalog):
     )
     require(string(doc["title"]), "$.title", "Expected title")
     theme = doc["theme"]
-    record(theme, "$.theme", (), ("accentColor", "density"))
+    record(theme, "$.theme", (), ("accentColor", "density", "navigation"))
+    if "navigation" in theme:
+        navigation = theme["navigation"]
+        record(navigation, "$.theme.navigation", (), PROFILES)
+        for profile, mode in navigation.items():
+            require(
+                mode in ("bar", "rail", "dock"),
+                "$.theme.navigation." + profile,
+                "Unknown navigation placement",
+            )
     require(
         isinstance(theme.get("accentColor", ""), str)
         and COLOR.fullmatch(theme.get("accentColor", "#195E64")),
@@ -206,7 +233,12 @@ def validate(doc, catalog):
                 )
                 if source == "forecast":
                     extras = ("period",)
-                record(item, path, ("source", "entityId", "field", *extras))
+                record(
+                    item,
+                    path,
+                    ("source", "entityId", "field", *extras),
+                    ("mode",) if source == "history" else (),
+                )
             else:
                 record(item, path, ("entityId", "operation", "input"))
             entity = item["entityId"]
@@ -239,7 +271,7 @@ def validate(doc, catalog):
                         "History requires a numeric sensor",
                     )
                     require(
-                        item["window"] in ("rolling", "localDay"),
+                        item["window"] in ("rolling", "localDay", "localWeek"),
                         path + ".window",
                         "Unsupported history window",
                     )
@@ -254,6 +286,24 @@ def validate(doc, catalog):
                         path + ".hours",
                         "Expected a 1–168 hour window",
                     )
+                    mode = item.get("mode", "states")
+                    require(
+                        mode in ("states", "statistics"),
+                        path + ".mode",
+                        "Unknown Recorder source",
+                    )
+                    if item["window"] == "localWeek":
+                        require(
+                            mode == "statistics" and minutes == 1440 and hours == 168,
+                            path,
+                            "Calendar week requires seven daily statistics buckets",
+                        )
+                    elif mode == "statistics":
+                        require(
+                            minutes in (5, 60),
+                            path + ".bucketMinutes",
+                            "Statistics require 5-minute or hourly buckets",
+                        )
                     horizon = 26 * 60 if item["window"] == "localDay" else hours * 60
                     require(
                         type(minutes) is int
@@ -341,7 +391,12 @@ def validate(doc, catalog):
         )
         required = c["nodes"][kind]
         if kind == "button":
-            required, extra = ("label",), ("viewId", "actionId")
+            required, extra = (
+                ("label",),
+                ("viewId", "actionId", "shape", "disabledReason"),
+            )
+        if kind == "layer":
+            extra = (*extra, "backdrop")
         if kind in ("value", "meter", "switch", "slider", "select"):
             extra = (*extra, "stateStyle")
         record(
@@ -379,6 +434,11 @@ def validate(doc, catalog):
             "Exceeded tree budget",
         )
         if container:
+            if kind == "layer" and "backdrop" in node:
+                backdrop = node["backdrop"]
+                at = path + ".backdrop"
+                record(backdrop, at, ("assetId",), ("focalPoint",))
+                validate_image(backdrop, at, assets)
             layout(node, path)
             columns = (
                 {
@@ -415,12 +475,7 @@ def validate(doc, catalog):
                 "Invalid clock display",
             )
         elif kind == "image":
-            ref = node["assetId"]
-            require(
-                isinstance(ref, str) and assets.get(ref, {}).get("type") == "image",
-                path + ".assetId",
-                "Expected approved raster image",
-            )
+            validate_image(node, path, assets)
             require(
                 node["fit"] in ("cover", "contain"), path + ".fit", "Unknown image fit"
             )
@@ -430,15 +485,6 @@ def validate(doc, catalog):
                 path + ".alt",
                 "Provide an image description or mark it decorative",
             )
-            if "focalPoint" in node:
-                point = node["focalPoint"]
-                require(
-                    isinstance(point, list)
-                    and len(point) == 2
-                    and all(finite(value) and 0 <= value <= 100 for value in point),
-                    path + ".focalPoint",
-                    "Expected two percentages from 0 to 100",
-                )
         elif kind == "icon":
             from .vector_contract import validate_icon
 
@@ -473,10 +519,27 @@ def validate(doc, catalog):
             require(string(node["label"]), path + ".label", "Expected accessible label")
             if kind == "button":
                 require(
-                    ("viewId" in node) != ("actionId" in node),
+                    sum(
+                        target in node
+                        for target in ("viewId", "actionId", "disabledReason")
+                    )
+                    == 1,
                     path,
-                    "Expected one action or view target",
+                    "Expected one action, view target, or disabled explanation",
                 )
+                require(
+                    node.get("shape", "standard") in ("standard", "round", "pill"),
+                    path + ".shape",
+                    "Unsupported button shape",
+                )
+                if "disabledReason" in node:
+                    require(
+                        string(node["disabledReason"])
+                        and len(node["disabledReason"]) <= 160,
+                        path + ".disabledReason",
+                        "Expected short disabled explanation",
+                    )
+                    return
                 if "viewId" in node:
                     require(
                         any(

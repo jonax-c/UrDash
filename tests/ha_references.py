@@ -1,0 +1,602 @@
+"""Run the eight reference briefs on one packaged HA installation."""
+
+import asyncio
+import json
+from datetime import UTC, datetime, time, timedelta
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from statistics import median
+from time import perf_counter
+from zoneinfo import ZoneInfo
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+WIDTHS = (1280, 390)
+TEMP, LAMP, RELAY = (
+    "sensor.kitchen_temperature",
+    "light.kitchen_lamp",
+    "light.relay_lamp",
+)
+WEATHER, MEDIA = "weather.fixture_weather", "media_player.fixture_player"
+
+
+class Reference:
+    def __init__(self, owner, session, url, headers, wait_job):
+        self.owner, self.session, self.url, self.headers = owner, session, url, headers
+        self.wait_job = wait_job
+
+    async def post(self, path, **kwargs):
+        async with self.session.post(
+            self.url + path, headers=self.headers, **kwargs
+        ) as response:
+            response.raise_for_status()
+            return await response.json()
+
+    async def state(self, entity, value, name, unit=None):
+        result = await self.post(
+            "/api/states/" + entity,
+            json={
+                "state": str(value),
+                "attributes": {
+                    "friendly_name": name,
+                    **({"unit_of_measurement": unit} if unit else {}),
+                },
+            },
+        )
+        return datetime.fromisoformat(result["last_updated"])
+
+    async def service(self, domain, service, entity, **data):
+        return await self.post(
+            f"/api/services/{domain}/{service}", json={"entity_id": entity, **data}
+        )
+
+    async def stats(self, entity, unit, points):
+        await self.owner.request(
+            "recorder/import_statistics",
+            metadata={
+                "has_mean": True,
+                "has_sum": False,
+                "name": None,
+                "source": "recorder",
+                "statistic_id": entity,
+                "unit_of_measurement": unit,
+            },
+            stats=[
+                {
+                    "start": time.isoformat(),
+                    "mean": value,
+                    "min": value - 1,
+                    "max": value + 1,
+                }
+                for time, value in points
+                if value is not None
+            ],
+        )
+
+    async def create(self, case, brief, scope, photos=()):
+        async with asyncio.timeout(20):
+            while (
+                not set(scope)
+                <= (await self.owner.request("urdash/capabilities/list")).keys()
+            ):
+                await asyncio.sleep(0.1)
+        created = await self.owner.request(
+            "urdash/projects/create",
+            title=f"Reference {case}",
+            brief=brief,
+            scope=scope,
+        )
+        self.project = {"projectId": created["projectId"]}
+        version = created["version"]
+        self.photos = []
+        for index, label in enumerate(photos):
+            buffer = BytesIO()
+            Image.new("RGB", (32, 20), (35 + index * 32, 85, 110)).save(buffer, "PNG")
+            approved = await self.post(
+                "/api/urdash/images/" + created["projectId"],
+                params={"label": label},
+                data=buffer.getvalue(),
+            )
+            version += 1
+            self.photos.append(approved["id"])
+        start = perf_counter()
+        job = await self.wait_job(self.owner, self.project, expectedVersion=version)
+        self.generation_ms = (perf_counter() - start) * 1000
+        assert job["status"] == "completed", job.get("diagnostic")
+        self.context = {**self.project, "revisionId": job["revisionId"]}
+        self.doc = (await self.owner.request("urdash/revisions/get", **self.context))[
+            "document"
+        ]
+        self.owner.events.clear()
+        await self.owner.request(
+            "urdash/dashboard/subscribe", **self.project, preview=True
+        )
+        preview_id = self.owner.mid
+        preview = await self.owner.event("snapshot")
+        await self.owner.request("unsubscribe_events", subscription=preview_id)
+        assert preview["revisionId"] == job["revisionId"]
+        await self.owner.request(
+            "urdash/publication/publish",
+            **self.context,
+            expectedVersion=version + 1,
+            operationId="ref-" + case,
+        )
+        await self.owner.request(
+            "urdash/dashboard/subscribe", **self.project, preview=False
+        )
+        self.subscription = self.owner.mid
+        self.snapshot = await self.owner.event("snapshot")
+        assert self.snapshot["revisionId"] == preview["revisionId"]
+        assert self.snapshot["document"] == preview["document"]
+        self.evidence = {
+            "case": case,
+            "brief": brief,
+            "scope": scope,
+            "photos": self.photos,
+            "snapshot": self.snapshot,
+            "series": {},
+            "updates": [],
+            "widths": WIDTHS,
+            "generationMs": round(self.generation_ms, 3),
+            "checks": [],
+        }
+
+    def binding(self, entity, source="entity", field="value", period=None):
+        return next(
+            key
+            for key, binding in self.doc["bindings"].items()
+            if binding.get("entityId") == entity
+            and binding["source"] == source
+            and binding["field"] == field
+            and binding.get("period") == period
+        )
+
+    async def invoke(self, entity, operation, value, error=None, **kwargs):
+        key = next(
+            key
+            for key, action in self.doc["actions"].items()
+            if action["entityId"] == entity and action["operation"] == operation
+        )
+        return await self.owner.request(
+            "urdash/actions/invoke",
+            **self.context,
+            actionId=key,
+            input=value,
+            error=error,
+            **kwargs,
+        )
+
+    async def history(self, key, predicate):
+        async with asyncio.timeout(12):
+            while True:
+                result = await self.owner.request(
+                    "urdash/dashboard/history",
+                    **self.context,
+                    preview=False,
+                    bindingId=key,
+                )
+                if predicate(result):
+                    self.evidence["series"][key] = result
+                    return result
+                await asyncio.sleep(0.1)
+
+    async def update(self, key, value):
+        start = perf_counter()
+        async with asyncio.timeout(10):
+            while True:
+                event = await self.owner.event(None)
+                if (
+                    event.get("revisionId") == self.context["revisionId"]
+                    and event.get("values", {}).get(key, {}).get("value") == value
+                ):
+                    self.evidence["updates"].append(event)
+                    self.evidence.setdefault("updateWaitMs", []).append(
+                        round((perf_counter() - start) * 1000, 3)
+                    )
+                    return event["values"]
+
+    async def finish(self, *checks):
+        self.evidence["checks"] = list(checks)
+        await self.owner.request("unsubscribe_events", subscription=self.subscription)
+        self.owner.events.clear()
+        return self.evidence
+
+
+def times(days, *, daily):
+    zone = ZoneInfo("Asia/Taipei")
+    now = datetime.now(zone)
+    if daily:
+        start = datetime.combine(now.date() - timedelta(days=days), time(), zone)
+        return [start + timedelta(days=index) for index in range(days)]
+    hour = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    return [hour - timedelta(hours=days - index) for index in range(days)]
+
+
+async def verify_references(owner, viewer, session, url, headers, wait_job):
+    qa = Reference(owner, session, url, headers, wait_job)
+    cases = []
+
+    power = "sensor.net_grid_power"
+    await qa.service("input_number", "set_value", "input_number.grid_power", value=90)
+    await asyncio.sleep(0.1)
+    await qa.create(
+        "001",
+        "Gradient header, temperature, history bars, lighting and grid power flow, import is positive.",
+        [TEMP, LAMP, RELAY, power],
+    )
+    key = qa.binding(power)
+    assert qa.snapshot["values"][key]["value"] == 90
+    for watts in (-70, 0):
+        await qa.service(
+            "input_number", "set_value", "input_number.grid_power", value=watts
+        )
+        await qa.update(key, watts)
+    await qa.invoke(RELAY, "set_power", False)
+    if qa.snapshot["values"][qa.binding(RELAY, field="power")]["value"]:
+        await qa.update(qa.binding(RELAY, field="power"), False)
+    await qa.invoke(LAMP, "set_brightness", 30)
+    changed = await qa.update(qa.binding(LAMP, field="brightness"), 30)
+    assert qa.binding(RELAY, field="power") not in changed
+    await qa.history(
+        qa.binding(TEMP, "history"), lambda result: result["status"] == "ready"
+    )
+    cases.append(
+        await qa.finish(
+            "Power import → export → idle", "Target light only", "Recorder bars"
+        )
+    )
+
+    activity, focus, water, goal, reading, reading_goal, battery = [
+        "sensor.ref_" + name
+        for name in (
+            "activity",
+            "focus",
+            "water",
+            "water_goal",
+            "reading",
+            "reading_goal",
+            "battery",
+        )
+    ]
+    for entity, value, label, unit in (
+        (activity, 5, "Activity", "min"),
+        (focus, 15, "Focus", "min"),
+        (water, 5, "Water completed", None),
+        (goal, 7, "Water goal", None),
+        (reading, 3, "Reading completed", None),
+        (reading_goal, 7, "Reading goal", None),
+        (battery, 60, "Battery", "%"),
+    ):
+        await qa.state(entity, value, label, unit)
+    days = times(7, daily=True)
+    await qa.stats(activity, "min", zip(days, [5, 7, 8, 6, 9, 11, 10], strict=True))
+    await qa.stats(focus, "min", zip(days, [10, 12, 13, 14, 15, 16, 18], strict=True))
+    await qa.create(
+        "002",
+        "Pale raised cards, activity history with seven daily bars, segmented battery, habit rings, and focus sparkline.",
+        [activity, focus, water, goal, reading, reading_goal, battery],
+    )
+    water_key = next(
+        key
+        for key, recipe in qa.doc["bindings"].items()
+        if recipe.get("inputs", [None])[0] == qa.binding(water)
+    )
+    assert qa.snapshot["values"][water_key]["parts"] == [5, 7]
+    await qa.state(water, 6, "Water completed")
+    updated = await qa.update(water_key, (6 / 7) * 100)
+    assert updated[water_key]["parts"] == [6, 7]
+    assert len([value for value in updated.values() if "parts" in value]) == 1
+    values = lambda series: [point["value"] for point in series["points"]]
+    before = [5, 7, 8, 6, 9, 11, 10]
+    activity_key, focus_key = (
+        qa.binding(activity, "history"),
+        qa.binding(focus, "history"),
+    )
+    await qa.history(activity_key, lambda result: values(result) == before)
+    await qa.stats(activity, "min", [(days[2], 14)])
+    after = [5, 7, 14, 6, 9, 11, 10]
+    stats = await qa.history(activity_key, lambda result: values(result) == after)
+    assert stats["extrema"]["max"] == {"value": 15, "time": None}
+    qa.evidence["beforeFocusGap"] = await qa.history(
+        focus_key, lambda result: values(result) == [10, 12, 13, 14, 15, 16, 18]
+    )
+    await owner.request("recorder/clear_statistics", statistic_ids=[focus])
+    await qa.stats(focus, "min", zip(days, [10, 12, None, 14, 15, 16, 18], strict=True))
+    await qa.history(
+        focus_key, lambda result: values(result) == [10, 12, None, 14, 15, 16, 18]
+    )
+    cases.append(
+        await qa.finish(
+            "Water 5/7→6/7, reading ring unchanged",
+            "Seven local-day bars, one modified",
+            "Focus gap and unavailable statistics occurrence",
+        )
+    )
+
+    await qa.service("input_boolean", "turn_on", "input_boolean.playing")
+    await qa.service(
+        "input_number", "set_value", "input_number.player_volume", value=0.6
+    )
+    await qa.create(
+        "003",
+        "Weather and media panels, vertical sliders with inset shadows, bottom dock, round shortcuts and a phone-system shortcut.",
+        [WEATHER, MEDIA, LAMP],
+    )
+    await qa.invoke(MEDIA, "pause_media", None)
+    await qa.update(qa.binding(MEDIA, field="state"), "paused")
+    await qa.invoke(MEDIA, "set_volume", 35)
+    changes = await qa.update(qa.binding(MEDIA, field="volume"), 35)
+    assert qa.binding(LAMP, field="brightness") not in changes
+    cases.append(
+        await qa.finish(
+            "Media paused and volume 35%",
+            "Adjacent lamp level unchanged",
+            "Vertical control and dock",
+        )
+    )
+
+    humidity, temperature = "sensor.ref_humidity", "sensor.ref_temperature"
+    await qa.state(humidity, 37, "Hall humidity", "%")
+    await qa.state(temperature, 24, "Hall temperature", "°C")
+    await asyncio.sleep(0.25)
+    humidity_max = await qa.state(humidity, 61, "Hall humidity", "%")
+    await asyncio.sleep(0.25)
+    temp_min = await qa.state(temperature, 17, "Hall temperature", "°C")
+    await qa.state(humidity, 52, "Hall humidity", "%")
+    await qa.state(temperature, 20, "Hall temperature", "°C")
+    await qa.service("light", "turn_off", RELAY)
+    await qa.create(
+        "004",
+        "Clock and greeting, filled sparkline history for each sensor and wide light controls.",
+        [humidity, temperature, LAMP, RELAY],
+    )
+    for entity, unit, extreme, field, stamp in (
+        (humidity, "%", 61, "max", humidity_max),
+        (temperature, "°C", 17, "min", temp_min),
+    ):
+        result = await qa.history(
+            qa.binding(entity, "history"),
+            lambda result, field=field, extreme=extreme: (
+                result["extrema"].get(field, {}).get("value") == extreme
+            ),
+        )
+        assert result["unit"] == unit and any(
+            point["value"] is None for point in result["points"]
+        )
+        assert datetime.fromisoformat(result["extrema"][field]["time"]) == stamp
+    await qa.invoke(LAMP, "set_brightness", 10)
+    changes = await qa.update(qa.binding(LAMP, field="brightness"), 10)
+    assert qa.snapshot["values"][qa.binding(RELAY, field="power")]["value"] is False
+    assert qa.binding(RELAY, field="power") not in changes
+    cases.append(
+        await qa.finish(
+            "Two true Recorder histories with different units, gaps and occurrence times",
+            "One lamp 10%, adjacent relay stays off",
+        )
+    )
+
+    await qa.create(
+        "005",
+        "16 columns, photo-backed weather, hourly and daily forecast, media and room photo.",
+        [WEATHER, MEDIA],
+        ["Cloud backdrop", "Room photo"],
+    )
+    for period in ("hourly", "daily"):
+        key = qa.binding(WEATHER, "forecast", "condition", period)
+        result = await qa.history(key, lambda series: series["status"] == "ready")
+        assert result["timeZone"] == "Asia/Taipei"
+        old = result["points"]
+        control = "forecast_hour_two" if period == "hourly" else "forecast_daily_low"
+        field = "value" if period == "hourly" else "low"
+        index = 2 if period == "hourly" else 0
+        target = old[index][field] + 1
+        await qa.service(
+            "input_number", "set_value", "input_number." + control, value=target
+        )
+        new = (
+            await qa.history(
+                key,
+                lambda series, index=index, field=field, target=target: (
+                    series["points"][index][field] == target
+                ),
+            )
+        )["points"]
+        assert [point["time"] for point in old] == [point["time"] for point in new]
+    cases.append(
+        await qa.finish(
+            "Authorized photo layer plus room image",
+            "Independent hourly/daily changes keep period position",
+        )
+    )
+
+    kitchen, bedroom, charge = "fan.kitchen_fan", "fan.bedroom_fan", "sensor.ev_charge"
+    await qa.service("input_boolean", "turn_on", "input_boolean.fan_available")
+    await qa.service("input_number", "set_value", "input_number.ev_charge", value=61)
+    await qa.create(
+        "006",
+        "Room photo, shortcut pills, EV charge bar, calendar and camera, tabbed fan controls.",
+        [kitchen, bedroom, charge, "calendar.kiosk", "camera.kiosk"],
+        ["Room photo"],
+    )
+    await qa.invoke(kitchen, "set_speed", 42)
+    changes = await qa.update(qa.binding(kitchen, field="speed"), 42)
+    assert qa.binding(bedroom, field="speed") not in changes
+    await qa.service("input_number", "set_value", "input_number.ev_charge", value=76)
+    await qa.update(qa.binding(charge), 76)
+    camera = qa.binding("camera.kiosk", field="camera_state")
+    assert await owner.request(
+        "urdash/dashboard/details", **qa.context, preview=False, bindingId=camera
+    ) == {"entityId": "camera.kiosk"}
+    await viewer.request(
+        "urdash/dashboard/details",
+        **qa.context,
+        preview=False,
+        bindingId=camera,
+        error="not_found",
+    )
+    cases.append(
+        await qa.finish(
+            "Fan targets independent",
+            "EV 76%",
+            "Authorized camera details and forbidden viewer",
+        )
+    )
+
+    price = "sensor.ref_price"
+    await qa.state(price, 3, "Electricity price", "€/kWh")
+    hours = times(4, daily=False)
+    await qa.stats(price, "€/kWh", zip(hours, [2, 5, 10, 4], strict=True))
+    await qa.service("input_boolean", "turn_off", "input_boolean.kitchen_window")
+    await qa.create(
+        "007",
+        "Dark overview and translucent panels, Recorder statistics history and price bars threshold 6 and open window count for security.",
+        [price, "binary_sensor.kitchen_window", "binary_sensor.bedroom_window"],
+    )
+    price_key = qa.binding(price, "history")
+    before = await qa.history(
+        price_key, lambda result: values(result)[-4:] == [2, 5, 10, 4]
+    )
+    qa.evidence["beforeThreshold"] = before
+    await qa.stats(price, "€/kWh", [(hours[1], 7)])
+    await qa.history(price_key, lambda result: values(result)[-4:] == [2, 7, 10, 4])
+    await qa.service("input_boolean", "turn_on", "input_boolean.kitchen_window")
+    changes = await qa.update("open_contacts", 1)
+    assert qa.binding("binary_sensor.bedroom_window", field="active") not in changes
+    cases.append(
+        await qa.finish(
+            "Hourly price 5→7 across 6",
+            "Kitchen open and summary updates, bedroom unchanged",
+        )
+    )
+
+    oil, annual, daily, water = [
+        "sensor.ref_" + name for name in ("oil", "annual", "daily", "water_level")
+    ]
+    for entity, value, label, unit in (
+        (oil, 36, "Oil level", "%"),
+        (annual, 130, "Annual gas", "m³"),
+        (daily, 14, "Daily water", "L"),
+        (water, 64, "Water level", "%"),
+    ):
+        await qa.state(entity, value, label, unit)
+    vacuum = "vacuum.fixture_vacuum"
+    await qa.create(
+        "008",
+        "Clock rail, oil tank and bar, liquid meter, annual and daily utility readings, AUS switch labels.",
+        [oil, annual, daily, water, LAMP, vacuum, "climate.fixture_thermostat"],
+    )
+    key = qa.binding(oil)
+    assert qa.snapshot["values"][key]["value"] == 36
+    await qa.state(oil, 60, "Oil level", "%")
+    await qa.update(key, 60)
+    assert qa.snapshot["values"][qa.binding(annual)]["unit"] == "m³"
+    assert qa.snapshot["values"][qa.binding(daily)]["unit"] == "L"
+    await qa.invoke(LAMP, "set_power", False)
+    await qa.update(qa.binding(LAMP, field="power"), False)
+    await qa.invoke(vacuum, "start_vacuum", None, error="confirmation_required")
+    command = {
+        **qa.context,
+        "input": None,
+        "actionId": next(
+            key
+            for key, action in qa.doc["actions"].items()
+            if action["operation"] == "start_vacuum"
+        ),
+    }
+    ticket = (await owner.request("urdash/actions/prepare", **command))["confirmation"]
+    await qa.service("input_boolean", "turn_on", "input_boolean.vacuum_fault")
+    await qa.invoke(vacuum, "start_vacuum", None, confirmation=ticket)
+    # TemplateVacuum can acknowledge its service while its configured motor script fails.
+    async with session.get(
+        url + "/api/states/input_boolean.vacuum_running", headers=headers
+    ) as response:
+        assert (await response.json())["state"] == "off"
+    await qa.invoke(
+        vacuum, "start_vacuum", None, confirmation=ticket, error="confirmation_required"
+    )
+    ticket = (await owner.request("urdash/actions/prepare", **command))["confirmation"]
+    await qa.service("input_boolean", "turn_off", "input_boolean.vacuum_available")
+    async with asyncio.timeout(8):
+        while True:
+            event = await owner.event(None)
+            if (
+                event["values"].get(qa.binding(vacuum, field="state"), {}).get("status")
+                == "unavailable"
+            ):
+                break
+    await qa.invoke(
+        vacuum,
+        "start_vacuum",
+        None,
+        confirmation=ticket,
+        error="capability_unavailable",
+    )
+    await qa.service("input_boolean", "turn_off", "input_boolean.vacuum_fault")
+    await qa.service("input_boolean", "turn_on", "input_boolean.vacuum_available")
+    await qa.update(qa.binding(vacuum, field="state"), "docked")
+    ticket = (await owner.request("urdash/actions/prepare", **command))["confirmation"]
+    await qa.invoke(vacuum, "start_vacuum", None, confirmation=ticket)
+    await qa.update(qa.binding(vacuum, field="state"), "cleaning")
+    await qa.invoke(vacuum, "pause_vacuum", None)
+    await qa.invoke(vacuum, "dock_vacuum", None)
+    cases.append(
+        await qa.finish(
+            "Oil 36→60 both fills",
+            "Separate m³/L and equipment off status",
+            "Confirmation required, failure, single-use and successful vacuum",
+        )
+    )
+
+    active = []
+    for _ in range(8):
+        await owner.request("urdash/dashboard/subscribe", **qa.project, preview=False)
+        active.append(owner.mid)
+        await owner.event("snapshot")
+    await owner.request(
+        "urdash/dashboard/subscribe",
+        **qa.project,
+        preview=False,
+        error="subscription_limit",
+    )
+    for subscription in active:
+        await owner.request("unsubscribe_events", subscription=subscription)
+    await owner.request("urdash/dashboard/subscribe", **qa.project, preview=False)
+    await owner.request("unsubscribe_events", subscription=owner.mid)
+    update_wait = [wait for item in cases for wait in item.get("updateWaitMs", [])]
+    out = ROOT / ".cache/m3-references"
+    out.mkdir(parents=True, exist_ok=True)
+    package_hash = sha256((ROOT / "dist/urdash.zip").read_bytes()).hexdigest()
+    report = {
+        "package": package_hash,
+        "fixture": sha256(
+            (ROOT / "tests/ha/configuration.yaml").read_bytes()
+        ).hexdigest(),
+        "adapter": "deterministic",
+        "successful": len(cases),
+        "attempts": 8,
+        "repairs": 0,
+        "activeSubscriptionsVerified": len(active),
+        "updateSamples": len(update_wait),
+        "medianUpdateWaitMs": round(median(update_wait), 3),
+        "maxUpdateWaitMs": max(update_wait),
+        "medianGenerationMs": round(median(item["generationMs"] for item in cases), 1),
+        "maxGenerationMs": max(item["generationMs"] for item in cases),
+        "cases": cases,
+    }
+    evidence = out / "evidence.json"
+    evidence.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+    dom = await asyncio.create_subprocess_exec(
+        "node", str(ROOT / "tests/ha_reference_dom.js"), str(evidence), cwd=ROOT
+    )
+    assert await dom.wait() == 0
+    for item in cases:
+        print(
+            "M3 reference", item["case"], "PASS", "; ".join(item["checks"]), flush=True
+        )
+    print(
+        "M3 performance",
+        json.dumps({key: value for key, value in report.items() if key != "cases"}),
+        flush=True,
+    )

@@ -141,17 +141,22 @@ export class Dashboard {
       };
       nav.append(motion);
     }
-    this.host.replaceChildren(
-      el("h2", this.doc.title),
-      nav,
-      this.node(active.root),
-    );
+    const shell = el("div");
+    shell.className = "dashboard-shell";
+    const content = this.node(active.root);
+    content.classList.add("dashboard-content");
+    shell.append(nav, content);
+    this.shell = shell;
+    this.host.replaceChildren(el("h2", this.doc.title), shell);
     this.resize(this.host.clientWidth);
   }
   resize(width) {
     this.width = width;
     const device = profile(width, this.contract.breakpoints);
     this.host.dataset.profile = device;
+    if (this.shell)
+      this.shell.dataset.navigation =
+        this.doc?.theme.navigation?.[device] || "bar";
     for (const [element, node] of this.layouts)
       applyLayout(element, node, device);
   }
@@ -170,6 +175,16 @@ export class Dashboard {
     if (["grid", "stack", "layer"].includes(node.type)) {
       const container = el("div");
       container.className = node.type;
+      if (node.backdrop) {
+        const background = this.image({
+          ...node.backdrop,
+          decorative: true,
+          fit: "cover",
+        });
+        background.classList.add("layer-backdrop");
+        container.classList.add("layer-with-backdrop");
+        container.append(background);
+      }
       container.append(...node.children.map((child) => this.node(child)));
       return container;
     }
@@ -308,6 +323,13 @@ export class Dashboard {
     }
     if (node.type === "button") {
       const button = el("button", node.label);
+      if (node.shape) button.dataset.shape = node.shape;
+      if (node.disabledReason) {
+        const disabled = el("div");
+        button.disabled = true;
+        disabled.append(button, el("p", node.disabledReason));
+        return disabled;
+      }
       if (node.viewId) {
         button.onclick = () => this.showView(node.viewId);
       } else {
@@ -356,6 +378,10 @@ export class Dashboard {
             : typeof data.value === "number"
               ? `${new Intl.NumberFormat(this.locale).format(data.value)} ${data.unit}`.trim()
               : data.value;
+      }
+      if (ready && showFraction && data.parts) {
+        const format = new Intl.NumberFormat(this.locale);
+        value = data.parts.map((number) => format.format(number)).join("/");
       }
       if (stateArt) {
         const state = ready
@@ -412,6 +438,24 @@ export class Dashboard {
         if (node.orientation === "vertical") {
           input.className = "slider-vertical";
           input.setAttribute("aria-orientation", "vertical");
+          input.onkeydown = (event) => {
+            if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key))
+              return;
+            event.preventDefault();
+            if (input.disabled) return;
+            const previous = input.value;
+            if (event.key === "Home") input.value = input.min;
+            if (event.key === "End") input.value = input.max;
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              const direction = event.key === "ArrowUp" ? 1 : -1;
+              const next = Number(previous) + direction * Number(input.step);
+              input.value = Math.max(
+                Number(input.min),
+                Math.min(Number(input.max), Number(next.toPrecision(12))),
+              );
+            }
+            if (input.value !== previous) void input.onchange();
+          };
         }
         input.onpointerdown = () => {
           dragging = true;
@@ -601,17 +645,27 @@ export class Dashboard {
     this.bound.get(id).push(update);
   }
   async send(node, value) {
+    const risk = this.controls?.[node.actionId]?.risk;
     if (this.preview) {
+      const suffix =
+        risk === "confirm" ? " · Live use requires confirmation" : "";
       this.announce(
         value === null
-          ? `Simulated · ${node.label}`
-          : `Simulated · ${node.label} → ${value}`,
+          ? `Simulated · ${node.label}${suffix}`
+          : `Simulated · ${node.label} → ${value}${suffix}`,
       );
       return;
     }
     try {
-      await this.invoke(this.revision, node.actionId, value);
-      this.announce("Command accepted.");
+      const result =
+        risk === "confirm"
+          ? await this.invoke(this.revision, node.actionId, value, risk)
+          : await this.invoke(this.revision, node.actionId, value);
+      this.announce(
+        result?.status === "canceled"
+          ? "Command canceled."
+          : "Command accepted.",
+      );
     } catch (err) {
       this.announce(
         err.message || "Delivery unknown. Check live state before retrying.",

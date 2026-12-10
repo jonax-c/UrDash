@@ -127,7 +127,10 @@ def evaluate(binding, inputs):
                 value = (values[0] * scale + offset - out_offset) / out_scale
                 break
     if type(value) is bool or finite(value):
-        return {"status": "ready", "value": value, "unit": unit}
+        result = {"status": "ready", "value": value, "unit": unit}
+        if operation in RATIOS:
+            result["parts"] = values
+        return result
     return {"status": "unavailable"}
 
 

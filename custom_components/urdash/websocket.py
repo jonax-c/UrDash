@@ -66,11 +66,18 @@ COMMANDS = {
     "dashboard/subscribe": {**PID, "preview": bool},
     "dashboard/history": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
     "dashboard/details": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
+    "actions/prepare": {
+        **PID,
+        "revisionId": ID,
+        "actionId": ID,
+        "input": vol.Any(None, bool, int, float, ID),
+    },
     "actions/invoke": {
         **PID,
         "revisionId": ID,
         "actionId": ID,
         "input": vol.Any(None, bool, int, float, ID),
+        vol.Optional("confirmation"): ID,
     },
 }
 
@@ -304,6 +311,7 @@ async def dispatch(hass, conn, msg):
         not in (
             "projects/get",
             "actions/invoke",
+            "actions/prepare",
             "dashboard/subscribe",
             "dashboard/history",
             "dashboard/details",
@@ -398,7 +406,7 @@ async def dispatch(hass, conn, msg):
         ):
             raise Problem("not_found", "History series unavailable.")
         return result
-    if name == "actions/invoke":
+    if name in ("actions/prepare", "actions/invoke"):
         if p["published"] != msg["revisionId"]:
             raise Problem("stale_revision", "Reload the published dashboard.")
         doc = p["revisions"][p["published"]]["document"]
@@ -407,12 +415,35 @@ async def dispatch(hass, conn, msg):
             raise Problem("forbidden")
         e = action["entityId"]
         operation = action["operation"]
-        limits = catalog(hass, user, [e]).get(e, {}).get("controls", {}).get(operation)
+        device = catalog(hass, user, [e]).get(e, {})
+        limits = device.get("controls", {}).get(operation)
         if limits is None:
             raise Problem("forbidden")
+        service, data = service_call(action, msg["input"], limits)
+        confirm = limits["risk"] == "confirm"
+        subject = (
+            actor,
+            pid,
+            msg["revisionId"],
+            msg["actionId"],
+            type(msg["input"]),
+            msg["input"],
+        )
+        if name == "actions/prepare":
+            if not action_ready(hass, e, operation):
+                raise Problem("capability_unavailable")
+            if not confirm:
+                raise Problem(
+                    "invalid_input", "This action does not request confirmation."
+                )
+            return {
+                "confirmation": runtime["confirmations"].prepare(subject),
+                "device": device["label"],
+            }
+        if confirm:
+            runtime["confirmations"].consume(msg.get("confirmation"), subject)
         if not action_ready(hass, e, operation):
             raise Problem("capability_unavailable")
-        service, data = service_call(action, msg["input"], limits)
         await hass.services.async_call(
             e.split(".")[0], service, data, blocking=True, context=conn.context(msg)
         )

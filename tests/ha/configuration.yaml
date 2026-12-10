@@ -12,6 +12,13 @@ frontend:
 person:
 config:
 input_boolean:
+  vacuum_running:
+    name: Vacuum running fixture
+  vacuum_available:
+    name: Vacuum available fixture
+    initial: true
+  vacuum_fault:
+    name: Vacuum fault fixture
   lamp:
     name: Fixture power
   relay:
@@ -80,6 +87,27 @@ input_number:
     step: 1
     initial: 0
 template:
+  - vacuum:
+      - name: Fixture vacuum
+        unique_id: urdash_fixture_vacuum
+        availability: "{{ is_state('input_boolean.vacuum_available', 'on') }}"
+        state: "{{ 'cleaning' if is_state('input_boolean.vacuum_running','on') else 'docked' }}"
+        start:
+          - if:
+              - condition: state
+                entity_id: input_boolean.vacuum_fault
+                state: "on"
+            then:
+              - stop: Simulated motor failure
+                error: true
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.vacuum_running}
+        pause:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.vacuum_running}
+        return_to_base:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.vacuum_running}
   - binary_sensor:
       - name: Kitchen window
         unique_id: urdash_fixture_kitchen_window
@@ -222,6 +250,8 @@ recorder:
   include:
     entities:
       - sensor.kitchen_temperature
+    entity_globs:
+      - sensor.ref_*
 climate:
   - platform: generic_thermostat
     name: Fixture thermostat
