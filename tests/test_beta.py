@@ -507,3 +507,72 @@ class WatchTest(unittest.TestCase):
         for _ in range(8):
             watches.release(client)
         self.assertFalse(watches.connections)
+
+
+class CompoundGenerationTest(unittest.IsolatedAsyncioTestCase):
+    async def test_live_layout_keeps_flow_binding_and_distinct_actions_in_fan_tabs(
+        self,
+    ):
+        from custom_components.urdash.live_generation import generate
+
+        catalog = {
+            "sensor.grid": {
+                "label": "Grid power",
+                "fields": ["value"],
+                "operations": [],
+                "unit": "W",
+            },
+            **{
+                f"fan.{room}": {
+                    "label": f"{room} fan",
+                    "fields": ["power", "speed"],
+                    "operations": ["set_fan_power", "set_speed"],
+                }
+                for room in ("kitchen", "bedroom")
+            },
+        }
+        plan = {
+            "views": [
+                {
+                    "id": "kiosk",
+                    "title": "Kiosk",
+                    "priority": 1,
+                    "readings": ["grid_power_flow"],
+                    "controls": ["fan_controls"],
+                }
+            ],
+            "unresolved": [],
+        }
+        props = {
+            "theme": {"accentColor": "#224455", "density": "comfortable"},
+            "views": [
+                {
+                    "id": "kiosk",
+                    "columns": {"phone": 1, "tablet": 2, "desktop": 2},
+                    "gap": "medium",
+                    "order": ["grid_power_flow", "fan_controls"],
+                },
+            ],
+        }
+        doc, _, _, _ = await generate(
+            ProviderStub(plan, props),
+            {
+                "title": "Kiosk",
+                "brief": "Show tabbed fan controls and power flow, import is positive.",
+            },
+            catalog,
+            {},
+        )
+        flow, tabs = doc["views"][0]["root"]["children"]
+        self.assertEqual(
+            doc["bindings"][flow["connections"][0]["bindingId"]]["entityId"],
+            "sensor.grid",
+        )
+        for panel in tabs["panels"]:
+            self.assertEqual(
+                {
+                    doc["actions"][item["actionId"]]["entityId"]
+                    for item in panel["root"]["children"]
+                },
+                {"fan." + panel["label"].split()[0]},
+            )

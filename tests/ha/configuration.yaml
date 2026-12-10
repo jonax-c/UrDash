@@ -62,6 +62,11 @@ input_number:
     max: 50
     step: 1
     initial: 18
+  grid_power:
+    min: -2000
+    max: 2000
+    step: 1
+    initial: 90
   player_volume:
     name: Fixture volume
     min: 0
@@ -125,6 +130,11 @@ template:
           target: {entity_id: input_number.bedroom_speed}
           data: {value: "{{ percentage }}"}
   - sensor:
+      - name: Net grid power
+        unique_id: urdash_fixture_grid_power
+        device_class: power
+        unit_of_measurement: W
+        state: "{{ states('input_number.grid_power') | int(0) }}"
       - name: EV charge
         unique_id: urdash_fixture_ev_charge
         device_class: battery

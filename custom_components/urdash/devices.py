@@ -213,6 +213,11 @@ def catalog(hass, user, scope=None):
         area = areas.async_get_area(area_id) if area_id else None
         result[state.entity_id] = {
             "label": str(attrs.get("friendly_name", state.entity_id)),
+            **(
+                {"unit": attrs["unit_of_measurement"]}
+                if isinstance(attrs.get("unit_of_measurement"), str)
+                else {}
+            ),
             "fields": fields,
             "operations": list(controls),
             "controls": {

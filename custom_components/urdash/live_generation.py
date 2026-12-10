@@ -131,13 +131,17 @@ def nodes(root):
         yield from nodes(panel["root"])
 
 
+def control_slot(node):
+    return "actionId" in node or node["type"] == "tabs"
+
+
 def plan_slots(plan, slots):
     require(
         0 < len(plan["views"]) <= CONTRACT["maxViews"],
         "$.views",
         "Invalid number of planned views",
     )
-    seen = set()
+    seen, compound = set(), set()
     for group in plan["views"]:
         key = group["id"]
         require(
@@ -154,16 +158,22 @@ def plan_slots(plan, slots):
         )
         for key in readings:
             require(
-                key in slots and "actionId" not in slots[key],
+                key in slots and not control_slot(slots[key]),
                 "$.views.readings",
                 "Use a supplied reading slot",
             )
         for key in controls:
             require(
-                key in slots and "actionId" in slots[key],
+                key in slots and control_slot(slots[key]),
                 "$.views.controls",
                 "Use a supplied control slot",
             )
+        for key in controls:
+            if slots[key]["type"] == "tabs":
+                require(
+                    key not in compound, "$.views.controls", "Use each tab group once"
+                )
+                compound.add(key)
         require(
             len(set(readings + controls)) == len(readings + controls),
             "$.views",
@@ -318,8 +328,13 @@ def build_document(source, plan, proposal, slots, catalog):
                     item["variants"] = weather_variants[binding["entityId"]]
             if item["type"] == "image":
                 assets[item["assetId"]] = source["assets"][item["assetId"]]
-            if action_id := item.get("actionId"):
-                actions[action_id] = source["actions"][action_id]
+            for edge in item.get("connections", []):
+                include_binding(edge["bindingId"])
+            for member in nodes(item):
+                if binding_id := member.get("bindingId"):
+                    include_binding(binding_id)
+                if action_id := member.get("actionId"):
+                    actions[action_id] = source["actions"][action_id]
         views.append(
             {
                 "id": key,
@@ -527,10 +542,10 @@ async def generate(provider, project, catalog, request):
     slots = {
         node["id"]: node
         for view in source["views"]
-        for node in nodes(view["root"])
+        for node in view["root"]["children"]
         if "bindingId" in node
         or "actionId" in node
-        or node["type"] in ("clock", "image")
+        or node["type"] in ("clock", "image", "flow", "tabs")
     }
     context["slots"] = []
     for key, node in slots.items():
@@ -553,6 +568,8 @@ async def generate(provider, project, catalog, request):
             )
         if action:
             summary.update(operation=action["operation"], input=action["input"])
+        if node["type"] == "tabs":
+            summary["panels"] = [panel["label"] for panel in node["panels"]]
         context["slots"].append(summary)
     if project.get("draft"):
         prior = project["revisions"][project["draft"]]["document"]
@@ -562,8 +579,8 @@ async def generate(provider, project, catalog, request):
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
-        "Put value, clock, icon, image, details and chart slots in readings and "
-        "switch, slider, select and button slots in controls. Include all requested supported slots and list unsupported needs.",
+        "Put value, clock, icon, image, details, flow and chart slots in readings and "
+        "switch, slider, select, tabs and button slots in controls. Include all requested supported slots and list unsupported needs.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),

@@ -49,12 +49,12 @@
 
 | ID | 視覺與動態檢查 | 實測子項與案例判定 |
 | --- | --- | --- |
-| 001 Energy and lighting | 漸層頁首、環境值、歷史 bars、連線電力節點、獨立燈卡。電網由 import 轉 export 再歸零，驗箭頭反向與 idle；操作燈只影響目標。 | DOM 驗方向反轉及歸零，HA 驗目標燈控制與 Recorder。**未通過完整驗收**，待同場景由提示生成、發布及兩寬視覺證據。 |
+| 001 Energy and lighting | 漸層頁首、環境值、歷史 bars、連線電力節點、獨立燈卡。電網由 import 轉 export 再歸零，驗箭頭反向與 idle；操作燈只影響目標。 | 由正常提示生成並發布電力流，HA 驗 90 W→−70 W→0 W，DOM 驗箭頭反轉及歸零，另有燈控制與 Recorder 證據。**未通過完整驗收**，待同構圖的整體操作及兩寬視覺證據。 |
 | 002 Activity and system | 淺色凸面、七 bars、分段電池、habit rings、focus sparkline。Water 5/7→6/7 只更新該弧與文字；改某日及插入歷史缺值，驗 bar 及線中斷。 | DOM 驗共享 binding 更新表計與 sparkline 缺口。**未通過完整驗收**，待 Water 5/7→6/7 及指定七日活動 fixture 與兩寬視覺證據。 |
 | 003 Sculpted mobile controls | 凹槽垂直軌、雙陰影、天氣／媒體、圓捷徑、底 dock。暫停並設音量 35%，圖示及軌道反映播放狀態、鄰值獨立；鍵盤與觸控均能垂直調整。 | HA 真實驗播放暫停與 35% 音量。**未通過完整驗收**，待垂直軌鍵盤／觸控、dock／雙影完整組合及兩寬視覺證據。 |
 | 004 Mobile sensors and dimmers | 時鐘問候、雙感測卡、填色 sparkline／極值時間與寬燈控。兩段不同已知歷史驗各自值、時間、單位、gaps；一盞燈 10%，相鄰維持 off。 | HA Recorder 驗極值原始值及 gap，單測驗同值取最早。**未通過完整驗收**，待雙感測器配對、相鄰燈具隔離及兩寬視覺證據。 |
 | 005 Wide weather and rooms | 16 欄、照片天氣、hourly 曲線、daily 範圍及圖示、媒體與房間照片。改一小時與一個日低溫，驗各自位置與當地標籤；手機可分辨兩序列。 | HA 驗 hourly 24→26、daily 低點 18→15，時段位置與台北時區不變，另驗缺值與核准照片復原。合約與 DOM 驗 16 欄及窄版。**未通過完整驗收**，待照片疊層及兩寬視覺證據。 |
-| 006 Room and EV kiosk | 三欄、房間照片、短鈕、EV、calendar/camera、tabbed controls。選兩風扇之一改速度只影響選定目標；EV 變 76%，可開授權 details，受限 viewer 看 camera unavailable。 | DOM 驗 tab 鍵盤與 pending 固定目標。HA 驗廚房風扇 35%、臥室 30% 不變、EV 76%、日曆時區、相機明細授權與撤權。**未通過完整驗收**，待同一版面的照片、tabs 及原生 Camera 媒體生命週期實機證據。 |
+| 006 Room and EV kiosk | 三欄、房間照片、短鈕、EV、calendar/camera、tabbed controls。選兩風扇之一改速度只影響選定目標；EV 變 76%，可開授權 details，受限 viewer 看 camera unavailable。 | DOM 驗 tab 鍵盤與 pending 固定目標。HA 驗廚房風扇 35%、臥室 30% 不變、EV 76%、日曆時區、相機明細授權與撤權。**未通過完整驗收**，真實 HA 驗正常生成的分頁文件各自綁定一台風扇。待同一版面的照片、觸控分頁及原生 Camera 媒體生命週期實機證據。 |
 | 007 Dark home overview | 半透明 favorites／status、房間彙總及 threshold 上色電價 bars。跨門檻驗高度／顏色，開廚房窗只改廚房及 security summary，其餘房間保持。 | 合約支援半透明，DOM 驗電價跨門檻後只有目標 bar 的顏色、高度與讀值改變。HA 驗開廚房窗後安全摘要 0→1、臥室不變、不可用及撤權。**未通過完整驗收**，待同場景的完整生成與兩寬視覺證據。 |
 | 008 Heating and utilities | 時鐘 rail、供暖溫度、tank／bar、電池、liquid meter、在地化開關。油 36%→60% 同步兩 fill 與 label；分驗年 m³、日 L，切換 heating light；綠色 emergency switch 關閉仍讀 AUS。 | DOM 驗 36%→60% 同步更新填充與文字，以及 off 讀 AUS、不可用清除樣式。HA 驗 23 °C 暖氣目標。**未通過完整驗收**，待日／年用量、設備開關、時鐘 rail 與兩寬視覺證據。 |
 
@@ -133,10 +133,10 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 - **衍生值與容量。** 伺服器驗證及計算轉換、比值、百分比、sum/mean/min/max、count/any matching，實測開窗更新與撤權。遇缺值或單位不相容顯示不可用，拒絕循環。Recorder 極值含原始值及最早時間。相同授權實體集合共用狀態監聽器，最後一位離開即清理，暫設每連線 8、每實例 64 個 dashboard 訂閱。
 - **完整 M3 未簽收。** 八案缺原構圖、手機實機截圖及對照。待補參考構圖的正常生成與同一安裝端到端操作、照片疊層／導覽 dock、完整 Recorder 統計與衍生歷史配方、低配機量測及高風險確認。HACS、companion 跨版本矩陣和 v2 還原仍待驗。可驗 v2 的來源須是獨立授權的發行件。正式發行尚需成功生成比例、repair rate、延遲、訂閱與最低客戶端效能。M4 待監督者指示。
 
-2026-12-11 最終 `make check` 退出碼 0。Ruff lint／format、ESLint、Python 46/46、DOM 12/12、編譯、ZIP 與 HA 雙程序整合全過；獨立 v3 三階段升降版全過。八案完整簽收 0/8。
+2026-12-11 最終 `make check` 退出碼 0。Ruff lint／format、ESLint、Python 47/47、DOM 12/12、編譯、ZIP 與 HA 雙程序整合全過；獨立 v3 三階段升降版全過。八案完整簽收 0/8。
 
 ### M3 拋棄式 HA 部署
 
-2026-12-11（台北）部署 `dist/urdash.zip`，SHA-256 `50fa30a77b647bb5ee3fa79eb7ebc493a626bf70615bbb26eadc9229aa51cc7c`。安裝 26 個整合檔案並逐一核對 ZIP，僅替換 `custom_components/urdash` 下的檔案。`restart.sh` 重啟後 PID 56923，只監聽 `100.83.197.1:18123`。HA API 核對 `get_services` 成功、側欄及 JS 資產 HTTP 200、原三個模擬實體、Kitchen 發布 `baf8fd8a…`、M2 草稿 `9e69532f…` 及啟用中的 `openai` provider。部署未存取或寫入既有 provider 憑證。
+2026-12-11（台北）部署 `dist/urdash.zip`，SHA-256 `65b3db59d99fb8327cce18344b4abab980d8bf685a0259fde3ca22a0d6e88c4b`。安裝 26 個整合檔案並逐一核對 ZIP，僅替換 `custom_components/urdash` 下的檔案。`restart.sh` 重啟後 PID 57276，只監聽 `100.83.197.1:18123`。HA API 核對 `get_services` 成功、側欄及 JS 資產 HTTP 200、原三個模擬實體、Kitchen 發布 `baf8fd8a…`、M2 草稿 `9e69532f…` 及啟用中的 `openai` provider。部署未存取或寫入既有 provider 憑證。
 
-監督者可沿用原 Tailscale 轉送的 `/urdash`。抽驗先開原 Kitchen 發布版確認讀值及控制仍在，再用獨立測試專案檢查窄版、鍵盤、觸控、螢幕閱讀器及 reduced motion。照片使用自行核准素材。八案正式簽收要搭配上表所列各自的 fixture 與狀態改動，記錄原構圖與手機截圖。擴充的裝置場景與資料在隔離測試的 `tests/ha/configuration.yaml`，原監督者實例保留原三個設備及設定。
+監督者可沿用原 Tailscale 轉送的 `/urdash`。抽驗先開原 Kitchen 發布版確認讀值及控制仍在，再用獨立測試專案檢查窄版、鍵盤、觸控、螢幕閱讀器及 reduced motion。照片使用自行核准素材。勾選一個 W 或 kW 的有號電網感測器可用 `Show power flow, import is positive` 試驗；核准至少兩台風扇可用 `Show tabbed fan controls`。八案正式簽收要搭配上表所列各自的 fixture 與狀態改動，記錄原構圖與手機截圖。擴充的裝置場景與資料在隔離測試的 `tests/ha/configuration.yaml`，原監督者實例保留原三個設備及設定。

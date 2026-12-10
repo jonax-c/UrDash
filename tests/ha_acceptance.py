@@ -320,7 +320,7 @@ async def run(folder, session, url):
         await owner.ws.close()
         await viewer.ws.close()
     print(
-        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history, provider probe, endpoint/model reload and M3 climate/shade/scene/media/weather/Recorder/contact summary, private photos, kiosk adapter and revocation"
+        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history, provider probe, endpoint/model reload and M3 climate/shade/scene/media/weather/Recorder/signed power, contact summary, private photos, kiosk adapter and revocation"
     )
 
 
@@ -415,6 +415,7 @@ async def verify_beta(owner, viewer, viewer_id, session, url, headers):
         "weather.fixture_weather",
         "binary_sensor.kitchen_window",
         "binary_sensor.bedroom_window",
+        "sensor.net_grid_power",
     ]
     async with asyncio.timeout(20):
         while True:
@@ -427,7 +428,7 @@ async def verify_beta(owner, viewer, viewer_id, session, url, headers):
     created = await owner.request(
         "urdash/projects/create",
         title="M3 HA beta fixture",
-        brief="Show temperature history, weather forecast, device controls, and an open window count for security.",
+        brief="Show temperature history, weather forecast, device controls, an open window count for security, and grid power flow where import is positive.",
         scope=scope,
     )
     project = {"projectId": created["projectId"]}
@@ -552,6 +553,29 @@ async def verify_beta(owner, viewer, viewer_id, session, url, headers):
     await viewer.request("urdash/dashboard/subscribe", preview=False, **project)
     before = await viewer.event("snapshot")
     assert before["values"]["open_contacts"]["value"] == 0
+    flow = next(
+        node
+        for view in doc["views"]
+        for node in view["root"]["children"]
+        if node["type"] == "flow"
+    )
+    [edge] = flow["connections"]
+    assert edge["positiveDirection"] == "forward"
+    assert before["values"][edge["bindingId"]]["value"] == 90
+    for watts in (-70, 0):
+        await post(
+            session,
+            url + "/api/services/input_number/set_value",
+            headers=headers,
+            json={"entity_id": "input_number.grid_power", "value": watts},
+        )
+        async with asyncio.timeout(10):
+            while True:
+                update = await viewer.event("update")
+                if update["values"].get(edge["bindingId"], {}).get("value") == watts:
+                    break
+        assert update["values"][edge["bindingId"]]["unit"] == "W"
+
     await post(
         session,
         url + "/api/services/input_boolean/turn_on",
@@ -735,7 +759,7 @@ async def verify_kiosk(owner, viewer, viewer_id, session, url, headers):
     created = await owner.request(
         "urdash/projects/create",
         title="Kiosk fixture",
-        brief="Show fan controls, EV charge, camera and calendar",
+        brief="Show tabbed fan controls, EV charge, camera and calendar",
         scope=scope,
     )
     project = {"projectId": created["projectId"]}
@@ -745,6 +769,22 @@ async def verify_kiosk(owner, viewer, viewer_id, session, url, headers):
     action = {**project, "revisionId": revision}
     record = await owner.request("urdash/revisions/get", **action)
     doc = record["document"]
+    tabs = next(
+        node
+        for view in doc["views"]
+        for node in view["root"]["children"]
+        if node["type"] == "tabs"
+    )
+    assert {panel["label"] for panel in tabs["panels"]} == {
+        "Kitchen fan",
+        "Bedroom fan",
+    }
+    for panel in tabs["panels"]:
+        assigned = {
+            doc["actions"][item["actionId"]]["entityId"]
+            for item in panel["root"]["children"]
+        }
+        assert assigned == {"fan." + panel["label"].lower().replace(" ", "_")}
     assert "Private event fixture" not in json.dumps(record)
     assert "frame-must-stay-local" not in json.dumps(record)
 

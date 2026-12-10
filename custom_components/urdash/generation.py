@@ -5,6 +5,65 @@ from hashlib import sha256
 from .contract import CONTRACT, Problem, validate
 
 
+def group_fans(controls, actions, catalog):
+    fans = {}
+    for control in controls:
+        action = actions.get(control.get("actionId"))
+        if action and action["entityId"].startswith("fan."):
+            fans.setdefault(action["entityId"], []).append(control)
+    if not 2 <= len(fans) <= 16:
+        return False
+    panels = []
+    for entity, members in fans.items():
+        key = sha256(entity.encode()).hexdigest()[:16]
+        panels.append(
+            {
+                "id": "p" + key,
+                "label": catalog[entity]["label"],
+                "root": {"id": "stack_" + key, "type": "stack", "children": members},
+            }
+        )
+    grouped = {item["id"] for items in fans.values() for item in items}
+    controls[:] = [item for item in controls if item["id"] not in grouped]
+    controls.append(
+        {"id": "fan_controls", "type": "tabs", "label": "Fans", "panels": panels}
+    )
+    return True
+
+
+def grid_flow(bindings, catalog, brief):
+    import_positive = "import is positive" in brief
+    export_positive = "export is positive" in brief
+    candidates = [
+        key
+        for key, binding in bindings.items()
+        if binding["source"] == "entity"
+        and binding["field"] == "value"
+        and catalog[binding["entityId"]].get("unit") in ("W", "kW")
+    ]
+    if import_positive == export_positive or len(candidates) != 1:
+        return None
+    return {
+        "id": "grid_power_flow",
+        "type": "flow",
+        "label": "Grid power",
+        "width": 240,
+        "height": 64,
+        "vertices": [
+            {"id": "grid", "label": "Grid", "x": 32, "y": 35},
+            {"id": "home", "label": "Home", "x": 208, "y": 35},
+        ],
+        "connections": [
+            {
+                "from": "grid",
+                "to": "home",
+                "bindingId": candidates[0],
+                "positiveDirection": "forward" if import_positive else "reverse",
+            }
+        ],
+    }
+
+
 def fixture_document(project, catalog):
     if not catalog:
         raise Problem(
@@ -185,6 +244,17 @@ def fixture_document(project, catalog):
         else:
             diagnostics.append(
                 "Select one through sixteen door or window sensors for the security summary."
+            )
+    if "fan" in brief and "tab" in brief and not group_fans(lighting, actions, catalog):
+        diagnostics.append(
+            "Select two through sixteen controllable fans for tabbed controls."
+        )
+    if "power flow" in brief:
+        if flow := grid_flow(bindings, catalog, brief):
+            overview.append(flow)
+        else:
+            diagnostics.append(
+                "Select one signed grid power sensor in W or kW and specify whether import or export is positive."
             )
     images = {}
     if any(word in brief for word in ("photo", "image", "照片")):
