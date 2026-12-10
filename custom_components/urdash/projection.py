@@ -5,6 +5,7 @@ from copy import deepcopy
 from homeassistant.auth.permissions.const import POLICY_READ
 
 from .contract import CONTRACT, Problem
+from .derived import add_summaries
 from .devices import action_ready, catalog, permitted, reading
 from .projects import access
 
@@ -22,6 +23,8 @@ def project_view(hass, records, pid, user, preview):
     caps = catalog(hass, user, p["scope"])
     values, entities, actions = {}, set(), {}
     for key, b in doc["bindings"].items():
+        if b["source"] == "derived":
+            continue
         entity = b["entityId"]
         if entity not in p["scope"] or not permitted(user, entity, POLICY_READ):
             continue
@@ -31,6 +34,8 @@ def project_view(hass, records, pid, user, preview):
             values[key] = {"status": "loading"}
         elif entity in caps and b["field"] in caps[entity]["fields"]:
             values[key] = reading(hass, entity, b["field"])
+
+    add_summaries(doc["bindings"], values)
 
     for key, a in doc["actions"].items():
         entity = a["entityId"]

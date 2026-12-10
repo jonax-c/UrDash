@@ -315,6 +315,33 @@ class UrDashPanel extends HTMLElement {
           bindingId,
         }),
       this.ha.config?.time_zone,
+      async (revisionId, assetId, signal) => {
+        const query = new URLSearchParams({
+          revision: revisionId,
+          preview: preview ? "1" : "0",
+        });
+        const result = await this.ha.fetchWithAuth(
+          `/api/urdash/images/${pid}/${assetId}?${query}`,
+          { signal },
+        );
+        if (!result.ok) throw new Error("Image unavailable.");
+        return result.blob();
+      },
+      (revisionId, bindingId) =>
+        this.ws("dashboard/details", {
+          projectId: pid,
+          preview,
+          revisionId,
+          bindingId,
+        }),
+      (entityId) =>
+        (document.querySelector("home-assistant") || this).dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId },
+            bubbles: true,
+            composed: true,
+          }),
+        ),
     );
     this.dashboard = view;
     const connection = this.ha.connection;

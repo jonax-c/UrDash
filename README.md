@@ -61,3 +61,19 @@ cp tests/ha/configuration.yaml .ha-preview/
 測試向所選 endpoint 對所選模型發送一個 Responses API 請求，要求 strict JSON Schema 的 `{"ok":true}`。硬性時限為 15 秒，輸出上限為 128 tokens，請求中只有固定測試文字。此流程同時驗證 endpoint 連通、金鑰授權、模型可用與結構化輸出。結果會顯示成功、連線失敗、逾時、401/403 授權錯誤、找不到模型、Responses／Structured Outputs 不相容，或服務限額等原因。測試不建立專案、不操作裝置，也不會回顯 API key 或上游錯誤內容。
 
 M1 已完成監督者的真實瀏覽器驗收。M2 的 OpenAI HTTP 協定由本機替身測試，真實 OpenAI 帳號與瀏覽器驗收結果記在實作計畫。
+
+
+## M3 beta 驗證
+
+`make check` 以 HA Core 2025.10.4 實測燈、氣候、遮陽簾、場景、媒體、風扇、Recorder、天氣、EV 感測器與權限情境。編輯器的 **Approved project photos** 由 owner 選擇 JPEG、PNG 或 WebP，填寫替代文字並按 **Approve photo**。在提示中加入 `photo` 後重新生成。已核准的影像留在 HA，每張最多 8 MiB、16 百萬像素，每專案最多 64 MiB；發布與還原依 revision 存取。
+
+從兩份本專案 v3 套件重跑升降版測試。
+
+```sh
+mkdir -p .cache
+make build
+git archive --format=zip -o .cache/urdash-m2-baseline.zip bb42b50 custom_components/urdash
+.venv/bin/python tests/ha_upgrade.py .cache/urdash-m2-baseline.zip dist/urdash.zip
+```
+
+測試使用隔離的 HA 與 loopback provider，驗證既有專案、不同的草稿與發布版，以及 OpenAI 選項可以跨版保留。升級前請備份 HA 設定及 UrDash 資料。v2 的 `custom:urdash-card`、renderer resource、`urdash.generate_card` 及 `urdash_card_generated` 需要 v2 發行版本。v2 真實回復、HACS 與完整客戶端矩陣仍待驗，八案證據與剩餘工作詳見實作計畫。

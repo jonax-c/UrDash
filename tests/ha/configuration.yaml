@@ -16,6 +16,15 @@ input_boolean:
     name: Fixture power
   relay:
     name: Fixture relay
+  fan_oscillation:
+    name: Fixture fan oscillation
+  fan_available:
+    name: Fixture fan available
+    initial: true
+  kitchen_window:
+    name: Fixture kitchen window
+  bedroom_window:
+    name: Fixture bedroom window
   heating:
     name: Fixture heating
   playing:
@@ -28,6 +37,31 @@ input_number:
     max: 255
     step: 1
     initial: 128
+  kitchen_speed:
+    min: 0
+    max: 100
+    step: 1
+    initial: 20
+  bedroom_speed:
+    min: 0
+    max: 100
+    step: 1
+    initial: 30
+  ev_charge:
+    min: 0
+    max: 100
+    step: 1
+    initial: 61
+  forecast_hour_two:
+    min: -20
+    max: 50
+    step: 1
+    initial: 24
+  forecast_daily_low:
+    min: -20
+    max: 50
+    step: 1
+    initial: 18
   player_volume:
     name: Fixture volume
     min: 0
@@ -41,7 +75,61 @@ input_number:
     step: 1
     initial: 0
 template:
+  - binary_sensor:
+      - name: Kitchen window
+        unique_id: urdash_fixture_kitchen_window
+        device_class: window
+        state: "{{ is_state('input_boolean.kitchen_window', 'on') }}"
+      - name: Bedroom window
+        unique_id: urdash_fixture_bedroom_window
+        device_class: window
+        state: "{{ is_state('input_boolean.bedroom_window', 'on') }}"
+  - fan:
+      - name: Kitchen fan
+        unique_id: urdash_fixture_kitchen_fan
+        availability: "{{ is_state('input_boolean.fan_available', 'on') }}"
+        state: "{{ states('input_number.kitchen_speed') | int(0) > 0 }}"
+        percentage: "{{ states('input_number.kitchen_speed') | int(0) }}"
+        oscillating: "{{ is_state('input_boolean.fan_oscillation', 'on') }}"
+        speed_count: 100
+        turn_on:
+          action: input_number.set_value
+          target: {entity_id: input_number.kitchen_speed}
+          data: {value: 25}
+        turn_off:
+          action: input_number.set_value
+          target: {entity_id: input_number.kitchen_speed}
+          data: {value: 0}
+        set_percentage:
+          action: input_number.set_value
+          target: {entity_id: input_number.kitchen_speed}
+          data: {value: "{{ percentage }}"}
+        set_oscillating:
+          action: "{{ 'input_boolean.turn_on' if oscillating else 'input_boolean.turn_off' }}"
+          target: {entity_id: input_boolean.fan_oscillation}
+      - name: Bedroom fan
+        unique_id: urdash_fixture_bedroom_fan
+        state: "{{ states('input_number.bedroom_speed') | int(0) > 0 }}"
+        percentage: "{{ states('input_number.bedroom_speed') | int(0) }}"
+        speed_count: 100
+        turn_on:
+          action: input_number.set_value
+          target: {entity_id: input_number.bedroom_speed}
+          data: {value: 30}
+        turn_off:
+          action: input_number.set_value
+          target: {entity_id: input_number.bedroom_speed}
+          data: {value: 0}
+        set_percentage:
+          action: input_number.set_value
+          target: {entity_id: input_number.bedroom_speed}
+          data: {value: "{{ percentage }}"}
   - sensor:
+      - name: EV charge
+        unique_id: urdash_fixture_ev_charge
+        device_class: battery
+        unit_of_measurement: "%"
+        state: "{{ states('input_number.ev_charge') | int(0) }}"
       - name: Kitchen temperature
         unique_id: urdash_fixture_temperature
         device_class: temperature
@@ -92,10 +180,10 @@ template:
         forecast_hourly_template: >-
           {% set start = utcnow().replace(minute=0, second=0, microsecond=0) %}
           {{ [dict(datetime=start.isoformat(), temperature=22, condition='rainy'),
-              dict(datetime=(start + timedelta(hours=2)).isoformat(), temperature=24,
+              dict(datetime=(start + timedelta(hours=2)).isoformat(), temperature=states('input_number.forecast_hour_two') | int(24),
                    condition='sunny', precipitation_probability=20)] }}
         forecast_daily_template: >-
-          {{ [dict(datetime=today_at().isoformat(), temperature=25, templow=18,
+          {{ [dict(datetime=today_at().isoformat(), temperature=25, templow=states('input_number.forecast_daily_low') | int(18),
                    condition='rainy')] }}
   - cover:
       - name: Fixture shade

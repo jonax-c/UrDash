@@ -1,5 +1,6 @@
 """UrDash sidebar integration."""
 
+import asyncio
 import json
 from functools import partial
 from pathlib import Path
@@ -9,10 +10,11 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.json import save_json
 
+from .images import UrDashImages
 from .jobs import GenerationJobs
 from .projects import Projects
 from .provider import DEFAULT_MODEL, OpenAIProvider
-from .websocket import register
+from .websocket import StateWatches, register
 
 DOMAIN = "urdash"
 
@@ -34,6 +36,7 @@ async def async_setup(hass, config):
         [StaticPathConfig("/urdash-assets", str(assets), False)]
     )
     register(hass)
+    hass.http.register_view(UrDashImages)
     return True
 
 
@@ -62,7 +65,12 @@ async def async_setup_entry(hass, entry):
         )
     jobs = GenerationJobs(projects, provider, hass.async_create_task)
     await jobs.recover()
-    hass.data[DOMAIN] = {"projects": projects, "jobs": jobs}
+    hass.data[DOMAIN] = {
+        "projects": projects,
+        "jobs": jobs,
+        "image_uploads": asyncio.Semaphore(2),
+        "watches": StateWatches(hass),
+    }
     await panel_custom.async_register_panel(
         hass,
         DOMAIN,

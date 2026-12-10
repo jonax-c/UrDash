@@ -1,6 +1,7 @@
 """Allowlisted readings and current Home Assistant operation constraints."""
 
 from math import isclose, isfinite
+from zoneinfo import ZoneInfo
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components.climate.const import ClimateEntityFeature as Climate
@@ -13,6 +14,7 @@ from homeassistant.components.media_player.const import (
 from homeassistant.components.vacuum import VacuumEntityFeature as Vacuum
 from homeassistant.components.weather.const import WeatherEntityFeature as Weather
 from homeassistant.helpers import area_registry, device_registry, entity_registry
+from homeassistant.util.dt import parse_datetime
 
 from .contract import CONTRACT, Problem
 
@@ -155,6 +157,8 @@ def fields_for(state, controls):
         "media_player": ["state"],
         "vacuum": ["state"],
         "weather": ["condition"],
+        "camera": ["camera_state"],
+        "calendar": ["calendar_event"],
         "scene": [],
     }.get(domain)
     if fields is None:
@@ -229,6 +233,12 @@ def catalog(hass, user, scope=None):
                 if state.domain == "weather"
                 else {}
             ),
+            **(
+                {"openingSensor": True}
+                if state.domain == "binary_sensor"
+                and attrs.get("device_class") in ("door", "window", "opening")
+                else {}
+            ),
             "area": area.name if area else "",
             "device": (dev.name_by_user or dev.name or "") if dev else "",
         }
@@ -274,7 +284,25 @@ def reading(hass, entity, field):
         value = attrs.get(TEXT_ATTRIBUTES[field])
         if not isinstance(value, str):
             value = None
-    elif field in ("condition", "hvac_mode", "state"):
+    elif field == "calendar_event":
+        title = attrs.get("message")
+        date = attrs.get("start_time")
+        result = {
+            "status": "ready",
+            "value": title[:160]
+            if isinstance(title, str) and title
+            else "No upcoming event",
+            "unit": "",
+        }
+        if isinstance(date, str):
+            parsed = parse_datetime(date)
+            if parsed:
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=ZoneInfo(hass.config.time_zone))
+                result["startsAt"] = parsed.isoformat()
+                result["allDay"] = attrs.get("all_day") is True
+        return result
+    elif field in ("condition", "hvac_mode", "state", "camera_state"):
         value = state.state
     else:
         value = number(state.state)

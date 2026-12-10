@@ -29,7 +29,7 @@ MODEL = "fixture/custom:upgrade"
 
 def install(folder, package):
     with ZipFile(package) as archive:
-        files = archive.namelist()
+        files = [entry.filename for entry in archive.infolist() if not entry.is_dir()]
         assert files and archive.testzip() is None
         assert all(
             Path(name).parts[:2] == ("custom_components", "urdash")
@@ -39,7 +39,7 @@ def install(folder, package):
         component = folder / "custom_components/urdash"
         if component.exists():
             shutil.rmtree(component)
-        archive.extractall(folder)
+        archive.extractall(folder, members=files)
 
 
 async def provider_check(session, url, headers, entry_id, mock_url, secret=None):

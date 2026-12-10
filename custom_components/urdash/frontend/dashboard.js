@@ -1,4 +1,11 @@
-import { drawChart, flowGraphic, meter, mountIcon } from "./graphics.js";
+import {
+  drawChart,
+  drawVector,
+  flowGraphic,
+  meter,
+  mountIcon,
+  resolveWeather,
+} from "./graphics.js";
 import { applyLayout } from "./layout.js";
 
 export function el(tag, text) {
@@ -25,6 +32,9 @@ export class Dashboard {
     locale,
     fetchHistory,
     timeZone,
+    fetchImage,
+    requestDetails,
+    nativeDetails,
   ) {
     Object.assign(this, {
       host,
@@ -35,6 +45,9 @@ export class Dashboard {
       locale,
       fetchHistory,
       timeZone,
+      fetchImage,
+      requestDetails,
+      nativeDetails,
     });
     this.width = 0;
     this.layouts = [];
@@ -202,6 +215,8 @@ export class Dashboard {
       return time;
     }
     if (node.type === "tabs") return this.tabs(node);
+    if (node.type === "image") return this.image(node);
+    if (node.type === "details") return this.details(node);
     if (node.type === "flow") {
       const tile = el("section");
       tile.className = "tile";
@@ -226,7 +241,8 @@ export class Dashboard {
         if (!open) return;
         try {
           const result = await this.fetchHistory(revision, node.bindingId);
-          if (open) drawChart(graph, node, result, this.locale);
+          if (open)
+            drawChart(graph, node, result, this.locale, this.doc.assets);
         } catch {
           if (open)
             drawChart(graph, node, { status: "unavailable" }, this.locale);
@@ -251,10 +267,44 @@ export class Dashboard {
         () => !this.motionPaused,
       );
       this.icons.push(icon);
-      const update = () => icon.update(this.values[node.bindingId]);
+      let selected;
+      const update = () => {
+        if (!selected) icon.update(this.values[node.bindingId]);
+      };
       if (node.bindingId) this.bind(node.bindingId, update);
       update();
-      return host;
+      if (!this.preview || !node.variants?.length) return host;
+      const preview = el("div");
+      const input = el("select");
+      input.setAttribute(
+        "aria-label",
+        `${node.label || "Weather"} artwork preview`,
+      );
+      const live = el("option", "Live weather");
+      live.value = "";
+      input.append(live);
+      node.variants.forEach((variant, index) => {
+        const weather = resolveWeather(node, {
+          status: "ready",
+          value: variant.condition,
+          phase: variant.phase,
+        });
+        const option = el(
+          "option",
+          [weather.label, variant.phase].filter(Boolean).join(" · "),
+        );
+        option.value = String(index);
+        input.append(option);
+      });
+      input.onchange = () => {
+        const variant =
+          input.value === "" ? null : node.variants[Number(input.value)];
+        selected = variant;
+        if (variant) icon.showVariant(variant);
+        else update();
+      };
+      preview.append(host, input);
+      return preview;
     }
     if (node.type === "button") {
       const button = el("button", node.label);
@@ -282,6 +332,13 @@ export class Dashboard {
     const out = el("span");
     card.append(el("strong", node.label), out);
     const showFraction = node.type === "meter" ? meter(card, node) : null;
+    const stateArt = node.stateStyle && el("span");
+    let currentAsset;
+    if (stateArt) {
+      stateArt.className = "state-art";
+      stateArt.setAttribute("aria-hidden", "true");
+      card.append(stateArt);
+    }
     const limits = this.controls?.[node.actionId];
     let input,
       dragging = false,
@@ -299,6 +356,27 @@ export class Dashboard {
             : typeof data.value === "number"
               ? `${new Intl.NumberFormat(this.locale).format(data.value)} ${data.unit}`.trim()
               : data.value;
+      }
+      if (stateArt) {
+        const state = ready
+          ? (node.stateStyle.rules.findLast((rule) =>
+              typeof data.value === "number"
+                ? data.value >= rule.atLeast
+                : data.value === rule.equals,
+            ) ?? node.stateStyle.default)
+          : null;
+        if (state?.text)
+          value =
+            typeof data.value === "number"
+              ? `${value} · ${state.text}`
+              : state.text;
+        card.style.setProperty("--state-fill", state?.fill ?? "");
+        if (currentAsset !== state?.assetId) {
+          currentAsset = state?.assetId;
+          stateArt.replaceChildren();
+          if (currentAsset)
+            stateArt.append(drawVector(this.doc.assets[currentAsset]).drawing);
+        }
       }
       if (showFraction) {
         const fraction = ready
@@ -368,6 +446,105 @@ export class Dashboard {
     this.bind(node.bindingId, update);
     update();
     return card;
+  }
+  details(node) {
+    const tile = el("section");
+    tile.className = "tile";
+    const state = el("p");
+    const button = el("button", "Open details");
+    button.setAttribute("aria-label", `Open ${node.label} details`);
+    tile.append(el("h3", node.label), state, button);
+    let open = false;
+    let disposed = false;
+    let pending = false;
+    const close = () => {
+      if (open) this.nativeDetails(null);
+      open = false;
+    };
+    const ready = () => this.values[node.bindingId]?.status === "ready";
+    const update = () => {
+      const reading = this.values[node.bindingId];
+      button.disabled = !ready() || pending;
+      state.textContent = ready() ? reading.value : "Unavailable";
+      if (!ready()) close();
+      if (ready() && reading.startsAt) {
+        const date = new Date(reading.startsAt);
+        if (!Number.isNaN(date.valueOf())) {
+          const time = new Intl.DateTimeFormat(this.locale, {
+            dateStyle: "medium",
+            ...(reading.allDay ? {} : { timeStyle: "short" }),
+            timeZone: this.timeZone,
+          });
+          state.append(" · " + time.format(date));
+        }
+      }
+    };
+    button.onclick = async () => {
+      pending = true;
+      update();
+      try {
+        const details = await this.requestDetails(
+          this.revision,
+          node.bindingId,
+        );
+        if (!disposed && ready()) {
+          this.nativeDetails(details.entityId);
+          open = true;
+        }
+      } catch {
+        if (!disposed) this.announce("Details unavailable");
+      } finally {
+        pending = false;
+        if (!disposed) update();
+      }
+    };
+    this.bind(node.bindingId, update);
+    this.charts.push(() => {
+      disposed = true;
+      close();
+    });
+    update();
+    return tile;
+  }
+  image(node) {
+    const asset = this.doc.assets[node.assetId];
+    const frame = el("figure");
+    frame.className = "project-image";
+    frame.style.aspectRatio = `${asset.width}/${asset.height}`;
+    const fallback = el("figcaption", "Image unavailable");
+    const image = el("img");
+    image.alt = node.decorative ? "" : node.alt;
+    image.style.objectFit = node.fit;
+    image.style.objectPosition = (node.focalPoint ?? [50, 50])
+      .map((point) => `${point}%`)
+      .join(" ");
+    if (node.decorative) frame.setAttribute("aria-hidden", "true");
+    const fetch = new AbortController();
+    let url;
+    const load = async () => {
+      try {
+        const blob = await this.fetchImage(
+          this.revision,
+          node.assetId,
+          fetch.signal,
+        );
+        if (fetch.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        image.src = url;
+        frame.replaceChildren(image);
+      } catch {
+        // The fallback retains its dimensions for missing or unreadable images.
+      }
+    };
+    image.onerror = () => frame.replaceChildren(fallback);
+    frame.append(fallback);
+    this.charts.push(() => {
+      fetch.abort();
+      if (url) URL.revokeObjectURL(url);
+      frame.replaceChildren();
+    });
+    void load();
+    return frame;
   }
   tabs(node) {
     const container = el("section"),

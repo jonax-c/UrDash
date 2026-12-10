@@ -169,6 +169,38 @@ export async function projectTools(panel, project) {
       );
     }),
   );
+  const images = disclosure("Approved project photos");
+  const file = field(images, "Photo", "input");
+  file.type = "file";
+  file.accept = "image/jpeg,image/png,image/webp";
+  const description = field(images, "Photo description for the dashboard");
+  description.maxLength = 120;
+  const approved = el("ul");
+  for (const image of project.images ?? [])
+    approved.append(el("li", image.label));
+  images.append(
+    panel.button("Approve photo", async () => {
+      const photo = file.files?.[0];
+      const label = description.value.trim();
+      if (!photo || !label)
+        throw new Error("Choose a photo and enter its description.");
+      if (photo.size > 8 * 1024 * 1024)
+        throw new Error("Choose an image no larger than 8 MiB.");
+      const result = await panel.ha.fetchWithAuth(
+        `/api/urdash/images/${projectId}?${new URLSearchParams({ label })}`,
+        { method: "POST", body: photo },
+      );
+      if (!result.ok)
+        throw new Error(
+          (await result.json()).message || "Could not approve this photo.",
+        );
+      await panel.edit(projectId);
+      panel.status(
+        "Photo approved. Include ‘photo’ in the generation brief to use it.",
+      );
+    }),
+    approved,
+  );
   const deletion = disclosure("Delete project");
   deletion.append(
     el(
@@ -298,5 +330,5 @@ export async function projectTools(panel, project) {
     );
     panel.main.append(el("p", "Visual checks: " + checks.join(" · ")));
   }
-  panel.main.append(deletion);
+  panel.main.append(images, deletion);
 }

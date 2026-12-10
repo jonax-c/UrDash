@@ -8,11 +8,13 @@ import socket
 import sys
 import tempfile
 from contextlib import asynccontextmanager
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiohttp.test_utils import TestServer
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -311,12 +313,14 @@ async def run(folder, session, url):
             **action,
         )
         await verify_revision_lifecycle(owner, viewer, project, rid)
-        await verify_beta(owner, session, url, headers)
+        await verify_beta(owner, viewer, user, session, url, headers)
+        await verify_images(owner, viewer_token, user, session, url, headers)
+        await verify_kiosk(owner, viewer, user, session, url, headers)
         await verify_provider_options(owner, session, url, headers)
         await owner.ws.close()
         await viewer.ws.close()
     print(
-        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history, provider probe, endpoint/model reload and M3 climate/shade/scene/media/weather/Recorder"
+        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history, provider probe, endpoint/model reload and M3 climate/shade/scene/media/weather/Recorder/contact summary, private photos, kiosk adapter and revocation"
     )
 
 
@@ -401,7 +405,7 @@ async def verify_revision_lifecycle(owner, viewer, project, initial):
     await owner.request("urdash/projects/get", error="not_found", **project)
 
 
-async def verify_beta(owner, session, url, headers):
+async def verify_beta(owner, viewer, viewer_id, session, url, headers):
     scope = [
         "sensor.kitchen_temperature",
         "cover.fixture_shade",
@@ -409,6 +413,8 @@ async def verify_beta(owner, session, url, headers):
         "climate.fixture_thermostat",
         "media_player.fixture_player",
         "weather.fixture_weather",
+        "binary_sensor.kitchen_window",
+        "binary_sensor.bedroom_window",
     ]
     async with asyncio.timeout(20):
         while True:
@@ -421,7 +427,7 @@ async def verify_beta(owner, session, url, headers):
     created = await owner.request(
         "urdash/projects/create",
         title="M3 HA beta fixture",
-        brief="Show a temperature history chart, weather forecast, and device controls.",
+        brief="Show temperature history, weather forecast, device controls, and an open window count for security.",
         scope=scope,
     )
     project = {"projectId": created["projectId"]}
@@ -447,28 +453,30 @@ async def verify_beta(owner, session, url, headers):
     assert len(snapshot_used["points"]) == 24
     assert any(item["value"] is None for item in snapshot_used["points"])
     assert snapshot_used["extrema"]["max"]["value"] == 22.5
-    for binding_id, binding in doc["bindings"].items():
-        if binding["source"] != "forecast":
-            continue
-        forecast = await owner.request(
+    periods = {
+        binding["period"]: binding_id
+        for binding_id, binding in doc["bindings"].items()
+        if binding["source"] == "forecast"
+    }
+    assert periods.keys() == {"hourly", "daily"}
+
+    async def forecast(period, preview=True):
+        result = await owner.request(
             "urdash/dashboard/history",
             **project,
-            preview=True,
+            preview=preview,
             revisionId=revision,
-            bindingId=binding_id,
+            bindingId=periods[period],
         )
-        assert forecast["status"] == "ready", forecast.get("reason")
-        points = forecast["points"]
-        if binding["period"] == "hourly":
-            assert [point["value"] for point in points] == [22, None, 24]
-            assert points[2]["precipitationProbability"] == 20
-        else:
-            assert [(point["high"], point["low"]) for point in points] == [(25, 18)]
-    assert {
-        binding["period"]
-        for binding in doc["bindings"].values()
-        if binding["source"] == "forecast"
-    } == {"hourly", "daily"}
+        assert result["status"] == "ready", result.get("reason")
+        assert result["timeZone"] == "Asia/Taipei"
+        return result["points"]
+
+    hourly = await forecast("hourly")
+    daily = await forecast("daily")
+    assert [point["value"] for point in hourly] == [22, None, 24]
+    assert hourly[2]["precipitationProbability"] == 20
+    assert [(point["high"], point["low"]) for point in daily] == [(25, 18)]
     await owner.request(
         "urdash/publication/publish",
         **project,
@@ -476,6 +484,24 @@ async def verify_beta(owner, session, url, headers):
         revisionId=revision,
         operationId="beta",
     )
+    for period, control, change, expected in (
+        (
+            "hourly",
+            "forecast_hour_two",
+            26,
+            [*hourly[:2], {**hourly[2], "value": 26, "high": 26}],
+        ),
+        ("daily", "forecast_daily_low", 15, [{**daily[0], "low": 15}]),
+    ):
+        await post(
+            session,
+            url + "/api/services/input_number/set_value",
+            headers=headers,
+            json={"entity_id": "input_number." + control, "value": change},
+        )
+        async with asyncio.timeout(12):
+            while await forecast(period, preview=False) != expected:
+                await asyncio.sleep(0.1)
     for operation, value in (
         ("set_cover_position", 35),
         ("activate_scene", None),
@@ -520,7 +546,295 @@ async def verify_beta(owner, session, url, headers):
                 ):
                     break
                 await asyncio.sleep(0.05)
-    await owner.request("urdash/projects/delete", expectedVersion=3, **project)
+    await owner.request(
+        "urdash/projects/share", expectedVersion=3, viewers=[viewer_id], **project
+    )
+    await viewer.request("urdash/dashboard/subscribe", preview=False, **project)
+    before = await viewer.event("snapshot")
+    assert before["values"]["open_contacts"]["value"] == 0
+    await post(
+        session,
+        url + "/api/services/input_boolean/turn_on",
+        headers=headers,
+        json={"entity_id": "input_boolean.kitchen_window"},
+    )
+    async with asyncio.timeout(10):
+        while True:
+            changed = await viewer.event("update")
+            if changed["values"].get("open_contacts", {}).get("value") == 1:
+                break
+    bedroom = next(
+        key
+        for key, binding in doc["bindings"].items()
+        if binding.get("entityId") == "binary_sensor.bedroom_window"
+    )
+    assert bedroom not in changed["values"]
+    await post(
+        session,
+        url + "/api/states/binary_sensor.kitchen_window",
+        headers=headers,
+        json={"state": "unavailable", "attributes": {"device_class": "window"}},
+    )
+    unavailable = await viewer.event("update")
+    assert unavailable["values"]["open_contacts"] == {"status": "unavailable"}
+    await owner.request("config/auth/update", user_id=viewer_id, group_ids=[])
+    redacted = await viewer.event("snapshot")
+    assert "open_contacts" not in redacted["values"]
+    assert "Open doors and windows" not in json.dumps(redacted)
+    await owner.request("urdash/projects/delete", expectedVersion=4, **project)
+
+
+async def verify_images(owner, viewer_token, user, session, url, headers):
+    created = await owner.request(
+        "urdash/projects/create",
+        title="Private photos",
+        brief="Show temperature and a kitchen photo",
+        scope=["sensor.kitchen_temperature"],
+    )
+    pid = created["projectId"]
+    project = {"projectId": pid}
+    path = url + "/api/urdash/images/" + pid
+    image_headers = {**headers, "Content-Type": "image/png"}
+    async with session.post(
+        path,
+        params={"label": "Kitchen photo"},
+        headers=image_headers,
+        data=b"not an image",
+    ) as response:
+        assert response.status == 400
+    buffer = BytesIO()
+    Image.new("RGB", (8, 6), "teal").save(buffer, "PNG")
+    async with session.post(
+        path,
+        params={"label": "Kitchen photo"},
+        headers=image_headers,
+        data=buffer.getvalue(),
+    ) as response:
+        assert response.status == 200, await response.text()
+        image = await response.json()
+    assert (image["width"], image["height"]) == (8, 6)
+    job = await wait_job(owner, project, expectedVersion=2)
+    assert job["status"] == "completed", job.get("diagnostic")
+    revision = job["revisionId"]
+    document = (
+        await owner.request("urdash/revisions/get", **project, revisionId=revision)
+    )["document"]
+    assert document["assets"][image["id"]] == {"type": "image", "width": 8, "height": 6}
+    image_path = path + "/" + image["id"]
+    private = {"revision": revision, "preview": "1"}
+    public = {"revision": revision}
+    async with session.get(image_path, params=private, headers=headers) as response:
+        assert response.status == 200 and response.content_type == "image/webp"
+        assert response.headers["Cache-Control"] == "private, no-store"
+        with Image.open(BytesIO(await response.read())) as raster:
+            assert raster.size == (8, 6)
+    async with session.get(image_path, params=private) as response:
+        assert response.status == 401
+    await owner.request(
+        "urdash/publication/publish",
+        **project,
+        expectedVersion=3,
+        revisionId=revision,
+        operationId="private-image",
+    )
+    await owner.request("config/auth/update", user_id=user, group_ids=["system-users"])
+    await owner.request(
+        "urdash/projects/share", expectedVersion=4, viewers=[user], **project
+    )
+    viewer_headers = {"Authorization": "Bearer " + viewer_token}
+    async with session.get(
+        image_path, params=private, headers=viewer_headers
+    ) as response:
+        assert response.status == 404
+    async with session.get(
+        image_path, params=public, headers=viewer_headers
+    ) as response:
+        assert response.status == 200
+    async with session.post(
+        path,
+        params={"label": "Unapproved"},
+        headers=viewer_headers,
+        data=buffer.getvalue(),
+    ) as response:
+        assert response.status == 404
+    new_job = await wait_job(
+        owner, project, expectedVersion=5, brief="Show temperature"
+    )
+    assert new_job["status"] == "completed"
+    await owner.request(
+        "urdash/publication/publish",
+        **project,
+        expectedVersion=6,
+        revisionId=new_job["revisionId"],
+        operationId="no-image",
+    )
+    async with session.get(
+        image_path, params=public, headers=viewer_headers
+    ) as response:
+        assert response.status == 404
+    await owner.request(
+        "urdash/publication/restore",
+        **project,
+        expectedVersion=7,
+        revisionId=revision,
+        operationId="restore-image",
+    )
+    async with session.get(
+        image_path, params=public, headers=viewer_headers
+    ) as response:
+        assert response.status == 200
+    await owner.request(
+        "urdash/projects/share", expectedVersion=8, viewers=[], **project
+    )
+    async with session.get(
+        image_path, params=public, headers=viewer_headers
+    ) as response:
+        assert response.status == 404
+    await owner.request("urdash/projects/delete", **project, expectedVersion=9)
+    async with session.get(image_path, params=public, headers=headers) as response:
+        assert response.status == 404
+
+
+async def verify_kiosk(owner, viewer, viewer_id, session, url, headers):
+    camera = "camera.kiosk"
+    calendar = "calendar.kiosk"
+    kitchen = "fan.kitchen_fan"
+    bedroom = "fan.bedroom_fan"
+    charge = "sensor.ev_charge"
+    for entity, state, attributes in (
+        (
+            camera,
+            "idle",
+            {
+                "friendly_name": "Entry camera",
+                "entity_picture": "frame-must-stay-local",
+            },
+        ),
+        (
+            calendar,
+            "off",
+            {
+                "friendly_name": "Family calendar",
+                "message": "Private event fixture",
+                "start_time": "2027-01-04 15:15:00",
+            },
+        ),
+    ):
+        await post(
+            session,
+            url + "/api/states/" + entity,
+            headers=headers,
+            json={"state": state, "attributes": attributes},
+        )
+    scope = [camera, calendar, kitchen, bedroom, charge]
+    async with asyncio.timeout(15):
+        while (
+            not set(scope) <= (await owner.request("urdash/capabilities/list")).keys()
+        ):
+            await asyncio.sleep(0.1)
+    created = await owner.request(
+        "urdash/projects/create",
+        title="Kiosk fixture",
+        brief="Show fan controls, EV charge, camera and calendar",
+        scope=scope,
+    )
+    project = {"projectId": created["projectId"]}
+    job = await wait_job(owner, project, expectedVersion=1)
+    assert job["status"] == "completed", job.get("diagnostic")
+    revision = job["revisionId"]
+    action = {**project, "revisionId": revision}
+    record = await owner.request("urdash/revisions/get", **action)
+    doc = record["document"]
+    assert "Private event fixture" not in json.dumps(record)
+    assert "frame-must-stay-local" not in json.dumps(record)
+
+    def reading(entity):
+        return next(
+            key for key, value in doc["bindings"].items() if value["entityId"] == entity
+        )
+
+    await owner.request(
+        "urdash/publication/publish", **action, expectedVersion=2, operationId="kiosk"
+    )
+    await owner.request(
+        "urdash/projects/share", **project, expectedVersion=3, viewers=[viewer_id]
+    )
+    await viewer.request("urdash/dashboard/subscribe", **project, preview=False)
+    dashboard = await viewer.event("snapshot")
+    event = dashboard["values"][reading(calendar)]
+    assert event["value"] == "Private event fixture" and event["startsAt"].endswith(
+        "+08:00"
+    )
+    assert "frame-must-stay-local" not in json.dumps(dashboard)
+    assert (
+        await viewer.request(
+            "urdash/dashboard/details",
+            **action,
+            preview=False,
+            bindingId=reading(camera),
+        )
+    ) == {"entityId": camera}
+
+    async def change(operation, value, error=None):
+        key = next(
+            key
+            for key, item in doc["actions"].items()
+            if item["operation"] == operation and item["entityId"] == kitchen
+        )
+        await owner.request(
+            "urdash/actions/invoke", **action, actionId=key, input=value, error=error
+        )
+
+    await change("set_fan_power", False)
+    await change("set_fan_power", True)
+    await change("set_speed", 35)
+    await change("set_oscillation", True)
+    async with session.get(url + "/api/states/" + kitchen, headers=headers) as response:
+        state = await response.json()
+        assert (
+            state["attributes"]["percentage"] == 35
+            and state["attributes"]["oscillating"]
+        )
+    async with session.get(url + "/api/states/" + bedroom, headers=headers) as response:
+        state = await response.json()
+        assert state["attributes"]["percentage"] == 30
+    await post(
+        session,
+        url + "/api/services/input_number/set_value",
+        headers=headers,
+        json={"entity_id": "input_number.ev_charge", "value": 76},
+    )
+    async with asyncio.timeout(12):
+        while True:
+            event = await viewer.event(None)
+            if event["values"].get(reading(charge), {}).get("value") == 76:
+                break
+    await post(
+        session,
+        url + "/api/services/input_boolean/turn_off",
+        headers=headers,
+        json={"entity_id": "input_boolean.fan_available"},
+    )
+    async with asyncio.timeout(12):
+        while True:
+            event = await viewer.event(None)
+            if event["values"].get(reading(kitchen), {}).get("status") == "unavailable":
+                break
+    await change("set_speed", 70, error="capability_unavailable")
+    await owner.request("config/auth/update", user_id=viewer_id, group_ids=[])
+    async with asyncio.timeout(12):
+        while True:
+            event = await viewer.event(None)
+            if event.get("kind") == "snapshot" and not event["values"]:
+                break
+    await viewer.request(
+        "urdash/dashboard/details",
+        **action,
+        preview=False,
+        bindingId=reading(camera),
+        error="not_found",
+    )
+    await owner.request("urdash/projects/delete", **project, expectedVersion=4)
 
 
 async def verify_provider_options(owner, session, url, headers):

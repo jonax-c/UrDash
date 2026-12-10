@@ -75,6 +75,8 @@ def fixture_document(project, catalog):
                     else ""
                 ),
             }
+            if field in ("calendar_event", "camera_state"):
+                node.update(type="details", label=cap["label"])
             for op in cap["operations"]:
                 target, typ = CONTRACT["operations"][op]
                 if target != field:
@@ -154,6 +156,58 @@ def fixture_document(project, catalog):
                     "label": f"{operation.replace('_', ' ').capitalize()} · {cap['label']}",
                 }
             )
+    if "open" in brief and any(
+        term in brief for term in ("count", "summary", "security")
+    ):
+        contacts = [
+            key
+            for key, reading in bindings.items()
+            if reading["source"] == "entity"
+            and reading["field"] == "active"
+            and catalog[reading["entityId"]].get("openingSensor")
+        ]
+        if 0 < len(contacts) <= 16:
+            bindings["open_contacts"] = {
+                "source": "derived",
+                "operation": "countMatching",
+                "inputs": contacts,
+                "match": True,
+                "unit": "",
+            }
+            overview.append(
+                {
+                    "id": "contact_count",
+                    "bindingId": "open_contacts",
+                    "type": "value",
+                    "label": "Open doors and windows",
+                }
+            )
+        else:
+            diagnostics.append(
+                "Select one through sixteen door or window sensors for the security summary."
+            )
+    images = {}
+    if any(word in brief for word in ("photo", "image", "照片")):
+        for image in project.get("images", {}).values():
+            key = image["id"]
+            images[key] = {
+                "type": "image",
+                "width": image["width"],
+                "height": image["height"],
+            }
+            overview.append(
+                {
+                    "id": key,
+                    "type": "image",
+                    "assetId": key,
+                    "fit": "cover",
+                    "alt": image["label"],
+                }
+            )
+        if not images:
+            diagnostics.append(
+                "Approve a project photo before generating a photo card."
+            )
     if not lighting:
         lighting.append(
             {
@@ -182,6 +236,8 @@ def fixture_document(project, catalog):
         "bindings": bindings,
         "actions": actions,
     }
+    if images:
+        doc["assets"] = images
     return doc, diagnostics
 
 

@@ -130,7 +130,7 @@ function playTrack(layer, track, fallback) {
   animation.beginElement?.();
 }
 
-function drawVector(asset) {
+export function drawVector(asset) {
   const drawing = svg("svg", {
     viewBox: `0 0 ${asset.width} ${asset.height}`,
     "aria-hidden": true,
@@ -220,16 +220,27 @@ export function mountIcon(host, node, assets, motionEnabled) {
   intersection?.observe(host);
   preference?.addEventListener("change", render);
   document.addEventListener("visibilitychange", visibility);
+  function setVariant(resolved) {
+    const next = JSON.stringify(resolved);
+    if (identity === next) return;
+    identity = next;
+    selected = resolved;
+    render();
+  }
   return {
+    showVariant(variant) {
+      const weather = resolveWeather(node, {
+        status: "ready",
+        value: variant.condition,
+        phase: variant.phase,
+      });
+      setVariant({ ...weather, assetId: variant.assetId });
+    },
     update(data) {
       const resolved = node.assetId
         ? { assetId: node.assetId, label: node.label, glyph: "—" }
         : resolveWeather(node, data);
-      const next = JSON.stringify(resolved);
-      if (identity === next) return;
-      identity = next;
-      selected = resolved;
-      render();
+      setVariant(resolved);
     },
     motionChanged: render,
     dispose() {
@@ -295,7 +306,7 @@ function formatTimestamp(value, locale, timeZone) {
   }).format(new Date(value));
 }
 
-export function drawChart(host, node, series, locale) {
+export function drawChart(host, node, series, locale, assets = {}) {
   const points = series.points || [];
   const measured = points.filter((point) => Number.isFinite(point.value));
   host.replaceChildren();
@@ -434,21 +445,26 @@ export function drawChart(host, node, series, locale) {
       : "Missing";
     if (threshold) amount.append(" · " + threshold.label);
     if (point.condition) {
-      const { glyph, label } = resolveWeather(
-        { variants: [] },
-        {
-          status: "ready",
-          value: point.condition,
-          phase: point.phase,
-        },
-      );
+      const { glyph, label, assetId } = resolveWeather(node, {
+        status: "ready",
+        value: point.condition,
+        phase: point.phase,
+      });
       amount.append(" · " + label);
       if (Number.isFinite(point.precipitationProbability)) {
         amount.append(
           ` · ${format.format(point.precipitationProbability)}% precipitation`,
         );
       }
-      if (valid) {
+      if (valid && assets[assetId]) {
+        const weather = drawVector(assets[assetId]).drawing;
+        weather.setAttribute("class", "forecast-art");
+        weather.setAttribute("x", middle - 8);
+        weather.setAttribute("y", Math.max(0, y(point.value) - 18));
+        weather.setAttribute("width", 16);
+        weather.setAttribute("height", 16);
+        graph.append(weather);
+      } else if (valid) {
         const badge = svg("text", {
           x: middle,
           y: Math.max(8, y(point.value) - 5),

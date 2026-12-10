@@ -212,7 +212,7 @@ input.slider-vertical {
 }
 .meter-track i {
   width: var(--fraction, 0%);
-  background: var(--meter-fill, var(--accent));
+  background: var(--state-fill, var(--meter-fill, var(--accent)));
 }
 .meter-track[data-orientation="vertical"],
 .meter-track[data-shape="tank"],
@@ -240,7 +240,7 @@ input.slider-vertical {
   background: var(--meter-track, #d3dfdb);
 }
 .meter-track[data-shape="segments"] i[data-filled="true"] {
-  background: var(--meter-fill, var(--accent));
+  background: var(--state-fill, var(--meter-fill, var(--accent)));
 }
 .meter-track[data-shape="ring"] {
   background: none;
@@ -250,7 +250,7 @@ input.slider-vertical {
   stroke: var(--meter-track, #d3dfdb);
 }
 .meter-ring-fill {
-  stroke: var(--meter-fill, var(--accent));
+  stroke: var(--state-fill, var(--meter-fill, var(--accent)));
 }
 .meter-track[data-rounded="true"] .meter-ring-fill {
   stroke-linecap: round;
@@ -354,4 +354,35 @@ input.slider-vertical {
 }
 [data-text-role="headline"] {
   font-weight: 700;
+}
+
+.tile input {
+  accent-color: var(--state-fill, var(--accent));
+}
+.state-art:empty {
+  display: none;
+}
+.state-art svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.project-image {
+  margin: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  max-height: 20rem;
+  width: 100%;
+  overflow: hidden;
+  background: #eef2ee;
+  color: #193838;
+  border-radius: 12px;
+}
+.project-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }

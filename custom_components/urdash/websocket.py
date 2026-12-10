@@ -16,6 +16,7 @@ from homeassistant.helpers.event import (
 from .contract import Problem
 from .devices import action_ready, catalog, permitted, service_call
 from .history import read_history
+from .images import remove_images
 from .projection import project_view
 from .projects import access, find_revision
 from .weather_series import read_forecast
@@ -64,6 +65,7 @@ COMMANDS = {
     "publication/restore": PUBLISH,
     "dashboard/subscribe": {**PID, "preview": bool},
     "dashboard/history": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
+    "dashboard/details": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
     "actions/invoke": {
         **PID,
         "revisionId": ID,
@@ -84,23 +86,81 @@ def metadata(p, actor):
         public.update(
             {k: p[k] for k in ("brief", "scope", "version", "draft", "viewers")}
         )
+        public["images"] = list(p.get("images", {}).values())
         public["diagnostics"] = (
             p["revisions"][p["draft"]]["diagnostics"] if p["draft"] else []
         )
     return public
 
 
-def subscribe(hass, conn, msg, projects):
+class StateWatches:
+    """Share live changes across dashboards with the same entitled entity set."""
+
+    def __init__(self, hass):
+        self.hass = hass
+        self.scopes = {}
+        self.connections = {}
+
+    def reserve(self, conn):
+        count = self.connections.get(conn, 0)
+        if count >= 8 or sum(self.connections.values()) >= 64:
+            raise Problem(
+                "subscription_limit", "Close another dashboard before subscribing."
+            )
+        self.connections[conn] = count + 1
+
+    def release(self, conn):
+        count = self.connections[conn]
+        if count == 1:
+            del self.connections[conn]
+        else:
+            self.connections[conn] = count - 1
+
+    def watch(self, entities, listener):
+        if not entities:
+            return None
+        scope = frozenset(entities)
+        if scope not in self.scopes:
+            listeners = set()
+
+            @callback
+            def notify(event):
+                for entry in tuple(listeners):
+                    entry(event)
+
+            stop = async_track_state_change_event(self.hass, scope, notify)
+            self.scopes[scope] = (listeners, stop)
+        listeners, stop = self.scopes[scope]
+        listeners.add(listener)
+
+        @callback
+        def detach():
+            listeners.discard(listener)
+            if not listeners:
+                stop()
+                del self.scopes[scope]
+
+        return detach
+
+
+def subscribe(hass, conn, msg, projects, watches):
     pid = msg["projectId"]
     mid = msg["id"]
     snapshot, entities = project_view(
         hass, projects.records, pid, conn.user, msg["preview"]
     )
+    watches.reserve(conn)
     callbacks = []
     stop_states = None
+    closed = False
 
     @callback
     def stop():
+        nonlocal closed
+        if closed:
+            return
+        closed = True
+        watches.release(conn)
         if stop_states:
             stop_states()
         for remove in callbacks:
@@ -110,6 +170,8 @@ def subscribe(hass, conn, msg, projects):
     @callback
     def refresh(_=None):
         nonlocal snapshot, entities, stop_states
+        if closed:
+            return
         try:
             current, allowed = project_view(
                 hass, projects.records, pid, conn.user, msg["preview"]
@@ -143,11 +205,7 @@ def subscribe(hass, conn, msg, projects):
         if allowed != entities:
             if stop_states:
                 stop_states()
-            stop_states = (
-                async_track_state_change_event(hass, allowed, refresh)
-                if allowed
-                else None
-            )
+            stop_states = watches.watch(allowed, refresh)
         entities, snapshot = allowed, current
 
     @callback
@@ -160,8 +218,7 @@ def subscribe(hass, conn, msg, projects):
             refresh()
 
     projects.listeners.add(project_changed)
-    if entities:
-        stop_states = async_track_state_change_event(hass, entities, refresh)
+    stop_states = watches.watch(entities, refresh)
     callbacks.extend(
         hass.bus.async_listen(event, refresh)
         for event in (EVENT_USER_UPDATED, EVENT_USER_REMOVED)
@@ -249,6 +306,7 @@ async def dispatch(hass, conn, msg):
             "actions/invoke",
             "dashboard/subscribe",
             "dashboard/history",
+            "dashboard/details",
         ),
     )
     if name == "projects/get":
@@ -268,6 +326,7 @@ async def dispatch(hass, conn, msg):
         result = await projects.delete(pid, actor, msg["expectedVersion"])
         if (job := p.get("job")) and (task := jobs.tasks.get(job["jobId"])):
             task.cancel()
+        await remove_images(hass, pid)
         return result
     if name == "revisions/list":
         return [
@@ -302,9 +361,9 @@ async def dispatch(hass, conn, msg):
             kind=name.split("/")[1],
         )
     if name == "dashboard/subscribe":
-        subscribe(hass, conn, msg, projects)
+        subscribe(hass, conn, msg, projects, runtime["watches"])
         return None
-    if name == "dashboard/history":
+    if name in ("dashboard/history", "dashboard/details"):
         revision = msg["revisionId"]
         pointer = "draft" if msg["preview"] else "published"
         if msg["preview"]:
@@ -312,11 +371,21 @@ async def dispatch(hass, conn, msg):
         if p[pointer] != revision:
             raise Problem("stale_revision", "Open the current dashboard revision.")
         binding = p["revisions"][revision]["document"]["bindings"].get(msg["bindingId"])
-        if not binding or binding["source"] not in ("history", "forecast"):
-            raise Problem("not_found", "History series unavailable.")
+        details = name == "dashboard/details"
+        if not binding or binding["source"] not in (
+            ("entity",) if details else ("history", "forecast")
+        ):
+            raise Problem("not_found", "Reading unavailable.")
         entity = binding["entityId"]
         if entity not in p["scope"] or not permitted(user, entity, POLICY_READ):
             raise Problem("not_found", "History series unavailable.")
+        if details:
+            if binding["field"] not in ("calendar_event", "camera_state"):
+                raise Problem("not_found", "Details unavailable.")
+            state = hass.states.get(entity)
+            if state is None or state.state in ("unavailable", "unknown"):
+                raise Problem("not_found", "Details unavailable.")
+            return {"entityId": entity}
         if binding["source"] == "forecast":
             result = await read_forecast(hass, binding, conn.context(msg))
         else:

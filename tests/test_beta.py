@@ -381,3 +381,129 @@ class ForecastSeriesTest(unittest.TestCase):
             - datetime.fromisoformat(result[0]["time"]),
             timedelta(hours=23),
         )
+
+
+class DerivedTest(unittest.TestCase):
+    def test_live_contact_changes_and_denied_input_removes_nested_summary(self):
+        from custom_components.urdash.derived import add_summaries
+        from custom_components.urdash.generation import compose
+
+        docs, _ = compose(
+            {"title": "Rooms", "brief": "Show an open window count for security"},
+            {
+                f"binary_sensor.{room}": {
+                    "fields": ["active"],
+                    "label": room,
+                    "operations": [],
+                    "openingSensor": True,
+                }
+                for room in ("kitchen", "bedroom")
+            },
+        )
+        bindings = docs["bindings"]
+        contacts = bindings["open_contacts"]["inputs"]
+        bindings["nested"] = {
+            "source": "derived",
+            "unit": "",
+            "operation": "sum",
+            "inputs": ["open_contacts"],
+        }
+        readings = {
+            key: {"status": "ready", "unit": "", "value": False} for key in contacts
+        }
+        add_summaries(bindings, readings)
+        self.assertEqual(readings["nested"]["value"], 0)
+        changed = {key: readings[key].copy() for key in contacts}
+        changed[contacts[0]]["value"] = True
+        add_summaries(bindings, changed)
+        self.assertEqual(changed["open_contacts"]["value"], 1)
+        self.assertEqual(changed["nested"]["value"], 1)
+        denied = {contacts[1]: readings[contacts[1]]}
+        add_summaries(bindings, denied)
+        self.assertNotIn("open_contacts", denied)
+        self.assertNotIn("nested", denied)
+        underway = {contacts[0]: {"status": "unavailable"}, **denied}
+        add_summaries(bindings, underway)
+        self.assertEqual(underway["nested"], {"status": "unavailable"})
+
+    def test_cycles_and_invalid_input_types_rejected(self):
+        from custom_components.urdash.derived import validate_recipes
+
+        one = {
+            "source": "derived",
+            "operation": "sum",
+            "unit": "W",
+            "inputs": ["other"],
+        }
+        with self.assertRaisesRegex(Problem, "cycle"):
+            validate_recipes({"one": one, "other": {**one, "inputs": ["one"]}})
+        with self.assertRaisesRegex(Problem, "numeric inputs"):
+            validate_recipes(
+                {"one": one, "other": {"source": "entity", "field": "power"}}
+            )
+
+    def test_unit_conversion_and_undefined_ratio(self):
+        from custom_components.urdash.derived import evaluate
+
+        def reading(value, unit):
+            return {"status": "ready", "value": value, "unit": unit}
+
+        result = evaluate({"operation": "convert", "unit": "m³"}, [reading(500, "L")])
+        self.assertEqual(result, reading(0.5, "m³"))
+        result = evaluate(
+            {"operation": "percentage", "unit": "%"}, [reading(5, ""), reading(7, "")]
+        )
+        self.assertAlmostEqual(result["value"], 71.4285714)
+        for args in (
+            [reading(5, ""), reading(0, "")],
+            [reading(5, "L"), reading(7, "W")],
+        ):
+            self.assertEqual(
+                evaluate({"operation": "ratio", "unit": ""}, args),
+                {"status": "unavailable"},
+            )
+
+
+class WatchTest(unittest.TestCase):
+    def test_entitled_scope_shared_and_detached_after_last_consumer(self):
+        from unittest.mock import Mock, patch
+
+        from custom_components.urdash.websocket import StateWatches
+
+        first, second, detach = Mock(), Mock(), Mock()
+        with patch(
+            "custom_components.urdash.websocket.async_track_state_change_event",
+            return_value=detach,
+        ) as track:
+            watches = StateWatches(object())
+            leave_first = watches.watch({"light.one", "light.two"}, first)
+            leave_second = watches.watch({"light.two", "light.one"}, second)
+            self.assertEqual(track.call_count, 1)
+            event = object()
+            notify = track.call_args.args[-1]
+            notify(event)
+            first.assert_called_once_with(event)
+            second.assert_called_once_with(event)
+            leave_first()
+            detach.assert_not_called()
+            notify(event)
+            self.assertEqual(first.call_count, 1)
+            self.assertEqual(second.call_count, 2)
+            leave_second()
+            detach.assert_called_once()
+            self.assertFalse(watches.scopes)
+
+    def test_subscription_limit_releases_capacity(self):
+        from custom_components.urdash.websocket import StateWatches
+
+        watches = StateWatches(object())
+        client = object()
+        for _ in range(8):
+            watches.reserve(client)
+        with self.assertRaisesRegex(Problem, "Close another dashboard"):
+            watches.reserve(client)
+        watches.release(client)
+        watches.reserve(client)
+        for _ in range(8):
+            watches.release(client)
+        self.assertFalse(watches.connections)

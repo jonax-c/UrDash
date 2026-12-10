@@ -150,3 +150,66 @@ def chart_thresholds(node, path):
             "Expected a short threshold name",
         )
         previous = value
+
+
+def state_style(style, value_type, assets, path):
+    require(
+        value_type in ("boolean", "enum", "number"),
+        path,
+        "Unsupported state style binding type",
+    )
+    record(style, path, ("default", "rules"))
+
+    def appearance(values, at, match=()):
+        record(values, at, match, ("text", "fill", "assetId"))
+        if "fill" in values:
+            require(color(values["fill"]), at + ".fill", "Expected a hex color")
+        if "text" in values:
+            text = values["text"]
+            require(
+                isinstance(text, str) and 0 < len(text.strip()) <= 64,
+                at + ".text",
+                "Expected short state text",
+            )
+        if "assetId" in values:
+            asset = values["assetId"]
+            require(
+                isinstance(asset, str)
+                and assets.get(asset, {}).get("type") == "vector",
+                at + ".assetId",
+                "Expected a known vector asset",
+            )
+
+    appearance(style["default"], path + ".default")
+    rules = style["rules"]
+    require(
+        isinstance(rules, list) and len(rules) <= 16,
+        path + ".rules",
+        "Expected at most 16 rules",
+    )
+    used = set()
+    previous = float("-inf")
+    key = "atLeast" if value_type == "number" else "equals"
+    for index, rule in enumerate(rules):
+        at = f"{path}.rules[{index}]"
+        appearance(rule, at, (key,))
+        match = rule[key]
+        if value_type == "number":
+            require(
+                finite(match) and match > previous,
+                at,
+                "Expected strictly increasing thresholds",
+            )
+            previous = match
+        else:
+            valid = (
+                type(match) is bool
+                if value_type == "boolean"
+                else isinstance(match, str) and 0 < len(match) <= 64
+            )
+            require(
+                valid and match not in used,
+                at,
+                "Expected a unique value of the binding type",
+            )
+            used.add(match)

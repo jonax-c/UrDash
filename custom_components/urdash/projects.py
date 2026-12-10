@@ -43,6 +43,21 @@ def find_revision(project, revision_id):
     return revision
 
 
+def validate_project_document(project, document, catalog):
+    validate(document, catalog)
+    for key, asset in document.get("assets", {}).items():
+        if asset["type"] == "image":
+            reference = project.get("images", {}).get(key)
+            if not reference or any(
+                asset[field] != reference[field] for field in ("height", "width")
+            ):
+                raise Problem(
+                    "invalid_document",
+                    "Image is unavailable in this project.",
+                    "$.assets." + key,
+                )
+
+
 def job_record(project, job_id):
     job = project.get("job")
     if not job or job["jobId"] != job_id:
@@ -104,6 +119,36 @@ class Projects:
             return p, {"version": p["version"]}
 
         return await self.change(pid, edit)
+
+    async def approve_image(self, pid, actor, expected, image, limit, store):
+        async with self.lock:
+            project = access(self.records, pid, actor, True)
+            check_version(project, expected)
+            images = project.get("images", {})
+            if image["id"] in images:
+                return images[image["id"]]
+            if (
+                len(images) >= 64
+                or sum(item["size"] for item in images.values()) + image["size"] > limit
+            ):
+                raise Problem("asset_limit", "The project image library is full.")
+            undo = await store()
+            project = {
+                **project,
+                "images": {**images, image["id"]: image},
+                "version": expected + 1,
+                "updated": now(),
+            }
+            records = {**self.records, pid: project}
+            try:
+                await self.persist(records)
+            except OSError:
+                await undo()
+                raise
+            self.records = records
+            for listener in tuple(self.listeners):
+                listener(pid)
+            return image
 
     async def delete(self, pid, actor, expected):
         def edit(p):
@@ -169,7 +214,7 @@ class Projects:
             check_version(p, job["base"])
             if time() >= job["deadline"]:
                 raise Problem("generation_timeout", "Generation timed out. Retry.")
-            validate(doc, catalog(p["scope"]))
+            validate_project_document(p, doc, catalog(p["scope"]))
             rid = uid()
             p["revisions"][rid] = {
                 "id": rid,
@@ -224,7 +269,7 @@ class Projects:
                 return None, prior["result"]
             check_version(p, expected)
             revision = find_revision(p, rid)
-            validate(revision["document"], catalog(p["scope"]))
+            validate_project_document(p, revision["document"], catalog(p["scope"]))
             result = {
                 "revisionId": rid,
                 "version": expected + 1,

@@ -219,6 +219,28 @@ def validate_assets(assets):
     for asset_id, asset in assets.items():
         path = f"$.assets.{asset_id}"
         require(identifier(asset_id), path, "Invalid asset ID")
+        if isinstance(asset, dict) and asset.get("type") == "image":
+            record(asset, path, ("type", "width", "height"))
+            width, height = asset["width"], asset["height"]
+            require(
+                all(
+                    character in "0123456789abcdef"
+                    for character in asset_id.removeprefix("img_")
+                )
+                and asset_id.startswith("img_")
+                and len(asset_id) == 68,
+                path,
+                "Expected an approved image ID",
+            )
+            require(
+                type(width) is int
+                and type(height) is int
+                and 0 < width * height <= 16_000_000
+                and width > 0,
+                path,
+                "Image size exceeds pixel budget",
+            )
+            continue
         record(asset, path, ("type", "width", "height", "layers"), ("animations",))
         require(asset["type"] == "vector", path + ".type", "Unsupported asset type")
         width, height = asset["width"], asset["height"]
@@ -311,7 +333,8 @@ def validate_icon(node, path, bindings, assets):
             "Expected fixed artwork or weather variants",
         )
         require(
-            isinstance(node["assetId"], str) and node["assetId"] in assets,
+            isinstance(node["assetId"], str)
+            and assets.get(node["assetId"], {}).get("type") == "vector",
             path + ".assetId",
             "Unknown asset",
         )
@@ -325,11 +348,15 @@ def validate_icon(node, path, bindings, assets):
     require(
         isinstance(ref, str)
         and ref in bindings
+        and bindings[ref]["source"] == "entity"
         and bindings[ref]["field"] == "condition",
         path + ".bindingId",
         "Expected weather condition binding",
     )
-    variants = node.get("variants", [])
+    validate_variants(node.get("variants", []), path, assets)
+
+
+def validate_variants(variants, path, assets):
     require(
         isinstance(variants, list) and len(variants) <= CONTRACT["maxAssets"],
         path + ".variants",
@@ -348,7 +375,8 @@ def validate_icon(node, path, bindings, assets):
         require((condition, phase) not in seen, key, "Duplicate condition and phase")
         seen.add((condition, phase))
         require(
-            isinstance(variant["assetId"], str) and variant["assetId"] in assets,
+            isinstance(variant["assetId"], str)
+            and assets.get(variant["assetId"], {}).get("type") == "vector",
             key + ".assetId",
             "Unknown asset",
         )

@@ -154,13 +154,15 @@ def validate(doc, catalog):
         ),
         ("assets",),
     )
+    from .derived import binding_type, validate_recipes
     from .layout_contract import (
         PRESENTATION,
         PROFILES,
         chart_thresholds,
+        state_style,
         validate_presentation,
     )
-    from .vector_contract import validate_assets
+    from .vector_contract import validate_assets, validate_variants
 
     assets = doc.get("assets", {})
     validate_assets(assets)
@@ -195,6 +197,8 @@ def validate(doc, catalog):
             require(identifier(key), path, "Invalid ID")
             if group == "bindings":
                 source = item.get("source") if isinstance(item, dict) else None
+                if source == "derived":
+                    continue
                 extras = (
                     ("window", "hours", "bucketMinutes", "aggregation")
                     if source == "history"
@@ -272,6 +276,7 @@ def validate(doc, catalog):
                     path + ".input",
                     "Incompatible action input",
                 )
+    validate_recipes(doc["bindings"])
     views = doc["views"]
     require(
         isinstance(views, list) and 0 < len(views) <= c["maxViews"],
@@ -330,12 +335,15 @@ def validate(doc, catalog):
                 "meter": ("orientation", "segments", "track", "fill", "rounded"),
                 "icon": ("assetId", "bindingId", "variants", "label", "decorative"),
                 "text": ("headingLevel", "role"),
-                "chart": ("showExtrema", "thresholds"),
+                "image": ("alt", "decorative", "focalPoint"),
+                "chart": ("showExtrema", "thresholds", "variants"),
             }.get(kind, ())
         )
         required = c["nodes"][kind]
         if kind == "button":
             required, extra = ("label",), ("viewId", "actionId")
+        if kind in ("value", "meter", "switch", "slider", "select"):
+            extra = (*extra, "stateStyle")
         record(
             node, path, ("id", "type", *required), (*extra, *PRESENTATION, "responsive")
         )
@@ -406,6 +414,31 @@ def validate(doc, catalog):
                 path + ".display",
                 "Invalid clock display",
             )
+        elif kind == "image":
+            ref = node["assetId"]
+            require(
+                isinstance(ref, str) and assets.get(ref, {}).get("type") == "image",
+                path + ".assetId",
+                "Expected approved raster image",
+            )
+            require(
+                node["fit"] in ("cover", "contain"), path + ".fit", "Unknown image fit"
+            )
+            decorative = node.get("decorative", False)
+            require(
+                type(decorative) is bool and (decorative or string(node.get("alt"))),
+                path + ".alt",
+                "Provide an image description or mark it decorative",
+            )
+            if "focalPoint" in node:
+                point = node["focalPoint"]
+                require(
+                    isinstance(point, list)
+                    and len(point) == 2
+                    and all(finite(value) and 0 <= value <= 100 for value in point),
+                    path + ".focalPoint",
+                    "Expected two percentages from 0 to 100",
+                )
         elif kind == "icon":
             from .vector_contract import validate_icon
 
@@ -469,8 +502,29 @@ def validate(doc, catalog):
                     path + ".bindingId",
                     "Charts require a timestamped series",
                 )
+            if kind == "details":
+                require(
+                    binding["source"] == "entity"
+                    and binding["field"] in ("calendar_event", "camera_state"),
+                    path + ".bindingId",
+                    "Expected calendar or camera reading",
+                )
+            if "stateStyle" in node:
+                state_style(
+                    node["stateStyle"],
+                    binding_type(binding),
+                    assets,
+                    path + ".stateStyle",
+                )
             if kind == "chart":
                 chart_thresholds(node, path)
+                if "variants" in node:
+                    require(
+                        binding["source"] == "forecast",
+                        path + ".variants",
+                        "Weather icon variants require a forecast",
+                    )
+                    validate_variants(node["variants"], path, assets)
                 require(
                     node["shape"] in ("line", "sparkline", "area", "bars", "range"),
                     path + ".shape",
@@ -489,7 +543,7 @@ def validate(doc, catalog):
                 )
             if kind == "meter":
                 require(
-                    c["fieldTypes"].get(binding["field"]) == "number",
+                    binding_type(binding) == "number",
                     path + ".bindingId",
                     "Expected numeric binding",
                 )
@@ -547,6 +601,7 @@ def validate(doc, catalog):
                         (binding is None and field is None)
                         or (
                             binding is not None
+                            and binding["source"] == "entity"
                             and binding["field"] == field
                             and action["entityId"] == binding["entityId"]
                         )

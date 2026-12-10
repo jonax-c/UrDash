@@ -4,6 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 
 from .contract import CONTRACT, Problem, identifier, require, validate
+from .derived import binding_type
 from .generation import fixture_document
 
 TEXT = {"type": "string"}
@@ -263,12 +264,27 @@ def build_document(source, plan, proposal, slots, catalog):
         for slot in group["readings"] + group["controls"]:
             primary_view.setdefault(slot, group["id"])
     views, bindings, actions = [], {}, {}
+
+    def include_binding(binding_id):
+        if binding_id in bindings:
+            return
+        binding = source["bindings"][binding_id]
+        bindings[binding_id] = binding
+        if binding["source"] == "derived":
+            for member in binding["inputs"]:
+                include_binding(member)
+
     appearances, assets = decoration_nodes(proposal, slots)
     require(
         appearances.keys() <= primary_view.keys(),
         "$.decorations",
         "Decorate only planned slots",
     )
+    weather_variants = {
+        source["bindings"][slots[slot]["bindingId"]]["entityId"]: props["variants"]
+        for slot, props in appearances.items()
+        if "variants" in props
+    }
     for group in sorted(plan["views"], key=lambda view: view["priority"]):
         key = group["id"]
         layout = layouts[key]
@@ -293,7 +309,15 @@ def build_document(source, plan, proposal, slots, catalog):
                 item["id"] = f"{slot}_{view_key}"
             children.append(item)
             if binding_id := item.get("bindingId"):
-                bindings[binding_id] = source["bindings"][binding_id]
+                include_binding(binding_id)
+                binding = bindings[binding_id]
+                if (
+                    binding["source"] == "forecast"
+                    and binding["entityId"] in weather_variants
+                ):
+                    item["variants"] = weather_variants[binding["entityId"]]
+            if item["type"] == "image":
+                assets[item["assetId"]] = source["assets"][item["assetId"]]
             if action_id := item.get("actionId"):
                 actions[action_id] = source["actions"][action_id]
         views.append(
@@ -320,6 +344,7 @@ def build_document(source, plan, proposal, slots, catalog):
         "bindings": bindings,
         "actions": actions,
     }
+    document.pop("assets", None)
     if assets:
         document["assets"] = assets
     validate(document, catalog)
@@ -503,7 +528,9 @@ async def generate(provider, project, catalog, request):
         node["id"]: node
         for view in source["views"]
         for node in nodes(view["root"])
-        if "bindingId" in node or "actionId" in node or node["type"] == "clock"
+        if "bindingId" in node
+        or "actionId" in node
+        or node["type"] in ("clock", "image")
     }
     context["slots"] = []
     for key, node in slots.items():
@@ -512,17 +539,17 @@ async def generate(provider, project, catalog, request):
         entity = (binding or action).get("entityId")
         summary = {
             "id": key,
-            "label": node["label"],
+            "label": node.get("label", node.get("alt")),
             "kind": node["type"],
             "device": entity,
         }
         if binding:
             summary.update(
                 source=binding["source"],
-                field=binding["field"],
+                field=binding.get("field", binding.get("operation")),
                 valueType="series"
                 if binding["source"] in ("history", "forecast")
-                else CONTRACT["fieldTypes"][binding["field"]],
+                else binding_type(binding),
             )
         if action:
             summary.update(operation=action["operation"], input=action["input"])
@@ -535,7 +562,7 @@ async def generate(provider, project, catalog, request):
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
-        "Put value, clock, icon and chart slots in readings and "
+        "Put value, clock, icon, image, details and chart slots in readings and "
         "switch, slider, select and button slots in controls. Include all requested supported slots and list unsupported needs.",
         context,
         PLAN,

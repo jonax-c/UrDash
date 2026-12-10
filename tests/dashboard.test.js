@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Window } from "happy-dom";
+import { drawChart } from "../custom_components/urdash/frontend/graphics.js";
 import {
   Dashboard,
   profile,
@@ -522,4 +523,283 @@ test("layout spans and surfaces follow active profile without replacing focused 
   assert.equal(document.activeElement, nav);
   dashboard.dispose();
   host.remove();
+});
+
+test("Boolean styling preserves the accessible switch state and clears when unavailable", () => {
+  const host = document.createElement("section");
+  const dashboard = new Dashboard(
+    host,
+    spec,
+    assert.fail,
+    assert.fail,
+    true,
+    "de",
+  );
+  const event = snapshot();
+  const light = event.document.views[1].root.children.find(
+    (node) => node.type === "switch",
+  );
+  light.stateStyle = {
+    default: { text: "AN", fill: "#226622" },
+    rules: [{ equals: false, text: "AUS", fill: "#226622" }],
+  };
+  dashboard.event(event);
+  button(host, "Lighting").click();
+  const control = host.querySelector('[role="switch"]');
+  const tile = control.closest(".tile");
+  assert.equal(control.checked, false);
+  assert.match(tile.textContent, /AUS/);
+  assert.equal(tile.style.getPropertyValue("--state-fill"), "#226622");
+  dashboard.event({
+    kind: "update",
+    revisionId: "r1",
+    values: { [light.bindingId]: { status: "unavailable" } },
+  });
+  assert.equal(control.disabled, true);
+  assert.match(tile.textContent, /Unavailable/);
+  assert.equal(tile.style.getPropertyValue("--state-fill"), "");
+  dashboard.dispose();
+});
+
+test("weather tracks retain their node on unrelated updates, switch variants, and clear immediately for reduced motion", (t) => {
+  const previous = new Map();
+  const callbacks = new Map();
+  let frameNumber = 0;
+  const preference = new window.EventTarget();
+  preference.matches = false;
+  for (const [key, replacement] of Object.entries({
+    matchMedia: () => preference,
+    requestAnimationFrame: (fn) => {
+      callbacks.set(++frameNumber, fn);
+      return frameNumber;
+    },
+    cancelAnimationFrame: (id) => {
+      callbacks.delete(id);
+    },
+  })) {
+    previous.set(key, globalThis[key]);
+    globalThis[key] = replacement;
+  }
+  t.after(() => {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  });
+  function tick() {
+    const frames = [...callbacks.values()];
+    callbacks.clear();
+    for (const callback of frames) callback();
+  }
+  const host = document.createElement("section");
+  const dashboard = new Dashboard(
+    host,
+    spec,
+    assert.fail,
+    assert.fail,
+    true,
+    "en",
+  );
+  const event = snapshot();
+  const artwork = (travel, fill) => ({
+    type: "vector",
+    width: 20,
+    height: 20,
+    layers: [
+      {
+        id: "particles",
+        shapes: [{ kind: "circle", cx: 5, cy: 5, r: 2, fill }],
+      },
+    ],
+    animations: [
+      {
+        layerId: "particles",
+        property: "translate",
+        from: [0, 0],
+        to: [0, travel],
+        durationMs: 1200,
+        repeat: "loop",
+      },
+    ],
+  });
+  event.document.assets = {
+    rain: artwork(6, "#224455"),
+    snow: artwork(3, "#ddeeff"),
+  };
+  event.document.views[0].root.children.push({
+    type: "icon",
+    id: "weather",
+    label: "Weather",
+    bindingId: "condition",
+    variants: [
+      { condition: "rainy", assetId: "rain" },
+      { condition: "snowy", assetId: "snow" },
+    ],
+  });
+  event.values.condition = { status: "ready", value: "rainy" };
+  dashboard.event(event);
+  tick();
+  const art = host.querySelector(".dashboard-icon");
+  const track = [...art.querySelectorAll("[attributeName]")][0];
+  assert.equal(track.getAttribute("to"), "0 6");
+  const value = (values) =>
+    dashboard.event({ kind: "update", revisionId: "r1", values });
+  value({ anything: { status: "ready", value: 25 } });
+  assert.equal(art.querySelector("[attributeName]"), track);
+  const select = host.querySelector(
+    'select[aria-label="Weather artwork preview"]',
+  );
+  select.value = "1";
+  select.onchange();
+  tick();
+  assert.equal(art.getAttribute("aria-label"), "Snowy");
+  assert.equal(art.querySelector("[attributeName]").getAttribute("to"), "0 3");
+  const pause = button(host, "Pause animations");
+  pause.click();
+  assert.equal(art.querySelector("[attributeName]"), null);
+  pause.click();
+  tick();
+  assert.ok(art.querySelector("[attributeName]"));
+  preference.matches = true;
+  preference.dispatchEvent(new window.Event("change"));
+  assert.equal(art.querySelector("[attributeName]"), null);
+  assert.equal(art.getAttribute("aria-label"), "Snowy");
+  select.value = "";
+  select.onchange();
+  assert.equal(art.getAttribute("aria-label"), "Rainy");
+  assert.equal(art.querySelector("[attributeName]"), null);
+  dashboard.dispose();
+  assert.equal(art.children.length, 0);
+  assert.equal(callbacks.size, 0);
+});
+
+test("photo keeps its aspect ratio without access and authorized object URLs are revoked", async (t) => {
+  const host = document.createElement("section");
+  const revoked = [];
+  t.mock.method(URL, "createObjectURL", () => "blob:approved");
+  t.mock.method(URL, "revokeObjectURL", (url) => revoked.push(url));
+  let grant = false;
+  const dashboard = new Dashboard(
+    host,
+    spec,
+    assert.fail,
+    assert.fail,
+    true,
+    "en",
+    undefined,
+    undefined,
+    async () => {
+      if (!grant) throw new Error("Unavailable");
+      return new Blob(["fixture"]);
+    },
+  );
+  const event = snapshot();
+  event.document.assets = {
+    approved: { type: "image", width: 400, height: 300 },
+  };
+  event.document.views[0].root.children.push({
+    id: "photo",
+    type: "image",
+    assetId: "approved",
+    fit: "cover",
+    alt: "Entry photo",
+    focalPoint: [20, 30],
+  });
+  dashboard.event(event);
+  await Promise.resolve();
+  assert.match(host.textContent, /Image unavailable/);
+  assert.equal(host.querySelector("figure").style.aspectRatio, "400 / 300");
+  grant = true;
+  dashboard.event(event);
+  await Promise.resolve();
+  const image = host.querySelector("img");
+  assert.equal(image.alt, "Entry photo");
+  assert.equal(image.style.objectPosition, "20% 30%");
+  assert.equal(image.getAttribute("src"), "blob:approved");
+  dashboard.dispose();
+  assert.deepEqual(revoked, ["blob:approved"]);
+});
+
+test("native details recheck authorization and close after a permission-safe snapshot", async () => {
+  const host = document.createElement("section");
+  const native = [];
+  let grant = true;
+  const dashboard = new Dashboard(
+    host,
+    spec,
+    assert.fail,
+    () => {},
+    false,
+    "en",
+    undefined,
+    "Asia/Taipei",
+    undefined,
+    async (revision, binding) => {
+      assert.equal(revision, "r1");
+      assert.equal(binding, "entry");
+      if (!grant) throw new Error("Not found");
+      return { entityId: "camera.entry" };
+    },
+    (id) => native.push(id),
+  );
+  const event = snapshot();
+  const root = event.document.views[0].root;
+  root.children.push({
+    type: "details",
+    id: "entry",
+    bindingId: "entry",
+    label: "Entry camera",
+  });
+  event.values.entry = { status: "ready", value: "idle", unit: "" };
+  dashboard.event(event);
+  const details = button(host, "Open details");
+  await details.onclick();
+  assert.deepEqual(native, ["camera.entry"]);
+  grant = false;
+  await details.onclick();
+  assert.deepEqual(native, ["camera.entry"]);
+  delete event.values.entry;
+  root.children.splice(-1, 1, {
+    type: "text",
+    id: "entry",
+    text: "Unavailable",
+  });
+  dashboard.event(event);
+  assert.deepEqual(native, ["camera.entry", null]);
+  assert.match(host.textContent, /Unavailable/);
+  assert.doesNotMatch(host.textContent, /Entry camera/);
+  dashboard.dispose();
+});
+
+test("moving a price across a threshold changes its bar, label and no adjacent bar", () => {
+  const host = document.createElement("section");
+  const values = [2, 5, 10];
+  const render = () => {
+    const points = values.map((value, index) => ({
+      time: new Date(index * 3600000).toISOString(),
+      end: new Date((index + 1) * 3600000).toISOString(),
+      value,
+    }));
+    drawChart(
+      host,
+      {
+        shape: "bars",
+        thresholds: [{ atLeast: 6, color: "#ad3b20", label: "Peak" }],
+      },
+      { points, unit: "€/kWh", timeZone: "UTC" },
+      "en",
+    );
+    return Array.from(host.querySelectorAll(".chart-bar"), (bar) => ({
+      height: Number(bar.getAttribute("height")),
+      color: bar.style.fill,
+    }));
+  };
+  const from = render();
+  values[1] = 7;
+  const to = render();
+  assert.deepEqual(to[0], from[0]);
+  assert.deepEqual(to[2], from[2]);
+  assert.ok(to[1].height > from[1].height);
+  assert.notEqual(to[1].color, from[1].color);
+  assert.match(host.textContent, /7 €\/kWh · Peak/);
 });
