@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "title": "Kitchen",
+  "defaultViewId": "overview",
+  "theme": {
+    "accentColor": "#195e64",
+    "density": "comfortable"
+  },
+  "views": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "root": {
+        "id": "overview_grid",
+        "type": "grid",
+        "columns": 2,
+        "gap": "medium",
+        "responsive": {
+          "phone": {
+            "columns": 1
+          },
+          "desktop": {
+            "columns": 3
+          }
+        },
+        "children": [
+          {
+            "id": "readings",
+            "type": "text",
+            "text": "Temperature readings"
+          },
+          {
+            "id": "nbf978f96ad40b4e3c_value",
+            "type": "value",
+            "bindingId": "bf978f96ad40b4e3c_value",
+            "label": "Temperature"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lighting",
+      "title": "Lighting",
+      "root": {
+        "id": "lighting_grid",
+        "type": "grid",
+        "columns": 2,
+        "gap": "medium",
+        "responsive": {
+          "phone": {
+            "columns": 1
+          },
+          "desktop": {
+            "columns": 3
+          }
+        },
+        "children": [
+          {
+            "id": "nb3f2a461f865d89ba_power",
+            "type": "switch",
+            "bindingId": "b3f2a461f865d89ba_power",
+            "label": "Main light",
+            "actionId": "a3f2a461f865d89ba_power"
+          },
+          {
+            "id": "nb3f2a461f865d89ba_brightness",
+            "type": "slider",
+            "bindingId": "b3f2a461f865d89ba_brightness",
+            "label": "Main light brightness",
+            "actionId": "a3f2a461f865d89ba_brightness"
+          },
+          {
+            "id": "nbe248d7aa2e6a6155_power",
+            "type": "switch",
+            "bindingId": "be248d7aa2e6a6155_power",
+            "label": "Relay",
+            "actionId": "ae248d7aa2e6a6155_power"
+          }
+        ]
+      }
+    }
+  ],
+  "bindings": {
+    "b3f2a461f865d89ba_power": {
+      "source": "entity",
+      "entityId": "light.kitchen",
+      "field": "power"
+    },
+    "b3f2a461f865d89ba_brightness": {
+      "source": "entity",
+      "entityId": "light.kitchen",
+      "field": "brightness"
+    },
+    "be248d7aa2e6a6155_power": {
+      "source": "entity",
+      "entityId": "light.relay",
+      "field": "power"
+    },
+    "bf978f96ad40b4e3c_value": {
+      "source": "entity",
+      "entityId": "sensor.kitchen_temperature",
+      "field": "value"
+    }
+  },
+  "actions": {
+    "a3f2a461f865d89ba_power": {
+      "entityId": "light.kitchen",
+      "operation": "set_power",
+      "input": "boolean"
+    },
+    "a3f2a461f865d89ba_brightness": {
+      "entityId": "light.kitchen",
+      "operation": "set_brightness",
+      "input": "number"
+    },
+    "ae248d7aa2e6a6155_power": {
+      "entityId": "light.relay",
+      "operation": "set_power",
+      "input": "boolean"
+    }
+  }
+}

@@ -1,0 +1,604 @@
+# UrDash v3 specification
+
+**Status · Draft for review**  
+**Product · UrDash v3**  
+**Dashboard document · Schema version 1**
+
+## 1. Product and scope
+
+UrDash is a single Home Assistant integration that turns a user's request into a complete,
+responsive dashboard. It discovers supported readings and operations within an approved entity
+scope, plans views and navigation, generates the design, and lets the user preview, revise,
+publish, and restore it. The install bundles the renderer, controls, and visual assets.
+Creators can publish from the UI without editing YAML or installing dashboard packages.
+
+The same home can have a compact phone dashboard, a wall-tablet overview, and a room-focused
+control surface. Users can vary layout, styling, and controls independently. Available Home
+Assistant data and device capabilities determine which readings and actions can operate.
+UrDash describes unmet requirements in the editor and offers native entity details where suitable.
+
+The initial publishing surface is UrDash's Home Assistant sidebar panel. Each published
+dashboard has a stable route within that panel and uses Home Assistant authentication.
+Lovelace publication, portable project export, spatial floor plans, and richer data adapters
+follow the initial releases. A complete v3 release must generate every card family in the eight
+reference dashboards with the bundled renderer. Section 13 defines the acceptance cases.
+
+### Users and permissions
+
+| Role | Access |
+| --- | --- |
+| Home Assistant administrator | Installs and configures the integration and model provider. Uses ordinary project and entity permissions for daily operation. |
+| Project owner | Creates projects, sets the entity scope, generates drafts, edits, previews, publishes, grants viewer access, restores a revision, and deletes the project. |
+| Assigned viewer | Opens a published dashboard with their own Home Assistant account. Reads and controls the entities allowed by both the dashboard and their Home Assistant permissions. |
+
+Project ownership and a route identify the project. A user's Home Assistant entity permissions
+are checked separately for reads and actions. New projects are private to their owner.
+
+## 2. User workflow
+
+1. **Create.** Open the UrDash sidebar, name the project, describe the outcome, and approve a
+   scope of entities. Search and grouping by area, device, and domain help the user select
+   entities. The model receives scope only after the user starts generation.
+2. **Generate.** UrDash resolves readings, controls, and views from the brief and device
+   capabilities. The editor shows progress, allows cancellation, and reports unsupported items.
+3. **Preview.** Inspect the full dashboard at phone, tablet, and desktop widths. Live readings
+   reflect the creator's permissions. Generated controls run in simulation, with visible
+   feedback that the action was simulated.
+4. **Refine.** Select the whole dashboard, one view, or one component. Describe the change.
+   The result becomes a new draft revision. The editor can reopen an earlier draft and show
+   what changed between revisions.
+5. **Publish.** Review the selected revision and its warnings. Publishing makes that revision
+   available at the stable dashboard route. The owner can choose viewers and restore an
+   earlier valid revision through the publication flow.
+
+**Example.** A kitchen tablet shows the room temperature beside a lighting panel. On a phone,
+the same dashboard stacks those sections with the main light switch near the top. A dimmable
+light gets brightness control. A switch-only light gets power control. When a light becomes
+unavailable, its control remains visible with an unavailable state. A request to move the
+temperature into a secondary view preserves the lighting bindings.
+
+## 3. System boundaries
+
+| Component | Contract |
+| --- | --- |
+| Home Assistant integration | Registers the panel and authenticated WebSocket commands, stores project state, resolves entities, and enforces authorization. |
+| Frontend editor | Collects the brief and entity scope, displays job progress and diagnostics, and manages preview, refinement, and publication. |
+| Generation coordinator | Builds a scoped capability catalog, obtains a functional plan and dashboard document from a provider, validates the result, and persists a valid draft. |
+| Capability registry | Describes supported readings and operations with typed inputs, constraints, availability, and risk policy. It maps approved operations to Home Assistant calls at runtime. |
+| Dashboard renderer | Displays the same document in draft preview and published mode. It subscribes to allowed bindings and dispatches action IDs through the appropriate preview or live route. |
+| Model provider | Accepts minimal context and returns structured proposals. UrDash owns prompts, validation, persistence, and device execution. |
+
+The integration and built frontend ship together under the `urdash` domain. Home Assistant
+serves the panel and static assets. The frontend uses the existing authenticated Home Assistant
+connection. Published dashboards require Home Assistant and their underlying entities to be
+reachable. Provider availability affects generation and refinement only.
+
+## 4. Dashboard document
+
+The document is declarative JSON. Every serialized document declares `schemaVersion`.
+The backend validates and stores the document. The renderer supports known versions and
+exposes an upgrade message for versions it cannot render.
+
+| Field | Contract |
+| --- | --- |
+| `schemaVersion` | Integer. This draft specifies version `1`. |
+| `title`, `defaultViewId` | Visible title and an existing view ID. |
+| `views` | Ordered nonempty array of view records. Each has a stable ID, title, and a root node. The array also defines navigation order. |
+| `theme` | Typed tokens for color, typography, spacing, radii, surfaces, and motion. Missing optional tokens resolve to renderer defaults. |
+| `assets` | Optional map keyed by asset ID. A revision embeds vector artwork and pins immutable references to approved project or bundled images. |
+| `bindings` | Named, typed data sources. Entity and adapter bindings declare an entity and field. Clock and derived bindings declare their inputs as described in section 5. |
+| `actions` | Named references to entitled operations. Each has an ID, entity ID, capability operation, and typed input contract where required. The capability registry supplies execution policy. |
+
+### Nodes and responsive layout
+
+Every node has a stable `id` and a `type`. Containers have ordered children. A node's type
+defines its required properties, optional typed style overrides, and accepted references.
+Unknown fields and node types produce diagnostics. IDs are unique within their namespace.
+Changing a label, placement, or token preserves that node's identity.
+
+| Type | Required information and behavior |
+| --- | --- |
+| `stack` | Children laid out in order. The renderer supports vertical and horizontal arrangement and a token-based gap. |
+| `grid` | Children placed in document order. The grid defines an integer column count and gap. Optional spans must fit the active column count. |
+| `text` | Literal readable text, with an optional semantic heading level and style role. |
+| `value` | Label and binding reference. Format using the binding's unit and the user's locale where available. |
+| `button` | Accessible label and action reference. Show a pending state while an action is in flight. |
+| `switch` | Accessible label, Boolean binding, and a Boolean action. The state reflects the Home Assistant entity. |
+| `slider` | Accessible label, numeric binding, and a numeric action. Constrain input and step to current capability limits. |
+| `select` | Accessible label, selected value binding, and enumerated action. Display choices provided by the capability registry. |
+| `icon` | Fixed asset reference or a typed binding with an asset variant map. Provide a meaningful label when the artwork conveys information on its own. |
+
+Responsive overrides are keyed by `phone`, `tablet`, and `desktop`. They change placement,
+sizing, and design tokens for nodes with the same IDs. Apply the base properties first
+and the active override second. Derive the profile from the renderer's container width.
+The initial breakpoints are below 600 CSS pixels for phone, 600–1023 for tablet, and 1024
+or wider for desktop. These are proposed defaults. Essential readings and controls have a
+usable presentation in each requested profile. Visual reordering preserves a logical keyboard
+and screen-reader sequence.
+
+### Composing the reference cards
+
+The generator builds each card from the same nodes available to every project. A room summary
+can combine a photo, a temperature, a count of active lights, and a scene button. Each reading
+and action retains its own binding. The same composition can become a single column on a phone.
+
+| Node or property | Renderer contract |
+| --- | --- |
+| Grid placement and overlays | Support 1–16 columns, explicit row and column spans, alignment, aspect ratio, and per-profile overrides. A `layer` container paints an image or gradient first, then anchored content with edge padding. A side rail can become a top bar or bottom dock and keep the same view targets. |
+| Surfaces and controls | Accept typed solid, linear-gradient, radial-gradient, or translucent backgrounds, borders, radii, and up to four inset or outer shadows with color, offset, blur, and spread. Support paired highlights and shadows, pills, circular icon buttons, segmented selectors, and switches or sliders with styled track, fill, and thumb. A vertical slider increases upward. Styling preserves the control’s role, focus indicator, touch target, keyboard input, and visible state label. |
+| `image` | Reference a bundled image or an owner-approved project upload by asset ID. Support cover or contain fit, focal point, clipping, overlays, and alternative text or an explicit decorative role. Decode and validate raster uploads, bound file size and decoded dimensions, and retain assets while a restorable revision uses them. Serve private images through project access checks. A missing image keeps its space and a readable fallback. |
+| `meter` | Declare numeric `bindingId`, finite `min < max`, and a shape of `bar`, `ring`, `segments`, `tank`, or `liquidCircle`. Specify orientation, track and fill, rounded ends, optional icon and label, and segment count when applicable. Normalize the value to the range and clamp the drawn fraction to [0, 1]. For segments, fill the whole segments reached. Preserve the actual value and unit in the label. Liquid fills rise from the bottom inside the outline. A missing reading clears the fill and displays its status. |
+| `chart` | Bind a timestamped series and choose line, sparkline, area, rounded bars, or low–high ranges. Declare the time window, units, axis labels, scale, and optional threshold colors per point. Bucket widths represent time. Sort by timestamp and break the mark at gaps. Forecast points can carry condition icons, precipitation probability, and high/low labels. Expose values and times as accessible text. |
+| `flow` | Declare labeled nodes with icons and positions in a bounded viewport. Each connection has source, destination, an optional curved route, and a signed power binding with an explicit positive direction. Positive and negative values point in opposite directions. Zero shows idle, and missing data shows unknown. Display magnitude and unit alongside direction. Moving markers are optional and respect reduced motion. |
+| Navigation and selection | A navigation button targets a declared view. A `tabs` node selects among named panels locally, with one visible at a time. Each panel declares its own binding and action IDs for a fixed room or device. Changing tabs updates the active controls together. A pending command retains its original target when the viewer switches panels. |
+
+State styles map a Boolean, an enum, or ordered numeric thresholds to named color, icon, and
+text variants. For numeric thresholds the greatest lower bound at or below the value wins,
+with an explicit default below the first threshold. Label and fill can share one binding.
+For example, a tank and its compact bar both reference `oil_pct` with a 0–100 range. A change
+from 36 to 60 updates both fills and their label on the same subscription update. An emergency
+switch can keep a green surface while its bound label reads “AUS” and its thumb shows off.
+Validate binding types, ranges, threshold ordering, references, and resource limits before
+rendering. Apply unavailable or denied states before evaluating any visual rule.
+
+### Generated vector icons
+
+The agent can draw original icons in the requested visual style. For example, a request for
+“hand-drawn clouds with teal raindrops” can produce a matching set of custom sun, cloud, rain,
+and snow artwork. Users can refine the artwork independently of the weather bindings and layout.
+The same artwork can be reused for current conditions and forecast tiles.
+
+- **Artwork.** A vector asset describes a viewport and an ordered list of layers. Layers can
+  contain circles, ellipses, rectangles, lines, or typed path commands for straight lines and
+  curves. The agent sets coordinates, fill and stroke colors, stroke width, opacity, and local
+  linear or radial gradients. Color values can reference dashboard theme tokens. The renderer
+  draws the validated primitives locally using bundled code. Raw SVG, external image URLs, and
+  executable markup are outside the asset contract.
+- **References.** A fixed `icon` node points to a single `assetId`. A weather-bound icon points
+  to a weather condition `bindingId` and a `variants` list of `{ condition, phase?, assetId }`
+  records. Phase is optional and can be `day` or `night` when the weather adapter supplies it.
+  Every referenced asset must exist. Reject duplicate condition-and-phase keys. List order
+  has no effect on selection.
+- **Selection.** Match the live or forecast condition and phase first, then the condition alone.
+  A recognized condition with no generated variant uses its bundled condition icon. Unknown,
+  missing, and unavailable data use a neutral placeholder with status text. Denied bindings
+  follow the generic permission-safe behavior in section 5. The model supplies artwork, while
+  the weather binding supplies the actual condition and phase at runtime.
+- **Validation and preview.** Check finite geometry, valid colors and gradient stops, in-bounds
+  path coordinates, valid references, and the resource limits below. Show the variants in
+  preview so the user can inspect rain, snow, and clear-night artwork without waiting for
+  those conditions. The preview uses the published renderer. Announce the localized weather
+  condition if the icon stands alone, or hide the artwork from assistive technology when
+  adjacent text already announces it.
+
+### Animated vector icons
+
+A vector asset can declare optional `animations` tracks on named layers. For “a still cloud
+with slowly falling teal rain,” the agent draws the cloud and raindrops in separate layers.
+The following asset fragment moves the layer named `raindrops` down six viewport units
+every 1.2 seconds.
+
+```json
+{
+  "animations": [
+    {
+      "layerId": "raindrops",
+      "property": "translate",
+      "from": [0, 0],
+      "to": [0, 6],
+      "durationMs": 1200,
+      "repeat": "loop"
+    }
+  ]
+}
+```
+
+- **Track format.** Each track targets a unique layer ID within the asset. `translate`
+  accepts an x/y pair in viewport units, `rotate` accepts degrees, `scale` accepts a
+  positive uniform factor, and `opacity` accepts a number from 0 to 1. Rotation and scale
+  use the center of the layer's static bounds. Interpolate linearly over `durationMs`.
+  A `once` track holds its final value. A `loop` track repeats from its starting value.
+- **Validation and rendering.** Validate layer references, finite endpoints, property types,
+  and timing before preview or publication. Allow one transform track and one opacity
+  track per layer. The shared renderer constructs native SVG `animateTransform` and
+  `animate` elements from validated tracks. Preview and published views use the same timing.
+- **Playback.** Start when the selected variant becomes visible. Pause the timeline while
+  the icon or page is hidden and resume it when visible. Routine sensor updates preserve
+  playback position. A weather variant change disposes of the previous tracks and starts
+  the new variant at its first frame. Unmounting the icon releases its animation resources.
+- **Accessible static pose.** The underlying artwork must communicate the condition on its
+  own. When the device requests reduced motion or the viewer selects **Pause animations**
+  on the dashboard, display that artwork immediately, including for subsequent weather
+  changes. Resume motion only when both settings permit it. The accessible name follows
+  the weather condition and stays stable throughout each animation cycle.
+
+### Example document
+
+This example shows a single-view document. The first milestone uses a two-view fixture.
+The capability registry resolves the sample operations for the user's actual entities.
+
+```json
+{
+  "schemaVersion": 1,
+  "title": "Kitchen",
+  "defaultViewId": "kitchen",
+  "theme": { "accentColor": "#195E64", "density": "comfortable" },
+  "views": [
+    {
+      "id": "kitchen",
+      "title": "Kitchen",
+      "root": {
+        "id": "kitchen_grid",
+        "type": "grid",
+        "columns": 2,
+        "responsive": { "phone": { "columns": 1 } },
+        "children": [
+          {
+            "id": "temperature",
+            "type": "value",
+            "label": "Temperature",
+            "bindingId": "kitchen_temperature"
+          },
+          {
+            "id": "main_light",
+            "type": "switch",
+            "label": "Main light",
+            "bindingId": "kitchen_light_on",
+            "actionId": "set_kitchen_light"
+          }
+        ]
+      }
+    }
+  ],
+  "bindings": {
+    "kitchen_temperature": {
+      "source": "entity",
+      "entityId": "sensor.kitchen_temperature",
+      "field": "value"
+    },
+    "kitchen_light_on": {
+      "source": "entity",
+      "entityId": "light.kitchen",
+      "field": "power"
+    }
+  },
+  "actions": {
+    "set_kitchen_light": {
+      "entityId": "light.kitchen",
+      "operation": "set_power",
+      "input": "boolean"
+    }
+  }
+}
+```
+
+The keys in the `bindings` and `actions` maps are their IDs. The validator checks references
+and input compatibility across nodes, bindings, actions, and the entity catalog. It rejects
+invalid nesting, duplicate IDs, excess complexity, and unsupported fields with a path to
+the error. The frontend and backend share generated contract definitions and test fixtures.
+They apply the same resource budgets. The renderer displays the complete accepted document.
+
+### Initial limits
+
+These are proposed v3 starting limits. Validate them against real dashboard fixtures before
+the public release. Validate at the input boundary and report limit violations as diagnostics.
+
+| Resource | Starting limit |
+| --- | --- |
+| Serialized dashboard document | 256 KiB in UTF-8, with at most 8 views, 300 total nodes, and 8 levels of nesting |
+| Binding and action references | Up to 128 distinct bindings and 128 action definitions per dashboard |
+| Generated vector artwork | Up to 64 assets per dashboard, 64 shapes and 256 path commands per asset, and 8 stops per gradient, within the serialized document limit |
+| Vector motion | Proposed beta limits of 8 tracks per asset and 500–60,000 ms per cycle. Duration is an integer in milliseconds. |
+| Reference card graphics | Up to 512 displayed points per series, 64 meter segments, and 32 nodes and 64 connections per flow diagram. Preserve gaps and extreme values when reducing a series for display. |
+| Project raster assets | Up to 8 MiB and 16 megapixels per image and 64 MiB per project. The document stores asset references. Enforce budgets before retaining an upload. |
+| Generation job | One active job per project, a 120-second deadline, and at most one repair pass |
+| Revision history | Retain 25 recent revisions per project plus any older revision currently selected as the draft or published version |
+
+Set the Home Assistant instance-wide job and subscription limits before beta using the
+lowest supported hardware profile. The renderer and validator must agree on limits and
+surface any rejected content.
+
+## 5. Entity data and controls
+
+Resolve entity descriptors from current Home Assistant state and registry metadata. Each
+descriptor contains the entity ID, display information, readable typed fields, availability,
+and supported operations. Operation descriptors include input type, range or options,
+units where applicable, and UrDash risk classification. Refresh capabilities at generation,
+publication, and action time as appropriate.
+
+| Data source | Behavior |
+| --- | --- |
+| Live entity | Subscribe to the required state or allowlisted attribute. Normalize type and unit through the capability registry. Deduplicate subscriptions for the same scope and cancel them when the last consumer leaves. |
+| Recorder history and statistics | Add in beta. Validate permission, time range, aggregation, and point count. Preserve gaps and display when Recorder has excluded an entity or retained insufficient data. |
+| Weather and media | In beta, expose current conditions and available hourly and daily forecasts as separate ordered series. Each period carries a timestamp and the available condition, phase, temperature, high, low, and precipitation probability. Media exposes title, artist, duration, position, play state, supported transport actions, and volume where the player provides them. |
+| Calendar and camera | For the reference kiosk, provide scoped calendar tiles with local date, permitted upcoming events, and an open-details action. Camera tiles can show approved artwork and open authorized native details or a supported live view. Recheck access on open, close media on exit or revocation, and exclude frames and event contents from prompts and revision storage. |
+| Clock and derived readings | A local clock supplies date, time, and time-of-day greeting in the viewer’s locale and configured time zone. Derived bindings reference named inputs and a typed operation from the list below. A selector changes the displayed panel within a view. |
+
+**Series and summaries.** A history query names its source, interval, time zone, bucket size,
+unit, and aggregation. A local day follows calendar boundaries through daylight-saving changes.
+Use the same interval for the plotted history and its minimum, maximum, and occurrence times.
+Compute extremes before display downsampling and use the earliest timestamp for a tie. Report
+an unavailable occurrence time if the source supplies only bucket statistics. Leave missing
+periods visible. A current reading can have a newer timestamp than the end of the series.
+
+Derived operations include unit conversion, ratio or percentage, sum, mean, min, max, earliest
+time of an extreme, count matching, and any matching. Each declares compatible typed inputs
+and an output unit. Reject cycles and undefined ratios. A habit ring can use completed days
+over its goal, and a security tile can count open contacts across a room. For an incomplete
+required input, show an unavailable summary. Enforce each input’s permissions on the server,
+including for counts and derived labels. A revoked input invalidates dependent results.
+
+**Device coverage.** Fixtures for the complete release include fan power, speed and oscillation,
+vacuum commands, scene activation, media transport and volume, and EV charging telemetry.
+Lighting, climate, energy, battery, presence, utility and calendar readings keep their source
+units and availability. Bind a displayed control only to a capability advertised by its target.
+Door, alarm, and heating safety operations use section 5’s confirmation or authorized native
+flow. Launcher shortcuts can target declared views or available capabilities. A phone-system
+shortcut with no Home Assistant operation appears disabled with an explanation in preview.
+
+Bindings expose loading, ready, stale, unavailable, and denied states. A denied entity is
+not returned in the viewer's data projection or subscription. If the dashboard needs a
+placeholder for layout, show generic unavailable copy without the entity ID or attributes.
+Missing data appears with a reason where the viewer is authorized to know it. Numeric
+displays reserve zero for a measured zero.
+
+Use Home Assistant's condition codes for weather bindings, including `sunny`, `clear-night`,
+`partlycloudy`, `cloudy`, `rainy`, and `snowy`. Treat `sunny` and `clear-night` as known day
+and night respectively. For other conditions, use an authorized phase when available and the
+condition-only variant when it is missing. Forecast icons use the condition and phase for the
+forecast period they represent. [Home Assistant weather condition mapping](https://www.home-assistant.io/integrations/weather/#condition-mapping)
+
+### Action invocation
+
+1. The renderer sends the project ID, published revision ID, action ID, and typed input.
+2. The server resolves the action from that exact published revision. If the current
+   revision differs, it returns a stale-revision error and the renderer reloads.
+3. The server verifies project access, scope, the actor's Home Assistant control permission,
+   the device's current capability, and input type, limits, and options.
+4. The server applies UrDash risk policy. Initial controls cover light power and brightness.
+   Higher-risk actions require user confirmation tied to the actor, action, revision, and
+   inputs, plus end-to-end tests, before exposure. Credential-dependent operations use a
+   suitable native Home Assistant flow.
+5. The server invokes the operation with the user's Home Assistant context. The client
+   shows pending or error feedback and uses subsequent state updates as the source of truth.
+
+The model proposes action IDs and supported operations. The runtime owns the service mapping,
+permissions, confirmation requirement, and execution. Preview simulates actions and can
+indicate when the corresponding live action would require confirmation.
+
+Use idempotent set operations for power and brightness. If action delivery is uncertain
+after a disconnect, refresh the live state and show the outcome as unknown until it is
+observable. Require a new user interaction before retrying other commands.
+
+## 6. Generation and refinement
+
+| Step | Inputs and outputs |
+| --- | --- |
+| Resolve | Combine the request, target profiles, approved entity scope, read permissions, and relevant draft excerpt. Identify missing dependencies and material ambiguities. |
+| Plan | Return required readings, controls, grouped views, priorities, and unresolved needs. Each proposed operation and data source is linked to the capability catalog. |
+| Compose | Return a dashboard document or scoped node replacements against a base revision. Reuse stable IDs for surviving nodes. |
+| Validate | Check schema, semantic references, authorization scope, complexity, accessibility semantics, and coverage of the functional plan. Submit concrete diagnostics and the failed proposal to a bounded repair step. |
+| Preview and save | Save a valid draft revision. Render it through the shared renderer and report visual checks by profile. If a visual check cannot run, label it unevaluated. |
+
+The owner can adjust the brief or scope and rerun generation. A targeted refinement declares
+a base revision and the affected node or view IDs. The server checks that unrelated nodes
+and action definitions are preserved. A scope increase requires an explicit owner change.
+For a stale base, the editor can reopen the latest draft and resubmit the request.
+
+Each job has an ID, a base project version, a deadline, and a state. States are queued,
+running, completed, failed, and canceled. A job can save a revision only if it remains
+current and the project version still matches. Provider errors, timeouts, cancellations,
+and late results preserve the last valid draft and published revision. The coordinator
+bounds model calls, repair attempts, payload size, and elapsed time. The proposed first
+live adapter is the OpenAI Responses API. A deterministic adapter exercises the same
+pipeline in the first runnable milestone.
+
+## 7. Storage, revision history, and publication
+
+| Record | Required information |
+| --- | --- |
+| Project | ID, owner ID, viewer grants, title, brief, entity scope, project version, draft revision ID, published revision ID, and timestamps. |
+| Revision | ID, project ID, parent revision ID, document schema version, immutable document, diagnostics, optional functional plan, provider or fixture provenance, and creation time. |
+| Job | ID, actor, project ID, base project version, status, and result revision or sanitized error. |
+| Publication | Project ID, revision ID, previous published revision ID, actor, timestamp, and operation ID. |
+
+Persist project records and valid revisions in versioned, private Home Assistant storage.
+Store provider credentials separately from dashboard documents and logs. Retain the draft
+and published revisions and the revisions needed for supported restores. Bound the history
+and document the retention limit before public release. When the owner deletes a project,
+revoke its route, clean up subscriptions, and remove its stored records according to the
+retention and deletion policy.
+
+Store a consistent revision and pointer before acknowledging a draft or publication.
+A publish request includes the expected project version, target revision ID, and a
+client-generated operation ID. Serialize publication writes per project and recheck version,
+permissions, and document validity inside the write boundary. Returning a stored success
+for a repeated operation preserves the original result. Reusing an operation ID with
+different inputs is a conflict. A failed save leaves the previous published pointer usable.
+Restore republishes an earlier revision through the same boundary. Each restore has a new
+publication record. Changes to a draft become visible to viewers only on publication.
+
+## 8. Home Assistant command contract
+
+Command names below are the proposed `urdash/` WebSocket contract. Use the authenticated
+connection's user identity on the server. Caller-supplied project and entity IDs are inputs
+to authorization. Responses expose only the fields permitted for the caller.
+
+| Commands | Request and response behavior |
+| --- | --- |
+| `capabilities/list` | Returns the permitted entity catalog and an optional page cursor. Query inputs can filter by area, entity domain, or search text. |
+| `projects/create`, `projects/list`, `projects/get` | Create a project or return authorized metadata and the current version. A viewer retrieves only the permitted published projection. |
+| `projects/update`, `projects/delete`, `projects/share` | Owner operations with expected project version. Apply changes, delete the project, or replace its viewer grants. |
+| `generation/start`, `generation/status`, `generation/cancel` | Start from a brief and base version, optionally with selected nodes. Return a job ID, status, diagnostics, and a result revision ID when complete. |
+| `revisions/list`, `revisions/get`, `revisions/checkout` | Return authorized draft history and revision details. Checkout updates the owner's active draft pointer to an existing revision using the expected project version. |
+| `publication/publish`, `publication/restore` | Accept target revision, expected project version, and operation ID. Return the active revision and stable route. |
+| `dashboard/subscribe` | Stream a permitted projection and state changes for the current published revision or an owner preview. Recheck access when a revision or permission changes. Remove subscriptions on disconnect. |
+| `actions/invoke` | Validate the published revision, action, input, and access before dispatch. Return a sanitized result, confirmation requirement, or actionable error. |
+
+Expected errors include `invalid_document`, `not_found`, `forbidden`, `stale_revision`,
+`operation_conflict`, `capability_unavailable`, `confirmation_required`, and
+`provider_unavailable`. Return validation diagnostics as code, severity, document path,
+and message. Use a consistent access-safe response for missing and undisclosed projects.
+Frontend state changes should distinguish retryable failures, reload-required conflicts,
+and intentional cancellations.
+
+A subscription starts with a dashboard snapshot that includes the revision ID and permitted
+bindings. Subsequent events identify the revision and changed binding IDs. On access or
+revision change, replace the projection or end the subscription. The client resubscribes
+after reconnect and discards events that do not match its current snapshot.
+
+## 9. Renderer and accessibility
+
+Use the same renderer in preview and production, with mode-specific bindings and action
+adapters. Reconcile nodes by stable IDs. A frequent sensor update should patch its bound
+value and related properties while preserving focus, scroll, and input state elsewhere.
+Unsubscribe when a view unmounts or the connection closes. Handle reconnect with a fresh
+authorized snapshot and discard obsolete subscription events.
+
+Use native controls where possible. Interactive nodes need accessible names, programmatic
+state, logical focus, keyboard operation, and adequate touch targets. Text needs readable
+contrast in each supported theme and state. Motion follows the user's reduced-motion setting.
+Verify each profile with long labels and localized units. Dynamic status changes must
+remain understandable without relying on color alone.
+
+## 10. Security and privacy
+
+- Filter entity context to the intersection of user-approved scope and Home Assistant read
+  permissions. Limit provider requests to the prompt, scoped capability data, and needed draft
+  excerpts. Keep Home Assistant credentials, raw history, and camera streams local.
+- Validate all model output as data. Render text as text and resolve styles, expressions, and
+  assets through typed, bounded primitives. Reject raw executable code, arbitrary URLs, and
+  undeclared actions in documents.
+- Authorize every project read, subscription, publication, and device operation on the server.
+  Recheck after permission changes, and revoke dependent subscriptions and actions.
+- Bound document complexity, input sizes, subscription count, model job concurrency, and
+  history requests. Collect safe diagnostic codes, timings, and outcomes without logging
+  credentials or full provider payloads by default.
+
+## 11. Failure and recovery
+
+| Condition | Required behavior |
+| --- | --- |
+| Entity unavailable or removed | Keep the layout usable, show an unavailable reading, and disable the corresponding control. |
+| Permission revoked | Remove affected data and stop updates. Reject further control attempts under that user's session. |
+| Provider offline or invalid result | Keep the last valid draft visible and the published dashboard operational. Show generation status and retry guidance. |
+| Concurrent edits or publishes | Reject stale writes without replacing an accepted revision. Offer reload and retry against the new version. |
+| Restart or connection loss | Reopen the stored project and published revision. Resume dashboard state subscriptions after reconnect. Resolve incomplete jobs without automatically publishing. |
+| Unsupported document version | Show an actionable version error and preserve the stored document for a supported migration. |
+
+## 12. Installation and upgrade
+
+Ship the HACS integration with all required frontend assets and a config flow. Test supported
+Home Assistant versions and companion browser clients against the packaged release. The
+panel should open after installation with a stable dashboard route. Generation setup
+requires provider configuration. A provider error leaves published dashboards accessible.
+
+v3 starts with its own dashboard schema and storage namespace. Preserve existing Home
+Assistant configuration during upgrade. Existing `custom:urdash-card` configurations,
+their renderer resource, and automations using `urdash.generate_card` or
+`urdash_card_generated` depend on v2. Document these dependencies and test restoring
+the v2 release before making the v3 upgrade generally available.
+
+## 13. Milestones and acceptance
+
+| Milestone | Acceptance |
+| --- | --- |
+| 1. First runnable dashboard | Install the packaged integration in disposable Home Assistant. Use the normal prompt UI and a deterministic adapter to produce two responsive views with live temperature, light power, and brightness for a dimmable light. Preview in simulation, publish, restart Home Assistant, and operate the controls. Verify owner and viewer permissions and stale publication rejection. |
+| 2. Live generation and refinement | Use a live provider to generate distinct phone and tablet layouts for the same scope. Request a style-only change and verify unchanged bindings. Refine one node, restore a prior revision, and verify that canceled or failed generation preserves the last valid revision. |
+| 3. Coverage and beta | Exercise climate, covers, scenes, media, weather with generated vector icons, and Recorder-backed charts using representative Home Assistant devices and data. Verify accessible controls, revoked permissions, unavailable devices, history gaps, and fresh install, upgrade, and rollback. |
+| 4. Broader layout and publication | Verify floor plans and spatial interactions on touch, keyboard, and narrow layouts. Evaluate the Lovelace adapter and project export with safe publication and recovery tests before offering them. |
+
+### Reference dashboard acceptance
+
+All eight cases are required for complete v3 coverage. Milestone 1 remains the first runnable
+slice. Use the normal generation, preview, and publication flow on one UrDash install. Give
+the generator a reproducible brief, an authorized fixture catalog, and any approved photos.
+Capture the generated dashboard at the reference composition and at phone width. Compare
+grouping, proportions, styling, legibility, and control states. For cropped or promotional
+images, score the visible dashboard or widget area only. Each case must also pass the live
+check below. A screenshot embedded as a card cannot pass these interaction checks.
+
+| Reference | Visual target | Required change in fixture and expected result |
+| --- | --- | --- |
+| 001 · Energy and lighting | Gradient header, environmental readings, history bars, connected power nodes, and independent light tiles. | Reverse grid import to export, then set it to zero. The connection reverses and then goes idle. Operating one light updates only its target. |
+| 002 · Activity and system | Pale raised surfaces, seven rounded bars, segmented battery, habit rings, and focus sparkline. | Change Water from 5/7 to 6/7. Only its arc and label change. Change one activity day and insert a gap in focus history. Check the bar and the line break. |
+| 003 · Sculpted mobile controls | Recessed vertical tracks, paired shadows, weather and media panels, round shortcuts, and bottom dock. | Pause playback and set volume to 35%. The media icon and speaker track follow the player. The adjacent level stays independent. Check vertical adjustment by keyboard and touch. |
+| 004 · Mobile sensors and dimmers | Clock and greeting, paired sensor cards with filled sparklines and timestamped extrema, and wide light controls. | Load two known histories with different extrema and times. Verify values, times, units, and gaps for each, then set one light to 10% while its neighbor stays off. |
+| 005 · Wide weather and rooms | A 16-column composition with a photo-backed weather panel, hourly curve, daily ranges and icons, media, and room photos. | Change one hourly point and one daily low. Verify the two positions and local labels. At phone width the hourly and daily series remain distinguishable. |
+| 006 · Room and EV kiosk | Three columns with a room photo, shortcut pills, EV charge bar, calendar and camera tiles, and tabbed device controls. | Select one of two fans and change speed. Only the chosen fan receives the command. Update EV charge to 76%, open permitted details, and check the camera’s unavailable state with a restricted viewer. |
+| 007 · Dark home overview | Translucent favorites and status cards, room summaries, and hourly electricity bars colored by thresholds. | Move one hourly value across a threshold and open the kitchen window. Check the bar’s height and color, the kitchen tile, and the security summary. Other rooms retain their states. |
+| 008 · Heating and utilities | Clock rail, heating temperatures, tank and bar fills, battery list, liquid water meter, and localized equipment switches. | Raise oil level from 36% to 60%. Both fills and the label agree. Check annual m³ and daily liters separately, toggle the heating light, and verify the green emergency switch still reads “AUS” when off. |
+
+Record the brief, fixture version, renderer version, screenshots, and the visual and functional
+outcome under each reference ID. Also exercise reduced motion, permission loss, missing data,
+and narrow-screen reflow across the suite. All cases await implementation and verification.
+
+Release evidence includes schema and contract tests, layout checks at representative widths,
+integration tests with users who have different grants, a concurrent-publish test, and a
+provider failure or cancellation test. Measure successful generations, repair rate,
+generation latency, active subscriptions, and update responsiveness before setting
+final performance limits. Publish supported Home Assistant versions, device coverage,
+and known gaps with each release.
+
+| Verification | Required result |
+| --- | --- |
+| Contract | The sample and two-view fixtures validate. Unknown types, mismatched action input, dangling references, and over-budget documents return specific diagnostics. The renderer displays every accepted node. |
+| Device interaction | A permitted user can switch the light and set brightness on a dimmable fixture. A switch-only fixture has no brightness control. Preview issues no Home Assistant device calls. |
+| Access lifecycle | An unassigned Home Assistant user cannot open the project. An assigned viewer sees only permitted bindings. Revoking a grant stops the subscription and prevents later actions. |
+| Revision conflicts | Two publishers using one expected version produce one accepted write. A retry with the same operation ID gives the same result. Restore activates the selected prior version. |
+| Recovery | Restart restores published content and viewers. A timed-out or canceled generation leaves existing revisions available even if a provider response arrives late. |
+| Responsive behavior | At representative phone, tablet, and desktop widths, controls are usable by touch and keyboard. Updating a live value during a slider drag preserves the interaction. |
+| Generated weather icons | Generate two visually distinct icon sets for the same weather entity. Verify current and forecast variant selection, day and night behavior, missing and denied data fallbacks, accessible names, and rejection of invalid or over-budget artwork. A style-only edit preserves the weather binding. |
+| Animated weather icons (beta) | Preview and publish falling rain beneath a stationary cloud. Change a temperature reading mid-loop and verify continuity. Switch the weather fixture to snow and verify rain stops and snow starts. Exercise hidden-view pause/resume, the dashboard pause control, and a live reduced-motion preference change. Verify a readable static snow icon, cleanup on unmount, and validation errors for a missing layer or excess tracks. |
+
+## 14. Decisions for review
+
+| Decision | Current proposal |
+| --- | --- |
+| Initial home for published dashboards | UrDash sidebar within Home Assistant. Evaluate a Lovelace adapter after the runtime is proven. |
+| Provider and sign-in | Start with one documented structured-output provider. Confirm credential UX and whether an officially supported subscription connection is available. |
+| Supported versions | Set minimum Home Assistant and browser versions from the first real integration and release-package tests. |
+| Runtime and storage limits | Fix initial schema and job budgets before implementation ships. Set resource and retention limits using representative dashboard measurements. |
+| High-risk actions | Introduce only after the confirmation flow, permission checks, and device-specific failure behavior pass integration tests. |
+
+The [design brief](urdash-v3-design.md) gives the product overview. The
+[rewrite plan](urdash-next-stage-plan.md) records the repository review and implementation order.
+
+## 15. Phase 2 · Reference dashboard gaps
+
+This backlog records follow-up design work from the [eight reference dashboards](v3-dashboard-examples/README.md).
+Sections 4, 5, and 13 define the current contracts and acceptance scope. Phase 2 is separate
+from delivery milestone 2. Where a reference shows a value or an icon, the gap below states
+the condition under which reproducing its behavior would require an additional contract.
+
+### Functional gaps
+
+| Item | Reference | What the current contract cannot express fully | Definition to add in Phase 2 |
+| --- | --- | --- | --- |
+| F01 · Next event and calendar-day countdown | 001, 006 | A calendar can supply upcoming events. A waste-collection tile cannot select the next pickup of a given type or turn its date into “in 6 days.” | Specify event filters, ordering, tie-breaking, all-day and ongoing events, and the empty result. Subtract local calendar dates and refresh at local midnight, including across daylight-saving changes. |
+| F02 · Viewer name in greetings | 004, 005, 007 | The clock supplies a greeting and a literal can name one person. The same dashboard cannot personalize that name for each signed-in viewer. | Define a viewer-scoped display-name binding resolved at render time, a localized greeting with an optional name, and a generic fallback. Keep viewer identity out of the shared revision. |
+| F03 · Name a matching entity in a summary | 007 | A room can count open windows. A security tile cannot choose and name one of several open contacts without hard-coding a target. | Define filtered selection within authorized inputs, stable priority and tie-breaking, access to the selected display name and area, and wording for zero, one, or additional matches. Re-evaluate on state or permission changes. |
+| F04 · Relative step buttons | 006 | An absolute speed control does not define what the fan’s + and − buttons send when several speeds or repeated taps are possible. | Derive the next supported numeric step or adjacent advertised preset from the current target state. Clamp at either end, disable an impossible step, and serialize repeated presses or refresh a stale state before dispatch. Keep an in-flight press tied to its selected fan. |
+| F05 · Source of a gauge’s full scale | 008 | A liquid meter accepts a fixed range. Annual water consumption alone gives no meaningful full-scale value for the circle. | Allow an explicit owner target, a compatible rated capacity where applicable, or an authorized range binding. Specify units, precedence and out-of-range display. With an absent, zero or incompatible maximum, show the reading without a proportional fill. |
+| F06 · Phone-system shortcuts | 003 | Section 5 covers shortcuts to views or HA capabilities. An icon alone cannot establish that the viewing phone can toggle Wi-Fi, Bluetooth or alarms, or open a native app. | Decide which host-reported operations, if any, a companion client can expose. Distinguish opening settings from changing a setting. Define capability detection, consent, reported state and unavailable presentation in preview and publication. Retain the existing disabled behavior for unsupported targets. |
+| F07 · Bind a series item to a child component | 002, 003, 005 | A chart accepts a whole series. Independent weekday meters and a tile for tomorrow’s forecast need a way to address individual records as days roll over. | Define bounded repetition and single-item selection by local day or timestamp, stable keys, item field scope, chronological order and missing slots. Keep weekday labels aligned with their meters and distinguish a missing day from measured zero. |
+| F08 · Select chart points for annotations | 001, 002, 005 | A series can carry labels or forecast icons, but the document cannot specify which bar, endpoint or forecast periods receive which annotation. | Define selectors for a timestamp, first or last valid point, an extreme, and a bounded interval. Specify ties, gaps, downsampling and how to keep the label attached to its source point as the window advances. U02 defines placement. |
+| F09 · Playback progress and seeking | 003 | Media exposes position and duration. A moving progress track needs a position timestamp and playback rules between player updates. A draggable track would also need explicit seek support. | Define position, observation time, playback rate, pause and track-change resets. For seek-capable players define units, bounds and confirmation from the player. Render a read-only or indeterminate track when seek or duration is unavailable. |
+| F10 · Consumption from cumulative meters | 001, 007, 008 | Dedicated usage sensors can supply totals directly. Summing samples of a cumulative electricity, oil-use or water counter cannot recover interval consumption reliably. | Define period increase from boundary readings or compatible Recorder statistics, including resets, gaps and partial periods. Use the configured local day or year and convert units after computing usage. Verify daily liters and annual cubic meters independently. |
+| F11 · Published hourly tariff series | 007 | A historical series covers recorded prices. If the electricity chart includes prices already published for later today, neither Recorder history nor a scalar current price supplies those bars. | Define a scoped timestamp/value/unit series for published tariff intervals, local-day selection, missing and repeated hours, and the boundary between observed and scheduled values. |
+| F12 · Power and brightness in one dimmer row | 004 | Separate switch and slider bindings exist. They leave the row’s label and fill ambiguous when a light is off but retains its last nonzero brightness. | Define a composite presentation with power-state precedence, brightness normalization, and a distinct unavailable state. Specify the zero endpoint and the effect of dragging from off for the capabilities advertised by the light. |
+| F13 · Independent readings on flow nodes | 001 | Signed edges define power direction and magnitude. A grid or home node may also need its own readings, including separate import and export figures inside the same circle. | Define typed reading slots on a node, each with binding, unit, sign convention, label and missing state. Distinguish a measured node value from a sum of incident edges so the same power is counted once. |
+| F14 · Tank level to volume | 008 | If only the individual tanks’ millimeter readings are supplied, the aggregate oil liters and percent cannot be derived from level alone. | Specify when to use a published volume sensor and when a declared per-tank calibration or level-to-volume table is available. Define units, valid range, capacity-weighted totals and missing-tank behavior. |
+
+### UI detail gaps
+
+| Item | Reference | Visual detail left open | Definition to add in Phase 2 |
+| --- | --- | --- | --- |
+| U01 · Horizontal dotted gridlines | 001 | Axis labels and scale do not specify the dotted guides behind the energy bars. | Give horizontal and vertical gridlines independent visibility, tick alignment, stroke color, thickness, and solid, dashed or dotted patterns. |
+| U02 · Point and bar label placement | 001, 005 | The highlighted number above one bar and the temperatures and icons around hourly points lack positioning rules. | Anchor an annotation selected by F08 to a bar tip or a point. Define above/below/side alignment, offset, badge fill and text, stacking of icon and number, edge clipping and collision priority on narrow cards. |
+| U03 · Smoothed lines and endpoint dots | 002, 005 | The Focus sparkline ends in an outlined dot. The hourly forecast starts with a dot. The line contract leaves smoothing and endpoint geometry open. | Specify linear or bounded smooth interpolation, continuity at gaps, and start/end markers with independent size, fill and outline. Preserve visible extrema. |
+| U04 · Letter spacing for small headings | 002 | The widely spaced small capitals in the widget headers cannot be requested precisely with a generic typography role. | Add bounded letter spacing relative to font size and a casing option per text role or node. Define inheritance and wrapping at narrow widths. |
+| U05 · Independent area-fill gradient | 004 | Each sensor trace has a colored outline and a fill that fades toward the card baseline. Card background gradients do not describe the area under that trace. | Give the area its own baseline, clipping, gradient direction, stops and opacity, independently of the line stroke. |
+| U06 · Gradient along the forecast line | 005 | Point threshold colors do not specify the continuous green-to-cyan stroke on the hourly curve. | Define stroke gradients with ordered color stops and a declared coordinate space such as the plotted time axis. Apply the stroke to visible segments while preserving gaps. |
+| U07 · Liquid surface contour | 008 | A circular meter clips the fill to a disk, but leaves the gently wavy upper edge unspecified. | Add flat and shallow-wave contours with bounded amplitude and wavelength. Clip the wave at the circle and define empty and full poses. A static wave suffices for this sample. |
+| U08 · Activity tracks and stepped battery segments | 002 | Rounded bars and a segment count leave two geometries open: the full-height pale track behind every activity bar and the progressively taller battery segments. | Specify shared track extent, track/fill widths, corner radii and gap for repeated bars. For segments define equal or individually specified heights, baseline alignment, spacing, and active/inactive paint. |

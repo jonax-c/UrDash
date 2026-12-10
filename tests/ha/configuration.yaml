@@ -1,0 +1,58 @@
+homeassistant:
+  name: UrDash M1 fixture
+  time_zone: Asia/Taipei
+  country: TW
+  unit_system: metric
+  latitude: 25.03
+  longitude: 121.56
+http:
+  server_host: 127.0.0.1
+  server_port: 18123
+frontend:
+person:
+config:
+input_boolean:
+  lamp:
+    name: Fixture power
+  relay:
+    name: Fixture relay
+input_number:
+  lamp_level:
+    name: Fixture brightness
+    min: 0
+    max: 255
+    step: 1
+    initial: 128
+template:
+  - sensor:
+      - name: Kitchen temperature
+        unique_id: urdash_fixture_temperature
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state: "{{ 22.5 }}"
+  - light:
+      - name: Kitchen lamp
+        unique_id: urdash_fixture_lamp
+        state: "{{ is_state('input_boolean.lamp', 'on') }}"
+        level: "{{ states('input_number.lamp_level') | int(0) }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.lamp}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.lamp}
+        set_level:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.lamp}
+          - action: input_number.set_value
+            target: {entity_id: input_number.lamp_level}
+            data: {value: "{{ brightness }}"}
+      - name: Relay lamp
+        unique_id: urdash_fixture_relay
+        state: "{{ is_state('input_boolean.relay', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.relay}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.relay}

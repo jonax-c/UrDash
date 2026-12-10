@@ -1,0 +1,11 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up UrDash",
+        "description": "Generate dashboards locally with the deterministic lighting and temperature adapter."
+      }
+    },
+    "abort": { "single_instance_allowed": "UrDash is already configured." }
+  }
+}

@@ -1,0 +1,52 @@
+# UrDash v3
+
+從 Home Assistant 側欄建立專案，選擇授權的溫度與燈光實體，用提示產生兩個可發布的視圖。M1 使用本機 deterministic adapter。執行時的讀值、權限與裝置操作都來自登入者所在的 HA。需求來源為 [v3 spec](docs/urdash-v3-spec.md)，交付與待驗項目見 [實作計畫](docs/IMPLEMENTATION_PLAN.md)。
+
+## 架構與選型
+
+| 位置 | 用途與選擇理由 |
+| --- | --- |
+| `custom_components/urdash/` | Python 原生 HA integration、config flow、authenticated WebSocket。直接使用 HA 的使用者、entity registry、權限與 service context，符合 §3、§5、§8。 |
+| `contract.py`、`generation.py`、`devices.py` | 設定範圍 → 建立 capability catalog → 產生 schema v1 JSON → 結構、型別、參照與預算驗證。M1 只有溫度、燈電源與可調光亮度。燈的亮度允許整數 0–100%，讀取時由 HA 的 0–255 轉換。 |
+| `projects.py`、`projection.py`、`websocket.py` | 版本化的專案與不可變 revision 存於 HA 私有檔案 `.storage/urdash.v3.projects`。一次原子替換包含 revision、指標、grant 與發布紀錄。因共用一份檔案，以單一非同步鎖序列化寫入。伺服器送出 viewer 有權看到的節點與讀值。 |
+| `frontend/` | 原生 ES modules、Web Component、CSS Grid/Flex、ResizeObserver；使用 HA 提供的連線。前後端讀取同一份 `contract.json`。預覽及發布共用 Dashboard renderer，預覽的 control handler 在本機完成。套件不需要 CDN 或額外前端安裝。 |
+| `tests/`、`scripts/build.py` | Python unittest、Node test runner + Happy DOM、真 HA 雙程序整合驗收。Ruff、ESLint 做靜態檢查。標準函式庫組裝 ZIP，測試從 ZIP 解開安裝。 |
+
+## 開發環境與測試
+
+本輪實測 Python 3.13.14、HA Core 2025.10.4、Node 24.22.2。開發用 HA 與官方 frontend 版本固定於 `requirements-dev.txt`，並釘選相容的 pycares。正式支援版本矩陣留待跨版本測試後公布。從專案根目錄執行：
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+npm ci
+make check
+```
+
+- `make lint` 執行 Python lint、格式驗證及 JS lint。
+- `make test` 執行 schema、交易及 DOM 測試。
+- `make build` 編譯檢查 Python，將完整 integration、翻譯、CSS、JS 與合約打包至 `dist/urdash.zip`，並檢查封包。
+- `make integration` 重建 ZIP，於暫存目錄及隨機 loopback port 啟動 HA、完成 config flow、使用兩個不同權限帳號經 HTTP/WebSocket 驗證，停止並重新啟動 HA，再驗證燈具狀態與撤權。此測試需可開本機 socket；結束後清除該測試目錄。
+
+## 安裝與側欄預覽
+
+1. 執行 `make build`。在欲測試的 HA config 目錄解開 ZIP，讓路徑成為 `config/custom_components/urdash/manifest.json`，然後重啟 HA。本輪提供本機整合封包與 HACS 目錄結構。
+2. 用 HA 管理員到「設定 → 裝置與服務 → 新增整合」選 UrDash，確認設定。側欄的 **UrDash** 是建立、編輯與開啟專案的入口。
+3. 輸入專案名稱、提示，勾選至少一個可讀的溫度感測器或燈，按 **Create and generate**。例如選下述 fixture 的三個實體，輸入 `Show kitchen temperature and lights in two views.`。固定 adapter 產生 Overview 與 Lighting；提示含 `lighting first` 時預設開啟 Lighting。M2 才接即時模型。
+4. 在編輯器選 Phone、Tablet、Desktop，切換 Dashboard views，操作開關與亮度。預覽會顯示 **Simulated**，讀值繼續反映真實裝置。確認 revision 與警告後按 **Publish revision**。
+5. **Open published dashboard** 是穩定的 `/urdash/<project-id>` 路徑。在已發布頁操作才會呼叫 HA。owner 可填入 HA 使用者 ID 並按 **Save viewers**。viewer 以自己的帳號登入，即可在專案清單看到已授權的發布版。
+6. 用下列一次性 fixture 可在實機重做 §13 M1 操作。第一次使用一個全新的目錄執行下列指令；完成 HA 初次設定後按照上面的步驟新增 UrDash。停止可按 Ctrl-C；再次執行最後一行沿用資料，驗證發布內容及授權。
+
+```sh
+make build
+mkdir .ha-preview
+unzip -q dist/urdash.zip -d .ha-preview
+cp tests/ha/configuration.yaml .ha-preview/
+.venv/bin/hass -c .ha-preview
+```
+
+開啟 `http://127.0.0.1:18123`。Fixture 提供 `sensor.kitchen_temperature`（22.5 °C）、`light.kitchen_lamp`（可調光）及 `light.relay_lamp`（僅電源）。YAML 只用於建立驗收用的 HA 設備。Dashboard 作者的正常工作流程全部在側欄。
+
+## 驗收界線
+
+安裝、發布、重啟與實際 HA service 已經由自動化驗證。DOM 測試使用隔離的連線替身；本輪尚無使用真正瀏覽器走完整提示 UI 的視覺驗收。M2–M4 與八組參考案例的狀態列在計畫內。

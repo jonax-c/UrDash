@@ -1,0 +1,73 @@
+# UrDash v3 Phase 1 實作與驗收計畫
+
+唯一產品依據為 [urdash-v3-spec.md](urdash-v3-spec.md)。本表依 §1–14 設定工作與關卡。§15 的 F01–F14、U01–U08 全數排除。規格中連往舊文件與素材的相對連結未作為輸入。M2 是 §13 的第二個交付里程碑。
+
+## 里程碑與目前狀態
+
+| 里程碑 | 對照與交付 | 通過條件 | 目前狀態 |
+| --- | --- | --- | --- |
+| M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已實作，實例／合約／DOM 測試通過。** 正常瀏覽器內完整操作與實際版面仍待驗收。 |
+| M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | 待實作。 |
+| M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | 待實作；八案皆未驗。 |
+| M4 擴展布局與發布評估 | §1、§12、§13 M4、§14。空間平面及互動、Lovelace adapter 與專案匯出是初始側欄交付以後的獨立關卡。 | 平面互動在觸控、鍵盤、窄版可操作；Lovelace 與匯出通過安全發布及復原評估才提供。記錄評估結果與提供範圍。 | 待評估及驗收；本輪沒有實作。 |
+
+## 章節需求與測試對照
+
+| Spec | 驗收依據與測試安排 |
+| --- | --- |
+| §1 產品與角色 | 單一 HA integration 內含 renderer、controls、素材；從 UI 生成、修訂、發布與還原。手機、牆上平板、房間控制可獨立設定版面與樣式。HA 管理員設定供應商；日常存取依 project owner/viewer 與 HA 實體授權交集。M1 新建私有專案與穩定側欄 route，M2 驗 CRUD、分享／刪除、存取控制；支援不足時說明與可用的原生詳細資料入口在 M3 驗收。 |
+| §2 使用流程 | 名稱、brief、核准 scope，以區域、裝置、domain 或字串找實體。按生成後才提供 scope 給 adapter。呈現進度、取消、不支援項目；預覽讀值按 owner 權限，模擬有回饋。M2 驗全域、單 view 或單 node 修訂、差異、切回先前 draft、審閱警告、發布及還原。 |
+| §3 邊界 | Python integration 掌管 panel、authenticated WS、儲存與授權；editor 操作專案；coordinator 調度 plan/document/validate；registry 唯一決定服務、限制與風險；共用 renderer 發 action ID；provider 僅回結構化提案。M1 測打包的 `urdash`、HA 託管資產與現有連線；M2 斷開 provider 後已發布內容照常使用。 |
+| §4 文件 | version=1、title、存在的 defaultViewId、有序且非空的 views、typed theme 與 defaults、可選 assets、typed bindings/actions。node/view/map ID 依 namespace 唯一且在可保留的修改中穩定。後端驗結構、巢狀、型別／scope／operation、參照與資源，錯誤含 code、severity、path、message。前後端共用版本化定義、fixture 與上限，已接受節點全部可渲染；未知版本保留文件並給升級指引。M1 驗 §4 單視圖範例與雙視圖 fixture、非法類型與參照、預算；M2–M3 擴充合約與 renderer 對等測試。 |
+| §4 版面與基本元件 | M1 stack（縱／橫）、grid、text、value、switch、slider、gap、base → active profile；以容器寬 <600、600–1023、≥1024 分段。M2–M3 補齊 button 的 pending、select 選項、icon、heading/style role、theme 六類 token 與局部 override；驗相同 ID、logical tab order、三種 profile 的重要讀值／控制。 |
+| §4 卡片組合 | M3 驗 1–16 欄、定位、跨列／欄、對齊、比例、layer 圖層與錨定、邊欄／導覽列／dock；實色、線／徑向漸層、半透明、框線、圓角、最多四道內／外影、圓鈕、分段與豎直向上滑桿。image 驗核准上傳、解碼限制、cover/contain、焦點、alt/裝飾、缺圖空間、私有存取、revision 保留。meter 驗五種形狀與上下界、截斷比例、整段填色、底部液位、真正值與單位、missing 清空。chart 驗五種圖形、時間軸、排序、gap、門檻色、forecast metadata 與輔助文字；flow 驗曲線、正負方向、idle/unknown、量值、reduced motion。view target 與 tabs 固定各 panel 的目標，pending 途中切換仍送原設備。 |
+| §4 狀態與向量 | M3 驗 Boolean/enum/有序數值門檻（最大且不超過讀值、低於首值有 default）；denied/unavailable 優先。原創圖示限具名圖層、typed 幾何、path、gradient、theme 色。驗有限數、座標界限、色彩／stops、參照、重複 condition+phase。優先 condition+phase、再 condition、再 bundled known icon；未知／缺失／不可用為中性佔位，拒絕採通用文字。預覽可列舉 variants；獨立圖示有名稱，鄰接重複文字則隱藏 artwork 語意。 |
+| §4 動畫 | M3 驗 translate/rotate/scale/opacity 端點、圖層 static bounds 中心、線性時間、once 保留末幀／loop 從頭。每層至多一 transform 與一 opacity。驗共用 renderer 生成 SVG animateTransform/animate；可見才播放，分頁／圖示隱藏可暫停恢復、無關讀值更新保留進度，換天氣釋放舊 tracks。dashboard pause 或系統 reduced motion 即刻呈現可辨識靜態圖、名稱穩定；卸載清理。至少兩組不同風格、當前與 forecast 日／夜及所有 fallback。 |
+| §5 資料 | HA 即時 state/allowlist attributes 與 registry→typed descriptor/單位/可用性/operations/風險。生成、發布、控制時重新解析。M1 驗溫度、燈電源／亮度與即時訂閱；M3 驗 scope 內訂閱共用、最後 consumer 離開清理，loading/ready/stale/unavailable/denied，缺值與零區分，禁止傳出拒絕實體及衍生線索。 |
+| §5 adapters 與設備 | M3 驗 Recorder 權限／範圍／aggregation／點數／排除與保留不足；獨立 hourly/daily weather、HA condition codes 與可用 phase、溫度／高低／降雨；媒體 title/artist/duration/position/state 與已宣告 transport/volume。Calendar 本地日期與已授權事件；camera 用核准圖、原生詳細資料或可用 live view，開啟再驗權、離開或撤權關閉。兩者敏感內容不進 prompt 或 revision。設備含 fan 電源／速度／擺頭、vacuum、scene、covers、climate、EV、能耗、電池、presence、utility。無對應 HA 操作的手機捷徑在預覽停用並說明。 |
+| §5 時間與衍生值 | M3 驗 viewer locale/zone 的 clock、問候與本地日期。history 宣告 interval/zone/bucket/unit/aggregation；跨 DST、缺值、統計無 occurrence time、現值較新。與圖表同窗的 extrema 在降採樣前計算，同值選最早。typed 換算、ratio/percentage、sum/mean/min/max、極值最早時間、count/any matching；驗循環／除零、單位相容、缺少必要輸入、逐輸入撤權後清除衍生值。 |
+| §5 invocation | M1 每次 action 以 project+已發布 revision+action ID+typed input 查回該版本定義，重查可見權、scope、control 權限、當前能力及限制；固定 runtime service mapping 與 actor context。模擬零 service，live pending/error 後以 state 為準，過期須重載。M2–M3 驗斷線後重取狀態、結果未知、非冪等只有新操作才重送；高風險要以 actor/action/revision/input 綁定確認並測裝置失敗，需憑證的操作走原生流程。 |
+| §6 生成／修訂 | Resolve brief/profile/已授權 catalog/最少 draft excerpt、辨識缺項；Plan 有來源的 readings/controls/groups/priorities/unresolved；Compose 完整文件或指定替換；Validate schema、語意、可及性、計畫覆蓋、scope、預算；失敗診斷與提案最多一次 repair；只存有效 draft。M1 固定 adapter 經相同驗證與 revision 寫入；M2 實測 live adapter、profile 視覺檢查（無法測則標記未評估）、版本與區域保護、只有 owner 明示才擴 scope。jobs 有 ID/actor/project/base/deadline/state，驗 queued/running/completed/failed/canceled、timeout/late/restart 與錯誤保存最後有效版本。 |
+| §7 儲存 | 私有 versioned namespace 保存 Project、immutable Revision、Job 與 Publication，關聯 parent、schema、來源、診斷、時間戳、舊／新指標。憑證另存。M1 原子寫入才 ack，鎖內驗 owner/version/文件，operation ID 同參數重播、不同參數衝突，失敗保留舊指標，重啟載入 viewers。M2 驗持久 job、歷史 diff/checkout/restore、restore 新增 publication、未發布 draft 對 viewer 隱藏、刪除撤銷 route 並清理；M3 驗資產保留與刪除政策。 |
+| §8 WS | M1 已接 capabilities/list、projects/create/list/get/share、generation/start/status/cancel、publication/publish、dashboard/subscribe、actions/invoke。M2 補 projects/update/delete、revisions/list/get/checkout、publication/restore；完整搜尋／分頁、最少權限投影。驗只信 session actor，missing 與未披露一致，invalid_document/not_found/forbidden/stale_revision/operation_conflict/capability_unavailable/confirmation_required/provider_unavailable、取消、重試與重載提示。subscription 先 revision snapshot 再傳 changed binding IDs，撤權／新版重投影或終止、斷線清理、重連新 snapshot，客端丟舊 event。 |
+| §9 renderer／可及性 | preview/live 同元件但 action adapter 分流；依穩定 ID 更新，資料 tick 不打斷焦點、捲動或拖動。M1 測原生 control、標籤、focus 與 slider drag；M3 驗所有元件 touch、keyboard、screen reader、觸控面積、contrast、長字串、在地單位、非顏色狀態與 reduced motion，實際 client 重連、切換與卸載。 |
+| §10 安全／隱私 | M1 後端逐級授權、輸入驗證、文字節點、固定操作、有限預算。M2–M3 provider 僅取 prompt、核准且可讀的能力、必要 draft excerpt；測不含 HA 憑證、原始歷史、事件／相機。拒絕任意 URL、markup/code、未宣告操作；限制 history/subscription/jobs 等，安全診斷／時間／結果不記完整 payload。 |
+| §11 故障 | M1 驗衝突、寫入失敗、重啟、撤權、不可用；M2–M3 對 provider 離線／非法結果／逾時／取消、重連更新、被刪除設備、舊 schema 各注入故障。要能繼續用舊發布版，給可行操作，保留未知版本文件待遷移。 |
+| §12 安裝／升級 | M1 用打包品安裝、config flow 設定、穩定 route、無需作者寫 YAML。M3 實驗 HACS fresh install、列出支援 HA/companion/browser、測 provider 缺失、upgrade 不改既有 HA 設定、備份與回復。v2 的 custom:urdash-card、renderer resource、urdash.generate_card、urdash_card_generated 依賴要有說明與真正還原 v2 證據。依本案來源限制，升降版驗收環境須用獨立授權的發行安裝件。 |
+| §13／§14 | 依下列八案及跨案例驗收；M2 確認 provider credential UX 與官方支援的登入選項。M3 用實測定硬體／瀏覽器最低版本、資源及保留限制、高風險確認。M4 評估額外發布面。 |
+
+## 初始預算與邊界測試（§4–7、§10、§14）
+
+- Dashboard UTF-8 256 KiB，最多 8 views、300 nodes、8 層、128 bindings 與 128 actions。M1 測超限、非法 layout、重複 ID、dangling 與型別不合；M3 驗所有 node family 的等價 budgets。
+- 向量每 dashboard 64 assets，每 asset 64 shapes、256 path commands，每 gradient 8 stops。動畫每 asset 8 tracks，每週期 500–60,000 整數毫秒；M3 分別測邊界及超限。
+- 每 series 顯示 512 點，降採樣保 gap 與極值；meter 64 segments；flow 32 nodes/64 connections。Raster 每張 8 MiB、16 MP，每 project 64 MiB；M3 在保留上傳前驗證編碼與解碼大小。
+- 每專案 1 active job、120 秒、最多 1 repair。保留最近 25 revisions 加上目前 draft/published。M1 固定生成無遠端呼叫與 repair，M2 驗 provider 呼叫與遲到結果；M3 於最低硬體設定 instance 層 jobs/subscriptions 限額並公布。
+
+## 八個 reference dashboard 的 §13 功能驗收
+
+每案均待驗。用同一安裝的正常生成、預覽與發布，保存 ID、brief、授權 fixture 與照片版本、renderer 版本、原構圖與手機截圖、視覺及功能結果。比較分組、比例、樣式、可讀性與 control state；裁切圖只評可見區。整組覆蓋 reduced motion、撤權、缺資料與窄版重排。
+
+| ID | 視覺與動態檢查 |
+| --- | --- |
+| 001 Energy and lighting | 漸層頁首、環境值、歷史 bars、連線電力節點、獨立燈卡。電網由 import 轉 export 再歸零，驗箭頭反向與 idle；操作燈只影響目標。 |
+| 002 Activity and system | 淺色凸面、七 bars、分段電池、habit rings、focus sparkline。Water 5/7→6/7 只更新該弧與文字；改某日及插入歷史缺值，驗 bar 及線中斷。 |
+| 003 Sculpted mobile controls | 凹槽垂直軌、雙陰影、天氣／媒體、圓捷徑、底 dock。暫停並設音量 35%，圖示及軌道反映播放狀態、鄰值獨立；鍵盤與觸控均能垂直調整。 |
+| 004 Mobile sensors and dimmers | 時鐘問候、雙感測卡、填色 sparkline／極值時間與寬燈控。兩段不同已知歷史驗各自值、時間、單位、gaps；一盞燈 10%，相鄰維持 off。 |
+| 005 Wide weather and rooms | 16 欄、照片天氣、hourly 曲線、daily 範圍及圖示、媒體與房間照片。改一小時與一個日低溫，驗各自位置與當地標籤；手機可分辨兩序列。 |
+| 006 Room and EV kiosk | 三欄、房間照片、短鈕、EV、calendar/camera、tabbed controls。選兩風扇之一改速度只影響選定目標；EV 變 76%，可開授權 details，受限 viewer 看 camera unavailable。 |
+| 007 Dark home overview | 半透明 favorites／status、房間彙總及 threshold 上色電價 bars。跨門檻驗高度／顏色，開廚房窗只改廚房及 security summary，其餘房間保持。 |
+| 008 Heating and utilities | 時鐘 rail、供暖溫度、tank／bar、電池、liquid meter、在地化開關。油 36%→60% 同步兩 fill 與 label；分驗年 m³、日 L，切換 heating light；綠色 emergency switch 關閉仍讀 AUS。 |
+
+## 本輪證據與續作順序
+
+2026-12-10 從目前工作樹執行 `make check`，結束碼 0。Ruff 檢查與格式驗證通過（12 個 Python 檔案）、ESLint 通過、Python 14/14、DOM 3/3，編譯及封包檢查通過。HA Core 2025.10.4 從同一份 ZIP 在隔離設定目錄完成兩次程序啟動，跨重啟整合情境通過。此輪封包為 `dist/urdash.zip`，SHA-256 為 `91c45a212668db8f53b69bba511f9a911a1bc300b33e744bb70cde00c9f21096`。
+
+| 證據 | 可重跑入口與結果 |
+| --- | --- |
+| 合約／交易 | `make test`。檢查 spec 原例、雙視圖共用 fixture、非法 type/field、引用／授權／型別、預算、輸入邊界。相同 expected version 併發發布只成功一次、重播一致、不同輸入衝突；寫檔失敗、取消或過期不能改指標。 |
+| 編輯器與 renderer | `tests/dashboard.test.js` 離線 DOM 跑正常提示表單→產生→模擬→發布事件；檢查 390/768/1280 及斷點兩側、鍵盤焦點／拖動、舊 revision event、無裝置呼叫。連線替身用於驗證 UI 命令與輸入，DOM 不提供實際瀏覽器排版。 |
+| 真實 HA | `make integration` 從 ZIP 安裝、走 config flow、驗側欄與靜態入口；產生與訂閱三個 HA template entity 的雙視圖，驗 22.5 °C、switch-only 無 slider、競態版本與冪等、不同帳號讀控。未賦權完全隱藏；已分享但無實體權限無讀值；授予 HA 權限後訂閱替換投影。以第二個 HA 程序載回相同路徑與授權，viewer 開燈、設 35% 並查 HA state，撤權即終止且拒絕下次動作。 |
+| 建置與靜態檢查 | `make check` 包含 Ruff、格式、ESLint、單元與 DOM 測試、Python compile 與 ZIP 完整性、雙 HA 程序測試。測試結果對應目前 M1 子集。 |
+| 待補 M1 實機 UI | 本機瀏覽器拒絕開啟測試位址。以 README 的 fixture 在獲准瀏覽器從提示 UI 建立同一專案、三寬檢視及鍵盤／觸控操作、模擬／真實對照、發布後重啟回同一路徑；記錄瀏覽器版本、呈現及可用性結果。此項未簽收。 |
+
+先補 M1 瀏覽器關卡，再進 M2。M2–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均未完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。

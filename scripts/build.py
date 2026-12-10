@@ -1,0 +1,35 @@
+"""Build a self-contained install archive and check its runtime assets."""
+
+import json
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+component = ROOT / "custom_components/urdash"
+
+
+def build():
+    output = ROOT / "dist/urdash.zip"
+    output.parent.mkdir(exist_ok=True)
+    with ZipFile(output, "w", ZIP_DEFLATED) as archive:
+        for path in sorted(component.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts:
+                if path.suffix == ".json":
+                    json.loads(path.read_bytes())
+                archive.write(path, path.relative_to(ROOT))
+    with ZipFile(output) as archive:
+        assert archive.testzip() is None
+        for name in (
+            "manifest.json",
+            "frontend/panel.js",
+            "frontend/dashboard.js",
+            "frontend/panel.css",
+            "frontend/contract.json",
+            "translations/en.json",
+        ):
+            assert "custom_components/urdash/" + name in archive.namelist()
+    return output
+
+
+if __name__ == "__main__":
+    print(build())

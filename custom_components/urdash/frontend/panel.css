@@ -1,0 +1,169 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  background: #f2f4ef;
+  color: #193838;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+main {
+  max-width: 65rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+header,
+nav,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  border-bottom: 1px solid #b5c6c0;
+  margin-bottom: 1.25rem;
+}
+h1,
+h2 {
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+}
+h2 {
+  font-size: 1.55rem;
+}
+p,
+strong {
+  overflow-wrap: anywhere;
+}
+section,
+fieldset {
+  min-width: 0;
+  margin: 1rem 0;
+  padding: clamp(0.85rem, 2vw, 1.5rem);
+  background: #fff;
+  border: 1px solid #cad5ce;
+  border-radius: 12px;
+}
+label {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.65rem 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+input:not([type="checkbox"]),
+textarea,
+select {
+  border: 1px solid #7b9991;
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  max-width: 100%;
+  min-height: 44px;
+  background: #fff;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+}
+button.primary,
+button[aria-pressed="true"] {
+  background: #195e64;
+  color: white;
+  border-color: #195e64;
+}
+:focus-visible {
+  outline: 3px solid #ab5200;
+  outline-offset: 2px;
+}
+nav {
+  margin-bottom: 1rem;
+}
+.grid {
+  display: grid;
+}
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+}
+[data-gap="small"] {
+  gap: 0.5rem;
+}
+[data-gap="medium"] {
+  gap: 1rem;
+}
+[data-gap="large"] {
+  gap: 1.5rem;
+}
+.tile {
+  min-width: 0;
+  border-top: 4px solid var(--accent);
+  border-radius: 7px;
+  background: #f1f6f3;
+  padding: 1rem;
+  margin: 0;
+  align-content: start;
+}
+.tile span {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-density="compact"] .tile {
+  padding: 0.55rem;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: #195e64;
+}
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: #195e64;
+}
+.option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+}
+.tile:has([type="checkbox"]) {
+  min-height: 60px;
+}
+[role="status"] {
+  min-height: 1.5em;
+  font-weight: 600;
+}
+a {
+  color: #13575b;
+  display: inline-block;
+  padding: 0.5rem 0;
+}
+.stage {
+  container-type: inline-size;
+  margin: auto;
+  max-width: 100%;
+}
+
+.viewport {
+  overflow-x: auto;
+}
+main {
+  max-width: 84rem;
+}

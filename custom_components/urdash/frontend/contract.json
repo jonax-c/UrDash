@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "maxBytes": 262144,
+  "maxViews": 8,
+  "maxNodes": 300,
+  "maxDepth": 8,
+  "maxBindings": 128,
+  "maxActions": 128,
+  "breakpoints": { "tablet": 600, "desktop": 1024 },
+  "nodes": {
+    "stack": ["children"],
+    "grid": ["columns", "children"],
+    "text": ["text"],
+    "value": ["label", "bindingId"],
+    "switch": ["label", "bindingId", "actionId"],
+    "slider": ["label", "bindingId", "actionId"]
+  },
+  "operations": {
+    "set_power": ["power", "boolean"],
+    "set_brightness": ["brightness", "number"]
+  }
+}

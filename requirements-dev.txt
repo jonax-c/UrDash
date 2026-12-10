@@ -1,0 +1,4 @@
+homeassistant==2025.10.4
+home-assistant-frontend==20251001.4
+pycares==4.11.0
+ruff==0.17.6
