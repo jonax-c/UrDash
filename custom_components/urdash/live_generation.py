@@ -67,9 +67,36 @@ PLAN = object_schema(
 )
 THEME = object_schema(accentColor=TEXT, density=TEXT)
 COLUMNS = object_schema(**dict.fromkeys(PROFILES, NUMBER))
-LAYOUT = object_schema(
+VIEW_LAYOUT = object_schema(id=TEXT, columns=COLUMNS, gap=TEXT, order=array(TEXT))
+LAYOUT = object_schema(theme=THEME, views=array(VIEW_LAYOUT))
+CARD_LAYOUT = object_schema(
     theme=THEME,
-    views=array(object_schema(id=TEXT, columns=COLUMNS, gap=TEXT, order=array(TEXT))),
+    views=array(VIEW_LAYOUT),
+    decorations=array(
+        object_schema(
+            slot=TEXT,
+            shape=TEXT,
+            minimum=nullable(NUMBER),
+            maximum=nullable(NUMBER),
+            orientation=nullable(TEXT),
+            segments=nullable(NUMBER),
+        )
+    ),
+    artwork=array(
+        object_schema(
+            slot=TEXT,
+            condition=TEXT,
+            phase=nullable(TEXT),
+            shapes=array(
+                object_schema(
+                    x=NUMBER, y=NUMBER, rx=NUMBER, ry=NUMBER, color=TEXT, layer=TEXT
+                )
+            ),
+            motion=nullable(
+                object_schema(layer=TEXT, verticalTravel=NUMBER, durationMs=NUMBER)
+            ),
+        )
+    ),
 )
 PATCH = object_schema(
     theme=nullable(object_schema(accentColor=nullable(TEXT), density=nullable(TEXT))),
@@ -99,6 +126,8 @@ def nodes(root):
     yield root
     for child in root.get("children", []):
         yield from nodes(child)
+    for panel in root.get("panels", []):
+        yield from nodes(panel["root"])
 
 
 def plan_slots(plan, slots):
@@ -143,6 +172,84 @@ def plan_slots(plan, slots):
     return plan
 
 
+def decoration_nodes(proposal, slots):
+    appearances = {}
+    assets = {}
+    icons = {}
+    for edit in proposal.get("decorations", []):
+        slot = edit["slot"]
+        require(
+            slot in slots and slot not in appearances,
+            "$.decorations",
+            "Use a distinct known slot",
+        )
+        base = slots[slot]
+        shape = edit["shape"]
+        overrides = {}
+        if base["type"] == "chart":
+            overrides["shape"] = shape
+        elif base["type"] == "value":
+            overrides.update(
+                type="meter", shape=shape, min=edit["minimum"], max=edit["maximum"]
+            )
+            if edit["segments"] is not None:
+                overrides["segments"] = edit["segments"]
+            if edit["orientation"] is not None:
+                overrides["orientation"] = edit["orientation"]
+        elif base["type"] == "slider" and shape == "slider" and edit["orientation"]:
+            overrides["orientation"] = edit["orientation"]
+        else:
+            require(False, "$.decorations", "This presentation does not fit the slot")
+        appearances[slot] = overrides
+    for index, item in enumerate(proposal.get("artwork", [])):
+        slot = item["slot"]
+        require(
+            slot in slots and slots[slot]["type"] == "icon",
+            "$.artwork",
+            "Choose a weather icon slot",
+        )
+        asset_id = f"weather_{index}"
+        layers = {}
+        for shape in item["shapes"]:
+            layers.setdefault(shape["layer"], []).append(
+                {
+                    "kind": "ellipse",
+                    "cx": shape["x"],
+                    "cy": shape["y"],
+                    "rx": shape["rx"],
+                    "ry": shape["ry"],
+                    "fill": shape["color"],
+                }
+            )
+        asset = {
+            "type": "vector",
+            "width": 100,
+            "height": 100,
+            "layers": [
+                {"id": name, "shapes": shapes} for name, shapes in layers.items()
+            ],
+        }
+        if motion := item["motion"]:
+            asset["animations"] = [
+                {
+                    "layerId": motion["layer"],
+                    "property": "translate",
+                    "from": [0, 0],
+                    "to": [0, motion["verticalTravel"]],
+                    "durationMs": motion["durationMs"],
+                    "repeat": "loop",
+                }
+            ]
+        assets[asset_id] = asset
+        variant = {"condition": item["condition"], "assetId": asset_id}
+        if item["phase"]:
+            variant["phase"] = item["phase"]
+        icons.setdefault(slot, []).append(variant)
+    for slot, variants in icons.items():
+        appearances.setdefault(slot, {})["variants"] = variants
+    return appearances, assets
+
+
 def build_document(source, plan, proposal, slots, catalog):
     groups = {view["id"]: view for view in plan["views"]}
     layouts = {view["id"]: view for view in proposal["views"]}
@@ -156,6 +263,12 @@ def build_document(source, plan, proposal, slots, catalog):
         for slot in group["readings"] + group["controls"]:
             primary_view.setdefault(slot, group["id"])
     views, bindings, actions = [], {}, {}
+    appearances, assets = decoration_nodes(proposal, slots)
+    require(
+        appearances.keys() <= primary_view.keys(),
+        "$.decorations",
+        "Decorate only planned slots",
+    )
     for group in sorted(plan["views"], key=lambda view: view["priority"]):
         key = group["id"]
         layout = layouts[key]
@@ -175,12 +288,12 @@ def build_document(source, plan, proposal, slots, catalog):
         )
         children = []
         for slot in order:
-            item = slots[slot].copy()
+            item = {**slots[slot], **appearances.get(slot, {})}
             if primary_view[slot] != key:
                 item["id"] = f"{slot}_{view_key}"
             children.append(item)
-            binding_id = item["bindingId"]
-            bindings[binding_id] = source["bindings"][binding_id]
+            if binding_id := item.get("bindingId"):
+                bindings[binding_id] = source["bindings"][binding_id]
             if action_id := item.get("actionId"):
                 actions[action_id] = source["actions"][action_id]
         views.append(
@@ -207,6 +320,8 @@ def build_document(source, plan, proposal, slots, catalog):
         "bindings": bindings,
         "actions": actions,
     }
+    if assets:
+        document["assets"] = assets
     validate(document, catalog)
     return document
 
@@ -297,7 +412,9 @@ def apply_patch(base, proposal, request, catalog):
 
 
 async def generate(provider, project, catalog, request):
-    source, warnings = fixture_document(project, catalog)
+    source, warnings = fixture_document(
+        {**project, "brief": request.get("brief", project["brief"])}, catalog
+    )
     if provider is None:
         if request.get("baseRevisionId"):
             raise Problem(
@@ -343,7 +460,16 @@ async def generate(provider, project, catalog, request):
             key: {
                 k: v
                 for k, v in target.items()
-                if k not in ("id", "root", "children", "bindingId", "actionId")
+                if k
+                not in (
+                    "id",
+                    "root",
+                    "children",
+                    "panels",
+                    "connections",
+                    "bindingId",
+                    "actionId",
+                )
             }
             for key, target in targets.items()
         }
@@ -377,23 +503,30 @@ async def generate(provider, project, catalog, request):
         node["id"]: node
         for view in source["views"]
         for node in nodes(view["root"])
-        if "bindingId" in node
+        if "bindingId" in node or "actionId" in node or node["type"] == "clock"
     }
-    context["slots"] = [
-        {
+    context["slots"] = []
+    for key, node in slots.items():
+        binding = source["bindings"].get(node.get("bindingId"), {})
+        action = source["actions"].get(node.get("actionId"), {})
+        entity = (binding or action).get("entityId")
+        summary = {
             "id": key,
             "label": node["label"],
             "kind": node["type"],
-            "field": source["bindings"][node["bindingId"]]["field"],
-            "device": source["bindings"][node["bindingId"]]["entityId"],
-            **(
-                {"operation": source["actions"][node["actionId"]]["operation"]}
-                if "actionId" in node
-                else {}
-            ),
+            "device": entity,
         }
-        for key, node in slots.items()
-    ]
+        if binding:
+            summary.update(
+                source=binding["source"],
+                field=binding["field"],
+                valueType="series"
+                if binding["source"] in ("history", "forecast")
+                else CONTRACT["fieldTypes"][binding["field"]],
+            )
+        if action:
+            summary.update(operation=action["operation"], input=action["input"])
+        context["slots"].append(summary)
     if project.get("draft"):
         prior = project["revisions"][project["draft"]]["document"]
         if prior.get("schemaVersion") == CONTRACT["version"]:
@@ -402,19 +535,37 @@ async def generate(provider, project, catalog, request):
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
-        "Put value slots in readings and "
-        "switch or slider slots in controls. Include all requested supported slots and list unsupported needs.",
+        "Put value, clock, icon and chart slots in readings and "
+        "switch, slider, select and button slots in controls. Include all requested supported slots and list unsupported needs.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),
+    )
+    graphics = any(slot["type"] in ("chart", "icon") for slot in slots.values()) or any(
+        word in context["brief"].casefold()
+        for word in ("meter", "gauge", "tank", "vertical slider")
+    )
+    visual_prompt = (
+        (
+            "If requested, decorate only planned slots. Numeric value slots may use bar, ring, segments, tank "
+            "or liquidCircle with sensible min/max, charts may use line, sparkline, area, bars or range, "
+            "and sliders may be horizontal or vertical. Use null for unnecessary properties. "
+            "For weather artwork use a planned icon slot, HA condition code and optional day/night phase. "
+            "Draw a readable static icon from filled ellipses entirely within a 100x100 viewport using theme accentColor "
+            "or #RRGGBB. Use named layers and optional small vertical loop motion for one existing layer "
+            "with duration 500 through 60000 ms. Provide empty arrays for unused decorations or artwork. "
+        )
+        if graphics
+        else ""
     )
     doc, _ = await step(
         "urdash_layout",
         "Provide every planned view with the exact planned slot IDs ordered for keyboard use. "
         "Use one column on phone, 2–16 on tablet for grouped slots, and 1–16 on desktop. "
-        "Use small, medium or large gap. Set a hex #RRGGBB theme accent and compact or comfortable density.",
+        "Use small, medium or large gap. Set a hex #RRGGBB theme accent and compact or comfortable density. "
+        + visual_prompt,
         {**context, "plan": plan},
-        LAYOUT,
+        CARD_LAYOUT if graphics else LAYOUT,
         lambda proposal: build_document(source, plan, proposal, slots, catalog),
     )
     return doc, plan["unresolved"], plan, provider.provenance

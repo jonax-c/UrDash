@@ -1,3 +1,6 @@
+import { drawChart, flowGraphic, meter, mountIcon } from "./graphics.js";
+import { applyLayout } from "./layout.js";
+
 export function el(tag, text) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -13,9 +16,32 @@ export function profile(width, breaks) {
 }
 
 export class Dashboard {
-  constructor(host, contract, invoke, announce, preview, locale) {
-    Object.assign(this, { host, contract, invoke, announce, preview, locale });
+  constructor(
+    host,
+    contract,
+    invoke,
+    announce,
+    preview,
+    locale,
+    fetchHistory,
+    timeZone,
+  ) {
+    Object.assign(this, {
+      host,
+      contract,
+      invoke,
+      announce,
+      preview,
+      locale,
+      fetchHistory,
+      timeZone,
+    });
     this.width = 0;
+    this.layouts = [];
+    this.icons = [];
+    this.motionPaused = false;
+    this.charts = [];
+    this.selectedTabs = new Map();
     this.observer = new ResizeObserver(([entry]) =>
       this.resize(entry.contentRect.width),
     );
@@ -26,12 +52,14 @@ export class Dashboard {
     this.clear();
   }
   clear() {
+    this.disposeIcons();
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
     this.values = {};
     this.bound = new Map();
     this.layouts = [];
+    this.selectedTabs.clear();
   }
   event(event) {
     if (event.kind === "snapshot") {
@@ -45,6 +73,7 @@ export class Dashboard {
       this.revision = event.revisionId;
       this.doc = doc;
       this.values = event.values;
+      this.controls = event.controls;
       this.host.style.setProperty(
         "--accent",
         doc.theme.accentColor || "#195e64",
@@ -61,7 +90,19 @@ export class Dashboard {
       }
     }
   }
+  disposeIcons() {
+    this.icons.forEach((icon) => icon.dispose());
+    this.icons = [];
+    this.charts.forEach((dispose) => dispose());
+    this.charts = [];
+  }
+  showView(id) {
+    this.view = id;
+    this.draw();
+    this.host.querySelector('nav button[aria-pressed="true"]').focus();
+  }
   draw() {
+    this.disposeIcons();
     this.layouts = [];
     this.bound = new Map();
     const nav = el("nav");
@@ -69,14 +110,24 @@ export class Dashboard {
     for (const view of this.doc.views) {
       const button = el("button", view.title);
       button.setAttribute("aria-pressed", String(view.id === this.view));
-      button.onclick = () => {
-        this.view = view.id;
-        this.draw();
-        this.host.querySelector('button[aria-pressed="true"]').focus();
-      };
+      button.onclick = () => this.showView(view.id);
       nav.append(button);
     }
     const active = this.doc.views.find((v) => v.id === this.view);
+    if (
+      Object.values(this.doc.assets || {}).some(
+        (asset) => asset.animations?.length,
+      )
+    ) {
+      const motion = el("button", "Pause animations");
+      motion.setAttribute("aria-pressed", String(this.motionPaused));
+      motion.onclick = () => {
+        this.motionPaused = !this.motionPaused;
+        motion.setAttribute("aria-pressed", String(this.motionPaused));
+        this.icons.forEach((icon) => icon.motionChanged());
+      };
+      nav.append(motion);
+    }
     this.host.replaceChildren(
       el("h2", this.doc.title),
       nav,
@@ -88,29 +139,150 @@ export class Dashboard {
     this.width = width;
     const device = profile(width, this.contract.breakpoints);
     this.host.dataset.profile = device;
-    for (const [element, node] of this.layouts || []) {
-      const props = { ...node, ...node.responsive?.[device] };
-      if (node.type === "grid")
-        element.style.gridTemplateColumns = `repeat(${props.columns},minmax(0,1fr))`;
-      else
-        element.style.flexDirection =
-          props.direction === "horizontal" ? "row" : "column";
-      element.dataset.gap = props.gap || "medium";
-    }
+    for (const [element, node] of this.layouts)
+      applyLayout(element, node, device);
   }
   node(node) {
-    if (node.type === "grid" || node.type === "stack") {
+    const element = this.createNode(node);
+    if (
+      ["grid", "stack", "layer"].includes(node.type) ||
+      node.placement ||
+      node.surface ||
+      node.responsive
+    )
+      this.layouts.push([element, node]);
+    return element;
+  }
+  createNode(node) {
+    if (["grid", "stack", "layer"].includes(node.type)) {
       const container = el("div");
       container.className = node.type;
-      this.layouts.push([container, node]);
       container.append(...node.children.map((child) => this.node(child)));
       return container;
     }
-    if (node.type === "text") return el("p", node.text);
-    const card = el("label");
+    if (node.type === "text") {
+      const text = el(
+        node.headingLevel ? "h" + node.headingLevel : "p",
+        node.text,
+      );
+      if (node.role) text.dataset.textRole = node.role;
+      return text;
+    }
+    if (node.type === "clock") {
+      const time = el("time");
+      time.className = "tile";
+      time.setAttribute("aria-label", node.label);
+      const format = new Intl.DateTimeFormat(this.locale, {
+        ...(node.display === "date"
+          ? { dateStyle: "full" }
+          : { timeStyle: "short" }),
+        timeZone: this.timeZone,
+      });
+      const hours = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        hourCycle: "h23",
+        timeZone: this.timeZone,
+      });
+      const update = () => {
+        const now = new Date();
+        time.dateTime = now.toISOString();
+        if (node.display === "greeting") {
+          const hour = Number(hours.format(now));
+          time.textContent =
+            hour < 12
+              ? "Good morning"
+              : hour < 18
+                ? "Good afternoon"
+                : "Good evening";
+        } else time.textContent = format.format(now);
+      };
+      update();
+      const clock = setInterval(update, 15000);
+      this.charts.push(() => clearInterval(clock));
+      return time;
+    }
+    if (node.type === "tabs") return this.tabs(node);
+    if (node.type === "flow") {
+      const tile = el("section");
+      tile.className = "tile";
+      tile.append(el("h3", node.label));
+      const edgeUpdates = flowGraphic(tile, node, this.locale);
+      node.connections.forEach((edge, index) => {
+        const update = () => edgeUpdates[index](this.values[edge.bindingId]);
+        if (edge.bindingId) this.bind(edge.bindingId, update);
+        update();
+      });
+      return tile;
+    }
+    if (node.type === "chart") {
+      const tile = el("section"),
+        graph = el("div");
+      tile.className = "tile";
+      tile.append(el("h3", node.label), graph);
+      const revision = this.revision;
+      let open = true;
+      let refresh;
+      const load = async () => {
+        if (!open) return;
+        try {
+          const result = await this.fetchHistory(revision, node.bindingId);
+          if (open) drawChart(graph, node, result, this.locale);
+        } catch {
+          if (open)
+            drawChart(graph, node, { status: "unavailable" }, this.locale);
+        }
+        if (open) refresh = setTimeout(load, 60000);
+      };
+      this.charts.push(() => {
+        open = false;
+        clearTimeout(refresh);
+      });
+      drawChart(graph, node, { status: "loading" }, this.locale);
+      void load();
+      return tile;
+    }
+    if (node.type === "icon") {
+      const host = el("span");
+      host.className = "dashboard-icon";
+      const icon = mountIcon(
+        host,
+        node,
+        this.doc.assets || {},
+        () => !this.motionPaused,
+      );
+      this.icons.push(icon);
+      const update = () => icon.update(this.values[node.bindingId]);
+      if (node.bindingId) this.bind(node.bindingId, update);
+      update();
+      return host;
+    }
+    if (node.type === "button") {
+      const button = el("button", node.label);
+      if (node.viewId) {
+        button.onclick = () => this.showView(node.viewId);
+      } else {
+        button.disabled = !this.controls?.[node.actionId]?.enabled;
+        button.onclick = async () => {
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+          try {
+            await this.send(node, null);
+          } finally {
+            button.disabled = false;
+            button.removeAttribute("aria-busy");
+          }
+        };
+      }
+      return button;
+    }
+    const card = el(
+      node.type === "value" || node.type === "meter" ? "div" : "label",
+    );
     card.className = "tile";
     const out = el("span");
     card.append(el("strong", node.label), out);
+    const showFraction = node.type === "meter" ? meter(card, node) : null;
+    const limits = this.controls?.[node.actionId];
     let input,
       dragging = false,
       pending = false;
@@ -124,27 +296,45 @@ export class Dashboard {
             ? data.value
               ? "On"
               : "Off"
-            : `${new Intl.NumberFormat(this.locale).format(data.value)} ${data.unit}`.trim();
+            : typeof data.value === "number"
+              ? `${new Intl.NumberFormat(this.locale).format(data.value)} ${data.unit}`.trim()
+              : data.value;
+      }
+      if (showFraction) {
+        const fraction = ready
+          ? (data.value - node.min) / (node.max - node.min)
+          : 0;
+        showFraction(Math.max(0, Math.min(1, fraction)));
       }
       out.textContent = pending ? "Sending…" : value;
       if (!input) return;
-      input.disabled = !ready || pending;
+      input.disabled = !ready || pending || limits?.enabled === false;
       if (ready && !dragging) {
         if (node.type === "switch") input.checked = data.value;
         else input.value = data.value;
       }
     };
-    if (node.type !== "value") {
-      input = el("input");
+    if (["switch", "slider", "select"].includes(node.type)) {
+      input = el(node.type === "select" ? "select" : "input");
       input.setAttribute("aria-label", node.label);
       if (node.type === "switch") {
         input.type = "checkbox";
         input.setAttribute("role", "switch");
+      } else if (node.type === "select") {
+        for (const choice of limits?.options || []) {
+          const option = el("option", choice);
+          option.value = choice;
+          input.append(option);
+        }
       } else {
         input.type = "range";
-        input.min = 0;
-        input.max = 100;
-        input.step = 1;
+        input.min = limits?.min ?? 0;
+        input.max = limits?.max ?? 100;
+        input.step = limits?.step ?? 1;
+        if (node.orientation === "vertical") {
+          input.className = "slider-vertical";
+          input.setAttribute("aria-orientation", "vertical");
+        }
         input.onpointerdown = () => {
           dragging = true;
         };
@@ -159,22 +349,15 @@ export class Dashboard {
       input.onchange = async () => {
         dragging = false;
         const value =
-          node.type === "switch" ? input.checked : Number(input.value);
-        if (this.preview) {
-          this.announce(`Simulated · ${node.label} → ${value}`);
-          update();
-          return;
-        }
-        pending = true;
-        update();
+          node.type === "switch"
+            ? input.checked
+            : node.type === "select"
+              ? input.value
+              : Number(input.value);
+        pending = !this.preview;
+        if (pending) update();
         try {
-          await this.invoke(this.revision, node.actionId, value);
-          this.announce("Command accepted.");
-        } catch (err) {
-          this.announce(
-            err.message ||
-              "Delivery unknown. Check live state before retrying.",
-          );
+          await this.send(node, value);
         } finally {
           pending = false;
           update();
@@ -182,9 +365,80 @@ export class Dashboard {
       };
       card.append(input);
     }
-    if (!this.bound.has(node.bindingId)) this.bound.set(node.bindingId, []);
-    this.bound.get(node.bindingId).push(update);
+    this.bind(node.bindingId, update);
     update();
     return card;
+  }
+  tabs(node) {
+    const container = el("section"),
+      nav = el("div");
+    container.className = "tile";
+    nav.setAttribute("role", "tablist");
+    nav.setAttribute("aria-label", node.label);
+    container.append(nav);
+    const buttons = [],
+      panels = [];
+    const activate = (index, focus = false) => {
+      this.selectedTabs.set(node.id, index);
+      buttons.forEach((button, i) => {
+        button.setAttribute("aria-selected", String(i === index));
+        button.tabIndex = i === index ? 0 : -1;
+        panels[i].hidden = i !== index;
+      });
+      if (focus) buttons[index].focus();
+    };
+    node.panels.forEach((panel, index) => {
+      const button = el("button", panel.label),
+        body = el("div");
+      const prefix = "urdash-" + node.id + "-" + panel.id;
+      button.setAttribute("role", "tab");
+      body.setAttribute("role", "tabpanel");
+      button.id = prefix + "-tab";
+      body.id = prefix + "-panel";
+      button.setAttribute("aria-controls", body.id);
+      body.setAttribute("aria-labelledby", button.id);
+      body.append(this.node(panel.root));
+      button.onclick = () => activate(index);
+      button.onkeydown = (event) => {
+        const count = node.panels.length;
+        const next = {
+          ArrowLeft: (index + count - 1) % count,
+          ArrowRight: (index + 1) % count,
+          Home: 0,
+          End: count - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        activate(next, true);
+      };
+      buttons.push(button);
+      panels.push(body);
+      nav.append(button);
+      container.append(body);
+    });
+    activate(Math.min(this.selectedTabs.get(node.id) ?? 0, panels.length - 1));
+    return container;
+  }
+  bind(id, update) {
+    if (!this.bound.has(id)) this.bound.set(id, []);
+    this.bound.get(id).push(update);
+  }
+  async send(node, value) {
+    if (this.preview) {
+      this.announce(
+        value === null
+          ? `Simulated · ${node.label}`
+          : `Simulated · ${node.label} → ${value}`,
+      );
+      return;
+    }
+    try {
+      await this.invoke(this.revision, node.actionId, value);
+      this.announce("Command accepted.");
+    } catch (err) {
+      this.announce(
+        err.message || "Delivery unknown. Check live state before retrying.",
+      );
+    }
   }
 }

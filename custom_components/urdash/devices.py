@@ -1,16 +1,186 @@
-"""Allowlisted light operations and temperature readings for M1."""
+"""Allowlisted readings and current Home Assistant operation constraints."""
 
-from math import isfinite
+from math import isclose, isfinite
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
+from homeassistant.components.climate.const import ClimateEntityFeature as Climate
+from homeassistant.components.cover import CoverEntityFeature as Cover
+from homeassistant.components.fan import FanEntityFeature as Fan
 from homeassistant.components.light import brightness_supported
+from homeassistant.components.media_player.const import (
+    MediaPlayerEntityFeature as Media,
+)
+from homeassistant.components.vacuum import VacuumEntityFeature as Vacuum
+from homeassistant.components.weather.const import WeatherEntityFeature as Weather
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 
-from .contract import Problem
+from .contract import CONTRACT, Problem
+
+PERCENT = {"min": 0, "max": 100, "step": 1}
+WINDOW_COVERINGS = {"awning", "blind", "curtain", "shade", "shutter"}
+NUMERIC_ATTRIBUTES = {
+    "speed": ("percentage", "%"),
+    "cover_position": ("current_position", "%"),
+    "current_temperature": ("current_temperature", None),
+    "target_temperature": ("temperature", None),
+    "media_duration": ("media_duration", "s"),
+    "media_position": ("media_position", "s"),
+    "battery": ("battery_level", "%"),
+    "humidity": ("humidity", "%"),
+}
+TEXT_ATTRIBUTES = {"media_title": "media_title", "media_artist": "media_artist"}
+BUTTONS = {
+    "cover": (
+        ("open_cover", Cover.OPEN, "open_cover"),
+        ("close_cover", Cover.CLOSE, "close_cover"),
+        ("stop_cover", Cover.STOP, "stop_cover"),
+    ),
+    "media_player": (
+        ("play_media", Media.PLAY, "media_play"),
+        ("pause_media", Media.PAUSE, "media_pause"),
+        ("next_track", Media.NEXT_TRACK, "media_next_track"),
+        ("previous_track", Media.PREVIOUS_TRACK, "media_previous_track"),
+    ),
+    "vacuum": (
+        ("start_vacuum", Vacuum.START, "start"),
+        ("pause_vacuum", Vacuum.PAUSE, "pause"),
+        ("dock_vacuum", Vacuum.RETURN_HOME, "return_to_base"),
+    ),
+}
+BUTTON_SERVICES = {
+    operation: (domain, service)
+    for domain, operations in BUTTONS.items()
+    for operation, _, service in operations
+} | {"activate_scene": ("scene", "turn_on")}
+VALUE_SERVICES = {
+    "set_brightness": ("light", "turn_on", "brightness_pct"),
+    "set_oscillation": ("fan", "oscillate", "oscillating"),
+    "set_speed": ("fan", "set_percentage", "percentage"),
+    "set_cover_position": ("cover", "set_cover_position", "position"),
+    "set_temperature": ("climate", "set_temperature", "temperature"),
+    "set_hvac_mode": ("climate", "set_hvac_mode", "hvac_mode"),
+    "set_volume": ("media_player", "volume_set", "volume_level"),
+}
 
 
 def permitted(user, entity, policy):
     return user.is_active and user.permissions.check_entity(entity, policy)
+
+
+def number(raw):
+    try:
+        if isinstance(raw, bool):
+            return None
+        value = float(raw)
+        return value if isfinite(value) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def control_definitions(state):
+    attrs = state.attributes
+    flags = attrs.get("supported_features") or 0
+    domain = state.domain
+    defs = {}
+    if domain == "light":
+        defs["set_power"] = {}
+        if brightness_supported(attrs.get("supported_color_modes") or set()):
+            defs["set_brightness"] = PERCENT
+    elif domain == "fan":
+        if flags & Fan.TURN_ON and flags & Fan.TURN_OFF:
+            defs["set_fan_power"] = {}
+        if flags & Fan.SET_SPEED:
+            reported_step = number(attrs.get("percentage_step"))
+            step = reported_step if reported_step and 0 < reported_step <= 100 else 1
+            defs["set_speed"] = {**PERCENT, "step": step}
+        if flags & Fan.OSCILLATE:
+            defs["set_oscillation"] = {}
+    elif domain == "climate":
+        low, high = number(attrs.get("min_temp")), number(attrs.get("max_temp"))
+        step = number(attrs.get("target_temp_step"))
+        if (
+            flags & Climate.TARGET_TEMPERATURE
+            and low is not None
+            and high is not None
+            and low < high
+        ):
+            defs["set_temperature"] = {
+                "min": low,
+                "max": high,
+                "step": step if step and step > 0 else 1,
+            }
+        modes = attrs.get("hvac_modes") or []
+        if isinstance(modes, (list, tuple)):
+            choices = [
+                value
+                for value in modes
+                if value
+                in ("off", "heat", "cool", "heat_cool", "auto", "dry", "fan_only")
+            ]
+            if choices:
+                defs["set_hvac_mode"] = {"options": choices}
+    elif domain == "cover":
+        if attrs.get("device_class") not in WINDOW_COVERINGS:
+            return defs
+        if flags & Cover.SET_POSITION:
+            defs["set_cover_position"] = PERCENT
+    elif domain == "media_player" and flags & Media.VOLUME_SET:
+        defs["set_volume"] = PERCENT
+    elif domain == "scene":
+        defs["activate_scene"] = {}
+
+    for operation, flag, _ in BUTTONS.get(domain, ()):
+        if flags & flag:
+            defs[operation] = {}
+    return defs
+
+
+def fields_for(state, controls):
+    domain = state.domain
+    attrs = state.attributes
+    if domain == "sensor":
+        return (
+            ["value"]
+            if number(state.state) is not None or attrs.get("unit_of_measurement")
+            else []
+        )
+    if domain == "light":
+        return ["power", "brightness"] if "set_brightness" in controls else ["power"]
+    if domain in ("binary_sensor", "switch"):
+        return ["active"]
+    fields = {
+        "fan": ["power"],
+        "cover": ["state"],
+        "climate": ["hvac_mode"],
+        "media_player": ["state"],
+        "vacuum": ["state"],
+        "weather": ["condition"],
+        "scene": [],
+    }.get(domain)
+    if fields is None:
+        return []
+    parameters = [CONTRACT["operations"][name][0] for name in controls]
+    optional = {
+        "fan": ("speed", "oscillation"),
+        "cover": ("cover_position",),
+        "climate": ("current_temperature", "target_temperature"),
+        "media_player": (
+            "volume",
+            "media_title",
+            "media_artist",
+            "media_duration",
+            "media_position",
+        ),
+        "vacuum": ("battery",),
+        "weather": ("humidity",),
+    }
+    for field in optional.get(domain, ()):
+        attr = NUMERIC_ATTRIBUTES.get(field, (TEXT_ATTRIBUTES.get(field, field), None))[
+            0
+        ]
+        if field in parameters or attr in attrs:
+            fields.append(field)
+    return fields
 
 
 def catalog(hass, user, scope=None):
@@ -27,16 +197,11 @@ def catalog(hass, user, scope=None):
         if state is None or not permitted(user, state.entity_id, POLICY_READ):
             continue
         attrs = state.attributes
-        if state.domain == "sensor" and attrs.get("device_class") == "temperature":
-            fields = ["value"]
-            ops = []
-        elif state.domain == "light":
-            fields = ["power"]
-            ops = ["set_power"]
-            if brightness_supported(attrs.get("supported_color_modes") or set()):
-                fields.append("brightness")
-                ops.append("set_brightness")
-        else:
+        controls = control_definitions(state)
+        fields = fields_for(state, controls)
+        if not permitted(user, state.entity_id, POLICY_CONTROL):
+            controls = {}
+        if not (fields or controls):
             continue
         entry = entities.async_get(state.entity_id)
         dev = devices.async_get(entry.device_id) if entry and entry.device_id else None
@@ -45,9 +210,25 @@ def catalog(hass, user, scope=None):
         result[state.entity_id] = {
             "label": str(attrs.get("friendly_name", state.entity_id)),
             "fields": fields,
-            "operations": ops
-            if permitted(user, state.entity_id, POLICY_CONTROL)
-            else [],
+            "operations": list(controls),
+            "controls": {
+                name: {**details, "risk": "normal"}
+                for name, details in controls.items()
+            },
+            **(
+                {
+                    "forecastPeriods": [
+                        name
+                        for name, flag in (
+                            ("hourly", Weather.FORECAST_HOURLY),
+                            ("daily", Weather.FORECAST_DAILY),
+                        )
+                        if (attrs.get("supported_features") or 0) & flag
+                    ]
+                }
+                if state.domain == "weather"
+                else {}
+            ),
             "area": area.name if area else "",
             "device": (dev.name_by_user or dev.name or "") if dev else "",
         }
@@ -58,41 +239,121 @@ def reading(hass, entity, field):
     state = hass.states.get(entity)
     if state is None or state.state in ("unknown", "unavailable"):
         return {"status": "unavailable"}
+    attrs = state.attributes
     unit = ""
-    if field == "power":
+    if field in ("power", "active"):
         if state.state not in ("on", "off"):
             return {"status": "unavailable"}
         value = state.state == "on"
-    elif field == "brightness":
-        raw = state.attributes.get("brightness")
-        if state.state == "off":
+    elif field == "oscillation":
+        value = attrs.get("oscillating")
+        if type(value) is not bool:
+            return {"status": "unavailable"}
+    elif field in ("brightness", "volume"):
+        attr, maximum = (
+            ("brightness", 255) if field == "brightness" else ("volume_level", 1)
+        )
+        raw = number(attrs.get(attr))
+        if state.state == "off" and field == "brightness":
             value = 0
-        elif type(raw) not in (float, int) or not 0 <= raw <= 255:
+        elif raw is None or not 0 <= raw <= maximum:
             return {"status": "unavailable"}
         else:
-            value = round(raw * 100 / 255)
+            value = round(raw * 100 / maximum)
         unit = "%"
+    elif field in NUMERIC_ATTRIBUTES:
+        attr, unit = NUMERIC_ATTRIBUTES[field]
+        value = number(attrs.get(attr))
+        if field == "speed" and value is None and state.state == "off":
+            value = 0
+        if unit is None:
+            unit = attrs.get("temperature_unit") or str(
+                hass.config.units.temperature_unit
+            )
+    elif field in TEXT_ATTRIBUTES:
+        value = attrs.get(TEXT_ATTRIBUTES[field])
+        if not isinstance(value, str):
+            value = None
+    elif field in ("condition", "hvac_mode", "state"):
+        value = state.state
     else:
-        try:
-            value = float(state.state)
-        except (ValueError, TypeError):
-            return {"status": "unavailable"}
-        if not isfinite(value):
-            return {"status": "unavailable"}
-        unit = state.attributes.get("unit_of_measurement", "")
-    return {"status": "ready", "value": value, "unit": unit}
+        value = number(state.state)
+        unit = attrs.get("unit_of_measurement", "")
+    if value is None:
+        return {"status": "unavailable"}
+    result = {"status": "ready", "value": value, "unit": unit}
+    if field == "condition" and type(attrs.get("is_daytime")) is bool:
+        result["phase"] = "day" if attrs["is_daytime"] else "night"
+    return result
 
 
-def service_call(action, value):
-    data = {"entity_id": action["entityId"]}
-    if action["operation"] == "set_power" and type(value) is bool:
-        return ("turn_on" if value else "turn_off"), data
-    if (
-        action["operation"] == "set_brightness"
-        and type(value) is int
-        and 0 <= value <= 100
-    ):
-        return "turn_on", {**data, "brightness_pct": value}
+def action_ready(hass, entity, operation):
+    # A scene has no last activation timestamp before its first invocation.
+    if operation == "activate_scene":
+        state = hass.states.get(entity)
+        return state is not None and state.state != "unavailable"
+    return (
+        reading(hass, entity, CONTRACT["operations"][operation][0] or "state")["status"]
+        == "ready"
+    )
+
+
+def service_call(action, value, limits=None):
+    entity = action["entityId"]
+    domain = entity.split(".")[0]
+    operation = action["operation"]
+    data = {"entity_id": entity}
+    if operation in ("set_power", "set_fan_power"):
+        target = "light" if operation == "set_power" else "fan"
+        if domain == target and type(value) is bool:
+            return ("turn_on" if value else "turn_off"), data
+    elif operation in BUTTON_SERVICES:
+        target, name = BUTTON_SERVICES[operation]
+        if domain == target and value is None:
+            return name, data
+    elif operation in VALUE_SERVICES:
+        target, name, parameter = VALUE_SERVICES[operation]
+        kind = CONTRACT["operations"][operation][1]
+        limits = (
+            limits
+            if limits is not None
+            else (PERCENT if operation == "set_brightness" else {})
+        )
+        if domain == target:
+            if kind == "boolean" and type(value) is bool:
+                return name, {**data, parameter: value}
+            if (
+                kind == "enum"
+                and isinstance(value, str)
+                and value in limits.get("options", ())
+            ):
+                return name, {**data, parameter: value}
+            if (
+                kind == "number"
+                and type(value) in (int, float)
+                and number(value) is not None
+                and "min" in limits
+            ):
+                low, high, step = limits["min"], limits["max"], limits["step"]
+                steps = (value - low) / step
+                if low <= value <= high and (
+                    isclose(steps, round(steps), abs_tol=1e-6)
+                    or (operation == "set_speed" and value == high)
+                ):
+                    if operation == "set_volume":
+                        value /= 100
+                    elif operation in (
+                        "set_brightness",
+                        "set_speed",
+                        "set_cover_position",
+                    ):
+                        if value != round(value) and operation != "set_speed":
+                            raise Problem(
+                                "invalid_input",
+                                "This operation expects a whole-number percentage.",
+                            )
+                        value = round(value)
+                    return name, {**data, parameter: value}
     raise Problem(
-        "invalid_input", "Expected a Boolean power or integer brightness from 0 to 100."
+        "invalid_input", "Input does not match this operation or its current limits."
     )

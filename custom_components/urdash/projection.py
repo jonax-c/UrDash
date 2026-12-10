@@ -2,10 +2,10 @@
 
 from copy import deepcopy
 
-from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
+from homeassistant.auth.permissions.const import POLICY_READ
 
 from .contract import CONTRACT, Problem
-from .devices import catalog, permitted, reading
+from .devices import action_ready, catalog, permitted, reading
 from .projects import access
 
 
@@ -20,32 +20,53 @@ def project_view(hass, records, pid, user, preview):
     if doc["schemaVersion"] != CONTRACT["version"]:
         raise Problem("invalid_document", "Upgrade UrDash to open this dashboard.")
     caps = catalog(hass, user, p["scope"])
-    values, entities, actions = {}, set(), set()
+    values, entities, actions = {}, set(), {}
     for key, b in doc["bindings"].items():
         entity = b["entityId"]
         if entity not in p["scope"] or not permitted(user, entity, POLICY_READ):
             continue
         entities.add(entity)
         values[key] = {"status": "unavailable"}
-        if entity in caps and b["field"] in caps[entity]["fields"]:
+        if b["source"] in ("history", "forecast"):
+            values[key] = {"status": "loading"}
+        elif entity in caps and b["field"] in caps[entity]["fields"]:
             values[key] = reading(hass, entity, b["field"])
 
     for key, a in doc["actions"].items():
         entity = a["entityId"]
-        if permitted(user, entity, POLICY_CONTROL) and (
-            entity not in caps or a["operation"] in caps[entity]["operations"]
-        ):
-            actions.add(key)
+        details = caps.get(entity, {}).get("controls", {}).get(a["operation"])
+        if details is not None:
+            entities.add(entity)
+            actions[key] = {
+                **details,
+                "enabled": action_ready(hass, entity, a["operation"]),
+            }
 
     def redact(node):
         if "bindingId" in node and node["bindingId"] not in values:
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
         if "actionId" in node and node["actionId"] not in actions:
+            if "bindingId" not in node:
+                return {"type": "text", "id": node["id"], "text": "Unavailable"}
             result["type"] = "value"
             del result["actionId"]
         if "children" in node:
             result["children"] = [redact(child) for child in node["children"]]
+        if "panels" in node:
+            result["panels"] = [
+                {**panel, "root": redact(panel["root"])} for panel in node["panels"]
+            ]
+        if "connections" in node:
+            result["connections"] = [
+                {
+                    **edge,
+                    "bindingId": edge["bindingId"]
+                    if edge["bindingId"] in values
+                    else None,
+                }
+                for edge in node["connections"]
+            ]
         return result
 
     public = {
@@ -53,9 +74,12 @@ def project_view(hass, records, pid, user, preview):
         for key in ("schemaVersion", "theme", "title", "defaultViewId")
     }
     public["views"] = [{**v, "root": redact(v["root"])} for v in doc["views"]]
+    if "assets" in doc:
+        public["assets"] = deepcopy(doc["assets"])
     return {
         "kind": "snapshot",
         "revisionId": rid,
         "document": public,
         "values": values,
+        "controls": actions,
     }, entities

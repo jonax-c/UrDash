@@ -150,7 +150,9 @@ class UrDashPanel extends HTMLElement {
     let jobId;
     try {
       ({ jobId } = await this.ws("generation/start", {
-        projectId: pid, expectedVersion: version, ...refinement,
+        projectId: pid,
+        expectedVersion: version,
+        ...refinement,
       }));
     } catch (error) {
       if (epoch === this.epoch) await this.edit(pid);
@@ -172,14 +174,20 @@ class UrDashPanel extends HTMLElement {
       }
       if (job.status === "failed" || job.status === "canceled") {
         await this.edit(pid);
-        const message = job.diagnostic?.message || (job.status === "canceled" ? "Generation canceled." : "Generation failed.");
+        const message =
+          job.diagnostic?.message ||
+          (job.status === "canceled"
+            ? "Generation canceled."
+            : "Generation failed.");
         this.status(message);
-        if (job.status === "failed") this.notice.append(" ",
-          this.button("Retry generation", async () => {
-            const project = await this.ws("projects/get", {projectId:pid});
-            await this.generate(pid, project.version, refinement);
-          }),
-        );
+        if (job.status === "failed")
+          this.notice.append(
+            " ",
+            this.button("Retry generation", async () => {
+              const project = await this.ws("projects/get", { projectId: pid });
+              await this.generate(pid, project.version, refinement);
+            }),
+          );
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 350));
@@ -247,7 +255,8 @@ class UrDashPanel extends HTMLElement {
       this.main.append(
         el("p", `Draft ${p.draft} · Preview controls are simulated.`),
       );
-      for (const warning of p.diagnostics) this.main.append(el("p", warning.message || warning));
+      for (const warning of p.diagnostics)
+        this.main.append(el("p", warning.message || warning));
       await this.watch(pid, true);
     }
     if (epoch === this.epoch) await projectTools(this, p);
@@ -298,6 +307,14 @@ class UrDashPanel extends HTMLElement {
       (message) => this.status(message),
       preview,
       this.ha.locale?.language,
+      (revisionId, bindingId) =>
+        this.ws("dashboard/history", {
+          projectId: pid,
+          preview,
+          revisionId,
+          bindingId,
+        }),
+      this.ha.config?.time_zone,
     );
     this.dashboard = view;
     const connection = this.ha.connection;

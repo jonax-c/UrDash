@@ -16,6 +16,11 @@ input_boolean:
     name: Fixture power
   relay:
     name: Fixture relay
+  heating:
+    name: Fixture heating
+  playing:
+    name: Fixture playing
+    initial: true
 input_number:
   lamp_level:
     name: Fixture brightness
@@ -23,6 +28,18 @@ input_number:
     max: 255
     step: 1
     initial: 128
+  player_volume:
+    name: Fixture volume
+    min: 0
+    max: 1
+    step: 0.01
+    initial: 0.6
+  shade_position:
+    name: Fixture shade position
+    min: 0
+    max: 100
+    step: 1
+    initial: 0
 template:
   - sensor:
       - name: Kitchen temperature
@@ -56,3 +73,77 @@ template:
         turn_off:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.relay}
+  - switch:
+      - name: Fixture heater
+        unique_id: urdash_fixture_heater
+        state: "{{ is_state('input_boolean.heating', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.heating}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.heating}
+  - weather:
+      - name: Fixture weather
+        unique_id: urdash_fixture_weather
+        condition_template: "{{ 'rainy' }}"
+        temperature_template: "{{ 22.5 }}"
+        humidity_template: "{{ 62 }}"
+        forecast_hourly_template: >-
+          {% set start = utcnow().replace(minute=0, second=0, microsecond=0) %}
+          {{ [dict(datetime=start.isoformat(), temperature=22, condition='rainy'),
+              dict(datetime=(start + timedelta(hours=2)).isoformat(), temperature=24,
+                   condition='sunny', precipitation_probability=20)] }}
+        forecast_daily_template: >-
+          {{ [dict(datetime=today_at().isoformat(), temperature=25, templow=18,
+                   condition='rainy')] }}
+  - cover:
+      - name: Fixture shade
+        unique_id: urdash_fixture_shade
+        device_class: shade
+        position: "{{ states('input_number.shade_position') | int(0) }}"
+        open_cover:
+          action: input_number.set_value
+          target: {entity_id: input_number.shade_position}
+          data: {value: 100}
+        close_cover:
+          action: input_number.set_value
+          target: {entity_id: input_number.shade_position}
+          data: {value: 0}
+        set_cover_position:
+          action: input_number.set_value
+          target: {entity_id: input_number.shade_position}
+          data: {value: "{{ position }}"}
+scene:
+  - name: Fixture relay on
+    id: urdash_fixture_relay_scene
+    entities:
+      input_boolean.relay: "on"
+recorder:
+  commit_interval: 1
+  include:
+    entities:
+      - sensor.kitchen_temperature
+climate:
+  - platform: generic_thermostat
+    name: Fixture thermostat
+    heater: switch.fixture_heater
+    target_sensor: sensor.kitchen_temperature
+    min_temp: 15
+    max_temp: 30
+    target_temp: 21
+    initial_hvac_mode: "off"
+media_player:
+  - platform: universal
+    name: Fixture player
+    state_template: "{{ 'playing' if is_state('input_boolean.playing', 'on') else 'paused' }}"
+    attributes:
+      volume_level: input_number.player_volume
+    commands:
+      media_pause:
+        action: input_boolean.turn_off
+        target: {entity_id: input_boolean.playing}
+      volume_set:
+        action: input_number.set_value
+        target: {entity_id: input_number.player_volume}
+        data: {value: "{{ volume_level }}"}

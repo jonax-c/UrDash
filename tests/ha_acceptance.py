@@ -311,11 +311,12 @@ async def run(folder, session, url):
             **action,
         )
         await verify_revision_lifecycle(owner, viewer, project, rid)
+        await verify_beta(owner, session, url, headers)
         await verify_provider_options(owner, session, url, headers)
         await owner.ws.close()
         await viewer.ws.close()
     print(
-        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history and provider probe and endpoint/model reload"
+        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history, provider probe, endpoint/model reload and M3 climate/shade/scene/media/weather/Recorder"
     )
 
 
@@ -398,6 +399,128 @@ async def verify_revision_lifecycle(owner, viewer, project, initial):
     await owner.request("urdash/projects/delete", expectedVersion=10, **project)
     assert (await owner.event("closed"))["code"] == "not_found"
     await owner.request("urdash/projects/get", error="not_found", **project)
+
+
+async def verify_beta(owner, session, url, headers):
+    scope = [
+        "sensor.kitchen_temperature",
+        "cover.fixture_shade",
+        "scene.fixture_relay_on",
+        "climate.fixture_thermostat",
+        "media_player.fixture_player",
+        "weather.fixture_weather",
+    ]
+    async with asyncio.timeout(20):
+        while True:
+            caps = await owner.request("urdash/capabilities/list")
+            if all(entity in caps for entity in scope):
+                break
+            await asyncio.sleep(0.1)
+    assert "set_cover_position" in caps[scope[1]]["operations"]
+    assert "activate_scene" in caps[scope[2]]["operations"]
+    created = await owner.request(
+        "urdash/projects/create",
+        title="M3 HA beta fixture",
+        brief="Show a temperature history chart, weather forecast, and device controls.",
+        scope=scope,
+    )
+    project = {"projectId": created["projectId"]}
+    job = await wait_job(owner, project, expectedVersion=1)
+    assert job["status"] == "completed", job.get("diagnostic")
+    revision = job["revisionId"]
+    record = await owner.request("urdash/revisions/get", **project, revisionId=revision)
+    doc = record["document"]
+    chart = next(
+        node
+        for view in doc["views"]
+        for node in view["root"]["children"]
+        if node["type"] == "chart"
+    )
+    snapshot_used = await owner.request(
+        "urdash/dashboard/history",
+        **project,
+        preview=True,
+        revisionId=revision,
+        bindingId=chart["bindingId"],
+    )
+    assert snapshot_used["status"] == "ready", snapshot_used.get("reason")
+    assert len(snapshot_used["points"]) == 24
+    assert any(item["value"] is None for item in snapshot_used["points"])
+    assert snapshot_used["extrema"]["max"]["value"] == 22.5
+    for binding_id, binding in doc["bindings"].items():
+        if binding["source"] != "forecast":
+            continue
+        forecast = await owner.request(
+            "urdash/dashboard/history",
+            **project,
+            preview=True,
+            revisionId=revision,
+            bindingId=binding_id,
+        )
+        assert forecast["status"] == "ready", forecast.get("reason")
+        points = forecast["points"]
+        if binding["period"] == "hourly":
+            assert [point["value"] for point in points] == [22, None, 24]
+            assert points[2]["precipitationProbability"] == 20
+        else:
+            assert [(point["high"], point["low"]) for point in points] == [(25, 18)]
+    assert {
+        binding["period"]
+        for binding in doc["bindings"].values()
+        if binding["source"] == "forecast"
+    } == {"hourly", "daily"}
+    await owner.request(
+        "urdash/publication/publish",
+        **project,
+        expectedVersion=2,
+        revisionId=revision,
+        operationId="beta",
+    )
+    for operation, value in (
+        ("set_cover_position", 35),
+        ("activate_scene", None),
+        ("set_hvac_mode", "heat"),
+        ("set_temperature", 23),
+        ("pause_media", None),
+        ("set_volume", 35),
+    ):
+        action = next(
+            key
+            for key, item in doc["actions"].items()
+            if item["operation"] == operation
+        )
+        assert await owner.request(
+            "urdash/actions/invoke",
+            **project,
+            revisionId=revision,
+            actionId=action,
+            input=value,
+        ) == {"status": "accepted"}
+    async with session.get(
+        url + "/api/states/input_number.shade_position", headers=headers
+    ) as response:
+        assert float((await response.json())["state"]) == 35
+    async with session.get(
+        url + "/api/states/input_boolean.relay", headers=headers
+    ) as response:
+        assert (await response.json())["state"] == "on"
+    for entity, state, attr, value in (
+        ("climate.fixture_thermostat", "heat", "temperature", 23),
+        ("media_player.fixture_player", "paused", "volume_level", 0.35),
+    ):
+        async with asyncio.timeout(5):
+            while True:
+                async with session.get(
+                    url + "/api/states/" + entity, headers=headers
+                ) as response:
+                    observed = await response.json()
+                if (
+                    observed["state"] == state
+                    and observed["attributes"].get(attr) == value
+                ):
+                    break
+                await asyncio.sleep(0.05)
+    await owner.request("urdash/projects/delete", expectedVersion=3, **project)
 
 
 async def verify_provider_options(owner, session, url, headers):

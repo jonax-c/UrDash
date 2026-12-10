@@ -129,3 +129,51 @@ class ContractTest(unittest.TestCase):
         doc, notes = compose(PROJECT, {"light.relay": CATALOG["light.relay"]})
         self.assertEqual(len(doc["actions"]), 1)
         self.assertTrue(notes)
+
+
+class LayoutContractTest(unittest.TestCase):
+    def setUp(self):
+        self.document, _ = compose(PROJECT, CATALOG)
+        root = self.document["views"][0]["root"]
+        root["responsive"] = {"phone": {"columns": 1}, "desktop": {"columns": 16}}
+        self.layer = {
+            "id": "header",
+            "type": "layer",
+            "children": [],
+            "anchor": "top",
+            "surface": {
+                "paint": {
+                    "type": "linear",
+                    "angle": 60,
+                    "stops": [
+                        {"color": "#102536", "position": 0},
+                        {"color": "#243f5c", "position": 100},
+                    ],
+                }
+            },
+            "responsive": {
+                "desktop": {"placement": {"column": 2, "columns": 15, "rows": 2}}
+            },
+        }
+        root["children"].append(self.layer)
+
+    def test_16_column_layer_fits_all_active_profiles(self):
+        validate(self.document, CATALOG)
+        self.layer["responsive"]["desktop"]["placement"]["columns"] = 16
+        with self.assertRaisesRegex(Problem, "exceeds desktop columns"):
+            validate(self.document, CATALOG)
+        self.layer["responsive"]["desktop"]["placement"]["columns"] = 15
+        self.layer["placement"] = {"columns": 2}
+        with self.assertRaisesRegex(Problem, "exceeds phone columns"):
+            validate(self.document, CATALOG)
+
+    def test_surface_things_are_values_not_markup(self):
+        paint = self.layer["surface"]["paint"]
+        paint["stops"][0]["color"] = "url(https://fixture.invalid/image)"
+        with self.assertRaisesRegex(Problem, "Expected a hex color"):
+            validate(self.document, CATALOG)
+        paint["stops"][0]["color"] = "#102536"
+        paint["stops"][0]["position"] = 100
+        paint["stops"][1]["position"] = 50
+        with self.assertRaisesRegex(Problem, "Expected ordered positions"):
+            validate(self.document, CATALOG)

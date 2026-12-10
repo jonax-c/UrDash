@@ -2,11 +2,16 @@
 
 import json
 import re
+from math import isfinite
 from pathlib import Path
 
 CONTRACT = json.loads((Path(__file__).parent / "frontend/contract.json").read_text())
 IDENT = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,95}")
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def finite(value):
+    return type(value) in (int, float) and abs(value) <= 1e12 and isfinite(value)
 
 
 class Problem(Exception):
@@ -42,6 +47,88 @@ def identifier(value):
     return isinstance(value, str) and IDENT.fullmatch(value)
 
 
+def validate_flow(node, path, bindings):
+    require(string(node["label"]), path + ".label", "Expected flow label")
+    width, height = node["width"], node["height"]
+    require(
+        finite(width) and finite(height) and 1 <= width <= 4096 and 1 <= height <= 4096,
+        path,
+        "Invalid flow viewport",
+    )
+    vertices, connections = node["vertices"], node["connections"]
+    require(
+        isinstance(vertices, list) and 1 <= len(vertices) <= CONTRACT["maxFlowNodes"],
+        path + ".vertices",
+        "Exceeded vertex budget",
+    )
+    require(
+        isinstance(connections, list)
+        and len(connections) <= CONTRACT["maxFlowConnections"],
+        path + ".connections",
+        "Exceeded connection budget",
+    )
+    ids = set()
+    for index, vertex in enumerate(vertices):
+        key = f"{path}.vertices[{index}]"
+        record(vertex, key, ("id", "label", "x", "y"))
+        require(
+            identifier(vertex["id"])
+            and vertex["id"] not in ids
+            and string(vertex["label"]),
+            key,
+            "Invalid vertex identity",
+        )
+        ids.add(vertex["id"])
+        x, y = vertex["x"], vertex["y"]
+        require(
+            finite(x) and finite(y) and 0 <= x <= width and 0 <= y <= height,
+            key,
+            "Vertex outside viewport",
+        )
+    for index, connection in enumerate(connections):
+        key = f"{path}.connections[{index}]"
+        record(
+            connection,
+            key,
+            ("from", "to", "bindingId", "positiveDirection"),
+            ("curve",),
+        )
+        source, target = connection["from"], connection["to"]
+        require(
+            isinstance(source, str)
+            and isinstance(target, str)
+            and source in ids
+            and target in ids
+            and source != target,
+            key,
+            "Invalid edge endpoints",
+        )
+        require(
+            connection["positiveDirection"] in ("forward", "reverse"),
+            key,
+            "Expected explicit positive direction",
+        )
+        ref = connection["bindingId"]
+        binding = bindings.get(ref) if isinstance(ref, str) else None
+        require(
+            binding is not None
+            and binding["source"] == "entity"
+            and CONTRACT["fieldTypes"].get(binding["field"]) == "number",
+            key + ".bindingId",
+            "Expected signed numeric reading",
+        )
+        if curve := connection.get("curve"):
+            record(curve, key + ".curve", ("x", "y"))
+            x, y = curve["x"], curve["y"]
+            require(
+                finite(x) and finite(y) and 0 <= x <= width and 0 <= y <= height,
+                key + ".curve",
+                "Curve outside viewport",
+            )
+        elif "curve" in connection:
+            require(False, key + ".curve", "Expected a valid curve control point")
+
+
 def validate(doc, catalog):
     c = CONTRACT
     try:
@@ -65,7 +152,18 @@ def validate(doc, catalog):
             "bindings",
             "actions",
         ),
+        ("assets",),
     )
+    from .layout_contract import (
+        PRESENTATION,
+        PROFILES,
+        chart_thresholds,
+        validate_presentation,
+    )
+    from .vector_contract import validate_assets
+
+    assets = doc.get("assets", {})
+    validate_assets(assets)
     require(
         type(doc["schemaVersion"]) is int and doc["schemaVersion"] == c["version"],
         "$.schemaVersion",
@@ -96,7 +194,15 @@ def validate(doc, catalog):
             path = f"$.{group}.{key}"
             require(identifier(key), path, "Invalid ID")
             if group == "bindings":
-                record(item, path, ("source", "entityId", "field"))
+                source = item.get("source") if isinstance(item, dict) else None
+                extras = (
+                    ("window", "hours", "bucketMinutes", "aggregation")
+                    if source == "history"
+                    else ()
+                )
+                if source == "forecast":
+                    extras = ("period",)
+                record(item, path, ("source", "entityId", "field", *extras))
             else:
                 record(item, path, ("entityId", "operation", "input"))
             entity = item["entityId"]
@@ -107,12 +213,51 @@ def validate(doc, catalog):
             )
             if group == "bindings":
                 require(
-                    item["source"] == "entity"
+                    item["source"] in ("entity", "history", "forecast")
                     and isinstance(item["field"], str)
                     and item["field"] in catalog[entity]["fields"],
                     path + ".field",
                     "Unsupported reading",
                 )
+                if item["source"] == "forecast":
+                    require(
+                        entity.startswith("weather.")
+                        and item["field"] == "condition"
+                        and item["period"]
+                        in catalog[entity].get("forecastPeriods", ()),
+                        path + ".period",
+                        "Unsupported weather forecast period",
+                    )
+                if item["source"] == "history":
+                    require(
+                        entity.startswith("sensor.") and item["field"] == "value",
+                        path + ".field",
+                        "History requires a numeric sensor",
+                    )
+                    require(
+                        item["window"] in ("rolling", "localDay"),
+                        path + ".window",
+                        "Unsupported history window",
+                    )
+                    require(
+                        item["aggregation"] in ("mean", "min", "max", "last"),
+                        path + ".aggregation",
+                        "Unsupported history aggregation",
+                    )
+                    hours, minutes = item["hours"], item["bucketMinutes"]
+                    require(
+                        type(hours) is int and 1 <= hours <= 168,
+                        path + ".hours",
+                        "Expected a 1–168 hour window",
+                    )
+                    horizon = 26 * 60 if item["window"] == "localDay" else hours * 60
+                    require(
+                        type(minutes) is int
+                        and 1 <= minutes <= 1440
+                        and horizon <= minutes * c["maxSeriesPoints"],
+                        path + ".bucketMinutes",
+                        "Bucket size exceeds history point budget",
+                    )
             else:
                 op = item["operation"]
                 require(
@@ -149,6 +294,12 @@ def validate(doc, catalog):
                 path + ".direction",
                 "Invalid stack direction",
             )
+        if "anchor" in props:
+            require(
+                props["anchor"] in ("top", "center", "bottom"),
+                path + ".anchor",
+                "Unknown content anchor",
+            )
         if "gap" in props:
             require(
                 props["gap"] in ("small", "medium", "large"),
@@ -156,7 +307,7 @@ def validate(doc, catalog):
                 "Unknown gap token",
             )
 
-    def visit(node, path, depth):
+    def visit(node, path, depth, parent_columns=None):
         require(isinstance(node, dict), path, "Expected node")
         kind = node.get("type")
         require(
@@ -164,10 +315,49 @@ def validate(doc, catalog):
             path + ".type",
             "Unsupported node type",
         )
-        container = kind in ("grid", "stack")
-        overrides = ("columns", "gap") if kind == "grid" else ("direction", "gap")
-        extra = ("responsive", *overrides) if container else ()
-        record(node, path, ("id", "type", *c["nodes"][kind]), extra)
+        container = kind in ("grid", "stack", "layer")
+        overrides = {
+            "grid": ("columns", "gap"),
+            "stack": ("direction", "gap"),
+            "layer": ("anchor", "gap"),
+        }.get(kind, ())
+        extra = (
+            overrides
+            if container
+            else {
+                "button": ("viewId",),
+                "slider": ("orientation",),
+                "meter": ("orientation", "segments", "track", "fill", "rounded"),
+                "icon": ("assetId", "bindingId", "variants", "label", "decorative"),
+                "text": ("headingLevel", "role"),
+                "chart": ("showExtrema", "thresholds"),
+            }.get(kind, ())
+        )
+        required = c["nodes"][kind]
+        if kind == "button":
+            required, extra = ("label",), ("viewId", "actionId")
+        record(
+            node, path, ("id", "type", *required), (*extra, *PRESENTATION, "responsive")
+        )
+        validate_presentation(node, path)
+        responsive = node.get("responsive", {})
+        record(responsive, path + ".responsive", (), PROFILES)
+        for profile, props in responsive.items():
+            at = f"{path}.responsive.{profile}"
+            record(props, at, (), (*overrides, *PRESENTATION))
+            validate_presentation(props, at)
+            layout(props, at)
+        if parent_columns:
+            for profile in PROFILES:
+                placement = responsive.get(profile, {}).get(
+                    "placement", node.get("placement", {})
+                )
+                require(
+                    placement.get("column", 1) + placement.get("columns", 1) - 1
+                    <= parent_columns[profile],
+                    path + ".placement",
+                    f"Grid placement exceeds {profile} columns",
+                )
         key = node["id"]
         require(
             identifier(key) and key not in nodes,
@@ -182,27 +372,160 @@ def validate(doc, catalog):
         )
         if container:
             layout(node, path)
-            responsive = node.get("responsive", {})
-            record(responsive, path + ".responsive", (), ("phone", "tablet", "desktop"))
-            for profile, props in responsive.items():
-                p = f"{path}.responsive.{profile}"
-                record(props, p, (), overrides)
-                layout(props, p)
+            columns = (
+                {
+                    profile: responsive.get(profile, {}).get("columns", node["columns"])
+                    for profile in PROFILES
+                }
+                if kind == "grid"
+                else None
+            )
             require(
                 isinstance(node["children"], list), path + ".children", "Expected array"
             )
             for index, child in enumerate(node["children"]):
-                visit(child, f"{path}.children[{index}]", depth + 1)
+                visit(child, f"{path}.children[{index}]", depth + 1, columns)
         elif kind == "text":
             require(string(node["text"]), path + ".text", "Expected text")
+            require(
+                node.get("role", "body") in ("body", "caption", "headline"),
+                path + ".role",
+                "Unknown text role",
+            )
+            if "headingLevel" in node:
+                level = node["headingLevel"]
+                require(
+                    type(level) is int and 1 <= level <= 6,
+                    path + ".headingLevel",
+                    "Expected level 1 through 6",
+                )
+        elif kind == "clock":
+            require(string(node["label"]), path + ".label", "Expected clock label")
+            require(
+                node["display"] in ("date", "time", "greeting"),
+                path + ".display",
+                "Invalid clock display",
+            )
+        elif kind == "icon":
+            from .vector_contract import validate_icon
+
+            validate_icon(node, path, doc["bindings"], assets)
+        elif kind == "tabs":
+            require(
+                string(node["label"]),
+                path + ".label",
+                "Expected accessible tab group label",
+            )
+            panels = node["panels"]
+            require(
+                isinstance(panels, list) and 1 <= len(panels) <= 16,
+                path + ".panels",
+                "Expected 1 through 16 tab panels",
+            )
+            ids = set()
+            for index, panel in enumerate(panels):
+                p = f"{path}.panels[{index}]"
+                record(panel, p, ("id", "label", "root"))
+                require(
+                    identifier(panel["id"]) and panel["id"] not in ids,
+                    p + ".id",
+                    "Invalid or duplicate panel ID",
+                )
+                ids.add(panel["id"])
+                require(string(panel["label"]), p + ".label", "Expected tab label")
+                visit(panel["root"], p + ".root", depth + 1)
+        elif kind == "flow":
+            validate_flow(node, path, doc["bindings"])
         else:
             require(string(node["label"]), path + ".label", "Expected accessible label")
-            ref = node["bindingId"]
-            require(
-                isinstance(ref, str) and ref in doc["bindings"],
-                path + ".bindingId",
-                "Unknown binding",
-            )
+            if kind == "button":
+                require(
+                    ("viewId" in node) != ("actionId" in node),
+                    path,
+                    "Expected one action or view target",
+                )
+                if "viewId" in node:
+                    require(
+                        any(
+                            isinstance(v, dict) and v.get("id") == node["viewId"]
+                            for v in views
+                        ),
+                        path + ".viewId",
+                        "Unknown view",
+                    )
+                    return
+            binding = None
+            if "bindingId" in node:
+                ref = node["bindingId"]
+                require(
+                    isinstance(ref, str) and ref in doc["bindings"],
+                    path + ".bindingId",
+                    "Unknown binding",
+                )
+                binding = doc["bindings"][ref]
+            if binding is not None:
+                require(
+                    (kind == "chart") == (binding["source"] in ("history", "forecast")),
+                    path + ".bindingId",
+                    "Charts require a timestamped series",
+                )
+            if kind == "chart":
+                chart_thresholds(node, path)
+                require(
+                    node["shape"] in ("line", "sparkline", "area", "bars", "range"),
+                    path + ".shape",
+                    "Unsupported chart shape",
+                )
+                require(
+                    "showExtrema" not in node or type(node["showExtrema"]) is bool,
+                    path + ".showExtrema",
+                    "Expected Boolean",
+                )
+            if "orientation" in node:
+                require(
+                    node["orientation"] in ("vertical", "horizontal"),
+                    path + ".orientation",
+                    "Invalid orientation",
+                )
+            if kind == "meter":
+                require(
+                    c["fieldTypes"].get(binding["field"]) == "number",
+                    path + ".bindingId",
+                    "Expected numeric binding",
+                )
+                require(
+                    finite(node["min"])
+                    and finite(node["max"])
+                    and node["min"] < node["max"],
+                    path,
+                    "Invalid meter range",
+                )
+                require(
+                    node["shape"]
+                    in ("bar", "ring", "segments", "tank", "liquidCircle"),
+                    path + ".shape",
+                    "Unknown meter shape",
+                )
+                if node["shape"] == "segments" or "segments" in node:
+                    require(
+                        type(node.get("segments")) is int
+                        and 1 <= node["segments"] <= 64,
+                        path + ".segments",
+                        "Expected 1 through 64 segments",
+                    )
+                for field in ("track", "fill"):
+                    require(
+                        field not in node
+                        or isinstance(node[field], str)
+                        and COLOR.fullmatch(node[field]),
+                        path + "." + field,
+                        "Expected a hex color",
+                    )
+                require(
+                    "rounded" not in node or type(node["rounded"]) is bool,
+                    path + ".rounded",
+                    "Expected Boolean",
+                )
             if "actionId" in node:
                 aid = node["actionId"]
                 require(
@@ -210,12 +533,24 @@ def validate(doc, catalog):
                     path + ".actionId",
                     "Unknown action",
                 )
-                action, binding = doc["actions"][aid], doc["bindings"][ref]
-                op = "set_power" if kind == "switch" else "set_brightness"
+                action = doc["actions"][aid]
+                field, input_type = c["operations"][action["operation"]]
+                expected = {
+                    "switch": "boolean",
+                    "slider": "number",
+                    "select": "enum",
+                    "button": "none",
+                }[kind]
                 require(
-                    action["operation"] == op
-                    and binding["field"] == c["operations"][op][0]
-                    and action["entityId"] == binding["entityId"],
+                    input_type == expected
+                    and (
+                        (binding is None and field is None)
+                        or (
+                            binding is not None
+                            and binding["field"] == field
+                            and action["entityId"] == binding["entityId"]
+                        )
+                    ),
                     path + ".actionId",
                     "Control does not match reading",
                 )

@@ -23,6 +23,8 @@ def build():
             "manifest.json",
             "frontend/panel.js",
             "frontend/dashboard.js",
+            "frontend/graphics.js",
+            "frontend/layout.js",
             "frontend/editor.js",
             "frontend/panel.css",
             "frontend/contract.json",

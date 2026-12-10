@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import voluptuous as vol
 from homeassistant.auth import EVENT_USER_REMOVED, EVENT_USER_UPDATED
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api as ws
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -12,10 +13,12 @@ from homeassistant.helpers.event import (
     async_track_time_interval,
 )
 
-from .contract import CONTRACT, Problem
-from .devices import catalog, reading, service_call
+from .contract import Problem
+from .devices import action_ready, catalog, permitted, service_call
+from .history import read_history
 from .projection import project_view
 from .projects import access, find_revision
+from .weather_series import read_forecast
 
 ID = vol.All(str, vol.Length(min=1, max=96))
 SHORT = vol.All(str, vol.Strip, vol.Length(min=1, max=160))
@@ -60,11 +63,12 @@ COMMANDS = {
     "publication/publish": PUBLISH,
     "publication/restore": PUBLISH,
     "dashboard/subscribe": {**PID, "preview": bool},
+    "dashboard/history": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
     "actions/invoke": {
         **PID,
         "revisionId": ID,
         "actionId": ID,
-        "input": vol.Any(bool, int),
+        "input": vol.Any(None, bool, int, float, ID),
     },
 }
 
@@ -118,6 +122,7 @@ def subscribe(hass, conn, msg, projects):
         if (
             current["document"] != snapshot["document"]
             or current["revisionId"] != snapshot["revisionId"]
+            or current.get("controls") != snapshot.get("controls")
         ):
             conn.send_event(mid, current)
         else:
@@ -238,7 +243,13 @@ async def dispatch(hass, conn, msg):
         projects.records,
         pid,
         actor,
-        write=name not in ("projects/get", "actions/invoke", "dashboard/subscribe"),
+        write=name
+        not in (
+            "projects/get",
+            "actions/invoke",
+            "dashboard/subscribe",
+            "dashboard/history",
+        ),
     )
     if name == "projects/get":
         return metadata(p, actor)
@@ -293,6 +304,31 @@ async def dispatch(hass, conn, msg):
     if name == "dashboard/subscribe":
         subscribe(hass, conn, msg, projects)
         return None
+    if name == "dashboard/history":
+        revision = msg["revisionId"]
+        pointer = "draft" if msg["preview"] else "published"
+        if msg["preview"]:
+            access(projects.records, pid, actor, write=True)
+        if p[pointer] != revision:
+            raise Problem("stale_revision", "Open the current dashboard revision.")
+        binding = p["revisions"][revision]["document"]["bindings"].get(msg["bindingId"])
+        if not binding or binding["source"] not in ("history", "forecast"):
+            raise Problem("not_found", "History series unavailable.")
+        entity = binding["entityId"]
+        if entity not in p["scope"] or not permitted(user, entity, POLICY_READ):
+            raise Problem("not_found", "History series unavailable.")
+        if binding["source"] == "forecast":
+            result = await read_forecast(hass, binding, conn.context(msg))
+        else:
+            result = await read_history(hass, binding)
+        current = access(projects.records, pid, actor, write=msg["preview"])
+        if (
+            current[pointer] != revision
+            or entity not in current["scope"]
+            or not permitted(user, entity, POLICY_READ)
+        ):
+            raise Problem("not_found", "History series unavailable.")
+        return result
     if name == "actions/invoke":
         if p["published"] != msg["revisionId"]:
             raise Problem("stale_revision", "Reload the published dashboard.")
@@ -301,18 +337,15 @@ async def dispatch(hass, conn, msg):
         if not action or action["entityId"] not in p["scope"]:
             raise Problem("forbidden")
         e = action["entityId"]
-        if action["operation"] not in catalog(hass, user, [e]).get(e, {}).get(
-            "operations", []
-        ):
+        operation = action["operation"]
+        limits = catalog(hass, user, [e]).get(e, {}).get("controls", {}).get(operation)
+        if limits is None:
             raise Problem("forbidden")
-        if (
-            reading(hass, e, CONTRACT["operations"][action["operation"]][0])["status"]
-            != "ready"
-        ):
+        if not action_ready(hass, e, operation):
             raise Problem("capability_unavailable")
-        service, data = service_call(action, msg["input"])
+        service, data = service_call(action, msg["input"], limits)
         await hass.services.async_call(
-            "light", service, data, blocking=True, context=conn.context(msg)
+            e.split(".")[0], service, data, blocking=True, context=conn.context(msg)
         )
         return {"status": "accepted"}
     if name == "generation/start":
