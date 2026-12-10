@@ -7,7 +7,7 @@
 | 里程碑 | 對照與交付 | 通過條件 | 目前狀態 |
 | --- | --- | --- | --- |
 | M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已簽收（2026-12-10）。** 監督者的真實瀏覽器驗收與實例／合約／DOM 測試均通過。 |
-| M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | **已實作，已部署至監督者 HA。** 自動化通過。待用實際 OpenAI 帳號與真實瀏覽器完成 §13 驗收。 |
+| M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | **已簽收。** 監督者真實 provider 瀏覽器驗收、實機 API 補驗與失敗／復原自動化均通過。 |
 | M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | 待實作；八案皆未驗。 |
 | M4 擴展布局與發布評估 | §1、§12、§13 M4、§14。空間平面及互動、Lovelace adapter 與專案匯出是初始側欄交付以後的獨立關卡。 | 平面互動在觸控、鍵盤、窄版可操作；Lovelace 與匯出通過安全發布及復原評估才提供。記錄評估結果與提供範圍。 | 待評估及驗收；本輪沒有實作。 |
 
@@ -116,4 +116,12 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 
 部署前該實例的 API 與磁碟紀錄均顯示仍使用 deterministic provider，沒有已儲存 OpenAI 欄位。僅更新整合檔案，重啟前後比較 config entry ID、data 與 options 完全相同。部署驗證使用獨立的本機測試輸入，結束時關閉流程且未儲存。
 
-M2 的真實 provider 與瀏覽器驗收、M3–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均待完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。
+### M2 §13 簽收
+
+- 監督者以 Test connection 驗證已設定的 provider，從正常 UI 建立 **M2 OpenAI Test**，提示為 `Show kitchen temperature and lights in two views.`，核准原三個模擬實體。真實生成草稿 `9e69532f…` 的視圖為 Kitchen Temperature／Lights，溫度 22.5 °C。API 從儲存文件確認 Lights 同一組三控件為手機一欄、平板兩欄。
+- 監督者以 Style only 要求深藍 accent，產生 `0785b6b9…`。API 對照新舊文件，bindings 與 actions 完全相等，theme 有變更。監督者使用 **Checkout selected draft** 回到 `9e69532f…`，確認 UI 顯示 `Draft revision checked out`。
+- API 補驗初次局部修訂時，上游回傳的 target ID 未通過範圍驗證，原 draft 保持可用。修正 prompt 與單一無歧義 ID 的解析，保留跨 scope／重複目標檢查。修正後重新走真實 provider，revision `a4c193d99ff844fb921cb631c6610401` 僅改指定溫度元件標籤，其餘文件逐項完全一致，驗證後切回原 draft。
+- 發布還原由雙 HA 程序整合測試驗證，先發布新版，再經 `publication/restore` 還原指定舊版，驗證穩定路徑、重播及草稿與發布指標獨立。相同測試驗過期版本與失敗保存，Python 另驗取消、逾時、遲到結果不覆寫與重啟復原。修正後 `make check` 全過，Python 29/29、DOM 3/3 及雙 HA 程序整合。以上為 M2 的簽收證據。
+- 監督者 VM 的證據檔位於 `~/workspace/browser-verify/`，檔名 `15-m2-openai-generate.png`、`17-m2-refined.png`、`18-m2-restored.png`。
+
+M3–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均待完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。

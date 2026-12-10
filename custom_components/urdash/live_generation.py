@@ -247,6 +247,10 @@ def apply_patch(base, proposal, request, catalog):
     seen = set()
     for change in proposal["changes"]:
         key = change["id"]
+        if key not in targets:
+            matches = [target for target in targets if target.partition(":")[2] == key]
+            if len(matches) == 1:
+                key = matches[0]
         require(
             key in targets and key not in seen,
             "$.changes",
@@ -339,7 +343,7 @@ async def generate(provider, project, catalog, request):
             key: {
                 k: v
                 for k, v in target.items()
-                if k not in ("root", "children", "bindingId", "actionId")
+                if k not in ("id", "root", "children", "bindingId", "actionId")
             }
             for key, target in targets.items()
         }
@@ -351,7 +355,8 @@ async def generate(provider, project, catalog, request):
             context["theme"] = base["theme"]
         doc, patch = await step(
             "urdash_refinement",
-            "Use only the supplied target IDs. Change labels or text for content edits. "
+            "Set each changes[].id to the exact key from the targets object, including the node: or view: prefix. "
+            "Never return a change for a target outside that object. Change labels or text for content edits. "
             "Only the whole dashboard can change theme. Use hex #RRGGBB and compact or comfortable density. "
             "For layouts use small, medium or large gap, vertical or horizontal stack direction, "
             "or a grid column count from 1 to 16 for each profile. Order may reorder only direct children. "

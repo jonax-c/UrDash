@@ -315,7 +315,7 @@ class LiveGenerationTest(unittest.IsolatedAsyncioTestCase):
         key = "node:" + node["id"]
         provider = ProviderStub(
             proposed_edit(changes=[change("node:outside", label="Bad scope")]),
-            proposed_edit(changes=[change(key, label="Ceiling light")]),
+            proposed_edit(changes=[change(node["id"], label="Ceiling light")]),
         )
         document, _, _, _ = await generate(
             provider,
