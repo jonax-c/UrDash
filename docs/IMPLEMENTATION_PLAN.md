@@ -6,7 +6,7 @@
 
 | 里程碑 | 對照與交付 | 通過條件 | 目前狀態 |
 | --- | --- | --- | --- |
-| M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已實作，實例／合約／DOM 測試通過。** 正常瀏覽器內完整操作與實際版面仍待驗收。 |
+| M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已簽收（2026-12-10）。** 監督者的真實瀏覽器驗收與實例／合約／DOM 測試均通過。 |
 | M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | 待實作。 |
 | M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | 待實作；八案皆未驗。 |
 | M4 擴展布局與發布評估 | §1、§12、§13 M4、§14。空間平面及互動、Lovelace adapter 與專案匯出是初始側欄交付以後的獨立關卡。 | 平面互動在觸控、鍵盤、窄版可操作；Lovelace 與匯出通過安全發布及復原評估才提供。記錄評估結果與提供範圍。 | 待評估及驗收；本輪沒有實作。 |
@@ -68,7 +68,7 @@
 | 編輯器與 renderer | `tests/dashboard.test.js` 離線 DOM 跑正常提示表單→產生→模擬→發布事件；檢查 390/768/1280 及斷點兩側、鍵盤焦點／拖動、舊 revision event、無裝置呼叫。連線替身用於驗證 UI 命令與輸入，DOM 不提供實際瀏覽器排版。 |
 | 真實 HA | `make integration` 從 ZIP 安裝、走 config flow、驗側欄與靜態入口；產生與訂閱三個 HA template entity 的雙視圖，驗 22.5 °C、switch-only 無 slider、競態版本與冪等、不同帳號讀控。未賦權完全隱藏；已分享但無實體權限無讀值；授予 HA 權限後訂閱替換投影。以第二個 HA 程序載回相同路徑與授權，viewer 開燈、設 35% 並查 HA state，撤權即終止且拒絕下次動作。 |
 | 建置與靜態檢查 | `make check` 包含 Ruff、格式、ESLint、單元與 DOM 測試、Python compile 與 ZIP 完整性、雙 HA 程序測試。測試結果對應目前 M1 子集。 |
-| 待補 M1 實機 UI | 由監督者透過 Tailscale 轉送連到拋棄式 HA。使用 README 所列的三個 fixture 實體從提示 UI 建立同一專案、三寬檢視及鍵盤／觸控操作、模擬／真實對照、發布後重啟回同一路徑；記錄瀏覽器版本、呈現及可用性結果。此項未簽收。 |
+| M1 實機 UI | 監督者已完成 Playwright Chromium、Tailscale 轉送環境的三寬檢視、鍵盤與觸控、模擬、發布及重啟後的實機操作。詳見下方簽收紀錄。 |
 
 ### 2026-12-10 14:11（台北）瀏覽器驗收重試
 
@@ -84,4 +84,12 @@ Chi 已明確授權本機測試。以 `b783221` 封包啟動獨立 HA Core 2025.
 
 重新安裝已檢查的 ZIP，使用 `restart.sh` 重啟監督者實例。相同 owner 登入後，直接連線及經轉送的 WebSocket 均回傳 `get_services` 的 `success: true`，含 24 個 domain 及燈具欄位。實例僅監聽 `100.83.197.1:18123`，三個 fixture 實體就緒且專案清單為空。監督者可繼續驗收，M1 仍待瀏覽器簽收。
 
-先補 M1 瀏覽器關卡，再進 M2。M2–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均未完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。
+### 2026-12-10 晚間 M1 §13 簽收
+
+監督者在 Playwright Chromium 經 Tailscale 轉送至 `http://127.0.0.1:18123/urdash`，以 `m1owner` 登入已打包安裝的 HA 面板。從提示表單輸入 `Show kitchen temperature and lights in two views.` 並核准 Kitchen temperature、Kitchen lamp、Relay lamp。Kitchen 專案的 Overview 顯示 22.5 °C，Lighting 顯示兩盞燈，只有 Kitchen lamp 有亮度 slider。
+
+監督者檢查 Phone、Tablet、Desktop 三寬度截圖，並驗證鍵盤 focus + Enter 切到 Lighting 及觸控 tap 切換 views。模擬開燈顯示 `Simulated · Kitchen lamp → true`，WebSocket 零 `urdash/actions/invoke` 與 `call_service`。
+
+發布 revision `baf8fd8aa7e24c51b84a4440ba1fc44f` 後進入 `/urdash/69acc10b1e794a12a15a1770a4b9f47d`。以 `restart.sh` 重啟 HA 後 PID 為 48000，API 確認同一路徑 HTTP 200、`get_services` 成功且訂閱仍為原 revision。監督者回同一網址，開 Kitchen lamp 顯示 On、`Command accepted`，調整至 35% 後顯示 35 %、`Command accepted`。owner/viewer、撤權及過期發布由已通過的 HA 整合測試驗證。M1 正式簽收。
+
+M2–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均未完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。
