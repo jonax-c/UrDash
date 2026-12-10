@@ -315,7 +315,7 @@ async def run(folder, session, url):
         await owner.ws.close()
         await viewer.ws.close()
     print(
-        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history and provider endpoint/model reload"
+        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history and provider probe and endpoint/model reload"
     )
 
 
@@ -407,6 +407,7 @@ async def verify_provider_options(owner, session, url, headers):
     default_model = "gpt-4.1-mini"
     custom_model = "local-team/my-model:latest"
     observed = []
+    probes = []
 
     async def start(base_url="", model=default_model):
         flow = await post(
@@ -420,6 +421,18 @@ async def verify_provider_options(owner, session, url, headers):
             and "text" in fields["model"]["selector"]
         )
         return endpoint + "/" + flow["flow_id"]
+
+    async def choose(form_url, step):
+        return await post(
+            session, form_url, headers=headers, json={"next_step_id": step}
+        )
+
+    async def save(form_url, options):
+        review = await post(session, form_url, headers=headers, json=options)
+        assert review["type"] == "menu" and "save" in review["menu_options"]
+        assert fixture_key not in json.dumps(review)
+        saved = await choose(form_url, "save")
+        assert saved["type"] == "create_entry" and fixture_key not in json.dumps(saved)
 
     async def wait_for_provider(name):
         async with asyncio.timeout(30):
@@ -439,6 +452,25 @@ async def verify_provider_options(owner, session, url, headers):
     async def receive_request(request):
         assert request.headers["Authorization"] == "Bearer " + fixture_key
         payload = await request.json()
+        if payload["text"]["format"]["name"] == "urdash_connection_test":
+            assert json.loads(payload["input"]) == {"ok": True}
+            probes.append((request.path, payload["model"]))
+            if payload["model"] == "missing/model":
+                return web.json_response(
+                    {"error": {"code": "model_not_found", "message": fixture_key}},
+                    status=404,
+                )
+            return web.json_response(
+                {
+                    "status": "completed",
+                    "output": [
+                        {
+                            "type": "message",
+                            "content": [{"type": "output_text", "text": '{"ok":true}'}],
+                        }
+                    ],
+                }
+            )
         observed.append((request.path, payload["model"]))
         return web.Response(status=503, text=fixture_key)
 
@@ -475,7 +507,7 @@ async def verify_provider_options(owner, session, url, headers):
         assert "user:secret" not in json.dumps(invalid)
 
         first_base = str(mock.make_url("/"))
-        configured = await post(
+        staged = await post(
             session,
             form_url,
             headers=headers,
@@ -485,9 +517,28 @@ async def verify_provider_options(owner, session, url, headers):
                 "api_key": fixture_key,
             },
         )
-        assert configured["type"] == "create_entry" and fixture_key not in json.dumps(
-            configured
-        )
+        assert staged["type"] == "menu" and staged["menu_options"] == [
+            "test_connection",
+            "save",
+            "edit",
+        ]
+        assert fixture_key not in json.dumps(staged)
+        tested = await choose(form_url, "test_connection")
+        assert tested["step_id"] == "test_result"
+        assert "Connection successful" in tested["description_placeholders"]["result"]
+        assert fixture_key not in json.dumps(tested)
+        assert await owner.request("urdash/generation/provider") == {
+            "name": "deterministic"
+        }
+        assert (await owner.request("urdash/projects/get", **project))[
+            "draft"
+        ] == baseline["revisionId"]
+        assert [p["id"] for p in await owner.request("urdash/projects/list")] == [
+            project["projectId"]
+        ]
+        assert probes == [("/v1/responses", default_model)] and observed == []
+        saved = await choose(form_url, "save")
+        assert saved["type"] == "create_entry" and fixture_key not in json.dumps(saved)
         await wait_for_provider("openai")
         result = await wait_job(owner, project, expectedVersion=2)
         assert result["diagnostic"]["code"] == "provider_unavailable"
@@ -497,18 +548,13 @@ async def verify_provider_options(owner, session, url, headers):
         await owner.request("urdash/dashboard/subscribe", preview=True, **project)
         assert (await owner.event("snapshot"))["revisionId"] == baseline["revisionId"]
         second_base = str(mock.make_url("/proxy/v1/"))
-        configured = await post(
-            session,
+        await save(
             await start(first_base),
-            headers=headers,
-            json={
+            {
                 "provider": "openai",
                 "base_url": second_base,
                 "model": custom_model,
             },
-        )
-        assert configured["type"] == "create_entry" and fixture_key not in json.dumps(
-            configured
         )
         await owner.event("closed")
         await wait_for_provider("openai")
@@ -520,22 +566,48 @@ async def verify_provider_options(owner, session, url, headers):
             ("/proxy/v1/responses", custom_model),
         ]
 
+        form_url = await start(second_base, custom_model)
+        staged = await post(
+            session,
+            form_url,
+            headers=headers,
+            json={
+                "provider": "openai",
+                "model": "missing/model",
+                "base_url": second_base,
+            },
+        )
+        assert staged["type"] == "menu"
+        failed = await choose(form_url, "test_connection")
+        assert "selected model" in failed["description_placeholders"]["result"]
+        assert fixture_key not in json.dumps(failed)
+        edited = await choose(form_url, "edit")
+        assert edited["type"] == "form" and fixture_key not in json.dumps(edited)
+        staged = await post(
+            session,
+            form_url,
+            headers=headers,
+            json={
+                "provider": "openai",
+                "model": custom_model,
+                "base_url": second_base,
+            },
+        )
+        assert staged["type"] == "menu"
+        tested = await choose(form_url, "test_connection")
+        assert "Connection successful" in tested["description_placeholders"]["result"]
+        assert probes == [
+            ("/v1/responses", default_model),
+            ("/proxy/v1/responses", "missing/model"),
+            ("/proxy/v1/responses", custom_model),
+        ]
+
         await owner.request("urdash/projects/delete", expectedVersion=2, **project)
-        cleared = await post(
-            session,
+        await save(
             await start(second_base, custom_model),
-            headers=headers,
-            json={"provider": "openai", "model": custom_model},
+            {"provider": "openai", "model": custom_model},
         )
-        assert cleared["type"] == "create_entry" and fixture_key not in json.dumps(
-            cleared
-        )
-        await post(
-            session,
-            await start(model=custom_model),
-            headers=headers,
-            json={"provider": "deterministic"},
-        )
+        await save(await start(model=custom_model), {"provider": "deterministic"})
         await wait_for_provider("deterministic")
 
 

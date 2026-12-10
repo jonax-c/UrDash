@@ -5,9 +5,9 @@ import json
 import unittest
 from copy import deepcopy
 from time import time
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
-from aiohttp import ClientSession, web
+from aiohttp import ClientConnectionError, ClientSession, web
 from aiohttp.test_utils import TestServer
 from test_contract import CATALOG, PROJECT, compose
 
@@ -99,6 +99,118 @@ class OpenAIEndpointTest(unittest.TestCase):
                 ),
             ):
                 responses_url(base)
+
+
+class OpenAIConnectionTest(unittest.IsolatedAsyncioTestCase):
+    api_key = "probe-test-credential"
+    model = "local-team/test-model"
+
+    async def run_probe(self, handler):
+        app = web.Application()
+        app.router.add_post("/proxy/v1/responses", handler)
+        async with TestServer(app) as server, ClientSession() as session:
+            provider = OpenAIProvider(
+                session, self.api_key, self.model, str(server.make_url("/proxy/v1/"))
+            )
+            await provider.test_connection()
+
+    async def test_probe_sends_only_a_small_structured_request(self):
+        async def compatible(request):
+            self.assertEqual(request.headers["Authorization"], "Bearer " + self.api_key)
+            payload = await request.json()
+            self.assertEqual(payload["model"], self.model)
+            self.assertEqual(json.loads(payload["input"]), {"ok": True})
+            self.assertIs(payload["store"], False)
+            self.assertLessEqual(payload["max_output_tokens"], 128)
+            output_format = payload["text"]["format"]
+            self.assertEqual(output_format["type"], "json_schema")
+            self.assertIs(output_format["strict"], True)
+            self.assertNotIn(self.api_key, json.dumps(payload))
+            return web.json_response(
+                {
+                    "status": "completed",
+                    "output": [
+                        {
+                            "type": "message",
+                            "content": [{"type": "output_text", "text": '{"ok":true}'}],
+                        }
+                    ],
+                }
+            )
+
+        await self.run_probe(compatible)
+
+    async def test_http_errors_classified_without_upstream_secrets(self):
+        for status, code, expected in (
+            (401, "invalid_api_key", "authentication_failed"),
+            (403, "permission_denied", "authentication_failed"),
+            (404, "model_not_found", "model_unavailable"),
+            (400, "invalid_model", "model_unavailable"),
+            (404, "not_found", "unsupported_endpoint"),
+            (400, "unsupported_parameter", "unsupported_endpoint"),
+            (504, "timeout", "connection_timeout"),
+        ):
+
+            async def rejected(request, error_code=code, http_status=status):
+                return web.json_response(
+                    {"error": {"code": error_code, "message": self.api_key}},
+                    status=http_status,
+                )
+
+            with (
+                self.subTest(status=status, code=code),
+                self.assertRaises(Problem) as failure,
+            ):
+                await self.run_probe(rejected)
+            self.assertEqual(failure.exception.code, expected)
+            self.assertNotIn(self.api_key, str(failure.exception))
+
+    async def test_http_200_without_matching_structured_output_fails(self):
+        async def ignored_format(request):
+            return web.json_response(
+                {
+                    "status": "completed",
+                    "output": [
+                        {
+                            "type": "message",
+                            "content": [
+                                {
+                                    "type": "output_text",
+                                    "text": json.dumps(
+                                        {"ok": 1, "secret": self.api_key}
+                                    ),
+                                }
+                            ],
+                        }
+                    ],
+                }
+            )
+
+        with self.assertRaises(Problem) as failure:
+            await self.run_probe(ignored_format)
+        self.assertEqual(failure.exception.code, "unsupported_endpoint")
+        self.assertNotIn(self.api_key, str(failure.exception))
+
+    async def test_connection_refused(self):
+        session = Mock()
+        session.post.side_effect = ClientConnectionError(self.api_key)
+        provider = OpenAIProvider(session, self.api_key, self.model)
+        with self.assertRaises(Problem) as failure:
+            await provider.test_connection()
+        self.assertEqual(failure.exception.code, "cannot_connect")
+        self.assertNotIn(self.api_key, str(failure.exception))
+
+    async def test_socket_read_timeout(self):
+        async def delayed(request):
+            await asyncio.sleep(0.15)
+            return web.Response()
+
+        with (
+            patch("custom_components.urdash.provider.TEST_TIMEOUT_SECONDS", 0.05),
+            self.assertRaises(Problem) as failure,
+        ):
+            await self.run_probe(delayed)
+        self.assertEqual(failure.exception.code, "connection_timeout")
 
 
 class LiveGenerationTest(unittest.IsolatedAsyncioTestCase):

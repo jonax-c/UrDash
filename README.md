@@ -49,9 +49,15 @@ cp tests/ha/configuration.yaml .ha-preview/
 
 ## 即時生成、修訂與還原
 
-1. HA 管理員到「設定 → 裝置與服務 → UrDash → 設定」，Provider 選 `openai`。**OpenAI model ID** 可自由輸入，預設 `gpt-4.1-mini`，自架模型可填如 `local-team/my-model:latest`。**OpenAI API endpoint (base URL)** 留空使用 `https://api.openai.com/v1`，也可填 `https://gateway.example.com/proxy/v1/` 或 `http://192.168.1.20:8080`。只有主機的網址會補上 `/v1`；指定的路徑作為 API base，尾斜線去除後加上 `/responses`。所選 endpoint 與模型須支援 Responses API 和 Structured Outputs。填入該 endpoint 的 API key，儲存即由 HA 自動 reload。金鑰存入 HA integration options，與 dashboard、revision 及 job 資料分開。金鑰留空可保留既有 key，改回 `deterministic` 會移除它。[OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create)
+1. HA 管理員到「設定 → 裝置與服務 → UrDash → 設定」，Provider 選 `openai`。**OpenAI model ID** 可自由輸入，預設 `gpt-4.1-mini`，自架模型可填如 `local-team/my-model:latest`。**OpenAI API endpoint (base URL)** 留空使用 `https://api.openai.com/v1`，也可填 `https://gateway.example.com/proxy/v1/` 或 `http://192.168.1.20:8080`。只有主機的網址會補上 `/v1`；指定的路徑作為 API base，尾斜線去除後加上 `/responses`。所選 endpoint 與模型須支援 Responses API 和 Structured Outputs。填入該 endpoint 的 API key，選擇 **Save settings** 後，HA 會自動 reload。金鑰存入 HA integration options，與 dashboard、revision 及 job 資料分開。金鑰留空可保留既有 key，改回 `deterministic` 會移除它。[OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create)
 2. 建立專案或開啟既有專案，在 **Project brief and approved entities** 編輯提示或核准 scope。存檔後按 **Generate again**。可用提示 `Show kitchen temperature and both lights in one view, stacked on phone and in two columns on tablet.`。生成先規劃讀值／控制，再產生各 profile 版面；只有從表單啟動生成後才把提示與核准能力傳給 provider。
 3. 在 **Refine draft** 選 **Whole dashboard**、一個 view 或一個元件。勾選 **Style only** 後要求調整色彩、密度或版面；要改單一元件標籤，選該元件並清除 **Style only**。生成會建立新 draft，既有發布版保留。等待期間可按 **Cancel**。
 4. 在 **Revision history** 選前後版本，按 **Compare revisions** 並展開項目查看差異。**Checkout selected draft** 改 owner 的草稿指標；**Restore selected publication** 使所選已驗證 revision 在原發布路徑生效。保留最近 25 個 revisions，另保留現行草稿與發布版本。
+
+### 測試 OpenAI 連線
+
+在「設定 → 裝置與服務 → UrDash → 設定」填入 OpenAI 連線資料後，按 **Next → Test connection（測試連線）**。測試已儲存的設定時，重新開啟選項並讓 API key 欄位留空，即可沿用原金鑰。測試後同一個選單提供 **Edit settings**、再次測試與 **Save settings**。只有選擇 **Save settings** 才會儲存及重載。
+
+測試向所選 endpoint 對所選模型發送一個 Responses API 請求，要求 strict JSON Schema 的 `{"ok":true}`。硬性時限為 15 秒，輸出上限為 128 tokens，請求中只有固定測試文字。此流程同時驗證 endpoint 連通、金鑰授權、模型可用與結構化輸出。結果會顯示成功、連線失敗、逾時、401/403 授權錯誤、找不到模型、Responses／Structured Outputs 不相容，或服務限額等原因。測試不建立專案、不操作裝置，也不會回顯 API key 或上游錯誤內容。
 
 M1 已完成監督者的真實瀏覽器驗收。M2 的 OpenAI HTTP 協定由本機替身測試，真實 OpenAI 帳號與瀏覽器驗收結果記在實作計畫。

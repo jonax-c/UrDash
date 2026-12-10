@@ -108,4 +108,12 @@ HA 管理員可在 UrDash 整合設定填寫 **OpenAI API endpoint (base URL)** 
 
 已部署封包 SHA-256 `3dfe9aa3f75bf8a3d8fa6ea490a960813d2bfed34ce528e2b42debbd702dd830`，測試 HA PID 49507，僅監聽 `100.83.197.1:18123`。以原 owner 確認新選項原始表單、三個 fixture、`get_services`、面板 HTTP 200 和既有 Kitchen 發布 revision。實機查詢未儲存新選項。
 
+### M2 Provider 測試連線
+
+UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選單 **Test connection**、**Save settings** 和 **Edit settings**。可測試新輸入資料，或重新開啟選項並留空 API key 以重用已儲存金鑰。探測只送一個固定的 strict Structured Outputs Responses 請求，驗證模型是否能回傳 `{"ok":true}`。上限為 128 輸出 tokens 與 15 秒，不傳專案或裝置資料。結果會區分授權拒絕、模型不可用、連不上、逾時、Responses／Structured Outputs 不相容與其他服務錯誤。上游原文及 API key 不回顯。只有 **Save settings** 寫入 config entry。
+
+`make check` 通過，Python 29/29、DOM 3/3、lint、建置與雙程序 HA 整合測試均通過。測試驗證同一 flow 可測試、編輯及儲存，並驗證測試本身保留 provider、專案與草稿。已部署封包 SHA-256 `2545e90f7aaf00d2a2c3bed4178ea4493e3ed5cbe6bd15e2c88a6042c06445e1`。HA 重啟後 PID 50261，僅監聽 `100.83.197.1:18123`。以 API 在已部署實例成功執行一次 loopback 替身探測，確認面板、三個模擬實體和既有 Kitchen 發布版正常。
+
+部署前該實例的 API 與磁碟紀錄均顯示仍使用 deterministic provider，沒有已儲存 OpenAI 欄位。僅更新整合檔案，重啟前後比較 config entry ID、data 與 options 完全相同。部署驗證使用獨立的本機測試輸入，結束時關閉流程且未儲存。
+
 M2 的真實 provider 與瀏覽器驗收、M3–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均待完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。
