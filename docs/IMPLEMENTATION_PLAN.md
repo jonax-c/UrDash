@@ -68,6 +68,20 @@
 | 編輯器與 renderer | `tests/dashboard.test.js` 離線 DOM 跑正常提示表單→產生→模擬→發布事件；檢查 390/768/1280 及斷點兩側、鍵盤焦點／拖動、舊 revision event、無裝置呼叫。連線替身用於驗證 UI 命令與輸入，DOM 不提供實際瀏覽器排版。 |
 | 真實 HA | `make integration` 從 ZIP 安裝、走 config flow、驗側欄與靜態入口；產生與訂閱三個 HA template entity 的雙視圖，驗 22.5 °C、switch-only 無 slider、競態版本與冪等、不同帳號讀控。未賦權完全隱藏；已分享但無實體權限無讀值；授予 HA 權限後訂閱替換投影。以第二個 HA 程序載回相同路徑與授權，viewer 開燈、設 35% 並查 HA state，撤權即終止且拒絕下次動作。 |
 | 建置與靜態檢查 | `make check` 包含 Ruff、格式、ESLint、單元與 DOM 測試、Python compile 與 ZIP 完整性、雙 HA 程序測試。測試結果對應目前 M1 子集。 |
-| 待補 M1 實機 UI | 本機瀏覽器拒絕開啟測試位址。以 README 的 fixture 在獲准瀏覽器從提示 UI 建立同一專案、三寬檢視及鍵盤／觸控操作、模擬／真實對照、發布後重啟回同一路徑；記錄瀏覽器版本、呈現及可用性結果。此項未簽收。 |
+| 待補 M1 實機 UI | 由監督者透過 Tailscale 轉送連到拋棄式 HA。使用 README 所列的三個 fixture 實體從提示 UI 建立同一專案、三寬檢視及鍵盤／觸控操作、模擬／真實對照、發布後重啟回同一路徑；記錄瀏覽器版本、呈現及可用性結果。此項未簽收。 |
+
+### 2026-12-10 14:11（台北）瀏覽器驗收重試
+
+Chi 已明確授權本機測試。以 `b783221` 封包啟動獨立 HA Core 2025.10.4，核對 14 個已安裝檔案與 ZIP 逐位元組一致，並在 fixture 設定記錄 light domain 的服務呼叫。Chrome 在導覽至 `http://127.0.0.1:18123/` 時回報 `A saved user permission setting blocks this action.`，因此此次停在載入 HA 首頁之前。待瀏覽器控制工具解除該站台的已儲存封鎖後，從側欄重新驗收。
+
+此次未產生瀏覽器專案、發布路徑或三寬操作紀錄，無法對此次預覽作出零裝置呼叫的判定。另行重跑 `make check`，結束碼 0，Python 14/14、DOM 3/3、lint、build 與跨重啟 HA 整合測試通過。M1 仍待實機簽收，M2 待開始。
+
+### 2026-12-10 監督者瀏覽器驗收：修復 HA 服務目錄載入
+
+監督者用 Chrome Headless 159 經 Tailscale 轉送登入 HA 後停在 Loading data。WebSocket `get_services` 回傳 `unknown_error`。伺服器日誌顯示 HA Core 2025.10.4 載入服務描述時，透過 `ai_task` 匯入 `conversation`，因缺少 `hassil` 而在序列化之前中斷。以 `--skip-pip` 啟動的精簡驗收環境漏裝了 HA 內建整合依賴；正常安裝且由 HA 管理依賴的環境會提供這些套件，UrDash 只註冊自己的 WebSocket 命令。
+
+`requirements-dev.txt` 已依 HA 2025.10.4 補齊載入服務描述所需的依賴，雙程序整合測試在首次安裝及重啟後皆要求 `get_services` 成功，並核對 `light.turn_off` 與 `light.turn_on` 的亮度欄位。最終 `make check` 結束碼 0，Python 14/14、DOM 3/3、lint、建置、跨重啟整合與新增回歸驗證均通過。
+
+重新安裝已檢查的 ZIP，使用 `restart.sh` 重啟監督者實例。相同 owner 登入後，直接連線及經轉送的 WebSocket 均回傳 `get_services` 的 `success: true`，含 24 個 domain 及燈具欄位。實例僅監聽 `100.83.197.1:18123`，三個 fixture 實體就緒且專案清單為空。監督者可繼續驗收，M1 仍待瀏覽器簽收。
 
 先補 M1 瀏覽器關卡，再進 M2。M2–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均未完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。

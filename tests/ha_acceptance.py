@@ -124,6 +124,13 @@ async def ready(client):
             await asyncio.sleep(0.1)
 
 
+async def check_service_catalog(client):
+    """Exercise the HA frontend bootstrap command on the real server."""
+    services = await client.request("get_services")
+    assert "turn_off" in services["light"]
+    assert services["light"]["turn_on"]["fields"]["brightness_pct"]["selector"]
+
+
 async def run(folder, session, url):
     password = secrets.token_urlsafe(20)
     async with instance(folder, url, session):
@@ -157,6 +164,7 @@ async def run(folder, session, url):
         owner = await Client.connect(session, url, owner_token)
         await owner.request("get_config")
         await ready(owner)
+        await check_service_catalog(owner)
         async with session.get(url + "/urdash-assets/panel.js") as response:
             assert response.status == 200 and "urdash-panel" in await response.text()
         scope = ["light.kitchen_lamp", "light.relay_lamp", "sensor.kitchen_temperature"]
@@ -263,6 +271,7 @@ async def run(folder, session, url):
         owner = await Client.connect(session, url, owner_token)
         viewer = await Client.connect(session, url, viewer_token)
         await ready(owner)
+        await check_service_catalog(owner)
         assert (await viewer.request("urdash/projects/get", **project))[
             "published"
         ] == rid
@@ -310,7 +319,7 @@ async def run(folder, session, url):
         await owner.ws.close()
         await viewer.ws.close()
     print(
-        "PASS packaged config flow, generation, projections, publication, restart, live light services and revocation"
+        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services and revocation"
     )
 
 

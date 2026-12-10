@@ -2,3 +2,15 @@ homeassistant==2025.10.4
 home-assistant-frontend==20251001.4
 pycares==4.11.0
 ruff==0.17.6
+
+# HA 2025.10.4 loads these built-in integration dependencies when get_services
+# validates service descriptions, even with the minimal fixture and --skip-pip.
+av==13.1.0
+ha-ffmpeg==3.2.2
+hassil==3.2.0
+home-assistant-intents==2025.10.1
+mutagen==1.47.0
+numpy==2.3.2
+pymicro-vad==1.0.1
+pyspeex-noise==1.0.2
+PyTurboJPEG==1.8.0
