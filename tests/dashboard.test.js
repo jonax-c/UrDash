@@ -163,12 +163,25 @@ test("prompt form through generated preview and publication uses the HA command 
           return { status: "completed" };
         case "urdash/projects/get":
           return {
-            viewers: [],
+            id: "kitchen", title: "Kitchen", brief: "Show temperature and lights.",
+            scope: ["light.kitchen"], viewers: [],
             draft: "r1",
             version: 2,
             diagnostics: [],
             published: published ? "r1" : null,
           };
+        case "urdash/generation/provider":
+          return {name:"openai"};
+        case "urdash/revisions/list":
+          return [{id:"r1", created:"today"}, {id:"r0", created:"yesterday"}];
+        case "urdash/revisions/get": {
+          const document = structuredClone(documentFixture);
+          if (msg.revisionId==="r0") document.theme.density = "compact";
+          return {document, id:msg.revisionId, parent:"r0", visualChecks:{phone:"unevaluated"}};
+        }
+        case "urdash/revisions/checkout":
+        case "urdash/publication/restore":
+          return {revisionId:msg.revisionId};
         case "urdash/publication/publish":
           published = true;
           return { revisionId: "r1" };
@@ -207,6 +220,23 @@ test("prompt form through generated preview and publication uses the HA command 
   assert.equal(command.expectedVersion, 2);
   assert.equal(command.revisionId, "r1");
   assert.ok(command.operationId);
+  assert.equal(closed, 1);
+  const refinement = [...root.querySelectorAll("details")].find((item) => item.textContent.startsWith("Refine draft"));
+  const target = refinement.querySelector("select");
+  const light = [...target.options].find((item) => item.textContent === "Main light");
+  target.value = light.value;
+  refinement.querySelector("textarea").value = "Rename this control";
+  await button(refinement, "Generate refinement").onclick();
+  const request = calls.filter(call => call.type === "urdash/generation/start").at(-1);
+  assert.equal(request.baseRevisionId, "r1");
+  assert.equal(request.nodeId, light.value.slice("node:".length));
+  assert.equal(request.brief, "Rename this control");
+  await button(root, "Compare revisions").onclick();
+  assert.match(root.textContent, /Changed: theme/);
+  await button(root, "Checkout selected draft").onclick();
+  await button(root, "Restore selected publication").onclick();
+  assert.equal(calls.find(call => call.type === "urdash/revisions/checkout").revisionId, "r1");
+  assert.ok(calls.find(call => call.type === "urdash/publication/restore").operationId);
   panel.remove();
-  assert.equal(closed, 2);
+  assert.equal(closed, 5);
 });

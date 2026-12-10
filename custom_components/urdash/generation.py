@@ -5,7 +5,7 @@ from hashlib import sha256
 from .contract import CONTRACT, Problem, validate
 
 
-def compose(project, catalog):
+def fixture_document(project, catalog):
     if not catalog:
         raise Problem(
             "capability_unavailable",
@@ -75,5 +75,10 @@ def compose(project, catalog):
         "bindings": bindings,
         "actions": actions,
     }
+    return doc, diagnostics
+
+
+def compose(project, catalog):
+    doc, diagnostics = fixture_document(project, catalog)
     validate(doc, catalog)
     return doc, diagnostics

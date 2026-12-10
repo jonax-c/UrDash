@@ -1,4 +1,5 @@
 import { Dashboard, el } from "./dashboard.js";
+import { field, operationId, projectTools, scopePicker } from "./editor.js";
 
 const contract = fetch(new URL("./contract.json", import.meta.url)).then(
   (response) => response.json(),
@@ -109,51 +110,17 @@ class UrDashPanel extends HTMLElement {
     if (!projects.length)
       list.append(el("p", "Your projects will appear here."));
     const form = el("form");
-    const field = (name, tag = "input") => {
-      const label = el("label", name),
-        input = el(tag);
-      label.append(input);
-      form.append(label);
-      return input;
-    };
     form.append(el("h2", "Create a project"));
-    const title = field("Project name"),
-      brief = field("Describe your dashboard", "textarea");
+    const title = field(form, "Project name"),
+      brief = field(form, "Describe your dashboard", "textarea");
     title.required = true;
     brief.required = true;
     title.maxLength = 160;
     brief.maxLength = 4000;
-    const scope = el("fieldset");
-    scope.append(el("legend", "Approved entities"));
-    const search = field("Find an entity, area or device");
-    const chosen = new Set();
-    const items = Object.entries(catalog).sort(([a], [b]) =>
-      a.localeCompare(b),
-    );
-    const options = el("div");
-    function filter() {
-      options.replaceChildren();
-      for (const [id, cap] of items) {
-        const descr = [cap.area, cap.device, cap.label, id]
-          .filter(Boolean)
-          .join(" · ");
-        if (!descr.toLowerCase().includes(search.value.toLowerCase())) continue;
-        const label = el("label");
-        label.className = "option";
-        const box = el("input");
-        box.type = "checkbox";
-        box.checked = chosen.has(id);
-        box.onchange = () => (box.checked ? chosen.add(id) : chosen.delete(id));
-        label.append(box, document.createTextNode(descr));
-        options.append(label);
-      }
-    }
-    filter();
-    search.oninput = filter;
-    scope.append(options);
+    const chosen = scopePicker(form, catalog);
     const create = el("button", "Create and generate");
     create.className = "primary";
-    form.append(scope, create);
+    form.append(create);
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (!chosen.size) {
@@ -178,12 +145,18 @@ class UrDashPanel extends HTMLElement {
     section.append(form);
     this.main.append(list, section);
   }
-  async generate(pid, version) {
+  async generate(pid, version, refinement = {}) {
     const epoch = this.frame("Generating dashboard");
-    const { jobId } = await this.ws("generation/start", {
-      projectId: pid,
-      expectedVersion: version,
-    });
+    let jobId;
+    try {
+      ({ jobId } = await this.ws("generation/start", {
+        projectId: pid, expectedVersion: version, ...refinement,
+      }));
+    } catch (error) {
+      if (epoch === this.epoch) await this.edit(pid);
+      throw error;
+    }
+    if (epoch !== this.epoch) return;
     this.main.append(
       this.button("Cancel", () =>
         this.ws("generation/cancel", { projectId: pid, jobId }),
@@ -191,6 +164,7 @@ class UrDashPanel extends HTMLElement {
     );
     while (epoch === this.epoch) {
       const job = await this.ws("generation/status", { projectId: pid, jobId });
+      if (epoch !== this.epoch) return;
       this.status(job.status);
       if (job.status === "completed") {
         await this.edit(pid);
@@ -198,10 +172,17 @@ class UrDashPanel extends HTMLElement {
       }
       if (job.status === "failed" || job.status === "canceled") {
         await this.edit(pid);
-        this.status(job.diagnostic?.message || "Generation canceled.");
+        const message = job.diagnostic?.message || (job.status === "canceled" ? "Generation canceled." : "Generation failed.");
+        this.status(message);
+        if (job.status === "failed") this.notice.append(" ",
+          this.button("Retry generation", async () => {
+            const project = await this.ws("projects/get", {projectId:pid});
+            await this.generate(pid, project.version, refinement);
+          }),
+        );
         return;
       }
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 350));
     }
   }
   async edit(pid) {
@@ -216,7 +197,7 @@ class UrDashPanel extends HTMLElement {
       this.button("Generate again", () => this.generate(pid, p.version)),
     );
     if (p.draft) {
-      const op = crypto.randomUUID();
+      const op = operationId();
       tools.append(
         this.button(
           "Publish revision",
@@ -266,9 +247,10 @@ class UrDashPanel extends HTMLElement {
       this.main.append(
         el("p", `Draft ${p.draft} · Preview controls are simulated.`),
       );
-      for (const warning of p.diagnostics) this.main.append(el("p", warning));
+      for (const warning of p.diagnostics) this.main.append(el("p", warning.message || warning));
       await this.watch(pid, true);
     }
+    if (epoch === this.epoch) await projectTools(this, p);
   }
   async watch(pid, preview) {
     const epoch = this.epoch,

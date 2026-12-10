@@ -3,9 +3,26 @@
     "step": {
       "user": {
         "title": "Set up UrDash",
-        "description": "Generate dashboards locally with the deterministic lighting and temperature adapter."
+        "description": "UrDash starts with a local fixture generator. Use the integration options to configure OpenAI."
       }
     },
     "abort": { "single_instance_allowed": "UrDash is already configured." }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Generation provider",
+        "description": "OpenAI receives the request, approved capability descriptions, and selected draft content when generation starts. Leave the key blank to retain an existing key. Selecting the local fixture removes the stored key.",
+        "data": {
+          "provider": "Provider",
+          "model": "OpenAI model with Structured Outputs",
+          "api_key": "OpenAI API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_key": "Enter an OpenAI API key.",
+      "invalid_model": "Enter a valid model ID."
+    }
   }
 }

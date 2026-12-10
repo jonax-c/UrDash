@@ -1,0 +1,90 @@
+"""Generation job lifecycle. Persist transitions and admit results under the project lock."""
+
+import asyncio
+from time import time
+
+from homeassistant.exceptions import HomeAssistantError
+
+from .contract import Problem
+from .live_generation import generate
+from .projects import ACTIVE, job_record
+
+DEADLINE_SECONDS = 120
+
+
+class GenerationJobs:
+    def __init__(self, projects, provider, spawn):
+        self.projects = projects
+        self.provider = provider
+        self.spawn = spawn
+        self.tasks = {}
+
+    async def recover(self):
+        for project in list(self.projects.records.values()):
+            if (job := project.get("job")) and job["status"] in ACTIVE:
+                await self.projects.transition_job(
+                    project["id"],
+                    project["owner"],
+                    job["jobId"],
+                    "failed",
+                    Problem(
+                        "generation_interrupted",
+                        "Home Assistant restarted. Retry generation.",
+                    ).diagnostic,
+                )
+
+    async def start(self, pid, actor, request, catalog):
+        job, project = await self.projects.start_job(
+            pid,
+            actor,
+            request["expectedVersion"],
+            request.get("baseRevisionId"),
+            time() + DEADLINE_SECONDS,
+        )
+        job_id = job["jobId"]
+        self.tasks[job_id] = self.spawn(self.run(project, job, request, catalog))
+        return {"jobId": job_id}
+
+    async def run(self, project, job, request, catalog):
+        pid, actor, job_id = project["id"], job["actor"], job["jobId"]
+        try:
+            current = await self.projects.transition_job(pid, actor, job_id, "running")
+            if current["status"] != "running":
+                return
+            scoped = catalog(project["scope"])
+            async with asyncio.timeout(max(0, job["deadline"] - time())):
+                result = await generate(self.provider, project, scoped, request)
+            await self.projects.save_draft(pid, actor, job_id, *result, catalog)
+        except (Problem, TimeoutError, OSError, HomeAssistantError) as error:
+            if isinstance(error, TimeoutError):
+                error = Problem("generation_timeout", "Generation timed out. Retry.")
+            elif not isinstance(error, Problem):
+                error = Problem(
+                    "generation_failed", "Could not save the draft. Retry generation."
+                )
+            try:
+                await self.projects.transition_job(
+                    pid, actor, job_id, "failed", error.diagnostic
+                )
+            except Problem as transition_error:
+                if transition_error.code != "not_found":
+                    raise
+        finally:
+            self.tasks.pop(job_id, None)
+
+    async def cancel(self, pid, actor, job_id):
+        result = await self.projects.transition_job(pid, actor, job_id, "canceled")
+        if result["status"] == "canceled" and (task := self.tasks.get(job_id)):
+            task.cancel()
+        return result
+
+    async def close(self):
+        pending = list(self.tasks.values())
+        for project in list(self.projects.records.values()):
+            if (job := project.get("job")) and job["status"] in ACTIVE:
+                await self.cancel(project["id"], project["owner"], job["jobId"])
+        await asyncio.gather(*pending, return_exceptions=True)
+
+    @staticmethod
+    def status(project, job_id):
+        return job_record(project, job_id)

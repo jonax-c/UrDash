@@ -1,5 +1,6 @@
 import asyncio
 import unittest
+from time import time
 from unittest.mock import AsyncMock
 
 from test_contract import CATALOG, PROJECT, compose
@@ -16,11 +17,21 @@ class ProjectTest(unittest.IsolatedAsyncioTestCase):
             await self.db.create("owner", "Kitchen", "Show lighting", list(CATALOG))
         )["projectId"]
         self.doc, notes = compose(PROJECT, CATALOG)
-        self.rid = (
-            await self.db.save_draft(
-                self.pid, "owner", 1, self.doc, notes, {"status": "running"}
-            )
-        )["revisionId"]
+        job, _ = await self.db.start_job(self.pid, "owner", 1, None, time() + 120)
+        await self.db.transition_job(self.pid, "owner", job["jobId"], "running")
+        self.rid = (await self.save_draft(job["jobId"], notes))["revisionId"]
+
+    async def save_draft(self, job_id, notes=()):
+        return await self.db.save_draft(
+            self.pid,
+            "owner",
+            job_id,
+            self.doc,
+            list(notes),
+            None,
+            "test",
+            lambda scope: CATALOG,
+        )
 
     def publish(self, op, actor="owner", version=2):
         return self.db.publish(
@@ -48,15 +59,18 @@ class ProjectTest(unittest.IsolatedAsyncioTestCase):
         self.assertIs(before, self.db.records)
 
     async def test_canceled_and_stale_jobs(self):
-        for version, status, code in [
-            (2, "canceled", "canceled"),
-            (1, "running", "stale_revision"),
-        ]:
-            with self.assertRaises(Problem) as failure:
-                await self.db.save_draft(
-                    self.pid, "owner", version, self.doc, [], {"status": status}
-                )
-            self.assertEqual(failure.exception.code, code)
+        canceled, _ = await self.db.start_job(
+            self.pid, "owner", 2, self.rid, time() + 120
+        )
+        await self.db.transition_job(self.pid, "owner", canceled["jobId"], "canceled")
+        with self.assertRaisesRegex(Problem, "canceled"):
+            await self.save_draft(canceled["jobId"])
+        stale, _ = await self.db.start_job(self.pid, "owner", 2, self.rid, time() + 120)
+        await self.db.transition_job(self.pid, "owner", stale["jobId"], "running")
+        await self.publish("advance")
+        with self.assertRaises(Problem) as failure:
+            await self.save_draft(stale["jobId"])
+        self.assertEqual(failure.exception.code, "stale_revision")
         self.assertEqual(self.db.records[self.pid]["draft"], self.rid)
         self.assertEqual(len(self.db.records[self.pid]["revisions"]), 1)
 
@@ -71,3 +85,36 @@ class ProjectTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(Problem) as failure:
             await self.publish("two", "viewer", 4)
         self.assertEqual(failure.exception.code, "forbidden")
+
+    async def test_checkout_and_restore_use_distinct_publication_operation(self):
+        await self.publish("one")
+        job, _ = await self.db.start_job(self.pid, "owner", 3, None, time() + 120)
+        await self.db.transition_job(self.pid, "owner", job["jobId"], "running")
+        second = (await self.save_draft(job["jobId"]))["revisionId"]
+        await self.db.publish(self.pid, "owner", 4, second, "two", lambda _: CATALOG)
+        await self.db.checkout(self.pid, "owner", 5, self.rid)
+        self.assertEqual(self.db.records[self.pid]["published"], second)
+        restored = await self.db.publish(
+            self.pid, "owner", 6, self.rid, "restore", lambda _: CATALOG, kind="restore"
+        )
+        self.assertEqual(self.db.records[self.pid]["published"], self.rid)
+        self.assertEqual(
+            self.db.records[self.pid]["publications"]["restore"]["previous"], second
+        )
+        self.assertEqual(
+            await self.db.publish(
+                self.pid,
+                "owner",
+                6,
+                self.rid,
+                "restore",
+                lambda _: CATALOG,
+                kind="restore",
+            ),
+            restored,
+        )
+        with self.assertRaises(Problem) as failure:
+            await self.db.publish(
+                self.pid, "owner", 6, self.rid, "restore", lambda _: CATALOG
+            )
+        self.assertEqual(failure.exception.code, "operation_conflict")

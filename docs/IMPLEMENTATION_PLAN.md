@@ -7,7 +7,7 @@
 | 里程碑 | 對照與交付 | 通過條件 | 目前狀態 |
 | --- | --- | --- | --- |
 | M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已簽收（2026-12-10）。** 監督者的真實瀏覽器驗收與實例／合約／DOM 測試均通過。 |
-| M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | 待實作。 |
+| M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | **已實作，已部署至監督者 HA。** 自動化通過。待用實際 OpenAI 帳號與真實瀏覽器完成 §13 驗收。 |
 | M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | 待實作；八案皆未驗。 |
 | M4 擴展布局與發布評估 | §1、§12、§13 M4、§14。空間平面及互動、Lovelace adapter 與專案匯出是初始側欄交付以後的獨立關卡。 | 平面互動在觸控、鍵盤、窄版可操作；Lovelace 與匯出通過安全發布及復原評估才提供。記錄評估結果與提供範圍。 | 待評估及驗收；本輪沒有實作。 |
 
@@ -92,4 +92,12 @@ Chi 已明確授權本機測試。以 `b783221` 封包啟動獨立 HA Core 2025.
 
 發布 revision `baf8fd8aa7e24c51b84a4440ba1fc44f` 後進入 `/urdash/69acc10b1e794a12a15a1770a4b9f47d`。以 `restart.sh` 重啟 HA 後 PID 為 48000，API 確認同一路徑 HTTP 200、`get_services` 成功且訂閱仍為原 revision。監督者回同一網址，開 Kitchen lamp 顯示 On、`Command accepted`，調整至 35% 後顯示 35 %、`Command accepted`。owner/viewer、撤權及過期發布由已通過的 HA 整合測試驗證。M1 正式簽收。
 
-M2–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均未完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。
+### 2026-12-10 晚間 M2 實作與驗證
+
+- HA 整合選項可切換 OpenAI Responses 與既有 deterministic adapter。OpenAI 使用結構化計畫與版面提案、最多一次修補、120 秒時限及受限輸出。只傳提示、可讀且核准的能力描述、支援 profile 及必要的已選草稿摘錄。API key 僅存 HA 整合選項。M2 的生成覆蓋已具 renderer 的溫度及燈具元件。可對全局、view、node 改風格或允許的文字與版面屬性，保留 bindings、actions 與不相關元件。
+- 生成 job、開啟的草稿與發布指標使用私有交易儲存。取消、逾時、失敗、遲到回應、過期版本及重啟中斷都由測試查核。owner 可更新 brief 和核准 scope、比較或 checkout 草稿、還原已發布版本及刪除專案。還原沿用原發布路徑並建立可冪等重播的發布紀錄。實際版面檢查未執行時記為 `unevaluated`。
+- `make check` 退出碼 0。Ruff、ESLint、Python 21/21、DOM 3/3、編譯及封包均通過。OpenAI HTTP 協定使用 loopback 替身，驗了結構化請求、手機／平板欄位差異、最少輸入、範圍驗證、一次修補與風格／局部修改。真實 HA 雙程序測試另驗 `get_services`、provider 選項設定／重載、專案與能力分頁、版本歷史、checkout、restore、刪除及原 M1 裝置操作和撤權。
+- 已裝入監督者 HA 的封包有 18 個檔案，SHA-256 為 `a96cd517564c15b738fe09f1e170da5c3f73dea75c7aa1c8db985a6b9aad6caa`。重啟後 PID 48694，僅監聽 `100.83.197.1:18123`。API 已確認既有 owner、三個 fixture、`get_services`、M2 版本清單與 editor 資產、原 Kitchen 發布路徑及 revision。
+- 尚待監督者在原轉送網址，以有權使用 Structured Outputs 的 OpenAI API key 啟用 OpenAI，再用新專案走真實生成、Phone/Tablet 比對、Style only 比較、單元件修訂、發布及還原，並確認失敗或取消仍保有最後可用版本。此執行環境未提供 OpenAI API key，因此未送出真實 OpenAI 請求。步驟見 README 的「即時生成、修訂與還原」。
+
+M2 的真實 provider 與瀏覽器驗收、M3–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均待完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。

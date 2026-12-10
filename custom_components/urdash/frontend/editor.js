@@ -1,0 +1,217 @@
+import { el } from "./dashboard.js";
+
+export function field(parent, name, tag = "input") {
+  const label = el("label", name);
+  const input = el(tag);
+  label.append(input);
+  parent.append(label);
+  return input;
+}
+
+export function scopePicker(parent, catalog, selected = []) {
+  const search = field(parent, "Find an entity, area or device");
+  const scope = el("fieldset");
+  scope.append(el("legend", "Approved entities"));
+  const chosen = new Set(selected);
+  const options = el("div");
+  const all = {...catalog};
+  for (const entity of selected) {
+    if (!Object.hasOwn(all, entity)) all[entity] = { label: "Unavailable approved entity" };
+  }
+  const items = Object.entries(all).sort(([a], [b]) => a.localeCompare(b));
+  const render = () => {
+    options.replaceChildren();
+    for (const [id, capability] of items) {
+      const text = [capability.area, capability.device, capability.label, id].filter(Boolean).join(" · ");
+      if (!text.toLowerCase().includes(search.value.toLowerCase())) continue;
+      const label = el("label");
+      label.className = "option";
+      const box = el("input");
+      box.type = "checkbox";
+      box.checked = chosen.has(id);
+      box.onchange = () => box.checked ? chosen.add(id) : chosen.delete(id);
+      label.append(box, document.createTextNode(text));
+      options.append(label);
+    }
+  };
+  search.oninput = render;
+  render();
+  scope.append(options);
+  parent.append(scope);
+  return chosen;
+}
+
+function option(select, label, value) {
+  const item = el("option", label);
+  item.value = value;
+  select.append(item);
+}
+
+function disclosure(title) {
+  const details = el("details");
+  details.append(el("summary", title));
+  return details;
+}
+
+function appendTargets(select, view) {
+  const group = el("optgroup");
+  group.label = view.title;
+  option(group, "Whole view: " + view.title, "view:" + view.id);
+  function visit(node) {
+    option(group, node.label || node.text || `${node.type} (${node.id})`, "node:" + node.id);
+    for (const child of node.children || []) visit(child);
+  }
+  visit(view.root);
+  select.append(group);
+}
+
+export function operationId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) =>
+    value.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export function compareDocuments(before, after) {
+  const summarize = (doc) => {
+    const items = new Map();
+    function visit(node, parent, order) {
+      const {children, ...props} = node;
+      items.set("Component " + node.id, {...props, parent, order});
+      children?.forEach((child, index) => visit(child, node.id, index));
+    }
+    for (const key of ["title", "theme", "defaultViewId"]) items.set(key, doc[key]);
+    doc.views.forEach((view, order) => {
+      items.set("View " + view.id, {title:view.title, order});
+      visit(view.root, view.id, 0);
+    });
+    for (const group of ["bindings", "actions"]) {
+      for (const [id, definition] of Object.entries(doc[group])) items.set(group + " " + id, definition);
+    }
+    return items;
+  };
+  const previous = summarize(before), current = summarize(after);
+  const canonical = (item) => {
+    if (item === null || typeof item !== "object") return item;
+    return Object.fromEntries(Object.keys(item).sort().map(key => [key, canonical(item[key])]));
+  };
+  return Array.from(new Set([...previous.keys(), ...current.keys()])).flatMap(key => {
+    if (!previous.has(key)) return [["Added", key, null, current.get(key)]];
+    if (!current.has(key)) return [["Removed", key, previous.get(key), null]];
+    if (JSON.stringify(canonical(previous.get(key))) !== JSON.stringify(canonical(current.get(key)))) {
+      return [["Changed", key, previous.get(key), current.get(key)]];
+    }
+    return [];
+  });
+}
+
+export async function projectTools(panel, project) {
+  const epoch = panel.epoch;
+  const projectId = project.id, expectedVersion = project.version;
+  const base = { projectId, expectedVersion };
+  const [provider, catalog, revisions] = await Promise.all([
+    panel.ws("generation/provider"), panel.ws("capabilities/list"),
+    panel.ws("revisions/list", {projectId}),
+  ]);
+  if (epoch !== panel.epoch) return;
+  const draft = project.draft ? await panel.ws("revisions/get", {projectId, revisionId: project.draft}) : null;
+  if (epoch !== panel.epoch) return;
+  const settings = disclosure("Project brief and approved entities");
+  const title = field(settings, "Project name");
+  const brief = field(settings, "Generation brief", "textarea");
+  title.value = project.title;
+  title.maxLength = 160;
+  brief.value = project.brief;
+  brief.maxLength = 4000;
+  const chosen = scopePicker(settings, catalog, project.scope);
+  settings.append(panel.button("Save project settings", async () => {
+    if (!chosen.size) throw new Error("Select at least one approved entity.");
+    await panel.ws("projects/update", {...base, title:title.value, brief:brief.value, scope:[...chosen]});
+    await panel.edit(projectId);
+    panel.status("Project settings saved. Generate again to use the updated brief and scope.");
+  }));
+  const deletion = disclosure("Delete project");
+  deletion.append(el("p", "This removes the dashboard, published route, and revision history."));
+  const confirm = field(deletion, "Type the exact project name to confirm");
+  deletion.append(panel.button("Delete project and revisions", async () => {
+    if (confirm.value !== project.title) throw new Error("Enter the project name to confirm deletion.");
+    await panel.ws("projects/delete", base);
+    await panel.home();
+    panel.status("Project deleted.");
+  }));
+  panel.main.append(settings);
+  if (draft) {
+    const refinement = disclosure("Refine draft");
+    if (provider.name !== "openai") refinement.append(el("p", "Configure OpenAI in the UrDash integration options to refine this draft."));
+    const target = field(refinement, "Refinement target", "select");
+    option(target, "Whole dashboard", "");
+    draft.document.views.forEach(view => appendTargets(target, view));
+    const instruction = field(refinement, "Describe the change", "textarea");
+    instruction.maxLength = 4000;
+    const styleOnly = field(refinement, "Style only");
+    styleOnly.type = "checkbox";
+    refinement.append(panel.button("Generate refinement", async () => {
+      if (provider.name !== "openai") throw new Error("Configure OpenAI in the UrDash integration options.");
+      if (!instruction.value.trim()) throw new Error("Describe a change first.");
+      const [kind, id] = target.value.split(":");
+      await panel.generate(projectId, expectedVersion, {
+        baseRevisionId: project.draft, brief: instruction.value,
+        styleOnly: styleOnly.checked,
+        ...(id ? {[kind + "Id"]:id} : {}),
+      });
+    }));
+    panel.main.append(refinement);
+  }
+  if (revisions.length) {
+    const history = disclosure("Revision history");
+    const from = field(history, "Compare from", "select");
+    const to = field(history, "Compare to or select revision", "select");
+    for (const revision of revisions) {
+      const label = [revision.id.slice(0, 8), revision.created,
+        ...(revision.id === project.draft ? ["draft"] : []),
+        ...(revision.id === project.published ? ["published"] : []),
+      ].join(" · ");
+      option(from, label, revision.id);
+      option(to, label, revision.id);
+    }
+    if (draft?.parent && revisions.some(revision => revision.id === draft.parent)) from.value = draft.parent;
+    if (draft) to.value = draft.id;
+    const report = el("div");
+    const restoreId = operationId();
+    history.append(
+      panel.button("Compare revisions", async () => {
+        const [previous, current] = await Promise.all([from.value, to.value].map(
+          revisionId => panel.ws("revisions/get", {projectId, revisionId}),
+        ));
+        const changes = compareDocuments(previous.document, current.document);
+        report.replaceChildren(el("p", changes.length ? `${changes.length} changes` : "No document changes."));
+        const list = el("ul");
+        for (const [verb, target, before, after] of changes) {
+          const detail = disclosure(`${verb}: ${target}`);
+          const values = el("pre", `Before\n${JSON.stringify(before, null, 2)}\n\nAfter\n${JSON.stringify(after, null, 2)}`);
+          detail.append(values);
+          const row = el("li");
+          row.append(detail);
+          list.append(row);
+        }
+        report.append(list);
+      }),
+      panel.button("Checkout selected draft", async () => {
+        await panel.ws("revisions/checkout", {...base, revisionId:to.value});
+        await panel.edit(projectId);
+        panel.status("Draft revision checked out.");
+      }),
+      panel.button("Restore selected publication", async () => {
+        await panel.ws("publication/restore", {...base, revisionId:to.value, operationId:restoreId});
+        await panel.edit(projectId);
+        panel.status("Published dashboard restored.");
+      }),
+      report,
+    );
+    panel.main.append(history);
+  }
+  if (draft?.visualChecks) {
+    const checks = Object.entries(draft.visualChecks).map(([name, state]) => name + " " + state);
+    panel.main.append(el("p", "Visual checks: " + checks.join(" · ")));
+  }
+  panel.main.append(deletion);
+}

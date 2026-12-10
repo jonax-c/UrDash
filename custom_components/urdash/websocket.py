@@ -1,6 +1,5 @@
-"""Authenticated commands for the first runnable dashboard."""
+"""Authenticated commands for project generation, revisions and dashboard operation."""
 
-import asyncio
 from datetime import timedelta
 
 import voluptuous as vol
@@ -15,9 +14,8 @@ from homeassistant.helpers.event import (
 
 from .contract import CONTRACT, Problem
 from .devices import catalog, reading, service_call
-from .generation import compose
 from .projection import project_view
-from .projects import access, check_version, uid
+from .projects import access, find_revision
 
 ID = vol.All(str, vol.Length(min=1, max=96))
 SHORT = vol.All(str, vol.Strip, vol.Length(min=1, max=160))
@@ -25,20 +23,42 @@ BRIEF = vol.All(str, vol.Strip, vol.Length(min=1, max=4000))
 VERSION = vol.All(int, vol.Range(min=1))
 PID = {"projectId": ID}
 WRITE = {**PID, "expectedVersion": VERSION}
+SCOPE = vol.All([ID], vol.Length(min=1, max=128))
+PROJECT_FIELDS = {"title": SHORT, "brief": BRIEF, "scope": SCOPE}
+PUBLISH = {**WRITE, "revisionId": ID, "operationId": ID}
 COMMANDS = {
-    "capabilities/list": {},
+    "capabilities/list": {
+        vol.Optional("search"): SHORT,
+        vol.Optional("area"): SHORT,
+        vol.Optional("domain"): ID,
+        vol.Optional("cursor"): ID,
+        vol.Optional("limit"): vol.All(int, vol.Range(min=1, max=128)),
+    },
+    "generation/provider": {},
     "projects/list": {},
     "projects/get": PID,
-    "projects/create": {
-        "title": SHORT,
-        "brief": BRIEF,
-        "scope": vol.All([ID], vol.Length(min=1, max=128)),
+    "projects/create": PROJECT_FIELDS,
+    "projects/update": {
+        **WRITE,
+        **{vol.Optional(k): v for k, v in PROJECT_FIELDS.items()},
     },
+    "projects/delete": WRITE,
+    "revisions/list": PID,
+    "revisions/get": {**PID, "revisionId": ID},
+    "revisions/checkout": {**WRITE, "revisionId": ID},
     "projects/share": {**WRITE, "viewers": vol.All([ID], vol.Length(max=128))},
-    "generation/start": WRITE,
+    "generation/start": {
+        **WRITE,
+        vol.Optional("brief"): BRIEF,
+        vol.Optional("baseRevisionId"): ID,
+        vol.Optional("viewId"): ID,
+        vol.Optional("nodeId"): ID,
+        vol.Optional("styleOnly"): bool,
+    },
     "generation/status": {**PID, "jobId": ID},
     "generation/cancel": {**PID, "jobId": ID},
-    "publication/publish": {**WRITE, "revisionId": ID, "operationId": ID},
+    "publication/publish": PUBLISH,
+    "publication/restore": PUBLISH,
     "dashboard/subscribe": {**PID, "preview": bool},
     "actions/invoke": {
         **PID,
@@ -150,7 +170,9 @@ def subscribe(hass, conn, msg, projects):
 def register(hass):
     for name, fields in COMMANDS.items():
         schema = {vol.Required("type"): "urdash/" + name}
-        schema.update({vol.Required(k): v for k, v in fields.items()})
+        schema.update(
+            {vol.Required(k) if isinstance(k, str) else k: v for k, v in fields.items()}
+        )
         ws.async_register_command(
             hass, ws.websocket_command(schema)(ws.async_response(handle))
         )
@@ -180,7 +202,27 @@ async def dispatch(hass, conn, msg):
     actor = user.id
     name = msg["type"].removeprefix("urdash/")
     if name == "capabilities/list":
-        return catalog(hass, user)
+        current = catalog(hass, user)
+        search = msg.get("search", "").casefold()
+        domain, area = msg.get("domain"), msg.get("area")
+        matching = {
+            key: item
+            for key, item in sorted(current.items())
+            if (not domain or key.split(".")[0] == domain)
+            and (not area or item["area"].casefold() == area.casefold())
+            and search
+            in " ".join((key, item["label"], item["area"], item["device"])).casefold()
+        }
+        if "cursor" in msg or "limit" in msg:
+            keys = [key for key in matching if key > msg.get("cursor", "")]
+            limit = msg.get("limit", 128)
+            return {
+                "entities": {key: matching[key] for key in keys[:limit]},
+                "cursor": keys[limit - 1] if len(keys) > limit else None,
+            }
+        return matching
+    if name == "generation/provider":
+        return {"name": "openai" if jobs.provider else "deterministic"}
     if name == "projects/create":
         if set(msg["scope"]) - catalog(hass, user, msg["scope"]).keys():
             raise Problem("capability_unavailable", "Refresh the entity list.")
@@ -200,20 +242,53 @@ async def dispatch(hass, conn, msg):
     )
     if name == "projects/get":
         return metadata(p, actor)
+
+    def current_catalog(scope):
+        return catalog(hass, user, scope)
+
+    if name == "projects/update":
+        changes = {key: msg[key] for key in PROJECT_FIELDS if key in msg}
+        if not changes:
+            raise Problem("invalid_input", "No project changes supplied.")
+        return await projects.update(
+            pid, actor, msg["expectedVersion"], changes, current_catalog
+        )
+    if name == "projects/delete":
+        result = await projects.delete(pid, actor, msg["expectedVersion"])
+        if (job := p.get("job")) and (task := jobs.tasks.get(job["jobId"])):
+            task.cancel()
+        return result
+    if name == "revisions/list":
+        return [
+            {
+                key: revision.get(key)
+                for key in ("id", "parent", "created", "provenance")
+            }
+            for revision in sorted(
+                p["revisions"].values(), key=lambda r: r["created"], reverse=True
+            )
+        ]
+    if name == "revisions/get":
+        return find_revision(p, msg["revisionId"])
+    if name == "revisions/checkout":
+        return await projects.checkout(
+            pid, actor, msg["expectedVersion"], msg["revisionId"]
+        )
     if name == "projects/share":
         for viewer in set(msg["viewers"]):
             target = await hass.auth.async_get_user(viewer)
             if not target or target.system_generated or not target.is_active:
                 raise Problem("invalid_input", "Unknown viewer.")
         return await projects.share(pid, actor, msg["expectedVersion"], msg["viewers"])
-    if name == "publication/publish":
+    if name in ("publication/publish", "publication/restore"):
         return await projects.publish(
             pid,
             actor,
             msg["expectedVersion"],
             msg["revisionId"],
             msg["operationId"],
-            lambda scope: catalog(hass, user, scope),
+            current_catalog,
+            kind=name.split("/")[1],
         )
     if name == "dashboard/subscribe":
         subscribe(hass, conn, msg, projects)
@@ -241,48 +316,11 @@ async def dispatch(hass, conn, msg):
         )
         return {"status": "accepted"}
     if name == "generation/start":
-        check_version(p, msg["expectedVersion"])
-        current = jobs.get(pid)
-        if current and current["status"] in ("queued", "running"):
-            raise Problem("operation_conflict", "Generation already in progress.")
-        job = {"jobId": uid(), "status": "queued", "base": p["version"], "actor": actor}
-        jobs[pid] = job
-
-        async def generate():
-            try:
-                job["status"] = "running"
-                async with asyncio.timeout(120):
-                    doc, diagnostics = compose(p, catalog(hass, user, p["scope"]))
-                    job.update(
-                        await projects.save_draft(
-                            pid, actor, job["base"], doc, diagnostics, job
-                        )
-                    )
-                job["status"] = "completed"
-            except asyncio.CancelledError:
-                job["status"] = "canceled"
-                raise
-            except (Problem, TimeoutError, OSError, HomeAssistantError) as err:
-                job.update(
-                    status="failed",
-                    diagnostic=err.diagnostic
-                    if isinstance(err, Problem)
-                    else {
-                        "code": "generation_failed",
-                        "severity": "error",
-                        "path": "$",
-                        "message": "Retry generation.",
-                    },
-                )
-
-        job["task"] = hass.async_create_task(generate())
-        return {"jobId": job["jobId"]}
-    job = jobs.get(pid)
-    if not job or msg["jobId"] != job["jobId"]:
-        raise Problem("not_found")
-    if name == "generation/cancel" and job["status"] in ("queued", "running"):
-        async with projects.lock:
-            if job["status"] in ("queued", "running"):
-                job["task"].cancel()
-                job["status"] = "canceled"
-    return {k: v for k, v in job.items() if k != "task"}
+        if not msg.get("baseRevisionId") and any(
+            msg.get(key) for key in ("viewId", "nodeId", "styleOnly")
+        ):
+            raise Problem("invalid_input", "Select an existing draft for refinement.")
+        return await jobs.start(pid, actor, msg, current_catalog)
+    if name == "generation/cancel":
+        return await jobs.cancel(pid, actor, msg["jobId"])
+    return jobs.status(p, msg["jobId"])

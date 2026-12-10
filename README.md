@@ -32,7 +32,7 @@ make check
 
 1. 執行 `make build`。在欲測試的 HA config 目錄解開 ZIP，讓路徑成為 `config/custom_components/urdash/manifest.json`，然後重啟 HA。本輪提供本機整合封包與 HACS 目錄結構。
 2. 用 HA 管理員到「設定 → 裝置與服務 → 新增整合」選 UrDash，確認設定。側欄的 **UrDash** 是建立、編輯與開啟專案的入口。
-3. 輸入專案名稱、提示，勾選至少一個可讀的溫度感測器或燈，按 **Create and generate**。例如選下述 fixture 的三個實體，輸入 `Show kitchen temperature and lights in two views.`。固定 adapter 產生 Overview 與 Lighting；提示含 `lighting first` 時預設開啟 Lighting。M2 才接即時模型。
+3. 輸入專案名稱、提示，勾選至少一個可讀的溫度感測器或燈，按 **Create and generate**。例如選下述 fixture 的三個實體，輸入 `Show kitchen temperature and lights in two views.`。固定 adapter 產生 Overview 與 Lighting；提示含 `lighting first` 時預設開啟 Lighting。要即時生成，可在 HA 整合選項切換至 OpenAI。
 4. 在編輯器選 Phone、Tablet、Desktop，切換 Dashboard views，操作開關與亮度。預覽會顯示 **Simulated**，讀值繼續反映真實裝置。確認 revision 與警告後按 **Publish revision**。
 5. **Open published dashboard** 是穩定的 `/urdash/<project-id>` 路徑。在已發布頁操作才會呼叫 HA。owner 可填入 HA 使用者 ID 並按 **Save viewers**。viewer 以自己的帳號登入，即可在專案清單看到已授權的發布版。
 6. 用下列一次性 fixture 可在實機重做 §13 M1 操作。第一次使用一個全新的目錄執行下列指令；完成 HA 初次設定後按照上面的步驟新增 UrDash。停止可按 Ctrl-C；再次執行最後一行沿用資料，驗證發布內容及授權。
@@ -47,6 +47,11 @@ cp tests/ha/configuration.yaml .ha-preview/
 
 開啟 `http://127.0.0.1:18123`。Fixture 提供 `sensor.kitchen_temperature`（22.5 °C）、`light.kitchen_lamp`（可調光）及 `light.relay_lamp`（僅電源）。YAML 只用於建立驗收用的 HA 設備。Dashboard 作者的正常工作流程全部在側欄。
 
-## 驗收界線
+## 即時生成、修訂與還原
 
-安裝、發布、重啟與實際 HA service 已經由自動化驗證。DOM 測試使用隔離的連線替身；本輪尚無使用真正瀏覽器走完整提示 UI 的視覺驗收。M2–M4 與八組參考案例的狀態列在計畫內。
+1. HA 管理員到「設定 → 裝置與服務 → UrDash → 設定」，Provider 選 `openai`，填入可使用 Structured Outputs 的 model 與 OpenAI API key，預設 model 為 `gpt-4.1-mini`。金鑰存入 HA integration options，與 dashboard、revision 及 job 資料分開。留空可保留已設定的 key；改回 `deterministic` 會移除已儲存的 key。 [OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create)
+2. 建立專案或開啟既有專案，在 **Project brief and approved entities** 編輯提示或核准 scope。存檔後按 **Generate again**。可用提示 `Show kitchen temperature and both lights in one view, stacked on phone and in two columns on tablet.`。生成先規劃讀值／控制，再產生各 profile 版面；只有從表單啟動生成後才把提示與核准能力傳給 provider。
+3. 在 **Refine draft** 選 **Whole dashboard**、一個 view 或一個元件。勾選 **Style only** 後要求調整色彩、密度或版面；要改單一元件標籤，選該元件並清除 **Style only**。生成會建立新 draft，既有發布版保留。等待期間可按 **Cancel**。
+4. 在 **Revision history** 選前後版本，按 **Compare revisions** 並展開項目查看差異。**Checkout selected draft** 改 owner 的草稿指標；**Restore selected publication** 使所選已驗證 revision 在原發布路徑生效。保留最近 25 個 revisions，另保留現行草稿與發布版本。
+
+M1 已完成監督者的真實瀏覽器驗收。M2 的 OpenAI HTTP 協定由本機替身測試，真實 OpenAI 帳號與瀏覽器驗收結果記在實作計畫。

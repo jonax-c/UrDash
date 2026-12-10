@@ -126,7 +126,12 @@ async def ready(client):
 
 async def check_service_catalog(client):
     """Exercise the HA frontend bootstrap command on the real server."""
-    services = await client.request("get_services")
+    async with asyncio.timeout(30):
+        while True:
+            services = await client.request("get_services")
+            if "light" in services:
+                break
+            await asyncio.sleep(0.1)
     assert "turn_off" in services["light"]
     assert services["light"]["turn_on"]["fields"]["brightness_pct"]["selector"]
 
@@ -205,19 +210,7 @@ async def run(folder, session, url):
         project = {"projectId": p["projectId"]}
         assert await viewer.request("urdash/projects/list") == []
         await viewer.request("urdash/projects/get", error="not_found", **project)
-        job = await owner.request(
-            "urdash/generation/start", expectedVersion=1, **project
-        )
-        async with asyncio.timeout(10):
-            while True:
-                state = await owner.request(
-                    "urdash/generation/status", **project, **job
-                )
-                if state["status"] == "completed":
-                    break
-                assert state["status"] in ("running", "queued"), state
-                await asyncio.sleep(0.05)
-        rid = state["revisionId"]
+        rid = (await wait_job(owner, project, expectedVersion=1))["revisionId"]
         await owner.request("urdash/dashboard/subscribe", preview=True, **project)
         draft = await owner.event("snapshot")
         assert len(draft["document"]["views"]) == 2 and any(
@@ -316,11 +309,149 @@ async def run(folder, session, url):
             input=False,
             **action,
         )
+        await verify_revision_lifecycle(owner, viewer, project, rid)
+        await verify_provider_options(owner, session, url, headers)
         await owner.ws.close()
         await viewer.ws.close()
     print(
-        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services and revocation"
+        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation and M2 history"
     )
+
+
+async def wait_job(client, project, **inputs):
+    job = await client.request("urdash/generation/start", **project, **inputs)
+    async with asyncio.timeout(12):
+        while True:
+            state = await client.request("urdash/generation/status", **project, **job)
+            if state["status"] not in ("running", "queued"):
+                return state
+            await asyncio.sleep(0.05)
+
+
+async def verify_revision_lifecycle(owner, viewer, project, initial):
+    caps = await owner.request("urdash/capabilities/list", domain="light", limit=1)
+    assert list(caps["entities"]) == ["light.kitchen_lamp"] and caps["cursor"]
+    next_page = await owner.request(
+        "urdash/capabilities/list", domain="light", cursor=caps["cursor"], limit=1
+    )
+    assert (
+        list(next_page["entities"]) == ["light.relay_lamp"] and not next_page["cursor"]
+    )
+    original = await owner.request(
+        "urdash/revisions/get", **project, revisionId=initial
+    )
+    await owner.request(
+        "urdash/projects/update", expectedVersion=5, brief="Lighting first", **project
+    )
+    generated = await wait_job(owner, project, expectedVersion=6)
+    assert generated["status"] == "completed"
+    newer = generated["revisionId"]
+    recent = await owner.request("urdash/revisions/list", **project)
+    assert [rev["id"] for rev in recent] == [newer, initial]
+    assert recent[0]["parent"] == initial
+    assert (await owner.request("urdash/projects/get", **project))[
+        "published"
+    ] == initial
+    await owner.request(
+        "urdash/publication/publish",
+        **project,
+        revisionId=newer,
+        expectedVersion=7,
+        operationId="new",
+    )
+    await owner.request(
+        "urdash/generation/start",
+        **project,
+        expectedVersion=8,
+        baseRevisionId=initial,
+        error="stale_revision",
+    )
+    failed = await wait_job(
+        owner, project, expectedVersion=8, baseRevisionId=newer, styleOnly=True
+    )
+    assert (
+        failed["status"] == "failed"
+        and failed["diagnostic"]["code"] == "provider_unavailable"
+    )
+    assert (await owner.request("urdash/projects/get", **project))["draft"] == newer
+    await owner.request(
+        "urdash/revisions/checkout", **project, revisionId=initial, expectedVersion=8
+    )
+    assert (await owner.request("urdash/projects/get", **project))["published"] == newer
+    restore = dict(
+        project, revisionId=initial, expectedVersion=9, operationId="restore"
+    )
+    assert (await owner.request("urdash/publication/restore", **restore))[
+        "revisionId"
+    ] == initial
+    assert (await owner.request("urdash/publication/restore", **restore))[
+        "version"
+    ] == 10
+    assert (
+        await owner.request("urdash/revisions/get", **project, revisionId=initial)
+        == original
+    )
+    await owner.request("urdash/dashboard/subscribe", preview=False, **project)
+    assert (await owner.event("snapshot"))["revisionId"] == initial
+    await viewer.request("urdash/revisions/list", error="not_found", **project)
+    await owner.request("urdash/projects/delete", expectedVersion=10, **project)
+    assert (await owner.event("closed"))["code"] == "not_found"
+    await owner.request("urdash/projects/get", error="not_found", **project)
+
+
+async def verify_provider_options(owner, session, url, headers):
+    [entry] = await owner.request("config_entries/get", domain="urdash")
+    endpoint = url + "/api/config/config_entries/options/flow"
+    fixture_key = "test-only-credential"
+
+    async def start():
+        flow = await post(
+            session, endpoint, headers=headers, json={"handler": entry["entry_id"]}
+        )
+        assert flow["type"] == "form" and fixture_key not in json.dumps(flow)
+        return endpoint + "/" + flow["flow_id"]
+
+    form_url = await start()
+    invalid = await post(
+        session,
+        form_url,
+        headers=headers,
+        json={"provider": "openai", "model": "gpt-4.1-mini"},
+    )
+    assert invalid["errors"]["api_key"] == "invalid_key"
+    configured = await post(
+        session,
+        form_url,
+        headers=headers,
+        json={"provider": "openai", "model": "gpt-4.1-mini", "api_key": fixture_key},
+    )
+    assert configured["type"] == "create_entry" and fixture_key not in json.dumps(
+        configured
+    )
+
+    async def wait_for_provider(name):
+        async with asyncio.timeout(30):
+            while True:
+                await owner.ws.send_json(
+                    {"type": "urdash/generation/provider", "id": owner.mid + 1}
+                )
+                owner.mid += 1
+                result = await owner.ws.receive_json(timeout=5)
+                if (
+                    result.get("id") == owner.mid
+                    and result.get("result", {}).get("name") == name
+                ):
+                    break
+                await asyncio.sleep(0.1)
+
+    await wait_for_provider("openai")
+    await post(
+        session,
+        await start(),
+        headers=headers,
+        json={"provider": "deterministic", "model": "gpt-4.1-mini"},
+    )
+    await wait_for_provider("deterministic")
 
 
 async def main():

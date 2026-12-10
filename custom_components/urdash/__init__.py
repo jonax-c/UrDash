@@ -6,9 +6,12 @@ from pathlib import Path
 
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.json import save_json
 
+from .jobs import GenerationJobs
 from .projects import Projects
+from .provider import DEFAULT_MODEL, OpenAIProvider
 from .websocket import register
 
 DOMAIN = "urdash"
@@ -49,7 +52,16 @@ async def async_setup_entry(hass, entry):
         )
 
     projects = Projects(await hass.async_add_executor_job(_load, path), persist)
-    hass.data[DOMAIN] = {"projects": projects, "jobs": {}}
+    provider = None
+    if entry.options.get("provider") == "openai":
+        provider = OpenAIProvider(
+            async_get_clientsession(hass),
+            entry.options["api_key"],
+            entry.options.get("model", DEFAULT_MODEL),
+        )
+    jobs = GenerationJobs(projects, provider, hass.async_create_task)
+    await jobs.recover()
+    hass.data[DOMAIN] = {"projects": projects, "jobs": jobs}
     await panel_custom.async_register_panel(
         hass,
         DOMAIN,
@@ -62,11 +74,10 @@ async def async_setup_entry(hass, entry):
 
 
 async def async_unload_entry(hass, entry):
-    runtime = hass.data.pop(DOMAIN)
+    runtime = hass.data[DOMAIN]
+    await runtime["jobs"].close()
+    hass.data.pop(DOMAIN)
     for listener in tuple(runtime["projects"].listeners):
         listener(None)
-    for job in runtime["jobs"].values():
-        if job["status"] in ("running", "queued"):
-            job["task"].cancel()
     frontend.async_remove_panel(hass, DOMAIN)
     return True

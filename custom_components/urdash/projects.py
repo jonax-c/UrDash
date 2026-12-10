@@ -3,6 +3,7 @@
 import asyncio
 from copy import deepcopy
 from datetime import UTC, datetime
+from time import time
 from uuid import uuid4
 
 from .contract import Problem, validate
@@ -32,6 +33,23 @@ def access(records, pid, actor, write=False):
     return p
 
 
+ACTIVE = ("queued", "running")
+
+
+def find_revision(project, revision_id):
+    revision = project["revisions"].get(revision_id)
+    if revision is None:
+        raise Problem("not_found", "Revision unavailable.")
+    return revision
+
+
+def job_record(project, job_id):
+    job = project.get("job")
+    if not job or job["jobId"] != job_id:
+        raise Problem("not_found", "Generation job unavailable.")
+    return job
+
+
 class Projects:
     def __init__(self, records, persist):
         self.records = records
@@ -39,13 +57,16 @@ class Projects:
         self.lock = asyncio.Lock()
         self.listeners = set()
 
-    async def change(self, pid, edit):
+    async def change(self, pid, edit, *, delete=False):
         async with self.lock:
             records = self.records.copy()
             project = deepcopy(records.get(pid))
             updated, result = edit(project)
-            if updated is not None:
-                records[pid] = updated
+            if updated is not None or delete:
+                if delete:
+                    del records[pid]
+                else:
+                    records[pid] = updated
                 await self.persist(records)
                 self.records = records
                 for listener in tuple(self.listeners):
@@ -71,28 +92,106 @@ class Projects:
         }
         return await self.change(pid, lambda _: (p, {"projectId": pid, "version": 1}))
 
-    async def save_draft(self, pid, actor, expected, doc, diagnostics, job):
+    async def update(self, pid, actor, expected, fields, catalog):
         def edit(p):
             access({pid: p}, pid, actor, True)
             check_version(p, expected)
+            scope = list(dict.fromkeys(fields.get("scope", p["scope"])))
+            added = set(scope) - set(p["scope"])
+            if added and added - catalog(added).keys():
+                raise Problem("capability_unavailable", "Refresh the entity list.")
+            p.update(fields, scope=scope, version=expected + 1, updated=now())
+            return p, {"version": p["version"]}
+
+        return await self.change(pid, edit)
+
+    async def delete(self, pid, actor, expected):
+        def edit(p):
+            access({pid: p}, pid, actor, True)
+            check_version(p, expected)
+            return None, {"deleted": True}
+
+        return await self.change(pid, edit, delete=True)
+
+    async def checkout(self, pid, actor, expected, revision_id):
+        def edit(p):
+            access({pid: p}, pid, actor, True)
+            check_version(p, expected)
+            find_revision(p, revision_id)
+            p.update(draft=revision_id, version=expected + 1, updated=now())
+            return p, {"revisionId": revision_id, "version": p["version"]}
+
+        return await self.change(pid, edit)
+
+    async def start_job(self, pid, actor, expected, base_revision, expires):
+        def edit(p):
+            access({pid: p}, pid, actor, True)
+            check_version(p, expected)
+            if base_revision is not None and base_revision != p["draft"]:
+                raise Problem("stale_revision", "Open the current draft and retry.")
+            if p.get("job", {}).get("status") in ACTIVE:
+                raise Problem("operation_conflict", "Generation already in progress.")
+            job = {
+                "jobId": uid(),
+                "projectId": pid,
+                "actor": actor,
+                "base": expected,
+                "baseRevisionId": base_revision,
+                "deadline": expires,
+                "status": "queued",
+            }
+            p["job"] = job
+            return p, (job.copy(), p)
+
+        return await self.change(pid, edit)
+
+    async def transition_job(self, pid, actor, job_id, status, diagnostic=None):
+        def edit(p):
+            access({pid: p}, pid, actor, True)
+            job = job_record(p, job_id)
+            if job["status"] not in ACTIVE:
+                return None, job
+            job["status"] = status
+            if diagnostic:
+                job["diagnostic"] = diagnostic
+            return p, job
+
+        return await self.change(pid, edit)
+
+    async def save_draft(
+        self, pid, actor, job_id, doc, diagnostics, plan, provenance, catalog
+    ):
+        def edit(p):
+            access({pid: p}, pid, actor, True)
+            job = job_record(p, job_id)
             if job["status"] != "running":
                 raise Problem("canceled")
+            check_version(p, job["base"])
+            if time() >= job["deadline"]:
+                raise Problem("generation_timeout", "Generation timed out. Retry.")
+            validate(doc, catalog(p["scope"]))
             rid = uid()
             p["revisions"][rid] = {
                 "id": rid,
                 "projectId": pid,
                 "parent": p["draft"],
-                "schemaVersion": 1,
+                "schemaVersion": doc["schemaVersion"],
                 "document": doc,
                 "diagnostics": diagnostics,
-                "provenance": "deterministic-v1",
+                "plan": plan,
+                "provenance": provenance,
+                "visualChecks": dict.fromkeys(
+                    ("phone", "tablet", "desktop"), "unevaluated"
+                ),
                 "created": now(),
             }
-            p.update(draft=rid, version=expected + 1, updated=now())
-            for old in list(p["revisions"])[:-25]:
-                if old not in (rid, p["published"]):
-                    del p["revisions"][old]
-            return p, {"revisionId": rid, "version": p["version"]}
+            p.update(draft=rid, version=p["version"] + 1, updated=now())
+            ordered = sorted(p["revisions"].values(), key=lambda item: item["created"])
+            for old in ordered[:-25]:
+                if old["id"] not in (rid, p["published"]):
+                    del p["revisions"][old["id"]]
+            job.update(status="completed", revisionId=rid, version=p["version"])
+            return p, job
 
         return await self.change(pid, edit)
 
@@ -109,18 +208,23 @@ class Projects:
 
         return await self.change(pid, edit)
 
-    async def publish(self, pid, actor, expected, rid, operation, catalog):
+    async def publish(
+        self, pid, actor, expected, rid, operation, catalog, *, kind="publish"
+    ):
         def edit(p):
             access({pid: p}, pid, actor, True)
             prior = p["publications"].get(operation)
             if prior:
-                if (rid, expected) != (prior["revisionId"], prior["base"]):
+                if (rid, expected, kind) != (
+                    prior["revisionId"],
+                    prior["base"],
+                    prior.get("kind", "publish"),
+                ):
                     raise Problem("operation_conflict")
                 return None, prior["result"]
             check_version(p, expected)
-            if rid not in p["revisions"]:
-                raise Problem("not_found", "Revision unavailable.")
-            validate(p["revisions"][rid]["document"], catalog(p["scope"]))
+            revision = find_revision(p, rid)
+            validate(revision["document"], catalog(p["scope"]))
             result = {
                 "revisionId": rid,
                 "version": expected + 1,
@@ -128,6 +232,7 @@ class Projects:
             }
             p["publications"][operation] = {
                 "projectId": pid,
+                "kind": kind,
                 "revisionId": rid,
                 "previous": p["published"],
                 "actor": actor,
