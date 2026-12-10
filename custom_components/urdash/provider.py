@@ -1,14 +1,60 @@
 """Bounded OpenAI Responses transport. Only validated proposals leave this adapter."""
 
 import json
+import re
+from urllib.parse import urlsplit, urlunsplit
 
 from aiohttp import ClientError
 
 from .contract import CONTRACT, Problem
 
-OPENAI_RESPONSES = "https://api.openai.com/v1/responses"
+DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4.1-mini"
 MAX_PAYLOAD = CONTRACT["maxBytes"] * 2
+HOST_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.IGNORECASE)
+IPV6_AUTHORITY = re.compile(r"\[[^\]]+\](?::[0-9]+)?")
+
+
+def responses_url(base_url: str) -> str:
+    """Resolve an HTTP(S) API base into the provider's Responses endpoint."""
+    value = base_url.strip() or DEFAULT_BASE_URL
+    invalid = ValueError("Enter an HTTP or HTTPS API base URL.")
+    if (
+        len(value) > 2048
+        or any(
+            char.isspace() or ord(char) < 32 or 127 <= ord(char) <= 159
+            for char in value
+        )
+        or any(char in value for char in ("?", "#", "\\"))
+        or re.search(r"%(?![0-9a-fA-F]{2})", value)
+    ):
+        raise invalid
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname
+        port = parts.port
+        domain = host.encode("idna").decode("ascii") if host and ":" not in host else ""
+    except (ValueError, UnicodeError):
+        raise invalid from None
+    if (
+        parts.scheme not in ("http", "https")
+        or not host
+        or parts.username is not None
+        or parts.netloc.endswith(":")
+        or port == 0
+    ):
+        raise invalid
+    if ":" in host:
+        if not IPV6_AUTHORITY.fullmatch(parts.netloc):
+            raise invalid
+    elif parts.netloc.startswith("[") or not all(
+        HOST_LABEL.fullmatch(label) for label in domain.removesuffix(".").split(".")
+    ):
+        raise invalid
+    path = parts.path.rstrip("/") or "/v1"
+    if path.rsplit("/", 1)[-1] == "responses":
+        raise invalid
+    return urlunsplit((parts.scheme, parts.netloc, path + "/responses", "", ""))
 
 
 def encode(value):
@@ -16,10 +62,11 @@ def encode(value):
 
 
 class OpenAIProvider:
-    def __init__(self, session, api_key, model):
+    def __init__(self, session, api_key, model, base_url=""):
         self.session = session
         self.api_key = api_key
         self.model = model
+        self.endpoint = responses_url(base_url)
         self.provenance = f"openai:{model}"
 
     async def propose(self, name, instructions, context, schema):
@@ -46,7 +93,7 @@ class OpenAIProvider:
             )
         try:
             async with self.session.post(
-                OPENAI_RESPONSES,
+                self.endpoint,
                 data=payload.encode(),
                 headers={
                     "Authorization": f"Bearer {self.api_key}",
@@ -57,7 +104,7 @@ class OpenAIProvider:
                 if response.status != 200:
                     raise Problem(
                         "provider_unavailable",
-                        "OpenAI could not complete the request. Check the model, key and quota.",
+                        "OpenAI could not complete the request. Check the endpoint, model, key and quota.",
                     )
                 raw = bytearray()
                 async for chunk in response.content.iter_chunked(16384):

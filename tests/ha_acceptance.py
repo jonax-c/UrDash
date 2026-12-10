@@ -11,7 +11,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from zipfile import ZipFile
 
-from aiohttp import ClientError, ClientSession, ClientTimeout
+from aiohttp import ClientError, ClientSession, ClientTimeout, web
+from aiohttp.test_utils import TestServer
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -314,7 +315,7 @@ async def run(folder, session, url):
         await owner.ws.close()
         await viewer.ws.close()
     print(
-        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation and M2 history"
+        "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history and provider endpoint/model reload"
     )
 
 
@@ -403,31 +404,22 @@ async def verify_provider_options(owner, session, url, headers):
     [entry] = await owner.request("config_entries/get", domain="urdash")
     endpoint = url + "/api/config/config_entries/options/flow"
     fixture_key = "test-only-credential"
+    default_model = "gpt-4.1-mini"
+    custom_model = "local-team/my-model:latest"
+    observed = []
 
-    async def start():
+    async def start(base_url="", model=default_model):
         flow = await post(
             session, endpoint, headers=headers, json={"handler": entry["entry_id"]}
         )
         assert flow["type"] == "form" and fixture_key not in json.dumps(flow)
+        fields = {field["name"]: field for field in flow["data_schema"]}
+        assert fields["base_url"]["description"]["suggested_value"] == base_url
+        assert (
+            fields["model"]["default"] == model
+            and "text" in fields["model"]["selector"]
+        )
         return endpoint + "/" + flow["flow_id"]
-
-    form_url = await start()
-    invalid = await post(
-        session,
-        form_url,
-        headers=headers,
-        json={"provider": "openai", "model": "gpt-4.1-mini"},
-    )
-    assert invalid["errors"]["api_key"] == "invalid_key"
-    configured = await post(
-        session,
-        form_url,
-        headers=headers,
-        json={"provider": "openai", "model": "gpt-4.1-mini", "api_key": fixture_key},
-    )
-    assert configured["type"] == "create_entry" and fixture_key not in json.dumps(
-        configured
-    )
 
     async def wait_for_provider(name):
         async with asyncio.timeout(30):
@@ -444,14 +436,107 @@ async def verify_provider_options(owner, session, url, headers):
                     break
                 await asyncio.sleep(0.1)
 
-    await wait_for_provider("openai")
-    await post(
-        session,
-        await start(),
-        headers=headers,
-        json={"provider": "deterministic", "model": "gpt-4.1-mini"},
-    )
-    await wait_for_provider("deterministic")
+    async def receive_request(request):
+        assert request.headers["Authorization"] == "Bearer " + fixture_key
+        payload = await request.json()
+        observed.append((request.path, payload["model"]))
+        return web.Response(status=503, text=fixture_key)
+
+    app = web.Application()
+    app.router.add_post("/v1/responses", receive_request)
+    app.router.add_post("/proxy/v1/responses", receive_request)
+    async with TestServer(app) as mock:
+        created = await owner.request(
+            "urdash/projects/create",
+            title="Endpoint test",
+            brief="Show temperature",
+            scope=["sensor.kitchen_temperature"],
+        )
+        project = {"projectId": created["projectId"]}
+        baseline = await wait_job(owner, project, expectedVersion=1)
+        assert baseline["status"] == "completed"
+
+        form_url = await start()
+        invalid = await post(
+            session,
+            form_url,
+            headers=headers,
+            json={
+                "provider": "openai",
+                "model": " ",
+                "base_url": "https://user:secret@example.test",
+            },
+        )
+        assert invalid["errors"] == {
+            "api_key": "invalid_key",
+            "model": "invalid_model",
+            "base_url": "invalid_base_url",
+        }
+        assert "user:secret" not in json.dumps(invalid)
+
+        first_base = str(mock.make_url("/"))
+        configured = await post(
+            session,
+            form_url,
+            headers=headers,
+            json={
+                "provider": "openai",
+                "base_url": first_base,
+                "api_key": fixture_key,
+            },
+        )
+        assert configured["type"] == "create_entry" and fixture_key not in json.dumps(
+            configured
+        )
+        await wait_for_provider("openai")
+        result = await wait_job(owner, project, expectedVersion=2)
+        assert result["diagnostic"]["code"] == "provider_unavailable"
+        assert fixture_key not in json.dumps(result)
+        assert observed == [("/v1/responses", default_model)]
+
+        await owner.request("urdash/dashboard/subscribe", preview=True, **project)
+        assert (await owner.event("snapshot"))["revisionId"] == baseline["revisionId"]
+        second_base = str(mock.make_url("/proxy/v1/"))
+        configured = await post(
+            session,
+            await start(first_base),
+            headers=headers,
+            json={
+                "provider": "openai",
+                "base_url": second_base,
+                "model": custom_model,
+            },
+        )
+        assert configured["type"] == "create_entry" and fixture_key not in json.dumps(
+            configured
+        )
+        await owner.event("closed")
+        await wait_for_provider("openai")
+        result = await wait_job(owner, project, expectedVersion=2)
+        assert result["diagnostic"]["code"] == "provider_unavailable"
+        assert fixture_key not in json.dumps(result)
+        assert observed == [
+            ("/v1/responses", default_model),
+            ("/proxy/v1/responses", custom_model),
+        ]
+
+        await owner.request("urdash/projects/delete", expectedVersion=2, **project)
+        cleared = await post(
+            session,
+            await start(second_base, custom_model),
+            headers=headers,
+            json={"provider": "openai", "model": custom_model},
+        )
+        assert cleared["type"] == "create_entry" and fixture_key not in json.dumps(
+            cleared
+        )
+        await post(
+            session,
+            await start(model=custom_model),
+            headers=headers,
+            json={"provider": "deterministic"},
+        )
+        await wait_for_provider("deterministic")
 
 
 async def main():

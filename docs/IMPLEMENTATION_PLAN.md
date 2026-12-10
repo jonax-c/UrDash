@@ -100,4 +100,12 @@ Chi 已明確授權本機測試。以 `b783221` 封包啟動獨立 HA Core 2025.
 - 已裝入監督者 HA 的封包有 18 個檔案，SHA-256 為 `a96cd517564c15b738fe09f1e170da5c3f73dea75c7aa1c8db985a6b9aad6caa`。重啟後 PID 48694，僅監聽 `100.83.197.1:18123`。API 已確認既有 owner、三個 fixture、`get_services`、M2 版本清單與 editor 資產、原 Kitchen 發布路徑及 revision。
 - 尚待監督者在原轉送網址，以有權使用 Structured Outputs 的 OpenAI API key 啟用 OpenAI，再用新專案走真實生成、Phone/Tablet 比對、Style only 比較、單元件修訂、發布及還原，並確認失敗或取消仍保有最後可用版本。此執行環境未提供 OpenAI API key，因此未送出真實 OpenAI 請求。步驟見 README 的「即時生成、修訂與還原」。
 
+### 2026-12-10 M2 OpenAI endpoint 與模型選項
+
+HA 管理員可在 UrDash 整合設定填寫 **OpenAI API endpoint (base URL)** 及 **OpenAI model ID**。endpoint 留空沿用 `https://api.openai.com/v1`；HTTP(S) 主機網址會補上 `/v1`，指定路徑則直接作為 base，兩者均去除尾斜線後加上 `/responses`。無效網址由表單回報欄位錯誤。model 預設 `gpt-4.1-mini`，可自由填寫 gateway 或自架服務的模型 ID，例如 `local-team/my-model:latest`。相容服務須提供 Responses API 與 Structured Outputs。儲存選項會由 HA 自動 reload，使用者可維持既有 API key。
+
+`make check` 結束碼 0。Python 24/24、DOM 3/3、lint、建置及真實 HA 整合測試通過。測試驗證網址留空、HTTP(S)、尾斜線、含 `/v1` 的 base、非法 URL、自由輸入模型，以及實際儲存後兩次 reload 的請求路徑與 model JSON 欄位。上游錯誤回傳與 HA 表單均未回顯測試 API key。整合測試的相容服務使用本機替身。
+
+已部署封包 SHA-256 `3dfe9aa3f75bf8a3d8fa6ea490a960813d2bfed34ce528e2b42debbd702dd830`，測試 HA PID 49507，僅監聽 `100.83.197.1:18123`。以原 owner 確認新選項原始表單、三個 fixture、`get_services`、面板 HTTP 200 和既有 Kitchen 發布 revision。實機查詢未儲存新選項。
+
 M2 的真實 provider 與瀏覽器驗收、M3–M4、八案、跨版本安裝與回復、低配機資源量測、完整裝置覆蓋均待完成。發行前的證據須另含成功生成比例、repair rate、生成 latency、active subscriptions、更新反應、支援版本、裝置範圍及已知缺口。

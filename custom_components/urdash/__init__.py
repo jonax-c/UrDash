@@ -58,6 +58,7 @@ async def async_setup_entry(hass, entry):
             async_get_clientsession(hass),
             entry.options["api_key"],
             entry.options.get("model", DEFAULT_MODEL),
+            entry.options.get("base_url", ""),
         )
     jobs = GenerationJobs(projects, provider, hass.async_create_task)
     await jobs.recover()

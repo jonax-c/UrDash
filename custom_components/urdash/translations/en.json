@@ -12,10 +12,11 @@
     "step": {
       "init": {
         "title": "Generation provider",
-        "description": "OpenAI receives the request, approved capability descriptions, and selected draft content when generation starts. Leave the key blank to retain an existing key. Selecting the local fixture removes the stored key.",
+        "description": "OpenAI receives the request, approved capability descriptions, and selected draft content when generation starts. Leave the key blank to retain an existing key. Leave the API endpoint blank to use https://api.openai.com/v1. Enter a model ID that supports Responses and Structured Outputs on your endpoint. Selecting the local fixture removes the stored key.",
         "data": {
           "provider": "Provider",
-          "model": "OpenAI model with Structured Outputs",
+          "model": "OpenAI model ID",
+          "base_url": "OpenAI API endpoint (base URL)",
           "api_key": "OpenAI API key"
         }
       }

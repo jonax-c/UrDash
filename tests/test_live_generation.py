@@ -15,7 +15,11 @@ from custom_components.urdash.contract import Problem
 from custom_components.urdash.jobs import GenerationJobs
 from custom_components.urdash.live_generation import generate
 from custom_components.urdash.projects import Projects
-from custom_components.urdash.provider import OpenAIProvider
+from custom_components.urdash.provider import (
+    DEFAULT_MODEL,
+    OpenAIProvider,
+    responses_url,
+)
 
 
 class ProviderStub:
@@ -44,10 +48,63 @@ def change(target, **fields):
     }
 
 
+class OpenAIEndpointTest(unittest.TestCase):
+    def test_official_default_and_existing_entries(self):
+        self.assertEqual(DEFAULT_MODEL, "gpt-4.1-mini")
+        expected = "https://api.openai.com/v1/responses"
+        self.assertEqual(OpenAIProvider(None, "fake-key", "fixture").endpoint, expected)
+        for base in ("", "  ", "https://api.openai.com/v1/"):
+            self.assertEqual(responses_url(base), expected)
+
+    def test_custom_http_https_base_and_trailing_slashes(self):
+        for base, endpoint in (
+            ("http://127.0.0.1:8080", "http://127.0.0.1:8080/v1/responses"),
+            ("http://proxy:8080/", "http://proxy:8080/v1/responses"),
+            ("https://gateway.example/v1", "https://gateway.example/v1/responses"),
+            (
+                "https://gateway.example/proxy/v1///",
+                "https://gateway.example/proxy/v1/responses",
+            ),
+            (
+                " https://gateway.example/custom/ ",
+                "https://gateway.example/custom/responses",
+            ),
+            ("http://[::1]:8080/v1/", "http://[::1]:8080/v1/responses"),
+        ):
+            with self.subTest(base=base):
+                self.assertEqual(responses_url(base), endpoint)
+
+    def test_malformed_urls_fail_with_safe_error(self):
+        for base in (
+            "gateway.example/v1",
+            "ftp://gateway.example/v1",
+            "https:///v1",
+            "https://gateway.example:bad/v1",
+            "https://gateway.example:65536/v1",
+            "http://gateway.example:0/v1",
+            "https://gateway.example:/v1",
+            "https://bad host/v1",
+            "https://gateway..example/v1",
+            "http://[::1]suffix/v1",
+            "https://user:secret@gateway.example/v1",
+            "https://gateway.example/v1?token=secret",
+            "https://gateway.example/v1#secret",
+            "https://gateway.example/bad%escape",
+            "https://gateway.example/v1/responses/",
+        ):
+            with (
+                self.subTest(base=base),
+                self.assertRaisesRegex(
+                    ValueError, "^Enter an HTTP or HTTPS API base URL[.]$"
+                ),
+            ):
+                responses_url(base)
+
+
 class LiveGenerationTest(unittest.IsolatedAsyncioTestCase):
     async def test_real_responses_http_adapter_and_responsive_plan(self):
         requests = []
-        model = "fixture-model"
+        model = "fixture-team/fixture-model:latest"
 
         async def endpoint(request):
             self.assertEqual(request.headers["Authorization"], "Bearer fake-key")
@@ -109,23 +166,21 @@ class LiveGenerationTest(unittest.IsolatedAsyncioTestCase):
             )
 
         app = web.Application()
-        app.router.add_post("/v1/responses", endpoint)
+        app.router.add_post("/proxy/v1/responses", endpoint)
         async with TestServer(app) as server, ClientSession() as session:
-            provider = OpenAIProvider(session, "fake-key", model)
-            with patch(
-                "custom_components.urdash.provider.OPENAI_RESPONSES",
-                str(server.make_url("/v1/responses")),
-            ):
-                recipe = {
-                    **PROJECT,
-                    "scope": [*CATALOG, "denied.sensor"],
-                    "credentials": "private",
-                }
-                doc, warnings, plan, provenance = await generate(
-                    provider, recipe, CATALOG, {}
-                )
+            provider = OpenAIProvider(
+                session, "fake-key", model, str(server.make_url("/proxy/v1/"))
+            )
+            recipe = {
+                **PROJECT,
+                "scope": [*CATALOG, "denied.sensor"],
+                "credentials": "private",
+            }
+            doc, warnings, plan, provenance = await generate(
+                provider, recipe, CATALOG, {}
+            )
         self.assertEqual(requests, ["urdash_plan", "urdash_layout"])
-        self.assertEqual(provenance, "openai:fixture-model")
+        self.assertEqual(provenance, f"openai:{model}")
         self.assertEqual(doc["views"][0]["root"]["responsive"]["tablet"]["columns"], 2)
         self.assertEqual(doc["views"][0]["root"]["responsive"]["phone"]["columns"], 1)
         self.assertEqual(len(doc["actions"]), 3)
