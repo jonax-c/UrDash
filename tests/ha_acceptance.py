@@ -150,7 +150,7 @@ def write_private_json(path, payload):
         json.dump(payload, target)
 
 
-async def run(folder, session, url, capture_ready, approved_photos):
+async def run(folder, session, url, capture_ready, approved_photos, evidence_dir):
     password = secrets.token_urlsafe(20)
     async with instance(folder, url, session):
         initial = await post(
@@ -343,6 +343,7 @@ async def run(folder, session, url, capture_ready, approved_photos):
             wait_job,
             folder / "home-assistant_v2.db",
             approved_photos,
+            evidence_dir,
         )
         await owner.ws.close()
         await viewer.ws.close()
@@ -1142,7 +1143,7 @@ async def verify_provider_options(owner, session, url, headers):
         await wait_for_provider("deterministic")
 
 
-async def main(port, capture_ready, host, approved_photos):
+async def main(port, capture_ready, host, approved_photos, evidence_dir):
     with tempfile.TemporaryDirectory(prefix="urdash-m1-") as tmp:
         folder = Path(tmp)
         with ZipFile(ROOT / "dist/urdash.zip") as archive:
@@ -1160,7 +1161,12 @@ async def main(port, capture_ready, host, approved_photos):
         (folder / "configuration.yaml").write_text(config)
         async with ClientSession(timeout=ClientTimeout(total=40)) as session:
             await run(
-                folder, session, f"http://{host}:{port}", capture_ready, approved_photos
+                folder,
+                session,
+                f"http://{host}:{port}",
+                capture_ready,
+                approved_photos,
+                evidence_dir,
             )
 
 
@@ -1177,6 +1183,9 @@ if __name__ == "__main__":
         "--approved-photos",
         type=Path,
         help="Use the approved 005 weather and 006 room JPEGs from this directory",
+    )
+    parser.add_argument(
+        "--evidence-dir", type=Path, help="Write evidence to a separate directory"
     )
     args = parser.parse_args()
     if not args.host.is_loopback and not (
@@ -1198,4 +1207,12 @@ if __name__ == "__main__":
         )
     except OSError as error:
         parser.error(f"Could not read approved fixture photos: {error}")
-    asyncio.run(main(args.port, args.capture_ready, args.host, approved_photos))
+    asyncio.run(
+        main(
+            args.port,
+            args.capture_ready,
+            args.host,
+            approved_photos,
+            args.evidence_dir.resolve() if args.evidence_dir is not None else None,
+        )
+    )

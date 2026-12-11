@@ -305,7 +305,15 @@ def times(days, *, daily):
 
 
 async def verify_references(
-    owner, viewer, session, url, headers, wait_job, database, approved_photos
+    owner,
+    viewer,
+    session,
+    url,
+    headers,
+    wait_job,
+    database,
+    approved_photos,
+    evidence_dir,
 ):
     qa = Reference(owner, session, url, headers, wait_job, approved_photos)
     cases = []
@@ -738,10 +746,11 @@ async def verify_references(
     await owner.request("urdash/dashboard/subscribe", **qa.project, preview=False)
     await owner.request("unsubscribe_events", subscription=owner.mid)
     update_wait = [wait for item in cases for wait in item.get("updateWaitMs", [])]
-    out = ROOT / ".cache/m3-references"
+    out = evidence_dir or ROOT / ".cache/m3-references"
     fixture_hash = sha256((ROOT / "tests/ha/configuration.yaml").read_bytes())
     if approved_photos:
-        out /= "approved-photo-capture"
+        if evidence_dir is None:
+            out /= "approved-photo-capture"
         for label, data in approved_photos.items():
             fixture_hash.update(APPROVED_PHOTOS[label].encode())
             fixture_hash.update(sha256(data).digest())

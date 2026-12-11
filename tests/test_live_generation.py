@@ -214,6 +214,59 @@ class OpenAIConnectionTest(unittest.IsolatedAsyncioTestCase):
 
 
 class LiveGenerationTest(unittest.IsolatedAsyncioTestCase):
+    async def test_live_layout_preserves_nested_weather_photo(self):
+        photo_id = "img_" + "a" * 64
+        recipe = {
+            "title": "Weather",
+            "brief": "16 columns, photo-backed weather.",
+            "images": {
+                photo_id: {
+                    "id": photo_id,
+                    "label": "Mountain lake",
+                    "width": 2304,
+                    "height": 1008,
+                }
+            },
+        }
+        catalog = {
+            "weather.local": {
+                "label": "Weather",
+                "fields": ["condition"],
+                "operations": [],
+            }
+        }
+        provider = ProviderStub(
+            {
+                "views": [
+                    {
+                        "id": "weather",
+                        "title": "Weather",
+                        "priority": 1,
+                        "readings": ["weather_feature"],
+                        "controls": [],
+                    }
+                ],
+                "unresolved": [],
+            },
+            {
+                "theme": {"accentColor": "#124468", "density": "compact"},
+                "views": [
+                    {
+                        "id": "weather",
+                        "columns": {"phone": 1, "tablet": 2, "desktop": 16},
+                        "gap": "small",
+                        "order": ["weather_feature"],
+                    }
+                ],
+                "decorations": [],
+                "artwork": [],
+            },
+        )
+        doc, _, _, _ = await generate(provider, recipe, catalog, {})
+        feature = doc["views"][0]["root"]["children"][0]
+        self.assertEqual(feature["children"][0]["backdrop"]["assetId"], photo_id)
+        self.assertEqual(doc["assets"][photo_id]["width"], 2304)
+
     async def test_real_responses_http_adapter_and_responsive_plan(self):
         requests = []
         model = "fixture-team/fixture-model:latest"

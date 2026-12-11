@@ -53,10 +53,6 @@ const layouts = {
       ".chart-bar",
     ],
     columns: 16,
-    within: [
-      ".layer-with-backdrop .chart-line",
-      ".layer-with-backdrop .chart-bar",
-    ],
   },
   "006": {
     first: [
@@ -125,7 +121,7 @@ for (const fixture of report.cases) {
     dashboard.showView(snapshot.document.views[0].id);
     dashboard.resize(width);
     await wait();
-    expected(host, [...rule.first, ...(rule.within || [])]);
+    expected(host, rule.first);
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
@@ -143,13 +139,24 @@ for (const fixture of report.cases) {
     }
     if (fixture.case === "005") {
       const feature = host.querySelector(".dashboard-content").firstElementChild;
-      assert.ok(feature.classList.contains("layer-with-backdrop"));
+      const photo = feature.firstElementChild;
+      assert.ok(photo.classList.contains("layer-with-backdrop"));
+      expected(photo, [".layer-backdrop", ".reading-value"]);
+      assert.equal(photo.style.aspectRatio, "2.2 / 1");
+      assert.equal(photo.querySelector(".chart-line, .chart-bar"), null);
+      expected(photo.nextElementSibling, [".chart-line", ".chart-bar"]);
       const media = feature.nextElementSibling;
       assert.ok(media.querySelector('input[type="range"]'));
       if (type === "desktop") {
         assert.match(feature.style.gridColumn, /(?:^|\/ )span 10$/);
         assert.match(media.style.gridColumn, /(?:^|\/ )span 6$/);
       }
+    }
+    if (fixture.case === "006") {
+      const photo = host.querySelector(".dashboard-content").firstElementChild;
+      assert.ok(photo.classList.contains("project-image"));
+      assert.equal(photo.style.aspectRatio, type === "desktop" ? "0.75 / 1" : "1 / 1");
+      assert.equal(photo.style.maxHeight, "none");
     }
     const markup = [host.innerHTML];
     if (rule.last) {

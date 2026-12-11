@@ -162,6 +162,11 @@ def arrange_kiosk(views):
     ]
     if not summary:
         return
+    photo["placement"] = {"aspectRatio": 0.75, "align": "start"}
+    photo["responsive"] = {
+        profile: {"placement": {"aspectRatio": 1, "align": "start"}}
+        for profile in ("phone", "tablet")
+    }
     controls.remove(fan)
     overview[:] = [photo, titled_layer("kiosk_status", "Room status", summary), fan]
     if not controls:
@@ -546,9 +551,21 @@ def arrange(views, brief, theme, bindings, actions):
             layer = {
                 "id": "weather_feature",
                 "type": "layer",
-                "anchor": "bottom",
-                "backdrop": {"assetId": photo["assetId"]},
-                "children": [condition],
+                "anchor": "top",
+                "children": [
+                    {
+                        "id": "weather_photo",
+                        "type": "layer",
+                        "anchor": "bottom",
+                        "placement": {"aspectRatio": 2.2},
+                        "surface": {"radius": 12},
+                        "backdrop": {
+                            "assetId": photo["assetId"],
+                            "focalPoint": photo.get("focalPoint", [50, 50]),
+                        },
+                        "children": [condition],
+                    }
+                ],
             }
             if forecasts:
                 for chart in forecasts:

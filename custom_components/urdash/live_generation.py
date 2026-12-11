@@ -330,14 +330,14 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             ) and placement.get("columns", 1) > columns["desktop"]:
                 item["responsive"] = {**item["responsive"], "desktop": {}}
             children.append(item)
-            if item["type"] == "image":
-                assets[item["assetId"]] = source["assets"][item["assetId"]]
-            if backdrop := item.get("backdrop"):
-                asset_id = backdrop["assetId"]
-                assets[asset_id] = source["assets"][asset_id]
             for edge in item.get("connections", []):
                 include_binding(edge["bindingId"])
             for member in nodes(item):
+                if member["type"] == "image":
+                    assets[member["assetId"]] = source["assets"][member["assetId"]]
+                if backdrop := member.get("backdrop"):
+                    asset_id = backdrop["assetId"]
+                    assets[asset_id] = source["assets"][asset_id]
                 if style := member.get("stateStyle"):
                     for appearance in (style["default"], *style["rules"]):
                         if asset_id := appearance.get("assetId"):
@@ -576,7 +576,9 @@ async def generate(provider, project, catalog, request):
                 for child in node.get("children", [])
                 if child["type"] == "text"
             ),
-            "Photo-backed weather" if node.get("backdrop") else "Grouped readings",
+            "Photo-backed weather"
+            if any(member.get("backdrop") for member in nodes(node))
+            else "Grouped readings",
         )
         summary = {
             "id": key,

@@ -45,6 +45,8 @@ export function applyLayout(element, node, device) {
       props.direction === "horizontal" ? "row" : "column";
   } else if (node.type === "layer") {
     element.dataset.anchor = props.anchor ?? "bottom";
+  } else if (node.type === "image") {
+    element.style.maxHeight = aspectRatio ? "none" : "";
   }
   element.dataset.gap = props.gap || "medium";
 }

@@ -1,5 +1,7 @@
 # M3 參考構圖與截圖索引
 
+最新判定見[核准照片實拍](#核准照片實拍)。
+
 ## 2026-12-11 監督者實際擷取
 
 監督者透過 Tailscale 使用 Chromium `159.0.8154.6`，回傳 80 張 PNG 及 [擷取索引](../.cache/m3-references/captures/index.json)，預覽與發布各 40 張。監督者回報零 `pageerror`。本機核對索引、實際檔名及 PNG 寬度全部相符，80 張均可解碼。索引保留每張的專案 ID、revision、view、寬度及檔名。封包 SHA-256 為 `a99f394fd5f68544d1438df45ef9f02d15f94efbcc5aaecd1d69363d28674dfb`，fixture SHA-256 為 `cbe6c236eff06f13385919840e20d673dd7a4784a3af2f1fbf77b0240b647c67`。
@@ -163,3 +165,35 @@ python tests/m3_capture.py .cache/m3-references/approved-photo-capture/evidence.
 ```
 
 `make check` 退出 0，含 Python 49/49、DOM 12/12、lint、打包及真實 HA 八案整合。核准照片 fixture 也完成八案整合，報告與擷取計畫在 `.cache/m3-references/approved-photo-capture/`。實拍仍待監督者，構圖判定維持 6/8，M3 未簽收。
+
+## 核准照片實拍
+
+監督者在 18129 使用 Chromium `159.0.8154.6`，回傳 [擷取索引](../.cache/m3-references/captures-approved/index.json) 與 **52 張 PNG**，預覽／發布各 26 張，回報零 `pageerror`。本機核對封包及 fixture 雜湊、專案／revision／view、檔名、寬度及 PNG 解碼，均與 [18129 證據](../.cache/m3-references/approved-photo-capture/evidence.json) 相符。005 有 6 張，006 有 12 張，涵蓋 1280、768、390 px 的兩種模式。其餘六案的 34 張中，23 張與第五批逐像素相同。
+
+| 案例 | 構圖判定與證據 |
+| --- | --- |
+| 001 | **通過，無退步。** 寬版漸層及環境／電網／燈具分區穩定，390 px 維持依序重排。4 張中 3 張與第五批相同，1280 px 預覽的分組及讀值仍可辨認。[1280](../.cache/m3-references/captures-approved/001-preview-1280-1.png)／[390](../.cache/m3-references/captures-approved/001-published-390-1.png) |
+| 002 | **通過，無退步。** 4 張均與第五批相同，保有四組凸面小工具、七柱、電池、並列習慣環與 Focus 缺口。[1024](../.cache/m3-references/captures-approved/002-published-1024-1.png)／[390](../.cache/m3-references/captures-approved/002-preview-390-1.png) |
+| 003 | **通過，無退步。** 12 張均與第五批相同。天氣／媒體各自成組、凹槽雙軌 0%／35%、圓捷徑及底部 dock 在三寬保持可辨認。[720](../.cache/m3-references/captures-approved/003-published-720-1.png)／[390](../.cache/m3-references/captures-approved/003-preview-390-1.png)／[768](../.cache/m3-references/captures-approved/003-published-768-1.png) |
+| 004 | **通過，無退步。** 問候、時鐘及 Recorder 時段隨擷取時間更新，雙感測圖的缺值、極值與單位，以及燈控順序保留。[575](../.cache/m3-references/captures-approved/004-published-575-1.png)／[390](../.cache/m3-references/captures-approved/004-preview-390-1.png) |
+| 005 | **缺口。** 1280 px 天氣占 16 欄中的 10 欄、媒體占 6 欄。768 px 仍可並讀兩組預報，390 px 分段堆疊。文字和圖表在淺色面板上清楚，獨立房照仍可辨認沙發、燈及牆飾。相較原圖的完整地景，當前天氣與兩張預報卡遮住大部分山湖背景，焦點與裁切無法通過。[1280](../.cache/m3-references/captures-approved/005-published-1280-1.png)／[390](../.cache/m3-references/captures-approved/005-preview-390-1.png)／[768](../.cache/m3-references/captures-approved/005-published-768-1.png) |
+| 006 | **缺口。** 1280 px 左照片、中間 Calendar／Camera／EV 76% 及短鈕、右風扇 tabs 的三欄寬度和順序正確。768 px 以雙欄分組，390 px 依序單欄。照片能看到沙發、牆飾及門，但畫框受通用高度上限裁成橫幅，左欄缺少原圖的直式比例。狀態文字保有獨立底色，可讀性維持。Camera 串流驗收仍需實機。[1280](../.cache/m3-references/captures-approved/006-published-1280-1.png)／[390](../.cache/m3-references/captures-approved/006-preview-390-1.png)／[768](../.cache/m3-references/captures-approved/006-published-768-1.png) |
+| 007 | **通過，無退步。** 4 張均與第五批相同，深色門檻柱、Favorites／Status／Rooms 及開窗摘要保留。[1280](../.cache/m3-references/captures-approved/007-published-1280-1.png)／[390](../.cache/m3-references/captures-approved/007-preview-390-1.png) |
+| 008 | **通過，無退步。** 時鐘顯示新擷取時間，桌面仍在側欄單行，三寬的供暖／設備分區、60% 油位、64% 水位、單位及綠色 AUS 保留。[1280](../.cache/m3-references/captures-approved/008-published-1280-1.png)／[390](../.cache/m3-references/captures-approved/008-preview-390-1.png)／[768](../.cache/m3-references/captures-approved/008-published-768-1.png) |
+
+### 照片構圖修正與重拍
+
+- **005** 把照片留給當前天氣的 2.2:1 圖層，讀值靠下保留底色。Hourly／daily 仍在同一組，但移到照片下方。維持寬版 10／6 欄及手機上兩組預報分列。待實拍確認山湖焦點、不同寬度的裁切和疊層可讀性。單筆預報標註與漸層線屬 §15。
+- **006** 明確指定桌面 3:4、手機與平板 1:1，讓設定比例的照片依該比例排版。待實拍確認左欄與其他兩欄的高度比例、沙發／牆飾焦點及窄版裁切。相對風速步進及日曆事件倒數屬 §15。
+
+**構圖通過 6/8，M3 未簽收。** 005／006 各需重拍原寬、768、390 px 的預覽與發布，共 18 張。另外保留實體鍵盤／觸控、螢幕閱讀器、iOS／Android Companion、動畫暫停／恢復與減少動態、Camera 串流／撤權、真實 provider 天氣圖稿，以及生成與代表性最低硬體效能量測。M4 暫不推進。
+
+`make check` 退出 0。Python 50/50、DOM 12/12、lint、打包及隔離 HA 八案功能全過。修正版核准照片 fixture 也跑完八案及三寬 DOM，獨立運行於 `100.83.197.1:18130`，HA PID `76942`。HTTP `/urdash` 回 200，WebSocket `get_services` 成功，八案專案都在。005 revision `1f7e3c00b8c84bb3850c8ca86c97018f`、006 revision `da8bb52213d942349d00e4f4507ce0c6` 的預覽、發布、WebP 雜湊與尺寸已用 API 核對。封包 SHA-256 為 `9caf07f8f50dffe319d543e7e32e70ed29c03826e6884d6d65f22aaaf45a4242`，核准照片 fixture SHA-256 為 `53cdbb830ff37b4634dbea43c227de8f5a246c53f2e06548d15cb0ccae81f246`。
+
+轉送 `100.83.197.1:18130` 至監督者的 `127.0.0.1:18130`，由私下取得的登入檔執行。擷取清單為 [18 張 PNG](../.cache/m3-references/photo-layout-capture/capture-plan.json)，005 六張、006 十二張。
+
+```sh
+python tests/m3_capture.py .cache/m3-references/photo-layout-capture/evidence.json \
+  --login-file .cache/m3-capture-photo-layout-login.json --case 005 --case 006 \
+  --output .cache/m3-references/captures-photo-layout
+```
