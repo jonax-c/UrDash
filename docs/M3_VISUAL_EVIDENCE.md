@@ -262,3 +262,29 @@ Chi 在 18131 使用 MacBook Pro 鍵盤，上下方向鍵未留下新值，滑�
 2. 進入 **Open published dashboard** 或 `/urdash/513a339ace2b4da1bbe6cc7434530381` 重做同樣操作。音量從 35% 開始，亮度從 0% 開始。每次調整確認 `Command accepted` 後的實際讀值，另一軌維持原值。拖動途中由另一客戶端更新該設備，確認手指或滑鼠放開前滑桿未被外部更新搶走。
 
 **構圖仍為 8/8。** 此缺陷屬 §13 的實機操作驗收，修正後仍待 MacBook Pro 與 Pixel 8 Pro 複驗。M3 未簽收。
+
+## 真實 provider 天氣圖稿與效能樣本
+
+Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補上 003 的複驗證據。TalkBack、減少動態及 Camera 串流尚待測。Chi 目前沒有 Camera 測試串流。支援矩陣及低配效能仍待實機樣本。[實機與效能驗收](IMPLEMENTATION_PLAN.md#m3-實機與效能驗收)
+
+在 18123 的 HA Core 2025.10.4 以既有 OpenAI 設定生成 Weather A（revision `9936faef425d48b8ac35112759803ef8`）與 Weather B（`33efc45dd76540eb9d60be89ccdd0bc6`）。兩案都只核准同一個合成天氣實體。每套各有 `rainy` 日／夜及 `snowy` 夜三個向量。兩套在同一條件與時段的 SVG 橢圓幾何／色彩指紋均不同。兩案皆發布，透過 HA WebSocket 取得實際投影，再以 DOM 跑同一套 renderer。[場景資料](../.cache/m3-live-provider/scenarios.json) · [渲染指紋](../.cache/m3-live-provider/render-result.json)
+
+- **目前與預報。** 同為 `rainy` 的目前狀態切換日夜時換正確 SVG，雨與雪各有可辨名稱。兩案各有 5 個 hourly 區間，3 個命中生成圖稿、1 個缺桶、1 個使用內建晴天圖示。Daily 兩個區間皆命中生成的日夜圖稿。表格保留當地時間、值與條件文字。
+- **缺值與撤權。** 目前狀態為 `unknown` 時，DOM 顯示「—」及 `Weather unavailable` 名稱。暫停專案對該實體的授權後，兩案的當前及預報項目以 `Unavailable` 代替，四個預報讀取（各案 hourly／daily）皆被拒絕。測完還原這兩案的 scope。向量與動畫的非法內容及超預算拒絕由 `make check` 覆蓋。
+- **動畫。** DOM 以實際生成圖稿確認日間雲層靜止、雨層有動畫，雨轉雪時移除原 SVG 並啟動雪的動畫節點，同樣的條件更新保有原雨層。實機的背景／回前景與減少動態仍在驗收清單。
+- **真實風格修訂。** Weather A 的新草稿 `766cb144b5c94afd9a65d26f492f0156` 將 accent 改為 `#5F256A`。逐項比對 bindings、actions 和 artwork 完全相等。此次修訂用時 1.586 秒、0 次修補，獨立於下表的初始生成數據。
+
+測試計畫沒有固定樣本數，選六次序列生成涵蓋有圖稿、一般天氣及小 scope。計時自送出 `generation/start` 到輪詢取得終態，間隔 250 ms，含兩階段 provider 請求及 HA 工作處理。[原始量測](../.cache/m3-live-provider/report.json)
+
+| 初始生成 | 結果 | 修補次數 | 延遲（秒） |
+| --- | --- | ---: | ---: |
+| Weather A | 完成 | 0 | 15.510 |
+| Weather B | 完成 | 0 | 13.217 |
+| 精簡天氣 | 完成 | 0 | 24.760 |
+| 廚房單視圖 | 完成 | 0 | 4.875 |
+| 廚房雙視圖 | 完成 | 0 | 4.596 |
+| 單溫度 | 完成 | 0 | 4.394 |
+
+**成功率 6/6（100%），修補率 0/6（0%），中位延遲 9.046 秒。** `make check` 退出 0，Python 51/51、DOM 13/13，lint、ZIP 與八案 HA 整合全過。低配裝置並行訂閱與端到端更新仍待量測。
+
+已把暫時合成天氣的 HA YAML 還原至原始內容，重啟 18123 後確認測試實體移除。既有 Kitchen 發布、M2 草稿及新建的 QA revision 保留，OpenAI provider 仍啟用。驗收及部署沒有讀取或覆寫 OpenAI 憑證。

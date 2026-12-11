@@ -438,6 +438,27 @@ class JobLifecycleTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(project["published"], self.revision)
         self.assertEqual(list(project["revisions"]), [self.revision])
 
+    async def test_job_records_one_repair_on_failure_and_success(self):
+        request = {
+            "expectedVersion": 3,
+            "baseRevisionId": self.revision,
+            "styleOnly": True,
+        }
+        valid_patch = proposed_edit(theme={"accentColor": "#123456", "density": None})
+        for proposal, status in (({}, "failed"), (valid_patch, "completed")):
+            self.jobs.provider = ProviderStub({}, proposal)
+            job_id = (
+                await self.jobs.start(self.pid, self.actor, request, lambda _: CATALOG)
+            )["jobId"]
+            await self.jobs.tasks[job_id]
+            project = self.db.records[self.pid]
+            current = self.jobs.status(project, job_id)
+            self.assertEqual((current["status"], current["repairs"]), (status, 1))
+            self.assertEqual(len(self.jobs.provider.calls), 2)
+            self.assertEqual(project["published"], self.revision)
+            if status == "failed":
+                self.assert_preserved(job_id, status, "invalid_document")
+
     async def test_cancel_even_if_provider_returns_after_cancellation(self):
         started = asyncio.Event()
 

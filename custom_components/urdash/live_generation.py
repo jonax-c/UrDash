@@ -469,7 +469,7 @@ def apply_patch(base, proposal, request, catalog):
     return doc
 
 
-async def generate(provider, project, catalog, request):
+async def generate(provider, project, catalog, request, on_repair=None):
     source, warnings = fixture_document(
         {**project, "brief": request.get("brief", project["brief"])}, catalog
     )
@@ -497,6 +497,8 @@ async def generate(provider, project, catalog, request):
             if not repair_available or error.code != "invalid_document":
                 raise
             repair_available = False
+            if on_repair is not None:
+                on_repair()
             proposal = await provider.propose(
                 name,
                 INSTRUCTIONS + instructions,

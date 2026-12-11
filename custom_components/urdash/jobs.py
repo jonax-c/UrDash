@@ -47,14 +47,24 @@ class GenerationJobs:
 
     async def run(self, project, job, request, catalog):
         pid, actor, job_id = project["id"], job["actor"], job["jobId"]
+        repairs = 0
+
+        def count_repair():
+            nonlocal repairs
+            repairs += 1
+
         try:
             current = await self.projects.transition_job(pid, actor, job_id, "running")
             if current["status"] != "running":
                 return
             scoped = catalog(project["scope"])
             async with asyncio.timeout(max(0, job["deadline"] - time())):
-                result = await generate(self.provider, project, scoped, request)
-            await self.projects.save_draft(pid, actor, job_id, *result, catalog)
+                result = await generate(
+                    self.provider, project, scoped, request, count_repair
+                )
+            await self.projects.save_draft(
+                pid, actor, job_id, *result, catalog, repairs=repairs
+            )
         except (Problem, TimeoutError, OSError, HomeAssistantError) as error:
             if isinstance(error, TimeoutError):
                 error = Problem("generation_timeout", "Generation timed out. Retry.")
@@ -64,7 +74,7 @@ class GenerationJobs:
                 )
             try:
                 await self.projects.transition_job(
-                    pid, actor, job_id, "failed", error.diagnostic
+                    pid, actor, job_id, "failed", error.diagnostic, repairs=repairs
                 )
             except Problem as transition_error:
                 if transition_error.code != "not_found":

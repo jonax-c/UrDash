@@ -190,7 +190,9 @@ class Projects:
 
         return await self.change(pid, edit)
 
-    async def transition_job(self, pid, actor, job_id, status, diagnostic=None):
+    async def transition_job(
+        self, pid, actor, job_id, status, diagnostic=None, *, repairs=None
+    ):
         def edit(p):
             access({pid: p}, pid, actor, True)
             job = job_record(p, job_id)
@@ -199,12 +201,24 @@ class Projects:
             job["status"] = status
             if diagnostic:
                 job["diagnostic"] = diagnostic
+            if repairs is not None:
+                job["repairs"] = repairs
             return p, job
 
         return await self.change(pid, edit)
 
     async def save_draft(
-        self, pid, actor, job_id, doc, diagnostics, plan, provenance, catalog
+        self,
+        pid,
+        actor,
+        job_id,
+        doc,
+        diagnostics,
+        plan,
+        provenance,
+        catalog,
+        *,
+        repairs=0,
     ):
         def edit(p):
             access({pid: p}, pid, actor, True)
@@ -235,7 +249,12 @@ class Projects:
             for old in ordered[:-25]:
                 if old["id"] not in (rid, p["published"]):
                     del p["revisions"][old["id"]]
-            job.update(status="completed", revisionId=rid, version=p["version"])
+            job.update(
+                status="completed",
+                revisionId=rid,
+                version=p["version"],
+                repairs=repairs,
+            )
             return p, job
 
         return await self.change(pid, edit)
