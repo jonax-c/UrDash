@@ -56,6 +56,97 @@ function disclosure(title) {
   return details;
 }
 
+const transferLimit = 24 * 1024 ** 2;
+
+export function transferImport(panel, catalog) {
+  const details = disclosure("Import a project revision");
+  details.append(el("p", "The file creates a private draft. Approve the referenced entities again before importing."));
+  const file = field(details, "UrDash project JSON");
+  file.type = "file";
+  file.accept = ".json,application/json";
+  const approvals = el("div");
+  details.append(approvals);
+  let selected;
+  details.ontoggle = () => {
+    if (details.open && !selected) selected = scopePicker(approvals, catalog);
+  };
+  details.append(panel.button("Import private draft", async () => {
+    const source = file.files?.[0];
+    if (!source || source.size > transferLimit)
+      throw new Error("Choose an UrDash project file no larger than 24 MiB.");
+    if (!selected?.size) throw new Error("Select the entities to approve for this draft.");
+    let bundle;
+    try {
+      bundle = JSON.parse(await source.text());
+    } catch {
+      throw new Error("Choose a valid UrDash project JSON file.");
+    }
+    const result = await panel.ha.fetchWithAuth("/api/urdash/project-import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: [...selected], bundle }),
+    });
+    const response = await result.json();
+    if (!result.ok) throw new Error(response.message || "Could not import this revision.");
+    await panel.edit(response.projectId);
+    panel.status("Imported as a private draft. Review it before publishing.");
+  }));
+  return details;
+}
+
+async function exportRevision(panel, projectId, revisionId) {
+  const result = await panel.ha.fetchWithAuth(`/api/urdash/projects/${projectId}/export/${revisionId}`);
+  if (!result.ok) throw new Error((await result.json()).message || "Could not export this revision.");
+  const url = URL.createObjectURL(await result.blob());
+  const link = el("a");
+  link.download = "urdash-project.json";
+  link.href = url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  panel.status("Revision exported.");
+}
+
+function floorPlans(node) {
+  if (node.type === "floorPlan") return [node];
+  return (node.children ?? (node.panels ?? []).map(({ root }) => root)).flatMap(floorPlans);
+}
+
+function floorPlanTools(panel, base, draft) {
+  const plans = draft.document.views.flatMap(({ root }) => floorPlans(root));
+  for (const plan of plans) {
+    const details = disclosure("Arrange " + plan.label);
+    const parts = Object.fromEntries(plan.panels.map(({ id, label, region }) => {
+      const group = el("fieldset");
+      group.append(el("legend", label));
+      details.append(group);
+      return [id, Object.fromEntries(Object.entries({ x: "Left (%)", y: "Top (%)", width: "Width (%)", height: "Height (%)" }).map(([key, label]) => {
+        const input = field(group, label);
+        input.type = "number";
+        input.min = key === "width" ? 12 : key === "height" ? 16 : 0;
+        input.max = 100;
+        input.step = "any";
+        input.required = true;
+        input.value = region[key];
+        return [key, input];
+      }))];
+    }));
+    details.append(panel.button("Save room positions", async () => {
+      const regions = Object.fromEntries(Object.entries(parts).map(([id, inputs]) => [id,
+        Object.fromEntries(Object.entries(inputs).map(([key, input]) => {
+          if (!input.reportValidity()) throw new Error("Enter valid room coordinates and dimensions.");
+          return [key, input.valueAsNumber];
+        }))
+      ]));
+      await panel.ws("revisions/floor_plan", { ...base, revisionId: draft.id, nodeId: plan.id, regions });
+      await panel.edit(base.projectId);
+      panel.status("Room positions saved as a new draft.");
+    }));
+    panel.main.append(details);
+  }
+}
+
 function appendTargets(select, view) {
   const group = el("optgroup");
   group.label = view.title;
@@ -220,6 +311,7 @@ export async function projectTools(panel, project) {
   );
   panel.main.append(settings);
   if (draft) {
+    floorPlanTools(panel, base, draft);
     const refinement = disclosure("Refine draft");
     if (provider.name !== "openai")
       refinement.append(
@@ -277,6 +369,8 @@ export async function projectTools(panel, project) {
     const report = el("div");
     const restoreId = operationId();
     history.append(
+      el("p", "Export includes this revision’s approved photos and entity references. Keep the file private."),
+      panel.button("Export selected revision", () => exportRevision(panel, projectId, to.value)),
       panel.button("Compare revisions", async () => {
         const [previous, current] = await Promise.all(
           [from.value, to.value].map((revisionId) =>
@@ -323,6 +417,14 @@ export async function projectTools(panel, project) {
       report,
     );
     panel.main.append(history);
+  }
+  if (project.published) {
+    const lovelace = disclosure("Lovelace card configuration");
+    lovelace.append(
+      el("p", "Add /urdash-assets/lovelace.js as a JavaScript module resource, then use this card configuration."),
+      el("pre", `type: custom:urdash-dashboard\nproject: ${projectId}`),
+    );
+    panel.main.append(lovelace);
   }
   if (draft?.visualChecks) {
     const checks = Object.entries(draft.visualChecks).map(

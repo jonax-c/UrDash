@@ -17,6 +17,7 @@ from zipfile import ZipFile
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiohttp.test_utils import TestServer
+from ha_m4 import prepare_m4, verify_m4_restart
 from ha_references import APPROVED_PHOTOS, verify_references
 from PIL import Image
 
@@ -272,6 +273,9 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         )
         visible = await viewer.event("snapshot")
         assert len(visible["values"]) == 4
+        m4 = await prepare_m4(
+            owner, viewer, user, viewer_token, session, url, headers, scope, wait_job
+        )
         await owner.ws.close()
         await viewer.ws.close()
     if capture_ready:
@@ -329,6 +333,7 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
             input=False,
             **action,
         )
+        await verify_m4_restart(owner, viewer, user, session, url, m4)
         await verify_revision_lifecycle(owner, viewer, project, rid)
         await verify_beta(owner, viewer, user, session, url, headers)
         await verify_images(owner, viewer_token, user, session, url, headers)
@@ -353,6 +358,7 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
                 "username": "owner",
                 "password": password,
                 "evidence": str(evidence),
+                "m4Project": m4[0]["projectId"],
             }
             await asyncio.to_thread(write_private_json, capture_ready, fixture)
             print(
@@ -1010,6 +1016,7 @@ async def verify_provider_options(owner, session, url, headers):
     app.router.add_post("/v1/responses", receive_request)
     app.router.add_post("/proxy/v1/responses", receive_request)
     async with TestServer(app) as mock:
+        existing = [p["id"] for p in await owner.request("urdash/projects/list")]
         created = await owner.request(
             "urdash/projects/create",
             title="Endpoint test",
@@ -1066,7 +1073,8 @@ async def verify_provider_options(owner, session, url, headers):
             "draft"
         ] == baseline["revisionId"]
         assert [p["id"] for p in await owner.request("urdash/projects/list")] == [
-            project["projectId"]
+            *existing,
+            project["projectId"],
         ]
         assert probes == [("/v1/responses", default_model)] and observed == []
         saved = await choose(form_url, "save")

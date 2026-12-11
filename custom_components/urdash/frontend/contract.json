@@ -26,6 +26,7 @@
     "details": ["label", "bindingId"],
     "chart": ["label", "bindingId", "shape"],
     "tabs": ["label", "panels"],
+    "floorPlan": ["label", "panels"],
     "flow": ["label", "width", "height", "vertices", "connections"],
     "clock": ["label", "display"]
   },
@@ -81,5 +82,6 @@
   "maxAnimationTracks": 8,
   "maxSeriesPoints": 512,
   "maxFlowNodes": 32,
+  "maxFloorRooms": 12,
   "maxFlowConnections": 64
 }

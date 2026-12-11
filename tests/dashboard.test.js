@@ -51,6 +51,97 @@ function button(root, name) {
   assert.ok(target, name);
   return target;
 }
+
+function floorSnapshot() {
+  const event = snapshot();
+  const [, lighting] = event.document.views;
+  event.document.views[0].root = {
+    type: "floorPlan",
+    id: "floor_plan",
+    label: "Floor plan",
+    panels: ["Kitchen", "Hall"].map((label, index) => ({
+      id: `room_${index}`,
+      label,
+      region: { x: index * 50, y: 0, width: 50, height: 70 },
+      root: {
+        type: "stack",
+        id: `room_controls_${index}`,
+        children: index === 0 ? lighting.root.children.slice(0, 2) : lighting.root.children.slice(2),
+      },
+    })),
+  };
+  event.document.views.pop();
+  return event;
+}
+
+test("floor rooms share keyboard and touch targets across widths and stay bound to their controls", async () => {
+  const host = document.createElement("section"), calls = [];
+  document.body.append(host);
+  const view = new Dashboard(host, spec, (...args) => calls.push(args), () => {}, false, "en");
+  view.event(floorSnapshot());
+  view.resize(1280);
+  const kitchen = button(host, "Kitchen"), hall = button(host, "Hall");
+  assert.equal(hall.style.getPropertyValue("--room-x"), "50%");
+  kitchen.focus();
+  kitchen.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", cancelable: true }));
+  assert.equal(document.activeElement, hall);
+  assert.equal(hall.getAttribute("aria-selected"), "true");
+  view.resize(390);
+  assert.equal(host.dataset.profile, "phone");
+  assert.equal(document.activeElement, hall);
+  const active = () => host.querySelector('[role="tabpanel"]:not([hidden])');
+  const relay = active().querySelector('input[aria-label="Relay"]');
+  relay.checked = true;
+  await relay.onchange();
+  assert.equal(calls[0][1], documentFixture.views[1].root.children[2].actionId);
+  kitchen.dispatchEvent(new window.PointerEvent("click", { pointerType: "touch", bubbles: true }));
+  assert.equal(kitchen.getAttribute("aria-selected"), "true");
+  assert.ok(active().querySelector('input[aria-label="Main light"]'));
+  assert.equal(hall.tabIndex, -1);
+  view.dispose();
+  host.remove();
+});
+
+test("Lovelace card subscribes only to the selected publication and clears revoked data", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => ({ json: async () => spec });
+  try {
+    await import("../custom_components/urdash/frontend/lovelace.js");
+  } finally {
+    globalThis.fetch = original;
+  }
+  const element = document.createElement("urdash-dashboard");
+  assert.throws(() => element.setConfig({ project: "https://outside.invalid" }), /published UrDash/);
+  const project = "a".repeat(32);
+  const requests = [];
+  let receive, unsubscribed = 0;
+  element.setConfig({ project });
+  element.hass = { connection: {
+    addEventListener() {}, removeEventListener() {},
+    async subscribeMessage(handler, request) {
+      receive = handler;
+      requests.push(request);
+      handler(floorSnapshot());
+      return async () => { unsubscribed++; };
+    },
+  },
+  async callWS(request) { requests.push(request); } };
+  document.body.append(element);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(requests, [{ type: "urdash/dashboard/subscribe", projectId: project, preview: false }]);
+  const input = element.shadowRoot.querySelector('input[aria-label="Main light"]');
+  input.checked = true;
+  await input.onchange();
+  assert.equal(requests[1].type, "urdash/actions/invoke");
+  assert.equal(requests[1].projectId, project);
+  assert.equal(requests[1].revisionId, "r1");
+  receive({ kind: "closed", code: "not_found" });
+  assert.match(element.shadowRoot.textContent, /Dashboard unavailable/);
+  assert.equal(element.shadowRoot.querySelector("input"), null);
+  element.remove();
+  assert.equal(unsubscribed, 1);
+});
+
 test("container breakpoints and layouts include both boundary pixels", () => {
   assert.deepEqual(
     [390, 599, 600, 768, 1023, 1024, 1280].map((w) =>

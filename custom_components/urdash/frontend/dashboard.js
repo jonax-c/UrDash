@@ -237,7 +237,7 @@ export class Dashboard {
       this.charts.push(() => clearInterval(clock));
       return time;
     }
-    if (node.type === "tabs") return this.tabs(node);
+    if (node.type === "tabs" || node.type === "floorPlan") return this.tabs(node);
     if (node.type === "image") return this.image(node);
     if (node.type === "details") return this.details(node);
     if (node.type === "flow") {
@@ -649,9 +649,20 @@ export class Dashboard {
   tabs(node) {
     const container = el("section"),
       nav = el("div");
-    container.className = "tile";
+    const spatial = node.type === "floorPlan";
+    container.className = spatial ? "floor-plan" : "tile";
     nav.setAttribute("role", "tablist");
     nav.setAttribute("aria-label", node.label);
+    if (spatial) {
+      nav.className = "floor-map";
+      if (node.backdrop) {
+        const asset = this.doc.assets[node.backdrop.assetId];
+        nav.style.setProperty("--floor-ratio", `${asset.width} / ${asset.height}`);
+        const image = this.image({ ...node.backdrop, fit: "contain", decorative: true });
+        image.classList.add("floor-image");
+        nav.append(image);
+      }
+    }
     container.append(nav);
     const buttons = [],
       panels = [];
@@ -675,6 +686,12 @@ export class Dashboard {
       const prefix = "urdash-" + node.id + "-" + panel.id;
       button.setAttribute("role", "tab");
       body.setAttribute("role", "tabpanel");
+      if (spatial) {
+        const { x, y, width, height } = panel.region;
+        for (const [key, value] of Object.entries({ x, y, width, height }))
+          button.style.setProperty("--room-" + key, `${value}%`);
+        body.tabIndex = 0;
+      }
       button.id = prefix + "-tab";
       body.id = prefix + "-panel";
       button.setAttribute("aria-controls", body.id);
@@ -686,6 +703,10 @@ export class Dashboard {
         const next = {
           ArrowLeft: (index + count - 1) % count,
           ArrowRight: (index + 1) % count,
+          ...(spatial ? {
+            ArrowUp: (index + count - 1) % count,
+            ArrowDown: (index + 1) % count,
+          } : {}),
           Home: 0,
           End: count - 1,
         }[event.key];

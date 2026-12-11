@@ -329,6 +329,70 @@ input.slider-vertical {
 [role="tabpanel"] {
   padding-block: 0.75rem;
 }
+.floor-plan {
+  min-width: 0;
+}
+.floor-map[role="tablist"] {
+  position: relative;
+  display: block;
+  aspect-ratio: var(--floor-ratio, 16 / 9);
+  background: #dce6e2;
+  border-radius: 12px;
+  isolation: isolate;
+}
+.floor-map > .floor-image {
+  position: absolute;
+  inset: 0;
+  max-height: none;
+  height: 100%;
+  pointer-events: none;
+}
+.floor-map > button {
+  position: absolute;
+  inset: var(--room-y) auto auto var(--room-x);
+  width: var(--room-width);
+  height: var(--room-height);
+  min-height: 44px;
+  min-width: 44px;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  border: 2px solid #527b75;
+  border-radius: 7px;
+  background: #f8fcfae8;
+  color: #153b37;
+}
+.floor-map > button[aria-selected="true"] {
+  background: #195e64;
+  color: white;
+}
+.floor-map > button:focus-visible {
+  z-index: 1;
+  outline: 3px solid #a44c00;
+  outline-offset: 2px;
+}
+.floor-plan [role="tabpanel"] > .stack {
+  gap: 0.75rem;
+}
+.floor-plan [role="tabpanel"] > .stack > * {
+  flex: 1 1 14rem;
+}
+[data-profile="phone"] .floor-map[role="tablist"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  aspect-ratio: auto;
+  padding: 0.5rem;
+}
+[data-profile="phone"] .floor-map > .floor-image {
+  position: relative;
+  grid-column: 1 / -1;
+  height: auto;
+}
+[data-profile="phone"] .floor-map > button {
+  position: static;
+  width: auto;
+  height: auto;
+}
 .flow-svg {
   width: 100%;
   min-height: 5rem;

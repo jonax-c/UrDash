@@ -50,6 +50,7 @@ COMMANDS = {
     "revisions/list": PID,
     "revisions/get": {**PID, "revisionId": ID},
     "revisions/checkout": {**WRITE, "revisionId": ID},
+    "revisions/floor_plan": {**WRITE, "revisionId": ID, "nodeId": ID, "regions": dict},
     "projects/share": {**WRITE, "viewers": vol.All([ID], vol.Length(max=128))},
     "generation/start": {
         **WRITE,
@@ -351,6 +352,16 @@ async def dispatch(hass, conn, msg):
     if name == "revisions/checkout":
         return await projects.checkout(
             pid, actor, msg["expectedVersion"], msg["revisionId"]
+        )
+    if name == "revisions/floor_plan":
+        return await projects.save_floor_plan(
+            pid,
+            actor,
+            msg["expectedVersion"],
+            msg["revisionId"],
+            msg["nodeId"],
+            msg["regions"],
+            current_catalog,
         )
     if name == "projects/share":
         for viewer in set(msg["viewers"]):

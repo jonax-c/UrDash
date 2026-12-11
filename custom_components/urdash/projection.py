@@ -4,7 +4,7 @@ from copy import deepcopy
 
 from homeassistant.auth.permissions.const import POLICY_READ
 
-from .contract import CONTRACT, Problem
+from .contract import CONTRACT, Problem, iter_nodes
 from .derived import add_summaries
 from .devices import action_ready, catalog, permitted, reading
 from .projects import access
@@ -59,9 +59,22 @@ def project_view(hass, records, pid, user, preview):
         if "children" in node:
             result["children"] = [redact(child) for child in node["children"]]
         if "panels" in node:
-            result["panels"] = [
-                {**panel, "root": redact(panel["root"])} for panel in node["panels"]
-            ]
+            result["panels"] = []
+            for panel in node["panels"]:
+                safe = {**panel, "root": redact(panel["root"])}
+                if node["type"] == "floorPlan":
+                    dependencies = [
+                        child
+                        for child in iter_nodes(panel["root"])
+                        if "bindingId" in child or "actionId" in child
+                    ]
+                    if dependencies and not any(
+                        child.get("bindingId") in values
+                        or child.get("actionId") in actions
+                        for child in dependencies
+                    ):
+                        safe["label"] = "Unavailable room"
+                result["panels"].append(safe)
         if "connections" in node:
             result["connections"] = [
                 {

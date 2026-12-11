@@ -77,3 +77,11 @@ git archive --format=zip -o .cache/urdash-m2-baseline.zip bb42b50 custom_compone
 ```
 
 測試使用隔離的 HA 與 loopback provider，驗證既有專案、不同的草稿與發布版，以及 OpenAI 選項可以跨版保留。升級前請備份 HA 設定及 UrDash 資料。八案證據與完整客戶端矩陣的驗收進度見實作計畫。
+
+## 平面圖、Lovelace 與便攜專案
+
+- **平面圖**。核准要放入圖中的實體，以 `Show a floor plan with kitchen temperature and room lighting` 生成。UrDash 依 HA 區域分組。若有平面圖影像，透過 **Approved project photos** 核准，以包含 `floor plan` 或 `平面圖` 的描述上傳，建議圖片比例在 1:2 至 5:2。重新生成後可在 **Arrange Floor plan** 以百分比調房間位置與大小。調整會建立新草稿，沿用預覽、發布與 revision 還原。
+- **Lovelace**。先發布 UrDash 專案，在 HA 的 dashboard 資源新增 `/urdash-assets/lovelace.js`，類型選 JavaScript module。到專案編輯頁複製 **Lovelace card configuration** 的設定，貼到 Lovelace 手動卡片。以 UrDash 專案授權管理每位 viewer；發布與還原會同步反映在兩個入口。
+- **便攜專案**。由 owner 在 **Revision history** 選版本並按 **Export selected revision**。檔案包含 dashboard 文件、實體 ID 與核准照片，請妥善保管。到目標 HA 的首頁用 **Import a project revision** 開啟 JSON，勾選存在且可讀的同名實體。匯入會建立新的私人草稿，需明確發布才會產生發布路徑。單次傳輸以 24 MiB 為上限。
+
+M4 已有自動化與隔離 HA 證據。實際瀏覽器與裝置的 M4 互動驗收見 [實作計畫](docs/IMPLEMENTATION_PLAN.md#m4-擴展布局與發布評估)。

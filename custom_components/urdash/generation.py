@@ -11,6 +11,7 @@ from .composition import (
     titled_layer,
 )
 from .contract import CONTRACT, Problem, validate
+from .spatial import arrange_floor_plan
 
 
 def group_fans(controls, actions, catalog):
@@ -306,7 +307,13 @@ def fixture_document(project, catalog):
                 "Select one signed grid power sensor in W or kW and specify whether import or export is positive."
             )
     assets = {}
-    if any(word in brief for word in ("photo", "image", "照片")):
+    if any(
+        word in brief
+        for word in ("photo", "image", "照片", "floor plan", "floorplan", "平面圖")
+    ) and (
+        project.get("images")
+        or any(word in brief for word in ("photo", "image", "照片"))
+    ):
         for image in project.get("images", {}).values():
             key = image["id"]
             assets[key] = {
@@ -444,11 +451,13 @@ def fixture_document(project, catalog):
         "actions": actions,
     }
     arrange(views, brief, doc["theme"], bindings, actions)
-    add_shortcuts(views, brief)
     if len(views) == 1:
         doc["defaultViewId"] = views[0]["id"]
     if assets:
         doc["assets"] = assets
+    arrange_floor_plan(doc, brief, project, catalog)
+    if doc["views"][0]["root"]["type"] != "floorPlan":
+        add_shortcuts(views, brief)
     return doc, diagnostics
 
 

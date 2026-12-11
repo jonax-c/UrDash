@@ -47,6 +47,14 @@ def identifier(value):
     return isinstance(value, str) and IDENT.fullmatch(value)
 
 
+def iter_nodes(root):
+    yield root
+    for child in root.get("children", []):
+        yield from iter_nodes(child)
+    for panel in root.get("panels", []):
+        yield from iter_nodes(panel["root"])
+
+
 def validate_flow(node, path, bindings):
     require(string(node["label"]), path + ".label", "Expected flow label")
     width, height = node["width"], node["height"]
@@ -177,6 +185,7 @@ def validate(doc, catalog):
         PRESENTATION,
         PROFILES,
         chart_thresholds,
+        floor_region,
         state_style,
         validate_presentation,
     )
@@ -410,7 +419,7 @@ def validate(doc, catalog):
                 ("label",),
                 ("viewId", "actionId", "shape", "disabledReason"),
             )
-        if kind == "layer":
+        if kind in ("layer", "floorPlan"):
             extra = (*extra, "backdrop")
         if kind in ("value", "meter", "switch", "slider", "select"):
             extra = (*extra, "stateStyle")
@@ -448,12 +457,21 @@ def validate(doc, catalog):
             path,
             "Exceeded tree budget",
         )
+        if "backdrop" in node:
+            backdrop = node["backdrop"]
+            at = path + ".backdrop"
+            record(
+                backdrop, at, ("assetId",), ("focalPoint",) if kind == "layer" else ()
+            )
+            validate_image(backdrop, at, assets)
+            if kind == "floorPlan":
+                asset = assets[backdrop["assetId"]]
+                require(
+                    0.5 <= asset["width"] / asset["height"] <= 2.5,
+                    at,
+                    "Floor plan images must have a 1:2 to 5:2 aspect ratio",
+                )
         if container:
-            if kind == "layer" and "backdrop" in node:
-                backdrop = node["backdrop"]
-                at = path + ".backdrop"
-                record(backdrop, at, ("assetId",), ("focalPoint",))
-                validate_image(backdrop, at, assets)
             layout(node, path)
             columns = (
                 {
@@ -504,7 +522,9 @@ def validate(doc, catalog):
             from .vector_contract import validate_icon
 
             validate_icon(node, path, doc["bindings"], assets)
-        elif kind == "tabs":
+        elif kind in ("tabs", "floorPlan"):
+            spatial = kind == "floorPlan"
+            limit = c["maxFloorRooms"] if spatial else 16
             require(
                 string(node["label"]),
                 path + ".label",
@@ -512,14 +532,21 @@ def validate(doc, catalog):
             )
             panels = node["panels"]
             require(
-                isinstance(panels, list) and 1 <= len(panels) <= 16,
+                isinstance(panels, list) and 1 <= len(panels) <= limit,
                 path + ".panels",
-                "Expected 1 through 16 tab panels",
+                f"Expected 1 through {limit} panels",
             )
             ids = set()
+            regions = []
             for index, panel in enumerate(panels):
                 p = f"{path}.panels[{index}]"
-                record(panel, p, ("id", "label", "root"))
+                record(
+                    panel,
+                    p,
+                    ("id", "label", "root", "region")
+                    if spatial
+                    else ("id", "label", "root"),
+                )
                 require(
                     identifier(panel["id"]) and panel["id"] not in ids,
                     p + ".id",
@@ -527,6 +554,10 @@ def validate(doc, catalog):
                 )
                 ids.add(panel["id"])
                 require(string(panel["label"]), p + ".label", "Expected tab label")
+                if spatial:
+                    regions.append(
+                        floor_region(panel["region"], regions, p + ".region")
+                    )
                 visit(panel["root"], p + ".root", depth + 1)
         elif kind == "flow":
             validate_flow(node, path, doc["bindings"])

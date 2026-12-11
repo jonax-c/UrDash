@@ -1,10 +1,10 @@
 import { Dashboard, el } from "./dashboard.js";
-import { field, operationId, projectTools, scopePicker } from "./editor.js";
+import { field, operationId, projectTools, scopePicker, transferImport } from "./editor.js";
 
 const contract = fetch(new URL("./contract.json", import.meta.url)).then(
   (response) => response.json(),
 );
-class UrDashPanel extends HTMLElement {
+export class UrDashPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -78,7 +78,9 @@ class UrDashPanel extends HTMLElement {
     return this.epoch;
   }
   async navigate() {
-    const pid = location.pathname.split("/")[2];
+    await this.openPublished(location.pathname.split("/")[2]);
+  }
+  async openPublished(pid) {
     try {
       if (pid) {
         this.frame("Published dashboard");
@@ -143,7 +145,7 @@ class UrDashPanel extends HTMLElement {
     };
     const section = el("section");
     section.append(form);
-    this.main.append(list, section);
+    this.main.append(list, section, transferImport(this, catalog));
   }
   async generate(pid, version, refinement = {}) {
     const epoch = this.frame("Generating dashboard");

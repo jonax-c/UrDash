@@ -10,6 +10,31 @@ def bounded(value, low, high):
     return finite(value) and low <= value <= high
 
 
+def floor_region(region, existing, path):
+    record(region, path, ("x", "y", "width", "height"))
+    x, y, width, height = (region[key] for key in ("x", "y", "width", "height"))
+    require(
+        bounded(x, 0, 100)
+        and bounded(y, 0, 100)
+        and bounded(width, 12, 100)
+        and bounded(height, 16, 100)
+        and x + width <= 100
+        and y + height <= 100,
+        path,
+        "Room must fit in the plan with at least 12% width and 16% height",
+    )
+    right, bottom = x + width, y + height
+    require(
+        all(
+            right <= left or x >= end or bottom <= top or y >= base
+            for left, top, end, base in existing
+        ),
+        path,
+        "Floor plan rooms cannot overlap",
+    )
+    return x, y, right, bottom
+
+
 def color(value):
     return isinstance(value, str) and bool(COLOR.fullmatch(value))
 

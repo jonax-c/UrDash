@@ -65,6 +65,46 @@ def job_record(project, job_id):
     return job
 
 
+def new_project(actor, title, brief, scope):
+    return {
+        "id": uid(),
+        "owner": actor,
+        "title": title,
+        "brief": brief,
+        "scope": list(dict.fromkeys(scope)),
+        "viewers": [],
+        "draft": None,
+        "published": None,
+        "version": 1,
+        "revisions": {},
+        "publications": {},
+        "created": now(),
+        "updated": now(),
+    }
+
+
+def add_draft(project, document, *, provenance, diagnostics=(), plan=None):
+    rid = uid()
+    project["revisions"][rid] = {
+        "id": rid,
+        "projectId": project["id"],
+        "parent": project["draft"],
+        "schemaVersion": document["schemaVersion"],
+        "document": document,
+        "diagnostics": list(diagnostics),
+        "plan": plan,
+        "provenance": provenance,
+        "visualChecks": dict.fromkeys(("phone", "tablet", "desktop"), "unevaluated"),
+        "created": now(),
+    }
+    project.update(draft=rid, version=project["version"] + 1, updated=now())
+    ordered = sorted(project["revisions"].values(), key=lambda item: item["created"])
+    for old in ordered[:-25]:
+        if old["id"] not in (rid, project["published"]):
+            del project["revisions"][old["id"]]
+    return {"revisionId": rid, "version": project["version"]}
+
+
 class Projects:
     def __init__(self, records, persist):
         self.records = records
@@ -89,23 +129,66 @@ class Projects:
             return result
 
     async def create(self, actor, title, brief, scope):
-        pid = uid()
-        p = {
-            "id": pid,
-            "owner": actor,
-            "title": title,
-            "brief": brief,
-            "scope": list(dict.fromkeys(scope)),
-            "viewers": [],
-            "draft": None,
-            "published": None,
-            "version": 1,
-            "revisions": {},
-            "publications": {},
-            "created": now(),
-            "updated": now(),
-        }
+        p = new_project(actor, title, brief, scope)
+        pid = p["id"]
         return await self.change(pid, lambda _: (p, {"projectId": pid, "version": 1}))
+
+    async def save_floor_plan(
+        self, pid, actor, expected, revision, node, regions, catalog
+    ):
+        from .spatial import set_regions
+
+        def edit(p):
+            access({pid: p}, pid, actor, True)
+            check_version(p, expected)
+            if p["draft"] != revision:
+                raise Problem(
+                    "stale_revision", "Open the current draft before moving rooms."
+                )
+            if p.get("job", {}).get("status") in ACTIVE:
+                raise Problem(
+                    "operation_conflict",
+                    "Wait for generation to finish before moving rooms.",
+                )
+            base = find_revision(p, revision)
+            document = deepcopy(base["document"])
+            set_regions(document, node, regions)
+            validate_project_document(p, document, catalog(p["scope"]))
+            return p, add_draft(
+                p, document, provenance="floor-plan", diagnostics=base["diagnostics"]
+            )
+
+        return await self.change(pid, edit)
+
+    async def import_draft(
+        self, actor, document, scope, images, catalog, store, remove
+    ):
+        p = new_project(actor, document["title"], document["title"], scope)
+        p["images"] = images
+        pid = p["id"]
+
+        def validate_import():
+            allowed = catalog(scope)
+            if set(scope) - allowed.keys():
+                raise Problem(
+                    "capability_unavailable",
+                    "An approved import entity is unavailable.",
+                )
+            validate_project_document(p, document, allowed)
+
+        async with self.lock:
+            validate_import()
+            try:
+                await store(pid)
+                validate_import()
+                result = add_draft(p, document, provenance="portable-export")
+                records = {**self.records, pid: p}
+                await self.persist(records)
+            except Exception:
+                await remove(pid)
+                raise
+            self.records = records
+        return {"projectId": pid, **result}
 
     async def update(self, pid, actor, expected, fields, catalog):
         def edit(p):
@@ -229,31 +312,12 @@ class Projects:
             if time() >= job["deadline"]:
                 raise Problem("generation_timeout", "Generation timed out. Retry.")
             validate_project_document(p, doc, catalog(p["scope"]))
-            rid = uid()
-            p["revisions"][rid] = {
-                "id": rid,
-                "projectId": pid,
-                "parent": p["draft"],
-                "schemaVersion": doc["schemaVersion"],
-                "document": doc,
-                "diagnostics": diagnostics,
-                "plan": plan,
-                "provenance": provenance,
-                "visualChecks": dict.fromkeys(
-                    ("phone", "tablet", "desktop"), "unevaluated"
-                ),
-                "created": now(),
-            }
-            p.update(draft=rid, version=p["version"] + 1, updated=now())
-            ordered = sorted(p["revisions"].values(), key=lambda item: item["created"])
-            for old in ordered[:-25]:
-                if old["id"] not in (rid, p["published"]):
-                    del p["revisions"][old["id"]]
             job.update(
                 status="completed",
-                revisionId=rid,
-                version=p["version"],
                 repairs=repairs,
+                **add_draft(
+                    p, doc, provenance=provenance, diagnostics=diagnostics, plan=plan
+                ),
             )
             return p, job
 

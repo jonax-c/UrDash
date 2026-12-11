@@ -4,7 +4,14 @@ from copy import deepcopy
 from hashlib import sha256
 
 from .composition import add_shortcuts
-from .contract import CONTRACT, Problem, identifier, require, validate
+from .contract import (
+    CONTRACT,
+    Problem,
+    identifier,
+    iter_nodes,
+    require,
+    validate,
+)
 from .derived import binding_type
 from .generation import fixture_document
 
@@ -124,16 +131,8 @@ INSTRUCTIONS = (
 )
 
 
-def nodes(root):
-    yield root
-    for child in root.get("children", []):
-        yield from nodes(child)
-    for panel in root.get("panels", []):
-        yield from nodes(panel["root"])
-
-
 def control_slot(node):
-    return "actionId" in node or node["type"] == "tabs"
+    return "actionId" in node or node["type"] in ("tabs", "floorPlan")
 
 
 def plan_slots(plan, slots):
@@ -170,9 +169,11 @@ def plan_slots(plan, slots):
                 "Use a supplied control slot",
             )
         for key in controls:
-            if slots[key]["type"] == "tabs":
+            if slots[key]["type"] in ("tabs", "floorPlan"):
                 require(
-                    key not in compound, "$.views.controls", "Use each tab group once"
+                    key not in compound,
+                    "$.views.controls",
+                    "Use each grouped control once",
                 )
                 compound.add(key)
         require(
@@ -181,6 +182,14 @@ def plan_slots(plan, slots):
             "Duplicate slot in a view",
         )
     require(len(plan["unresolved"]) <= 16, "$.unresolved", "Too many warnings")
+    require(
+        all(
+            node["type"] != "floorPlan" or key in compound
+            for key, node in slots.items()
+        ),
+        "$.views.controls",
+        "Include the requested floor plan once",
+    )
     return plan
 
 
@@ -329,10 +338,18 @@ def build_document(source, plan, proposal, slots, catalog, brief):
                 .get("placement")
             ) and placement.get("columns", 1) > columns["desktop"]:
                 item["responsive"] = {**item["responsive"], "desktop": {}}
+            if item["type"] == "floorPlan":
+                item["responsive"] = {
+                    profile: {"placement": {"columns": count}}
+                    for profile, count in columns.items()
+                    if count > 1
+                }
+                if not item["responsive"]:
+                    del item["responsive"]
             children.append(item)
             for edge in item.get("connections", []):
                 include_binding(edge["bindingId"])
-            for member in nodes(item):
+            for member in iter_nodes(item):
                 if member["type"] == "image":
                     assets[member["assetId"]] = source["assets"][member["assetId"]]
                 if backdrop := member.get("backdrop"):
@@ -392,7 +409,7 @@ def editable_targets(doc, view_id=None, node_id=None):
             continue
         if not node_id:
             targets["view:" + view["id"]] = view
-        for node in nodes(view["root"]):
+        for node in iter_nodes(view["root"]):
             if not node_id or node["id"] == node_id:
                 targets["node:" + node["id"]] = node
     if not targets or (view_id and view_id not in view_ids):
@@ -562,10 +579,11 @@ async def generate(provider, project, catalog, request, on_repair=None):
     slots = {
         node["id"]: node
         for view in source["views"]
-        for node in view["root"]["children"]
+        for node in (view["root"].get("children") or [view["root"]])
         if "bindingId" in node
         or "actionId" in node
-        or node["type"] in ("clock", "image", "flow", "tabs", "layer", "grid")
+        or node["type"]
+        in ("clock", "image", "flow", "tabs", "floorPlan", "layer", "grid")
     }
     context["slots"] = []
     for key, node in slots.items():
@@ -579,7 +597,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
                 if child["type"] == "text"
             ),
             "Photo-backed weather"
-            if any(member.get("backdrop") for member in nodes(node))
+            if any(member.get("backdrop") for member in iter_nodes(node))
             else "Grouped readings",
         )
         summary = {
@@ -598,7 +616,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
             )
         if action:
             summary.update(operation=action["operation"], input=action["input"])
-        if node["type"] == "tabs":
+        if node["type"] in ("tabs", "floorPlan"):
             summary["panels"] = [panel["label"] for panel in node["panels"]]
         context["slots"].append(summary)
     if project.get("draft"):
@@ -610,7 +628,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
         "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
-        "switch, slider, select, tabs and button slots in controls. Include all requested supported slots and list unsupported needs.",
+        "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),
