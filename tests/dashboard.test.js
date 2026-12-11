@@ -102,6 +102,88 @@ test("floor rooms share keyboard and touch targets across widths and stay bound 
   host.remove();
 });
 
+test("floor artwork stays quiet while loading and failures leave a separate fallback", async (t) => {
+  t.mock.method(URL, "createObjectURL", () => "blob:floor");
+  t.mock.method(URL, "revokeObjectURL", () => {});
+  const host = document.createElement("section");
+  let finish, fail;
+  const view = new Dashboard(host, spec, assert.fail, assert.fail, false, "en",
+    undefined, undefined, () => new Promise((resolve, reject) => {
+      finish = resolve;
+      fail = reject;
+    }));
+  const snapshotWithImage = () => {
+    const event = floorSnapshot();
+    event.document.views[0].root.backdrop = { assetId: "plan" };
+    event.document.assets = { plan: { type: "image", width: 600, height: 360 } };
+    return event;
+  };
+  const note = () => host.querySelector(".floor-image-status");
+  const map = () => host.querySelector(".floor-map");
+  const frame = () => map().querySelector(".floor-image");
+  const unavailable = () => {
+    assert.equal(note().hidden, false);
+    assert.equal(note().previousElementSibling, map());
+    assert.match(note().textContent, /Room controls are available/);
+    assert.equal(map().querySelector("figcaption"), null);
+    assert.equal(map().querySelectorAll('[role="tab"]').length, 2);
+  };
+
+  view.event(snapshotWithImage());
+  view.resize(1280);
+  assert.equal(note().hidden, true);
+  assert.equal(frame().hasAttribute("aria-busy"), true);
+  assert.equal(frame().textContent, "");
+  assert.equal(Number(map().style.getPropertyValue("--floor-ratio")), 600 / 360);
+  finish(new Blob(["approved plan"]));
+  await Promise.resolve();
+  const img = frame().querySelector("img");
+  img.dispatchEvent(new window.Event("load"));
+  assert.equal(frame().hasAttribute("aria-busy"), false);
+  assert.equal(note().hidden, true);
+  assert.equal(img.style.objectFit, "contain");
+  img.dispatchEvent(new window.Event("error"));
+  unavailable();
+  assert.equal(frame().hidden, true);
+  assert.equal(frame().hasAttribute("aria-busy"), false);
+
+  view.event(snapshotWithImage());
+  fail(new Error("HTTP 404"));
+  await Promise.resolve();
+  unavailable();
+  assert.equal(frame().hidden, true);
+  view.resize(390);
+  button(host, "Hall").click();
+  assert.equal(button(host, "Hall").getAttribute("aria-selected"), "true");
+
+  const noAsset = snapshotWithImage();
+  delete noAsset.document.assets;
+  view.event(noAsset);
+  unavailable();
+  assert.equal(frame(), null);
+  assert.equal(Number(map().style.getPropertyValue("--floor-ratio")), 16 / 9);
+
+  const portrait = snapshotWithImage();
+  portrait.document.assets.plan = { type: "image", width: 300, height: 600 };
+  portrait.document.views[0].root.panels[1].region.width = 14;
+  view.event(portrait);
+  assert.equal(map().dataset.roomLayout, "list");
+  view.dispose();
+});
+
+test("floor map stylesheet caps the wide map without applying the photo ratio to the room list", async () => {
+  const sheet = new window.CSSStyleSheet();
+  sheet.replaceSync(await readFile(new URL("panel.css", assets), "utf8"));
+  const rules = [...sheet.cssRules];
+  const wide = rules.find((rule) => rule.selectorText === '.floor-map[role="tablist"]');
+  assert.equal(wide.style.getPropertyValue("aspect-ratio"), "var(--floor-ratio)");
+  assert.equal(wide.style.getPropertyValue("max-inline-size"), "min(48rem, calc(24rem * var(--floor-ratio)))");
+  const compact = rules.find((rule) => rule.selectorText?.includes('[data-room-layout="list"]') && rule.selectorText?.endsWith('[role="tablist"]'));
+  assert.equal(compact.style.getPropertyValue("aspect-ratio"), "auto");
+  const hidden = rules.find((rule) => rule.selectorText === ".floor-map > .floor-image[hidden]");
+  assert.equal(hidden.style.getPropertyValue("display"), "none");
+});
+
 test("Lovelace card subscribes only to the selected publication and clears revoked data", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => ({ json: async () => spec });

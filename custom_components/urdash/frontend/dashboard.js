@@ -599,7 +599,7 @@ export class Dashboard {
     update();
     return tile;
   }
-  image(node) {
+  image(node, onUnavailable) {
     const asset = this.doc.assets[node.assetId];
     const frame = el("figure");
     frame.className = "project-image";
@@ -615,12 +615,17 @@ export class Dashboard {
     const fetch = new AbortController();
     frame.setAttribute("aria-busy", "true");
     let url;
-    const finish = (content) => {
-      frame.replaceChildren(content);
+    const unavailable = () => {
+      if (onUnavailable) {
+        frame.replaceChildren();
+        onUnavailable(frame);
+      } else {
+        frame.replaceChildren(fallback);
+      }
       frame.removeAttribute("aria-busy");
     };
-    image.onload = () => finish(image);
-    image.onerror = () => finish(fallback);
+    image.onload = () => frame.removeAttribute("aria-busy");
+    image.onerror = unavailable;
     const load = async () => {
       try {
         const blob = await this.fetchImage(
@@ -630,13 +635,12 @@ export class Dashboard {
         );
         if (fetch.signal.aborted) return;
         url = URL.createObjectURL(blob);
+        frame.append(image);
         image.src = url;
-        frame.replaceChildren(image);
       } catch {
-        if (!fetch.signal.aborted) finish(fallback);
+        if (!fetch.signal.aborted) unavailable();
       }
     };
-    frame.append(fallback);
     this.charts.push(() => {
       fetch.abort();
       image.onload = image.onerror = null;
@@ -653,17 +657,42 @@ export class Dashboard {
     container.className = spatial ? "floor-plan" : "tile";
     nav.setAttribute("role", "tablist");
     nav.setAttribute("aria-label", node.label);
+    container.append(nav);
     if (spatial) {
       nav.className = "floor-map";
+      const asset = this.doc.assets?.[node.backdrop?.assetId];
+      const ratio = asset ? asset.width / asset.height : 16 / 9;
+      nav.style.setProperty("--floor-ratio", String(ratio));
+      // Very narrow artwork or small regions use the same controls in a list.
+      const mapWidth = Math.min(this.contract.breakpoints.tablet / 16, 24 * ratio);
+      if (node.panels.some(({ region }) =>
+        Math.min(mapWidth * region.width, (mapWidth / ratio) * region.height) / 100 < 2.75,
+      )) nav.dataset.roomLayout = "list";
       if (node.backdrop) {
-        const asset = this.doc.assets[node.backdrop.assetId];
-        nav.style.setProperty("--floor-ratio", `${asset.width} / ${asset.height}`);
-        const image = this.image({ ...node.backdrop, fit: "contain", decorative: true });
-        image.classList.add("floor-image");
-        nav.append(image);
+        const note = el("p");
+        note.className = "floor-image-status";
+        note.setAttribute("role", "status");
+        note.hidden = true;
+        container.append(note);
+        const showUnavailable = () => {
+          note.textContent = "Floor plan image unavailable. Room controls are available.";
+          note.hidden = false;
+        };
+        if (asset) {
+          const image = this.image(
+            { ...node.backdrop, fit: "contain", decorative: true },
+            (frame) => {
+              frame.hidden = true;
+              showUnavailable();
+            },
+          );
+          image.classList.add("floor-image");
+          nav.append(image);
+        } else {
+          showUnavailable();
+        }
       }
     }
-    container.append(nav);
     const buttons = [],
       panels = [];
     const activate = (index, focus = false) => {

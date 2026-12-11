@@ -175,7 +175,9 @@ async def prepare_m4(
     return project, original, revision, recovered, card
 
 
-async def verify_m4_restart(owner, viewer, viewer_id, session, url, state):
+async def verify_m4_restart(
+    owner, viewer, viewer_id, session, url, state, folder, headers
+):
     project, original, revision, recovered, card = state
     listed = await owner.request("lovelace/resources/list")
     assert any(
@@ -198,6 +200,26 @@ async def verify_m4_restart(owner, viewer, viewer_id, session, url, state):
     await viewer.request("urdash/dashboard/subscribe", **project, preview=False)
     snapshot = await viewer.event("snapshot")
     assert snapshot["revisionId"] == revision
+    asset_id = snapshot["document"]["views"][0]["root"]["backdrop"]["assetId"]
+    photo_url = f"{url}/api/urdash/images/{project['projectId']}/{asset_id}"
+    photo_params = {"revision": revision, "preview": "0"}
+    async with session.get(photo_url, params=photo_params, headers=headers) as response:
+        assert response.status == 200 and response.content_type == "image/webp"
+        with Image.open(BytesIO(await response.read())) as photo:
+            assert photo.size == (600, 360)
+            photo.load()
+    file = folder / ".storage" / "urdash.v3.images" / project["projectId"] / asset_id
+    temporarily_missing = file.with_suffix(".held")
+    file.rename(temporarily_missing)
+    try:
+        async with session.get(
+            photo_url, params=photo_params, headers=headers
+        ) as response:
+            assert response.status == 404
+        info = await owner.request("urdash/projects/get", **project)
+        assert info["published"] == revision
+    finally:
+        temporarily_missing.rename(file)
     action_node = next(
         node
         for panel in snapshot["document"]["views"][0]["root"]["panels"]
@@ -244,6 +266,6 @@ async def verify_m4_restart(owner, viewer, viewer_id, session, url, state):
         viewers=[viewer_id],
     )
     print(
-        "PASS floor edit and stale write, owner-only export, damaged and denied import rollback, private photo round-trip, Lovelace resource/config, restart, restore and viewer revocation",
+        "PASS floor edit, published photo and missing-file fallback, owner-only export, damaged and denied import rollback, private photo round-trip, Lovelace resource/config, restart, restore and viewer revocation",
         flush=True,
     )

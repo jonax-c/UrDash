@@ -335,7 +335,10 @@ input.slider-vertical {
 .floor-map[role="tablist"] {
   position: relative;
   display: block;
-  aspect-ratio: var(--floor-ratio, 16 / 9);
+  inline-size: 100%;
+  max-inline-size: min(48rem, calc(24rem * var(--floor-ratio)));
+  margin-inline: auto;
+  aspect-ratio: var(--floor-ratio);
   background: #dce6e2;
   border-radius: 12px;
   isolation: isolate;
@@ -346,6 +349,12 @@ input.slider-vertical {
   max-height: none;
   height: 100%;
   pointer-events: none;
+}
+.floor-map > .floor-image[hidden] {
+  display: none;
+}
+.floor-image-status {
+  margin: 0.75rem auto 0;
 }
 .floor-map > button {
   position: absolute;
@@ -376,19 +385,22 @@ input.slider-vertical {
 .floor-plan [role="tabpanel"] > .stack > * {
   flex: 1 1 14rem;
 }
-[data-profile="phone"] .floor-map[role="tablist"] {
+:is([data-profile="phone"] .floor-map, .floor-map[data-room-layout="list"])[role="tablist"] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
+  max-inline-size: 48rem;
   aspect-ratio: auto;
   padding: 0.5rem;
 }
-[data-profile="phone"] .floor-map > .floor-image {
+:is([data-profile="phone"] .floor-map, .floor-map[data-room-layout="list"]) > .floor-image {
   position: relative;
   grid-column: 1 / -1;
   height: auto;
+  max-inline-size: min(100%, calc(20rem * var(--floor-ratio)));
+  justify-self: center;
 }
-[data-profile="phone"] .floor-map > button {
+:is([data-profile="phone"] .floor-map, .floor-map[data-room-layout="list"]) > button {
   position: static;
   width: auto;
   height: auto;

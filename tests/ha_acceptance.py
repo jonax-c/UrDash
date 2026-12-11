@@ -333,7 +333,7 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
             input=False,
             **action,
         )
-        await verify_m4_restart(owner, viewer, user, session, url, m4)
+        await verify_m4_restart(owner, viewer, user, session, url, m4, folder, headers)
         await verify_revision_lifecycle(owner, viewer, project, rid)
         await verify_beta(owner, viewer, user, session, url, headers)
         await verify_images(owner, viewer_token, user, session, url, headers)
