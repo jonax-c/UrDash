@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已簽收（2026-12-10）。** 監督者的真實瀏覽器驗收與實例／合約／DOM 測試均通過。 |
 | M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | **已簽收。** 監督者真實 provider 瀏覽器驗收、實機 API 補驗與失敗／復原自動化均通過。 |
-| M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | **八案功能與 DOM 自動化已驗，M3 未簽收。** 18130 的 52 張實拍構圖通過 7/8（001–004／006–008）。005 桌面通過，窄版讀值遮住湖面，修正待重拍。實機、真實 provider 天氣及效能證據待補。同專案 v3 升降版已驗。 |
+| M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | **構圖 8/8、功能與 DOM 自動化 8/8，M3 未簽收。** 18131 實拍補齊 005 窄版。剩實機操作與支援矩陣、真實 provider 天氣圖稿、正式效能樣本。同專案 v3 升降版已驗。 |
 | M4 擴展布局與發布評估 | §1、§12、§13 M4、§14。空間平面及互動、Lovelace adapter 與專案匯出是初始側欄交付以後的獨立關卡。 | 平面互動在觸控、鍵盤、窄版可操作；Lovelace 與匯出通過安全發布及復原評估才提供。記錄評估結果與提供範圍。 | 待評估及驗收；本輪沒有實作。 |
 
 ## 章節需求與測試對照
@@ -53,8 +53,8 @@
 | 002 Activity and system | 淺色凸面、七 bars、分段電池、habit rings、focus sparkline。Water 5/7→6/7 只更新該弧與文字；改某日及插入歷史缺值，驗 bar 及線中斷。 | 自動化通過。Water 5/7→6/7，另一環 3/7 不變。七個 HA 當地日桶中只改第三天，focus 實際插入缺桶後 DOM 斷線，分段電池與不可用極值時間可讀。**第五批構圖通過。** |
 | 003 Sculpted mobile controls | 凹槽垂直軌、雙陰影、天氣／媒體、圓捷徑、底 dock。暫停並設音量 35%，圖示及軌道反映播放狀態、鄰值獨立；鍵盤與觸控均能垂直調整。 | 自動化通過。媒體暫停與音量 35%，相鄰燈亮度不變。DOM 驗 ArrowUp、焦點、雙陰影的垂直控制、圓捷徑與手機 dock。手機系統捷徑有停用說明。**第五批構圖通過。** |
 | 004 Mobile sensors and dimmers | 時鐘問候、雙感測卡、填色 sparkline／極值時間與寬燈控。兩段不同已知歷史驗各自值、時間、單位、gaps；一盞燈 10%，相鄰維持 off。 | 自動化通過。兩條實際 Recorder 歷史各驗缺值、單位與原始極值時間；一燈 10%，相鄰燈保持 off。DOM 驗 clock、area 與滑桿。**第五批構圖通過。** |
-| 005 Wide weather and rooms | 16 欄、照片天氣、hourly 曲線、daily 範圍及圖示、媒體與房間照片。改一小時與一個日低溫，驗各自位置與當地標籤；手機可分辨兩序列。 | 自動化通過。真實 hourly／daily 各改單點，時間位置不變。DOM 驗桌面 10／6 欄、照片場景及兩種圖形。**18130 桌面構圖通過。390／768 px 預報可讀，但天氣讀值仍遮湖面，窄版已改靠起始側縮合，待重拍。** |
-| 006 Room and EV kiosk | 三欄、房間照片、短鈕、EV、calendar/camera、tabbed controls。選兩風扇之一改速度只影響選定目標；EV 變 76%，可開授權 details，受限 viewer 看 camera unavailable。 | 自動化通過。DOM 驗三欄／單欄、照片、膠囊捷徑、EV bar 與 tab；HA 驗風扇目標獨立、EV 76% 及攝影機明細對未授權查看者拒絕。**18130 三寬構圖通過，桌面房照 3:4、窄版 1:1。Camera 真實串流待實機。** |
+| 005 Wide weather and rooms | 16 欄、照片天氣、hourly 曲線、daily 範圍及圖示、媒體與房間照片。改一小時與一個日低溫，驗各自位置與當地標籤；手機可分辨兩序列。 | 自動化通過。真實 hourly／daily 各改單點，時間位置不變。DOM 驗桌面 10／6 欄、照片場景及兩種圖形。**18131 三寬構圖通過。390／768 px 預覽與發布可見湖面、山脊及清楚讀值，預報依寬度分列或並排。** |
+| 006 Room and EV kiosk | 三欄、房間照片、短鈕、EV、calendar/camera、tabbed controls。選兩風扇之一改速度只影響選定目標；EV 變 76%，可開授權 details，受限 viewer 看 camera unavailable。 | 自動化通過。DOM 驗三欄／單欄、照片、膠囊捷徑、EV bar 與 tab；HA 驗風扇目標獨立、EV 76% 及攝影機明細對未授權查看者拒絕。**18131 三寬構圖通過，桌面房照 3:4、窄版 1:1。Camera 真實串流待實機。** |
 | 007 Dark home overview | 半透明 favorites／status、房間彙總及 threshold 上色電價 bars。跨門檻驗高度／顏色，開廚房窗只改廚房及 security summary，其餘房間保持。 | 自動化通過。真實 HA 每小時電價 5→7 跨過 6，DOM 驗 bar 高度、顏色及說明。廚房窗打開，安全摘要更新，臥室不變。**第五批構圖通過。** |
 | 008 Heating and utilities | 時鐘 rail、供暖溫度、tank／bar、電池、liquid meter、在地化開關。油 36%→60% 同步兩 fill 與 label；分驗年 m³、日 L，切換 heating light；綠色 emergency switch 關閉仍讀 AUS。 | 自動化通過。油位 36%→60% 同步更新 tank 與 bar，年 m³／日 L 各自顯示，燈關閉讀 AUS。DOM 與第五批實拍確認桌面側欄單行時鐘。掃地機另驗高風險確認。**第五批構圖通過。** |
 
@@ -157,19 +157,15 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 
 `make check` 的 `tests/ha_references.py` 依序在同一個隔離 HA 完成八個專案的建立、提示生成、預覽與發布。`tests/ha_reference_dom.js` 以正式 Dashboard renderer 重播實際 HA 文件、讀值及配套 series，比對每案 1280／390 的組合與狀態。可重跑證據留在 `.cache/m3-references/evidence.json`、`001–008` 的雙寬 HTML 與 layout JSON。證據包含提示、scope、照片 ID、renderer 封包 hash 與獨立 fixture hash。HTML 記錄 DOM 結構。實際像素及尚待實機的可及性見 [M3 參考構圖與截圖索引](M3_VISUAL_EVIDENCE.md)。
 
-**(a) 本機完成。** 照片背景由核准的 asset ID 取得，保留焦點與圖層；手機 dock、桌面 rail 和實際 view target 共用邏輯。Recorder 短期／長期查詢有 5 分鐘、小時及七個 HA 當地日的桶，保留缺值，原始極值含發生時間，統計極值無發生時間時明示。已實測真實 Recorder 日／時統計及雙原始歷史。掃地機啟動需 30 秒效期且一次性的確認，綁定登入者、專案、發布版、操作與型別輸入。驗無確認、跨欄位、重播、到期、裝置失敗或變不可用與成功。涉及憑證的門鎖或警報維持使用 HA 原生流程。兩種天氣向量外觀已有 provider 替身回歸，同一 weather binding 不變。八案功能與 DOM 8/8，實拍構圖 7/8，M3 未簽收。
+**(a) 本機完成。** 照片背景由核准的 asset ID 取得，保留焦點與圖層；手機 dock、桌面 rail 和實際 view target 共用邏輯。Recorder 短期／長期查詢有 5 分鐘、小時及七個 HA 當地日的桶，保留缺值，原始極值含發生時間，統計極值無發生時間時明示。已實測真實 Recorder 日／時統計及雙原始歷史。掃地機啟動需 30 秒效期且一次性的確認，綁定登入者、專案、發布版、操作與型別輸入。驗無確認、跨欄位、重播、到期、裝置失敗或變不可用與成功。涉及憑證的門鎖或警報維持使用 HA 原生流程。兩種天氣向量外觀已有 provider 替身回歸，同一 weather binding 不變。八案功能、DOM 與實拍構圖均為 8/8，M3 未簽收。
 
 **(b) 監督者清單。** 監督者環境需同一個具擴充 fixtures 的隔離 HA，沿用包裝品與 `tests/ha/configuration.yaml`。目前 tailnet 監督者實例仍保留既有三個模擬實體及專案。
 
-1. 窄版疊層修正後，重拍 005 的 390／768 px 預覽與發布，驗山湖焦點、裁切及讀值對比。005 桌面與其餘七案已有 18130 通過證據。監督者既有 19/20 截圖保留為基本面板證據。
-2. 用鍵盤 Tab／Shift+Tab、Enter／Space 操作導覽和按鈕，用 Left/Right/Home/End 驗 tabs 及 Up/Down/Home/End 驗垂直音量，確認焦點可見。用實體手機觸控與拖動，拖動中由另一客戶端更新讀值，檢查滑桿手勢與 tab 目標未被換掉。確認切到 dock 或 rail 後，同一按鈕仍通往同一 view。
-3. 用 VoiceOver 或 TalkBack 驗 view、tabs、switch 開／關、range 值及單位、不可用與確認訊息；驗圖表可讀的時間、缺值與來源，照片 alt 與裝飾圖語意，窄版長標籤與色彩對比。
-4. 用真實 provider 在相同 weather scope 生成兩套不同 artwork，驗當前及預報的 day/night、未知／撤權 fallback。比對 style-only 後 binding；在降雨循環中改溫度、切 snow、隱藏／顯示頁面、按 Pause animations、切換系統 reduced motion，最後離開頁面。已授權的 Camera 開啟原生明細後切頁或撤權，確認串流停止；回原頁以受限 viewer 重試須被拒絕。
-5. 在 Companion App iOS WKWebView 與 Android WebView 各跑最少窄版、重連及原生明細；記錄 OS、App、WebView 與 HA 版號，確認實際觸控。單純瀏覽器 Playwright 兩寬面板抽驗已記錄。
+18131 的八案構圖已通過。剩餘操作見 [M3 實機與效能驗收](#m3-實機與效能驗收)，監督者既有 19/20 截圖保留為基本面板證據。
 
-**(c) 核准素材。** Chi 核准的 005 天氣背景及 005／006 共用房照已用於 18129 實拍與修正版重拍 fixture。素材已備齊。
+**(c) 核准素材。** Chi 核准的 005 天氣背景及 005／006 共用房照已用於 18131 實拍，構圖驗收完成。
 
-完整簽收前仍要用現場尺寸比對卡片組合與權限狀態，並採足量真實 provider 及最低硬體樣本確認正式效能門檻。M4 留待監督者於 M3 簽收後另行指示。
+M4 留待監督者於 M3 簽收後另行指示。
 
 ### M3 本輪最終測試、版本與部署
 
@@ -259,3 +255,25 @@ Chi 核准的新 JPEG 只供隔離驗收，留於 `.cache/m3-references/approved
 `make check` 退出 0，Python 50/50、DOM 12/12、lint、封包與隔離 HA 八案整合全過。**M3 未簽收，M4 暫不推進。** 構圖只剩 005 窄版複驗。實體鍵盤／觸控、VoiceOver 或 TalkBack、iOS／Android Companion、動畫與 Camera 權限生命週期、真實 provider 天氣圖稿及正式效能樣本仍待驗。§15 維持排除。
 
 窄版修正在獨立 HA `100.83.197.1:18131` 通過 API 驗證，報告、revision 與指令見 [005 窄版重拍環境](M3_VISUAL_EVIDENCE.md#005-窄版重拍環境)。18123 的 OpenAI 設定未存取。
+
+### 18131 實拍複驗
+
+52 張截圖與 18131 的 Chromium、封包、fixture 及各案 revision 對上。005 的 390／768 px 預覽與發布四張均通過，其他七案沒有構圖退步。**構圖 8/8，無須再重拍。** [逐案判定與原始 PNG](M3_VISUAL_EVIDENCE.md#窄版天氣疊層實拍)
+
+本輪僅更新驗收文件。`make check` 退出 0，Python 50/50、DOM 12/12、lint、ZIP、隔離 HA 八案功能與版面整合均通過。重建封包 SHA-256 與 18131 實拍相同。測試一樣使用 deterministic adapter。18123 的 OpenAI 設定未存取。
+
+### M3 實機與效能驗收
+
+| 待驗項目 | 通過證據 |
+| --- | --- |
+| 鍵盤、觸控、輔助工具及 Companion | 桌面鍵盤驗導覽、tabs、焦點及垂直音量。iOS／Android Companion 各驗觸控拖動、外來更新不打斷拖動、窄版、重連與原生明細。用 VoiceOver 或 TalkBack 確認控制名稱、值、單位、不可用、確認訊息及圖表／照片語意。記錄裝置、OS、App、WebView／瀏覽器及 HA 版本。 |
+| 動畫生命週期及 Camera | 真實客戶端驗雨雪切換、讀值更新時連續播放、切頁／背景暫停與恢復、Pause animations、系統減少動態及卸載。以授權帳號開啟實際 Camera 串流，切頁及撤權後確認停止，受限 viewer 重試被拒絕。 |
+| 真實 provider 天氣與效能 | 在同一 weather scope 生成兩套不同向量，驗當前／預報、日夜、缺值及撤權替代狀態，再驗只改風格時 binding 保留。以真實 provider 量生成成功率、修補率及延遲，以代表性最低配裝置量並行訂閱與更新回應，據此定支援矩陣及門檻。 |
+
+需要 Chi 配合的最小清單
+
+1. 安排一個可用鍵盤的桌面時段及各一台能登入測試 HA 的 iOS／Android Companion 手機。較低配、且具代表性的手機可兼作效能樣本。任一台開啟 VoiceOver 或 TalkBack 即可完成螢幕閱讀器驗收。
+2. 提供一條可實際播放的測試 Camera 串流，讓監督者能用授權及受限帳號驗切頁與撤權。
+3. 安排一個可沿用既有 OpenAI 設定的真實 provider 驗收時段，合併天氣圖稿與生成效能取樣。沿用現有設定即可。
+
+上述證據未齊，**M3 未簽收，M4 暫不推進。** §15 維持排除。

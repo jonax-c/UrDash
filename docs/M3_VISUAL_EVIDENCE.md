@@ -1,6 +1,6 @@
 # M3 參考構圖與截圖索引
 
-最新判定見[照片版面修正版實拍](#照片版面修正版實拍)。
+最新判定見[窄版天氣疊層實拍](#窄版天氣疊層實拍)。
 
 ## 2026-12-11 監督者實際擷取
 
@@ -228,3 +228,20 @@ python tests/m3_capture.py .cache/m3-references/narrow-photo-capture/evidence.js
   --login-file .cache/m3-capture-narrow-photo-login.json --case 005 \
   --output .cache/m3-references/captures-narrow-photo
 ```
+
+## 窄版天氣疊層實拍
+
+18131 的 Chromium `159.0.8154.6` 實拍共 52 張，預覽／發布各 26 張，監督者回報零 `pageerror`。依 18131 報告核對全部檔名、寬度、PNG 解碼，以及索引的專案、revision、view、封包和 fixture 指紋。以 18130 為基準，005 以外的 46 張有 34 張逐像素相同，其餘差異限於時鐘文字或導覽左緣兩個像素欄。[實拍索引](../.cache/m3-references/captures-narrow/index.json) · [18131 fixture 報告](../.cache/m3-references/narrow-photo-capture/evidence.json)
+
+| 案例 | 構圖判定與證據 |
+| --- | --- |
+| 001 | **通過，無退步。** 兩張發布圖逐像素相同，兩張預覽只有導覽左緣細微差異。電網、歷史柱和燈具分組維持。[1280](../.cache/m3-references/captures-narrow/001-published-1280-1.png)／[390](../.cache/m3-references/captures-narrow/001-preview-390-1.png) |
+| 002 | **通過，無退步。** 四張逐像素相同，維持七日柱、電池、習慣環及 Focus 缺值。[1024](../.cache/m3-references/captures-narrow/002-published-1024-1.png)／[390](../.cache/m3-references/captures-narrow/002-preview-390-1.png) |
+| 003 | **通過，無退步。** 十二張逐像素相同，凹槽雙軌、天氣／媒體分組及底部 dock 維持。[720](../.cache/m3-references/captures-narrow/003-published-720-1.png)／[390](../.cache/m3-references/captures-narrow/003-preview-390-1.png) |
+| 004 | **通過，無退步。** 四張的差異限於時鐘和一張預覽的導覽左緣，雙感測圖、極值／缺值與燈控維持。[575](../.cache/m3-references/captures-narrow/004-published-575-1.png)／[390](../.cache/m3-references/captures-narrow/004-preview-390-1.png) |
+| 005 | **通過。** 390／768 px 的預覽與發布共四張，左下天氣讀值有清楚底色，中右側露出湖面與林岸，山脊仍完整可辨。390 px 的 hourly／daily 依序分列，768 px 並列，兩序列可分辨，媒體與房照均保留。1280 px 發布逐像素相同，預覽差異僅在導覽左緣。[390 預覽](../.cache/m3-references/captures-narrow/005-preview-390-1.png)／[發布](../.cache/m3-references/captures-narrow/005-published-390-1.png) · [768 預覽](../.cache/m3-references/captures-narrow/005-preview-768-1.png)／[發布](../.cache/m3-references/captures-narrow/005-published-768-1.png) · [1280 發布](../.cache/m3-references/captures-narrow/005-published-1280-1.png) |
+| 006 | **通過，無退步。** 十二張逐像素相同，桌面三欄、3:4 房照及手機／平板 1:1 裁切維持。[1280](../.cache/m3-references/captures-narrow/006-published-1280-1.png)／[390](../.cache/m3-references/captures-narrow/006-published-390-1.png)／[768](../.cache/m3-references/captures-narrow/006-published-768-1.png) |
+| 007 | **通過，無退步。** 四張逐像素相同，深色分區、門檻柱與開窗摘要維持。[1280](../.cache/m3-references/captures-narrow/007-published-1280-1.png)／[390](../.cache/m3-references/captures-narrow/007-preview-390-1.png) |
+| 008 | **通過，無退步。** 六張的差異限於時鐘文字，側欄、油水量表、設備分區與綠色 AUS 維持。[1280](../.cache/m3-references/captures-narrow/008-published-1280-1.png)／[390](../.cache/m3-references/captures-narrow/008-preview-390-1.png) |
+
+**構圖 8/8，M3 未簽收。** 八案構圖與核准照片證據已齊，無須再重拍。單筆預報標註及漸層線、相對風速步進與日曆倒數仍屬 §15。待驗項目及 Chi 的最小配合清單見 [M3 實機與效能驗收](IMPLEMENTATION_PLAN.md#m3-實機與效能驗收)。
