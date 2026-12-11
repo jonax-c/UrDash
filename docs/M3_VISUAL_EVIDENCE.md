@@ -121,3 +121,24 @@ python tests/m3_capture.py .cache/m3-references/evidence-fifth.json \
 1. 核准 005 的天氣背景與房間照片、006 的直向房間照片。若同一張房照可兼用直／橫裁切，只需另外一張天氣背景。拿到素材後用其生成 005／006，再拍原寬、390 及 768 的預覽／發布。
 2. 安排一次鍵盤與實體觸控、VoiceOver 或 TalkBack、iOS／Android Companion 的合併驗收，並提供可串流的測試相機與受限 viewer。同一輪驗 003 垂直滑桿、004 缺值表格、006 分頁與串流撤權，並驗動畫的隱藏／恢復、暫停及系統減少動態。
 3. 指定一台代表最低支援等級的裝置，並允許監督者使用已配置的真實 provider 做生成樣本。可沿用上項任一具代表性的測試裝置。記錄成功／修補率、生成時間、並行訂閱和更新延遲，並用同一 weather scope 驗兩套圖示。已有的本機 deterministic 數字可當對照。API key 留在現有 HA 設定。
+
+## 2026-12-11 第五批實拍判定
+
+18128 隔離 HA 的 [第五批索引](../.cache/m3-references/captures-fifth/index.json) 列出完整八案 **52 張，預覽／發布各 26 張**。前節的 18 張是 003／008 的建議重拍範圍。Chromium `159.0.8154.6`，監督者回報零 `pageerror`。所有檔名、寬度、專案、revision、封包、fixture 及 PNG 解碼均核對通過。除本次修正的 003／008，其餘 34 張有 28 張與第四批逐像素相同。其餘六張逐案對照了版面與讀值，未見退步。
+
+| 案例 | 第五批構圖判定與實拍證據 | 剩餘事項 |
+| --- | --- | --- |
+| 001 | **通過。** 深色漸層頁首、環境／電網分區、雙柱圖、idle 流向及獨立燈具均保留。寬版並列、390 px 依序展開，與第四批同判。[1280](../.cache/m3-references/captures-fifth/001-published-1280-1.png)／[390](../.cache/m3-references/captures-fifth/001-preview-390-1.png) | 匯入／匯出及單燈隔離已有 HA／DOM 證據；獨立節點讀值、點標註屬 §15。 |
+| 002 | **通過。** 兩寬四組小工具、七柱、分段電池、並列習慣環與 Focus 斷線均無退步，全部四張與第四批逐像素相同。[1024](../.cache/m3-references/captures-fifth/002-published-1024-1.png)／[390](../.cache/m3-references/captures-fifth/002-preview-390-1.png) | Water 5/7→6/7 與單柱更新已有 HA／DOM 證據；逐柱淡軌與分段形狀細節屬 §15。 |
+| 003 | **通過，補齊第四批缺口。** 720／390／768 均可見凹槽雙軌及陰影、獨立 Weather／Media 卡、暫停圖示和文字、音量 35% 與燈光 0%、圓捷徑和底部 dock。390 px 的兩支滑桿仍並列，預報可從 dock 分頁讀取。[720](../.cache/m3-references/captures-fifth/003-published-720-1.png)／[390](../.cache/m3-references/captures-fifth/003-preview-390-1.png)／[768](../.cache/m3-references/captures-fifth/003-published-768-1.png) | 實體鍵盤及觸控須驗垂直調整與相鄰燈不受影響。手機系統捷徑和播放 seek 屬 §15。 |
+| 004 | **通過。** 問候與時鐘、雙感測卡及各自填色歷史的缺口、極值、時間和單位均保持可讀，全寬燈控順序不變。[575](../.cache/m3-references/captures-fifth/004-published-575-1.png)／[390](../.cache/m3-references/captures-fifth/004-preview-390-1.png) | 實機輔助工具抽驗 390 px 的展開表格與缺值。個人化問候、單列複合調光及曲線填色漸層屬 §15。 |
+| 005 | **缺口，待核准照片。** 十六欄、天氣／媒體分區、預報序列與手機重排無退步，六張與第四批逐像素相同。純色合成圖仍無法驗實景焦點、裁切及對比。[1280](../.cache/m3-references/captures-fifth/005-published-1280-1.png)／[390](../.cache/m3-references/captures-fifth/005-preview-390-1.png)／[768](../.cache/m3-references/captures-fifth/005-published-768-1.png) | 核准天氣背景與房照後，重拍預覽／發布。單筆預報標註與漸層線屬 §15。 |
+| 006 | **缺口，待核准照片。** 左圖、中間 Calendar／Camera／EV 76%、右風扇分頁與窄版重排維持。合成色塊仍無法驗直向房照焦點／裁切，實拍的 Camera idle 也未驗串流關閉。[1280](../.cache/m3-references/captures-fifth/006-published-1280-1.png)／[390](../.cache/m3-references/captures-fifth/006-preview-390-1.png)／[768](../.cache/m3-references/captures-fifth/006-published-768-1.png) | 核准直向房照後重拍，另用可串流 Camera 及受限 viewer 驗切頁、撤權。相對步進和事件倒數屬 §15。 |
+| 007 | **通過。** 深色電價區、18 根門檻柱、Favorites／Status／Rooms 及開窗摘要均保留，四張與第四批逐像素相同。[1280](../.cache/m3-references/captures-fifth/007-published-1280-1.png)／[390](../.cache/m3-references/captures-fifth/007-preview-390-1.png) | 門檻與開窗變更已有 HA／DOM 證據；具名摘要與未來價格屬 §15。 |
+| 008 | **通過，補齊第四批缺口。** 1280 px 側欄時鐘不再換行，Heating／Oil storage／Battery 及 Utilities／Equipment 緊湊分區。768／390 正常重排，60% 油槽及橫條、64% 水位、130 m³／14 L、電池與綠色 AUS 均可辨認。[1280](../.cache/m3-references/captures-fifth/008-published-1280-1.png)／[390](../.cache/m3-references/captures-fifth/008-preview-390-1.png)／[768](../.cache/m3-references/captures-fifth/008-published-768-1.png) | 油位同步、單位及開關變更已有 HA／DOM 證據；液面輪廓及動態滿量程屬 §15。 |
+
+**構圖通過 6/8，M3 未簽收。** 第五批未發現需要再改產品的構圖退步，本輪更新判定與驗收文件。仍需重拍的只有換上核准照片的 005／006，原寬、390 px 與既定的 768 px，預覽／發布各一組，依兩案的現有 views 共 18 張。
+
+照片驗收以外，剩餘的是實機及效能證據。實機需驗鍵盤／觸控、VoiceOver 或 TalkBack、iOS／Android Companion、動畫隱藏／恢復與系統減少動態、Camera 串流切頁／撤權，以及真實 provider 的兩套天氣圖稿與日夜／缺值行為。效能需在代表性最低支援裝置上記錄真實 provider 生成成功／修補率、延遲、並行訂閱與更新回應，再確認支援矩陣與門檻。目前實測 HA Core 版本為 2025.10.4。M4 暫不推進。
+
+本輪重跑 `make check` 退出 0，Python 49/49、DOM 12/12、lint、編譯、ZIP 及真實 HA 八案整合全過。重建的 `.cache/m3-references/evidence-fifth-review.json` 包含新隔離測試的八案及各寬度 DOM 驗證，封包與 fixture 雜湊和第五批實拍相同。原實拍仍配對 `.cache/m3-references/evidence-fifth.json` 的 18128 revision。重跑樣本是本機 deterministic 基準，正式效能仍待實測。
