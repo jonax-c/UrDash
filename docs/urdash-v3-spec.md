@@ -603,3 +603,28 @@ the condition under which reproducing its behavior would require an additional c
 | U06 · Gradient along the forecast line | 005 | Point threshold colors do not specify the continuous green-to-cyan stroke on the hourly curve. | Define stroke gradients with ordered color stops and a declared coordinate space such as the plotted time axis. Apply the stroke to visible segments while preserving gaps. |
 | U07 · Liquid surface contour | 008 | A circular meter clips the fill to a disk, but leaves the gently wavy upper edge unspecified. | Add flat and shallow-wave contours with bounded amplitude and wavelength. Clip the wave at the circle and define empty and full poses. A static wave suffices for this sample. |
 | U08 · Activity tracks and stepped battery segments | 002 | Rounded bars and a segment count leave two geometries open: the full-height pale track behind every activity bar and the progressively taller battery segments. | Specify shared track extent, track/fill widths, corner radii and gap for repeated bars. For segments define equal or individually specified heights, baseline alignment, spacing, and active/inactive paint. |
+
+### UI detail contract and acceptance
+
+These optional presentation fields extend Schema 1. Omitted fields preserve the existing
+rendering, readable data table, entities, actions, and missing or revoked states. Colors use
+validated hex paint. All lengths in charts use the 320 × 112 SVG coordinate space.
+
+| Item | Parameters and defaults | Acceptance |
+| --- | --- | --- |
+| U01 | Chart `gridlines.horizontal` and `.vertical` independently accept `ticks` (2–8, default 4), `pattern` (solid, dashed, dotted; default solid), `color` (theme text paint), and `width` (0.5–3, default 1). An absent axis is hidden. | Draw behind data, equally spaced at the same plotted value or time ticks, including the bounds. Check each axis independently in 001. |
+| U02 | Chart `annotations` holds up to four ordered rules. A rule selects `max`, `min`, `first`, `last`, `all` or a zero-based `index`. `position` is above, below, left or right (default above), `offset` 0–16 (default 4), `size` 8–14 (default 10), `content` value, icon or both (default value), `stack` horizontal or vertical (default vertical), and optional `fill` and `color` set badge and foreground. | Anchor to the actual value at the bucket center, including negative bars. Skip missing samples. Keep badges inside the plot's SVG, and prefer earlier rules and earlier points on collision. Forecast icons use authorized conditions and their existing asset mappings. Keep all values in the data table. |
+| U03 | Chart `interpolation` is linear (default) or smooth. Optional `markers.start` and `.end` independently accept `radius` 1–6 (default 3), `fill`, `outline` and `width` 0–3 (default 1). Endpoints are hidden by default. | Smooth runs stay between adjacent samples, preserve extrema and stop at missing buckets. Render first and last measured markers independently. |
+| U04 | Text, value, meter and chart nodes accept `typography.letterSpacing` 0–0.24 em and `typography.casing` natural, uppercase or lowercase. Omitted values inherit existing styles. | Style the visible heading or label and allow wrapping. Preserve accessible wording and numeric readings. |
+| U05 | Area chart `areaFill` accepts `baseline` zero (default, clamped to scale) or plotMin, `direction` down (default), up or time, `opacity` 0–1 (default 0.18), and ordered `stops`. Each stop is `{offset,color,opacity?}` with normalized offset 0–1 and opacity default 1. Supply 2–6 strictly increasing offsets starting at 0 and ending at 1. | Independently fade the area inside each run to its baseline, with optional independent trace paint in `lineColor`, without tinting the line or crossing missing buckets. |
+| U06 | Forecast line, sparkline and area charts accept `strokeGradient` using the same stop contract, with a shared time-axis coordinate space. Omitted paint uses the existing stroke. | Colors progress left to right over all visible segments. Missing buckets do not restart the gradient or connect runs. |
+| U07 | Circular liquid meter `liquidSurface` accepts `shape` flat (default) or wave, `amplitude` 0–5 (default 2) and `wavelength` 20–100 (default 65), in percent of disk diameter. | Clip a static wave inside the circular meter, taper near empty or full, and show exact empty and full poses. |
+| U08 | Bar chart `barTrack` accepts `trackWidth` and `fillWidth` (0.1–1 of a bucket, defaults 0.78 and 0.56), `trackRadius`, `fillRadius` (0–10, defaults 4 and 3), `gap` (0–0.5 of a bucket, default 0.1) and `color` (theme muted paint). The gap limits both widths. Segment meter `segmentStyle` accepts `heights` (one 0.15–1 entry per segment, default equal), `gap` (0–12 CSS px, default 5), and `active` / `inactive` paints (existing meter colors). | Tracks use a shared plot extent, including missing buckets. Center the bars over their tracks. Segments align to the bottom in a horizontal meter, or to the leading edge in a vertical meter. Keep the existing value-to-segment-count rule. |
+
+For U02, this scope includes only selecting existing rendered samples from F08. It adds no
+new binding, statistic, or arbitrary per-item text. F01–F14 otherwise remain deferred.
+The generator maps natural-language detail requests to these fields. The live layout
+stage identifies a planned node by ID and can select a named preset in `uiDetails` or
+set an exact presentation field in `uiOverrides` with the field's JSON value. Overrides
+are limited to the node's supported fields. Both routes validate the result before save
+and publish. Unrequested documents retain their existing defaults.

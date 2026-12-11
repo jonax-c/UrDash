@@ -1,5 +1,6 @@
 """Plan against scoped capabilities and assemble safe documents and refinements."""
 
+import json
 from copy import deepcopy
 from hashlib import sha256
 
@@ -14,10 +15,41 @@ from .contract import (
 )
 from .derived import binding_type
 from .generation import fixture_document
+from .ui_details import FIELDS, PRESETS, detail_preset
 
 TEXT = {"type": "string"}
 NUMBER = {"type": "integer"}
 PROFILES = ("phone", "tablet", "desktop")
+DETAIL_CUES = (
+    *PRESETS,
+    "ui details",
+    "gridline",
+    "grid line",
+    "letter spacing",
+    "letter-spacing",
+    "endpoint marker",
+    "end marker",
+    "liquid surface",
+    "area gradient",
+    "bar annotations",
+    "bar label",
+    "gradient stroke",
+    "stroke gradient",
+    "stepped segments",
+    "smooth curve",
+    "grid lines",
+    "chart annotation",
+    "點線",
+    "格線",
+    "柱頂",
+    "字距",
+    "液面",
+    "漸層",
+    "曲線",
+    "圓點",
+    "底槽",
+    "分段高度",
+)
 
 
 def object_schema(**properties):
@@ -305,6 +337,34 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         for slot, props in appearances.items()
         if "variants" in props
     }
+    details = {}
+    eligible = {
+        member["id"]
+        for slot in primary_view
+        for member in iter_nodes(slots[slot])
+        if member["type"] in FIELDS
+    }
+    for selection in proposal.get("uiDetails", []):
+        target, preset = selection["target"], selection["preset"]
+        require(
+            target in eligible and preset in PRESETS,
+            "$.uiDetails",
+            "Choose a named preset for a node in a planned slot",
+        )
+        current = details.setdefault(target, [])
+        require(preset not in current, "$.uiDetails", "Duplicate preset")
+        current.append(preset)
+    overrides = {}
+    for change in proposal.get("uiOverrides", []):
+        target, field = change["target"], change["field"]
+        at = "$.uiOverrides"
+        require(target in eligible, at, "Use a node in a planned slot")
+        fields = overrides.setdefault(target, {})
+        require(field not in fields, at, "Duplicate detail field")
+        try:
+            fields[field] = json.loads(change["value"])
+        except (ValueError, RecursionError):
+            require(False, at, "Expected a JSON presentation value")
     for group in sorted(plan["views"], key=lambda view: view["priority"]):
         key = group["id"]
         layout = layouts[key]
@@ -325,6 +385,27 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         children = []
         for slot in order:
             item = {**deepcopy(slots[slot]), **appearances.get(slot, {})}
+            if item.get("shape") != slots[slot].get("shape"):
+                for field in FIELDS.get(item["type"], ()):
+                    item.pop(field, None)
+            for member in iter_nodes(item):
+                for preset in details.get(member["id"], []):
+                    appearance = detail_preset(member, preset, source["bindings"])
+                    require(
+                        appearance,
+                        "$.uiDetails",
+                        "Preset does not apply to the planned node",
+                    )
+                    if markers := appearance.pop("markers", None):
+                        member.setdefault("markers", {}).update(markers)
+                    member.update(appearance)
+                for field, value in overrides.get(member["id"], {}).items():
+                    require(
+                        field in FIELDS.get(member["type"], ()),
+                        "$.uiOverrides",
+                        "Only use supported UI detail fields",
+                    )
+                    member[field] = deepcopy(value)
             if primary_view[slot] != key:
                 require(
                     item["type"] not in ("layer", "grid"),
@@ -637,6 +718,8 @@ async def generate(provider, project, catalog, request, on_repair=None):
         word in context["brief"].casefold()
         for word in ("meter", "gauge", "tank", "vertical slider")
     )
+    if any(cue in context["brief"].casefold() for cue in DETAIL_CUES):
+        graphics = True
     visual_prompt = (
         (
             "If requested, decorate only planned slots. Numeric value slots may use bar, ring, segments, tank "
@@ -650,14 +733,64 @@ async def generate(provider, project, catalog, request, on_repair=None):
         if graphics
         else ""
     )
+    schema = CARD_LAYOUT if graphics else LAYOUT
+    detail_context = {}
+    if any(cue in context["brief"].casefold() for cue in DETAIL_CUES):
+        schema = object_schema(
+            **CARD_LAYOUT["properties"],
+            uiDetails=array(object_schema(target=TEXT, preset=TEXT)),
+            uiOverrides=array(object_schema(target=TEXT, field=TEXT, value=TEXT)),
+        )
+        planned = {
+            key for view in plan["views"] for key in view["readings"] + view["controls"]
+        }
+        detail_context = {
+            "uiTargets": [
+                {
+                    "id": member["id"],
+                    "slot": key,
+                    "kind": member["type"],
+                    "shape": member.get("shape"),
+                    "label": member.get("label", member.get("text")),
+                }
+                for key in slots
+                if key in planned
+                for member in iter_nodes(slots[key])
+                if member["type"] in FIELDS
+            ],
+            "uiPresets": PRESETS,
+            "uiFields": {
+                **FIELDS,
+                "rules": {
+                    "gridlines": "horizontal and/or vertical objects: ticks 2–8, pattern solid/dashed/dotted, color, width 0.5–3",
+                    "annotations": "up to four rules: select max/min/first/last/index/all, index 0–511, position above/below/left/right, offset 0–16, size 8–14, content value/icon/both, stack horizontal/vertical, fill, color; icon for forecast only",
+                    "interpolation": "linear or smooth",
+                    "markers": "start and/or end objects: radius 1–6, fill, outline, width 0–3",
+                    "typography": "letterSpacing 0–0.24 in em, casing natural/uppercase/lowercase",
+                    "areaFill": "area only: baseline zero/plotMin, direction down/up/time, opacity 0–1, stops",
+                    "lineColor": "optional #RRGGBB trace stroke",
+                    "strokeGradient": "forecast trace only: 2–6 stops {offset,color,opacity?}, strictly increasing from 0 to 1",
+                    "liquidSurface": "liquidCircle only: shape flat/wave, amplitude 0–5, wavelength 20–100",
+                    "barTrack": "bars only: trackWidth/fillWidth 0.1–1, trackRadius/fillRadius 0–10, gap 0–0.5, color",
+                    "segmentStyle": "segments only: heights 0.15–1, one per segment, gap 0–12, active/inactive colors",
+                },
+            },
+        }
+        visual_prompt += (
+            " Supply uiDetails as an array of named presentation presets. Use only exact uiTargets ids "
+            "and exact uiPresets names. Match presets to compatible node types and requested details. "
+            "Use uiOverrides for exact options that differ from presets. Each override targets a planned node and one uiFields key. "
+            "Encode the field value as compact JSON text, then it will be validated. Paint values are #RRGGBB. "
+            "Use empty arrays for unused details or overrides. Never change bindings for a visual detail."
+        )
     doc, _ = await step(
         "urdash_layout",
         "Provide every planned view with the exact planned slot IDs ordered for keyboard use. "
         "Use one column on phone, 2–16 on tablet for grouped slots, and 1–16 on desktop. "
         "Use small, medium or large gap. Set a hex #RRGGBB theme accent and compact or comfortable density. "
         + visual_prompt,
-        {**context, "plan": plan},
-        CARD_LAYOUT if graphics else LAYOUT,
+        {**context, "plan": plan, **detail_context},
+        schema,
         lambda proposal: build_document(
             source, plan, proposal, slots, catalog, context["brief"].casefold()
         ),

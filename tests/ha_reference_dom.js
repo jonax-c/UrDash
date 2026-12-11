@@ -182,6 +182,8 @@ for (const fixture of report.cases) {
   await wait();
   if (fixture.case === "001") {
     assert.equal(host.querySelectorAll(".chart-bar").length >= 24, true);
+    assert.ok(host.querySelector('line[data-axis="horizontal"][stroke-linecap="round"]'));
+    assert.equal(host.querySelectorAll(".chart-annotation").length, 2);
     assert.match(host.textContent, /Grid → Home/);
     update(fixture.updates[0]);
     assert.match(host.textContent, /Home → Grid/);
@@ -197,6 +199,13 @@ for (const fixture of report.cases) {
     assert.equal(widgets[2].querySelectorAll(".meter-ring-fill").length, 2);
     assert.ok(widgets[3].querySelector(".chart-line"));
     assert.equal(host.querySelectorAll(".chart-bar").length, 7);
+    assert.equal(widgets[0].querySelectorAll(".chart-bar-track").length, 7);
+    assert.ok(widgets[1].querySelector('[data-stepped="true"]'));
+    assert.ok(widgets[2].querySelector(".detail-heading"));
+    assert.ok(widgets[3].querySelector('.chart-marker[data-endpoint="end"]'));
+    assert.ok([...widgets[3].querySelectorAll(".chart-line")].some((line) =>
+      line.getAttribute("d").includes(" C"),
+    ));
     const before = document.createElement("div");
     drawChart(before, { shape: "sparkline" }, fixture.beforeFocusGap, "en");
     assert.equal(before.querySelectorAll(".chart-line").length, 1);
@@ -273,8 +282,17 @@ for (const fixture of report.cases) {
       assert.ok(card.querySelector(".tile strong"));
       assert.match(card.textContent, /Minimum/);
       assert.ok(card.querySelectorAll(".chart-area").length >= 2);
-      assert.match(card.querySelector(".chart-line").getAttribute("d"), / L/);
+      const line = card.querySelector(".chart-line");
+      assert.match(line.getAttribute("d"), / L/);
+      assert.match(line.style.stroke, /^(#|rgb)/);
+      assert.match(card.querySelector(".chart-area").style.fill, /^url\(#chart-paint-/);
     }
+    assert.notEqual(paired[0].querySelector(".chart-line").style.stroke, paired[1].querySelector(".chart-line").style.stroke);
+  }
+  if (fixture.case === "005") {
+    assert.ok(host.querySelector('linearGradient[gradientUnits="userSpaceOnUse"]'));
+    assert.ok(host.querySelector('.chart-marker[data-endpoint="start"]'));
+    assert.ok(host.querySelector(".chart-annotation"));
   }
   if (fixture.case === "007") {
     assert.equal(host.dataset.colorScheme, "dark");
@@ -303,6 +321,7 @@ for (const fixture of report.cases) {
     );
   }
   if (fixture.case === "008") {
+    assert.match(host.querySelector(".meter-liquid-wave path").getAttribute("d"), /^M0,/);
     update(fixture.updates[0]);
     assert.deepEqual(
       [

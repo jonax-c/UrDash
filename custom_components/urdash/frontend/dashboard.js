@@ -5,6 +5,7 @@ import {
   meter,
   mountIcon,
   resolveWeather,
+  styleLabel,
 } from "./graphics.js";
 import { applyLayout } from "./layout.js";
 
@@ -202,7 +203,7 @@ export class Dashboard {
         node.text,
       );
       if (node.role) text.dataset.textRole = node.role;
-      return text;
+      return styleLabel(text, node.typography);
     }
     if (node.type === "clock") {
       const time = el("time");
@@ -256,7 +257,7 @@ export class Dashboard {
       const tile = el("section"),
         graph = el("div");
       tile.className = "tile";
-      tile.append(el("h3", node.label), graph);
+      tile.append(styleLabel(el("h3", node.label), node.typography), graph);
       const revision = this.revision;
       let open = true;
       let refresh;
@@ -361,7 +362,7 @@ export class Dashboard {
     card.className = "tile";
     const out = el("span");
     out.className = "reading-value";
-    card.append(el("strong", node.label), out);
+    card.append(styleLabel(el("strong", node.label), node.typography), out);
     const showFraction = node.type === "meter" ? meter(card, node) : null;
     const stateArt = node.stateStyle && el("span");
     let currentAsset;

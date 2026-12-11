@@ -273,6 +273,30 @@ export function mountIcon(host, node, assets, motionEnabled) {
   };
 }
 
+export function styleLabel(label, typography) {
+  if (!typography) return label;
+  label.classList.add("detail-heading");
+  if (typography.letterSpacing != null)
+    label.style.letterSpacing = `${typography.letterSpacing}em`;
+  if (typography.casing)
+    label.style.textTransform = typography.casing === "natural" ? "none" : typography.casing;
+  return label;
+}
+
+function waveSurface(fraction, surface) {
+  const level = 100 * (1 - fraction);
+  if (fraction <= 0) return "";
+  const amplitude = Math.min(surface.amplitude ?? 2, level, 100 - level);
+  if (!amplitude) return `M0,${level} H100 V100 H0 Z`;
+  const wavelength = surface.wavelength ?? 65;
+  const points = Array.from({ length: 51 }, (_, i) => {
+    const x = i * 2;
+    const y = level + amplitude * Math.sin(2 * Math.PI * x / wavelength);
+    return `${x},${y.toFixed(3)}`;
+  });
+  return `M${points.join(" L")} V100 H0 Z`;
+}
+
 export function meter(host, node) {
   const track = document.createElement("div");
   track.className = "meter-track";
@@ -299,14 +323,31 @@ export function meter(host, node) {
     };
   }
   if (node.shape === "segments") {
-    for (let index = 0; index < node.segments; index++)
-      track.append(document.createElement("i"));
+    const style = node.segmentStyle;
+    if (style) {
+      track.dataset.stepped = "true";
+      track.style.gap = `${style.gap ?? 5}px`;
+      if (style.active) track.style.setProperty("--meter-fill", style.active);
+      if (style.inactive) track.style.setProperty("--meter-track", style.inactive);
+    }
+    for (let index = 0; index < node.segments; index++) {
+      const segment = document.createElement("i");
+      if (style) segment.style.setProperty("--segment-size", `${100 * (style.heights?.[index] ?? 1)}%`);
+      track.append(segment);
+    }
     return (fraction) => {
       const count = Math.floor(fraction * node.segments);
       Array.from(track.children).forEach((segment, index) => {
         segment.dataset.filled = String(index < count);
       });
     };
+  }
+  if (node.shape === "liquidCircle" && node.liquidSurface?.shape === "wave") {
+    const disk = svg("svg", { viewBox: "0 0 100 100", class: "meter-liquid-wave" });
+    const liquid = svg("path");
+    disk.append(liquid);
+    track.append(disk);
+    return (fraction) => liquid.setAttribute("d", waveSurface(fraction, node.liquidSurface));
   }
   const fill = document.createElement("i");
   track.append(fill);
@@ -325,11 +366,147 @@ function formatTimestamp(value, locale, timeZone) {
   }).format(new Date(value));
 }
 
+const plot = { left: 10, right: 310, top: 11, bottom: 95 };
+
+function gridlines(graph, bounds, options = {}) {
+  const { left, right, top, bottom } = bounds;
+  for (const [axis, style] of Object.entries(options)) {
+    const count = style.ticks ?? 4;
+    for (let tick = 0; tick < count; tick++) {
+      const fraction = tick / (count - 1);
+      const x = left + fraction * (right - left);
+      const y = bottom - fraction * (bottom - top);
+      const coordinates = axis === "horizontal"
+        ? { x1: left, x2: right, y1: y, y2: y }
+        : { x1: x, x2: x, y1: top, y2: bottom };
+      const width = style.width ?? 1;
+      const line = svg("line", {
+        ...coordinates, class: "chart-gridline", "data-axis": axis,
+        stroke: style.color ?? "currentColor", "stroke-width": width,
+      });
+      if (style.pattern === "dotted") {
+        line.setAttribute("stroke-linecap", "round");
+        line.setAttribute("stroke-dasharray", `0 ${width * 4}`);
+      } else if (style.pattern === "dashed") {
+        line.setAttribute("stroke-dasharray", `${width * 4} ${width * 3}`);
+      }
+      graph.append(line);
+    }
+  }
+}
+
+function chartGradient(defs, stops, direction, bounds) {
+  const { left, right, top, bottom } = bounds;
+  const [x1, y1, x2, y2] = {
+    time: [left, top, right, top],
+    down: [left, top, left, bottom],
+    up: [left, bottom, left, top],
+  }[direction];
+  const id = `chart-paint-${++gradientSequence}`;
+  const gradient = svg("linearGradient", { id, x1, y1, x2, y2, gradientUnits: "userSpaceOnUse" });
+  for (const stop of stops)
+    gradient.append(svg("stop", { offset: stop.offset, "stop-color": stop.color, "stop-opacity": stop.opacity ?? 1 }));
+  defs.append(gradient);
+  return `url(#${id})`;
+}
+
+function chartPath(run, smooth) {
+  let path = `M${run[0].join(",")}`;
+  for (let i = 1; i < run.length; i++) {
+    const [x, y] = run[i], [from, previous] = run[i - 1];
+    const third = (x - from) / 3;
+    path += smooth ? ` C${from + third},${previous} ${x - third},${y} ${x},${y}` : ` L${x},${y}`;
+  }
+  return path;
+}
+
+function chartMarker(graph, point, style, side) {
+  if (!style) return;
+  graph.append(svg("circle", {
+    class: "chart-marker", "data-endpoint": side, cx: point[0], cy: point[1], r: style.radius ?? 3,
+    fill: style.fill ?? "var(--accent)", stroke: style.outline ?? "var(--accent)",
+    "stroke-width": style.width ?? 1,
+  }));
+}
+
+function selectSamples(samples, rule) {
+  if (rule.select === "all") return samples;
+  if (rule.select === "index") return samples.filter((sample) => sample.index === rule.index);
+  if (rule.select === "first" || rule.select === "last")
+    return [rule.select === "first" ? samples[0] : samples.at(-1)];
+  const better = rule.select === "max" ? (a, b) => a > b : (a, b) => a < b;
+  return [samples.reduce((best, sample) =>
+    better(sample.point.value, best.point.value) ? sample : best)];
+}
+
+function annotation(graph, sample, rule, occupied, text, assets, width, height) {
+  const { point, x, y, weather } = sample;
+  const content = rule.content ?? "value";
+  const icon = content !== "value" && weather;
+  const label = content !== "icon" && text(point.value);
+  if (!icon && !label) return;
+  const size = rule.size ?? 10;
+  const padding = 2, gap = 2;
+  const labelWidth = label ? Array.from(label).length * size * 0.66 : 0;
+  const sideBySide = icon && label && rule.stack === "horizontal";
+  const w = 2 * padding + (sideBySide ? labelWidth + size + gap : Math.max(labelWidth, icon ? size : 0));
+  const h = 2 * padding + size + (icon && label && !sideBySide ? size + gap : 0);
+  const offset = rule.offset ?? 4;
+  const position = rule.position ?? "above";
+  const clamp = (n, max) => Math.min(max, Math.max(0, n));
+  const left = clamp(
+    position === "left" ? x - w - offset : position === "right" ? x + offset : x - w / 2,
+    width - w,
+  );
+  const top = clamp(
+    position === "above" ? y - h - offset : position === "below" ? y + offset : y - h / 2,
+    height - h,
+  );
+  if (w > width || h > height || occupied.some(([ox, oy, ow, oh]) =>
+    left < ox + ow + gap && left + w + gap > ox && top < oy + oh + gap && top + h + gap > oy
+  )) return;
+  occupied.push([left, top, w, h]);
+  const badge = svg("g", {
+    class: "chart-annotation", "data-index": sample.index,
+    transform: `translate(${left} ${top})`,
+  });
+  if (rule.fill) badge.append(svg("rect", { width: w, height: h, rx: 3, fill: rule.fill }));
+  const foreground = rule.color ?? "currentColor";
+  if (icon) {
+    if (assets[weather.assetId]) {
+      const drawing = drawVector(assets[weather.assetId]).drawing;
+      drawing.setAttribute("x", sideBySide ? padding : (w - size) / 2);
+      drawing.setAttribute("y", padding);
+      drawing.setAttribute("width", size);
+      drawing.setAttribute("height", size);
+      badge.append(drawing);
+    } else {
+      const glyph = svg("text", {
+        x: sideBySide ? padding + size / 2 : w / 2, y: padding + size * 0.8,
+        "text-anchor": "middle", "font-size": size, fill: foreground,
+      });
+      glyph.textContent = weather.glyph;
+      badge.append(glyph);
+    }
+  }
+  if (label) {
+    const value = svg("text", {
+      x: sideBySide ? w - padding - labelWidth / 2 : w / 2,
+      y: padding + size * 0.8 + (icon && !sideBySide ? size + gap : 0),
+      "text-anchor": "middle", "font-size": size, fill: foreground,
+    });
+    value.textContent = label;
+    badge.append(value);
+  }
+  graph.append(badge);
+}
+
 export function drawChart(host, node, series, locale, assets = {}) {
   const points = series.points || [];
   const measured = points.filter((point) => Number.isFinite(point.value));
   host.replaceChildren();
-  if (!measured.length) {
+  const emptyTracks = node.barTrack && series.status === "ready" && points.length;
+  if (!measured.length && !emptyTracks) {
     const status = document.createElement("p");
     status.textContent =
       series.reason ||
@@ -339,10 +516,17 @@ export function drawChart(host, node, series, locale, assets = {}) {
     host.append(status);
     return;
   }
-  const width = 320,
-    height = 112,
-    left = 10,
-    bottom = 95;
+  const width = 320, height = 112;
+  const rules = node.annotations ?? [];
+  const bounds = { ...plot };
+  for (const rule of rules) {
+    const lines = rule.content === "both" && rule.stack !== "horizontal" ? 2 : 1;
+    const clearance = lines * (rule.size ?? 10) + (rule.offset ?? 4) + 6;
+    const side = rule.position ?? "above";
+    if (side === "above") bounds.top = Math.max(bounds.top, clearance);
+    if (side === "below") bounds.bottom = Math.min(bounds.bottom, height - clearance);
+  }
+  const { left, right, top: plotTop, bottom } = bounds;
   const graph = svg("svg", {
     viewBox: `0 0 ${width} ${height}`,
     "aria-hidden": true,
@@ -360,14 +544,20 @@ export function drawChart(host, node, series, locale, assets = {}) {
       node.shape === "range" ? (point.high ?? point.value) : point.value,
     ),
   );
-  if (node.shape === "bars" || node.shape === "area") {
+  if (!measured.length) [low, high] = [0, 1];
+  if (node.shape === "bars" || (node.shape === "area" && node.areaFill?.baseline !== "plotMin")) {
     low = Math.min(0, low);
     high = Math.max(0, high);
   }
   const x = (time) =>
-    left + ((width - 20) * (Date.parse(time) - start)) / (end - start);
-  const y = (value) => bottom - (84 * (value - low)) / (high - low || 1);
-  const baseline = y(Math.max(low, Math.min(high, 0)));
+    left + ((right - left) * (Date.parse(time) - start)) / ((end - start) || 1);
+  const y = (value) => bottom - ((bottom - plotTop) * (value - low)) / (high - low || 1);
+  const baseline = y(node.areaFill?.baseline === "plotMin" ? low : Math.max(low, Math.min(high, 0)));
+  const defs = svg("defs");
+  const stroke = node.strokeGradient ? chartGradient(defs, node.strokeGradient, "time", bounds) : node.lineColor;
+  const area = node.areaFill && chartGradient(defs, node.areaFill.stops, node.areaFill.direction ?? "down", bounds);
+  if (defs.children.length) graph.append(defs);
+  gridlines(graph, bounds, node.gridlines);
   const format = new Intl.NumberFormat(locale);
   const text = (value, unit) => `${format.format(value)} ${unit}`.trim();
   let run = [];
@@ -375,25 +565,26 @@ export function drawChart(host, node, series, locale, assets = {}) {
     if (!run.length) return;
     const [first] = run,
       last = run.at(-1);
-    const path = "M" + run.map((point) => point.join(",")).join(" L");
+    const path = chartPath(run, node.interpolation === "smooth");
     if (node.shape === "area") {
-      graph.append(
-        svg("path", {
-          d: `${path} L${last[0]},${baseline} L${first[0]},${baseline} Z`,
-          class: "chart-area",
-        }),
-      );
+      const fill = svg("path", {
+        d: `${path} L${last[0]},${baseline} L${first[0]},${baseline} Z`,
+        class: "chart-area",
+      });
+      if (area) {
+        fill.style.fill = area;
+        fill.style.opacity = String(node.areaFill.opacity ?? 0.18);
+      }
+      graph.append(fill);
     }
-    graph.append(svg("path", { d: path, class: "chart-line" }));
-    if (run.length === 1)
-      graph.append(
-        svg("circle", {
-          cx: first[0],
-          cy: first[1],
-          r: 2,
-          class: "chart-point",
-        }),
-      );
+    const line = svg("path", { d: path, class: "chart-line" });
+    if (stroke) line.style.stroke = stroke;
+    graph.append(line);
+    if (run.length === 1) {
+      const dot = svg("circle", { cx: first[0], cy: first[1], r: 2, class: "chart-point" });
+      if (stroke) dot.style.fill = stroke;
+      graph.append(dot);
+    }
     run = [];
   };
   const details = document.createElement("details");
@@ -411,7 +602,9 @@ export function drawChart(host, node, series, locale, assets = {}) {
   }
   head.append(heading);
   const body = document.createElement("tbody");
-  for (const point of points) {
+  const samples = [];
+  const weatherByPoint = new Map();
+  for (const [index, point] of points.entries()) {
     const from = x(point.time),
       to = x(point.end),
       middle = (from + to) / 2;
@@ -419,6 +612,18 @@ export function drawChart(host, node, series, locale, assets = {}) {
     const threshold = valid
       ? node.thresholds?.findLast((band) => point.value >= band.atLeast)
       : null;
+    const track = node.barTrack;
+    const bucket = to - from;
+    const share = (ratio) => bucket * Math.min(ratio, 1 - (track.gap ?? 0.1));
+    if (track) {
+      const w = share(track.trackWidth ?? 0.78);
+      graph.append(svg("rect", {
+        x: middle - w / 2, y: plotTop, width: w, height: bottom - plotTop,
+        rx: track.trackRadius ?? 4, class: "chart-bar-track",
+        fill: track.color ?? "var(--muted-track, #d3dfdb)",
+      }));
+    }
+    if (valid) samples.push({ point, index, x: middle, y: y(point.value) });
     if (!valid) completeRun();
     else if (node.shape === "bars" || node.shape === "range") {
       const top = y(
@@ -427,11 +632,11 @@ export function drawChart(host, node, series, locale, assets = {}) {
       const base =
         node.shape === "range" ? y(point.low ?? point.value) : baseline;
       const bar = svg("rect", {
-        x: from + 1,
+        x: track ? middle - share(track.fillWidth ?? 0.56) / 2 : from + 1,
         y: Math.min(top, base),
-        width: Math.max(1, to - from - 2),
+        width: track ? share(track.fillWidth ?? 0.56) : Math.max(1, bucket - 2),
         height: Math.max(1, Math.abs(base - top)),
-        rx: 2,
+        rx: track ? track.fillRadius ?? 3 : 2,
         class: "chart-bar",
       });
       if (threshold) bar.style.fill = threshold.color;
@@ -475,29 +680,48 @@ export function drawChart(host, node, series, locale, assets = {}) {
           ` · ${format.format(point.precipitationProbability)}% precipitation`,
         );
       }
-      if (valid && assets[assetId]) {
+      if (valid) weatherByPoint.set(index, { glyph, assetId });
+    }
+    row.append(stamp, amount);
+    body.append(row);
+  }
+  completeRun();
+  if (samples.length) {
+    chartMarker(graph, [samples[0].x, samples[0].y], node.markers?.start, "start");
+    chartMarker(graph, [samples.at(-1).x, samples.at(-1).y], node.markers?.end, "end");
+  }
+  const occupied = [], attachedIcons = new Set();
+  for (const rule of samples.length ? rules : []) {
+    for (const sample of selectSamples(samples, rule)) {
+      sample.weather = weatherByPoint.get(sample.index);
+      if (rule.content === "both" || rule.content === "icon") attachedIcons.add(sample.index);
+      annotation(graph, sample, rule, occupied, format.format, assets, width, height);
+    }
+  }
+  for (const sample of samples) {
+    const weather = weatherByPoint.get(sample.index);
+    if (!weather || attachedIcons.has(sample.index)) continue;
+    const { glyph, assetId } = weather;
+    const middle = sample.x;
+      if (assets[assetId]) {
         const weather = drawVector(assets[assetId]).drawing;
         weather.setAttribute("class", "forecast-art");
         weather.setAttribute("x", middle - 8);
-        weather.setAttribute("y", Math.max(0, y(point.value) - 18));
+        weather.setAttribute("y", Math.max(0, sample.y - 18));
         weather.setAttribute("width", 16);
         weather.setAttribute("height", 16);
         graph.append(weather);
-      } else if (valid) {
+      } else {
         const badge = svg("text", {
           x: middle,
-          y: Math.max(8, y(point.value) - 5),
+          y: Math.max(8, sample.y - 5),
           "text-anchor": "middle",
           class: "forecast-condition",
         });
         badge.textContent = glyph;
         graph.append(badge);
       }
-    }
-    row.append(stamp, amount);
-    body.append(row);
   }
-  completeRun();
   table.append(head, body);
   details.append(table);
   const axis = document.createElement("p");

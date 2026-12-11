@@ -272,6 +272,31 @@ input.slider-vertical {
 .meter-track[data-shape="segments"] i[data-filled="true"] {
   background: var(--state-fill, var(--meter-fill, var(--accent)));
 }
+.meter-track[data-stepped="true"] {
+  align-items: end;
+  border-radius: 0;
+  height: 1.5rem;
+}
+.meter-track[data-stepped="true"] i {
+  height: var(--segment-size);
+  border-radius: 0.14rem;
+}
+.meter-track[data-stepped="true"][data-orientation="vertical"] {
+  align-items: start;
+  height: 5rem;
+}
+.meter-track[data-stepped="true"][data-orientation="vertical"] i {
+  width: var(--segment-size);
+}
+.meter-liquid-wave {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--state-fill, var(--meter-fill, var(--accent)));
+}
+.detail-heading {
+  overflow-wrap: anywhere;
+}
 .meter-track[data-shape="ring"] {
   background: none;
   width: 5rem;

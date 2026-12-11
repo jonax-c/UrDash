@@ -334,7 +334,7 @@ async def verify_references(
     )
     await qa.create(
         "001",
-        "Gradient header, temperature, Recorder statistics history bars, lighting on the same page and grid power flow, import is positive.",
+        "Gradient header, temperature, Recorder statistics history bars, lighting on the same page and grid power flow, import is positive. Add dotted gridlines and a highest bar label.",
         [TEMP, WEATHER, LAMP, RELAY, power],
     )
     key = qa.binding(power)
@@ -395,7 +395,7 @@ async def verify_references(
     await qa.stats(focus, "min", zip(days, [10, 12, 13, 14, 15, 16, 18], strict=True))
     await qa.create(
         "002",
-        "Pale raised cards, activity history with seven daily bars, segmented battery, habit rings, and focus sparkline.",
+        "Pale raised cards, activity history with seven daily bars, segmented battery, habit rings, and focus sparkline. Use full-height activity tracks, stepped battery segments, spaced small headings, a smooth trend and an outlined end marker.",
         [activity, focus, water, goal, reading, reading_goal, battery],
     )
     water_key = next(
@@ -497,7 +497,7 @@ async def verify_references(
     await qa.service("light", "turn_off", RELAY)
     await qa.create(
         "004",
-        "Clock and greeting, filled sparkline history for each sensor and wide light controls.",
+        "Clock and greeting, filled sparkline history for each sensor and wide light controls. Use an independent area gradient.",
         [humidity, temperature, LAMP, RELAY],
     )
     for entity, unit, extreme, field, stamp in (
@@ -534,7 +534,7 @@ async def verify_references(
 
     await qa.create(
         "005",
-        "16 columns, photo-backed weather, hourly and daily forecast, media and room photo.",
+        "16 columns, photo-backed weather, hourly and daily forecast, media and room photo. Use point values and icons, a smooth trend, a forecast start marker and a gradient forecast line.",
         [WEATHER, MEDIA],
         ["Cloud backdrop", "Room photo"],
     )
@@ -649,7 +649,7 @@ async def verify_references(
     emergency = "light.fixture_emergency_switch"
     await qa.create(
         "008",
-        "Clock rail, oil tank and bar, liquid meter, annual and daily utility readings, AUS switch labels, controls on the same page.",
+        "Clock rail, oil tank and bar, liquid meter, annual and daily utility readings, AUS switch labels, controls on the same page. Use a wave liquid surface.",
         [
             oil,
             annual,

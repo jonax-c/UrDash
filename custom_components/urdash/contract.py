@@ -386,6 +386,8 @@ def validate(doc, catalog):
                 "Unknown gap token",
             )
 
+    from .ui_details import FIELDS, validate_details
+
     def visit(node, path, depth, parent_columns=None):
         require(isinstance(node, dict), path, "Expected node")
         kind = node.get("type")
@@ -424,7 +426,10 @@ def validate(doc, catalog):
         if kind in ("value", "meter", "switch", "slider", "select"):
             extra = (*extra, "stateStyle")
         record(
-            node, path, ("id", "type", *required), (*extra, *PRESENTATION, "responsive")
+            node,
+            path,
+            ("id", "type", *required),
+            (*extra, *FIELDS.get(kind, ()), *PRESENTATION, "responsive"),
         )
         validate_presentation(node, path)
         responsive = node.get("responsive", {})
@@ -487,6 +492,7 @@ def validate(doc, catalog):
             for index, child in enumerate(node["children"]):
                 visit(child, f"{path}.children[{index}]", depth + 1, columns)
         elif kind == "text":
+            validate_details(node, path, None)
             require(string(node["text"]), path + ".text", "Expected text")
             require(
                 node.get("role", "body") in ("body", "caption", "headline"),
@@ -625,6 +631,7 @@ def validate(doc, catalog):
                     assets,
                     path + ".stateStyle",
                 )
+            validate_details(node, path, binding)
             if kind == "chart":
                 chart_thresholds(node, path)
                 if "variants" in node:

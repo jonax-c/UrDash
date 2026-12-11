@@ -12,6 +12,7 @@ from .composition import (
 )
 from .contract import CONTRACT, Problem, validate
 from .spatial import arrange_floor_plan
+from .ui_details import apply_details
 
 
 def group_fans(controls, actions, catalog):
@@ -458,6 +459,7 @@ def fixture_document(project, catalog):
     arrange_floor_plan(doc, brief, project, catalog)
     if doc["views"][0]["root"]["type"] != "floorPlan":
         add_shortcuts(views, brief)
+    apply_details(views, brief, bindings)
     return doc, diagnostics
 
 
