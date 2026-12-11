@@ -1,6 +1,6 @@
 # M3 參考構圖與截圖索引
 
-最新判定見[核准照片實拍](#核准照片實拍)。
+最新判定見[照片版面修正版實拍](#照片版面修正版實拍)。
 
 ## 2026-12-11 監督者實際擷取
 
@@ -196,4 +196,35 @@ python tests/m3_capture.py .cache/m3-references/approved-photo-capture/evidence.
 python tests/m3_capture.py .cache/m3-references/photo-layout-capture/evidence.json \
   --login-file .cache/m3-capture-photo-layout-login.json --case 005 --case 006 \
   --output .cache/m3-references/captures-photo-layout
+```
+
+## 照片版面修正版實拍
+
+監督者用 18130 的 Chromium `159.0.8154.6` 回傳 [索引](../.cache/m3-references/captures-photo-layout/index.json) 與 52 張 PNG，預覽／發布各 26 張，回報零 `pageerror`。本機依 [18130 報告](../.cache/m3-references/photo-layout-capture/evidence.json) 核對封包及 fixture 雜湊、52 筆專案／revision／view、檔名、寬度與 PNG 解碼。005 六張、006 十二張。其餘六案 34 張中有 24 張與 18129 逐像素相同。
+
+| 案例 | 最新構圖判定與證據 |
+| --- | --- |
+| 001 | **通過，無退步。** 四張逐像素相同，漸層、電力流向、歷史柱和獨立燈具分組保留。[1280](../.cache/m3-references/captures-photo-layout/001-published-1280-1.png)／[390](../.cache/m3-references/captures-photo-layout/001-preview-390-1.png) |
+| 002 | **通過，無退步。** 四張逐像素相同，七柱、分段電池、習慣環和 Focus 斷線保留。[1024](../.cache/m3-references/captures-photo-layout/002-published-1024-1.png)／[390](../.cache/m3-references/captures-photo-layout/002-preview-390-1.png) |
+| 003 | **通過，無退步。** 十二張逐像素相同，雙軌、圓捷徑、底部 dock 和暫停狀態維持。[720](../.cache/m3-references/captures-photo-layout/003-published-720-1.png)／[390](../.cache/m3-references/captures-photo-layout/003-preview-390-1.png)／[768](../.cache/m3-references/captures-photo-layout/003-published-768-1.png) |
+| 004 | **通過，無退步。** 四張因時鐘與 Recorder 歷史時間改變；雙曲線、缺值、極值與燈控的分組及可讀性維持。[575](../.cache/m3-references/captures-photo-layout/004-published-575-1.png)／[390](../.cache/m3-references/captures-photo-layout/004-preview-390-1.png) |
+| 005 | **桌面通過，窄版有缺口。** 1280 px 可辨山脊、林岸及湖面輪廓，天氣與媒體維持 10／6 欄，房照在下方。768 px 預報並列，390 px 依序分列，讀值和兩種預報均可讀。兩個窄版仍以全寬的當前天氣卡遮住中央湖面，只剩側邊狹窄的湖景。[1280](../.cache/m3-references/captures-photo-layout/005-published-1280-1.png)／[390](../.cache/m3-references/captures-photo-layout/005-published-390-1.png)／[768](../.cache/m3-references/captures-photo-layout/005-published-768-1.png) |
+| 006 | **通過。** 1280 px 房照實拍約 417×557 px，左照片、中間 Calendar／Camera／EV 76%／捷徑、右風扇 tabs 各占約三分之一。768 px 照片約 377×377 px，與房況並排，風扇換至下一列。390 px 照片約 390×390 px，三組依序堆疊。三寬都保留沙發、牆飾與門，六張 Controls 分頁與 18129 逐像素相同。Camera 真實串流另需實機驗證。[1280](../.cache/m3-references/captures-photo-layout/006-published-1280-1.png)／[390](../.cache/m3-references/captures-photo-layout/006-published-390-1.png)／[768](../.cache/m3-references/captures-photo-layout/006-published-768-1.png) |
+| 007 | **通過，無退步。** 四張逐像素相同，門檻色柱、深色分區及開窗摘要維持。[1280](../.cache/m3-references/captures-photo-layout/007-published-1280-1.png)／[390](../.cache/m3-references/captures-photo-layout/007-preview-390-1.png) |
+| 008 | **通過，無退步。** 六張的像素差集中在時鐘數字；側欄與窄版重排、油水量表、設備分區及綠色 AUS 維持。[1280](../.cache/m3-references/captures-photo-layout/008-published-1280-1.png)／[390](../.cache/m3-references/captures-photo-layout/008-preview-390-1.png)／[768](../.cache/m3-references/captures-photo-layout/008-published-768-1.png) |
+
+005 的當前天氣卡在手機及平板改為靠起始側，由內容決定寬度，保留原有讀值底色。桌面疊層、2.2:1 照片、房照、hourly／daily 位置維持。DOM 驗證三寬套用對應規則。視覺只需複驗 390 與 768 px 的預覽／發布四張，查看湖面、山脊與讀值。單筆預報標註和漸層線、006 相對風速步進與日曆倒數屬 §15。
+
+**構圖通過 7/8，M3 未簽收。** 仍待 005 窄版實拍、實體鍵盤及觸控、VoiceOver 或 TalkBack、iOS／Android Companion、動畫隱藏／恢復與減少動態、Camera 串流切頁／撤權、真實 provider 天氣圖稿與日夜／缺值行為、代表性最低硬體及正式生成效能樣本。M4 暫不推進。
+
+### 005 窄版重拍環境
+
+`make check` 退出 0，Python 50/50、DOM 12/12、lint、打包及真實 HA 八案整合通過。獨立 HA `100.83.197.1:18131`（PID `77517`）也以原核准照片跑完八案。HTTP 200、`get_services` 成功，005 預覽／發布 revision `9154cc07f2a149788ed0301947a0b2be` 與私有 WebP 均由 API 核對。與 18130 相比，八案 Dashboard 文件只差 005 的手機／平板讀值對齊規則。封包 SHA-256 為 `ebab8d275fce20b5453dc25010e39aaf1203ede75522d861626a0912c2ccdfb2`，核准照片 fixture SHA-256 仍為 `53cdbb830ff37b4634dbea43c227de8f5a246c53f2e06548d15cb0ccae81f246`。
+
+轉送 `100.83.197.1:18131` 至監督者 `127.0.0.1:18131`。以下指令會擷取 005 的 390／768 px 四張必驗圖及 1280 px 兩張桌面對照圖，共六張。私下取得登入檔，只回傳 PNG 與索引。[擷取清單](../.cache/m3-references/narrow-photo-capture/capture-plan.json)
+
+```sh
+python tests/m3_capture.py .cache/m3-references/narrow-photo-capture/evidence.json \
+  --login-file .cache/m3-capture-narrow-photo-login.json --case 005 \
+  --output .cache/m3-references/captures-narrow-photo
 ```

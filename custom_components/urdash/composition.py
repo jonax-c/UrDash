@@ -548,6 +548,10 @@ def arrange(views, brief, theme, bindings, actions):
                 if tile not in [photo, condition, *forecasts]
                 and tile["id"] != "readings"
             ]
+            condition["responsive"] = {
+                profile: {"placement": {"align": "start"}}
+                for profile in ("phone", "tablet")
+            }
             layer = {
                 "id": "weather_feature",
                 "type": "layer",
@@ -583,7 +587,6 @@ def arrange(views, brief, theme, bindings, actions):
                 layer["responsive"] = {
                     "desktop": {"placement": {"columns": 10, "rows": 2}}
                 }
-                condition.pop("responsive", None)
             tiles.insert(0, layer)
             if "media" in brief and "16 columns" in brief and len(views) == 2:
                 controls = views[1]["root"]["children"]

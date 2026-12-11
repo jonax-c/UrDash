@@ -143,6 +143,10 @@ for (const fixture of report.cases) {
       assert.ok(photo.classList.contains("layer-with-backdrop"));
       expected(photo, [".layer-backdrop", ".reading-value"]);
       assert.equal(photo.style.aspectRatio, "2.2 / 1");
+      assert.equal(
+        photo.querySelector(":scope > .tile").style.alignSelf,
+        type === "desktop" ? "" : "start",
+      );
       assert.equal(photo.querySelector(".chart-line, .chart-bar"), null);
       expected(photo.nextElementSibling, [".chart-line", ".chart-bar"]);
       const media = feature.nextElementSibling;
