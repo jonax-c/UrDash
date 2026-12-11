@@ -260,21 +260,32 @@ export class Dashboard {
       tile.append(styleLabel(el("h3", node.label), node.typography), graph);
       const revision = this.revision;
       let open = true;
-      let refresh;
+      let refresh, series, width;
+      const render = (resizeOnly = false) =>
+        drawChart(graph, node, series, this.locale, this.doc.assets, { width, resizeOnly });
+      const annotationObserver = node.annotations?.length
+        ? new ResizeObserver(([entry]) => {
+            const next = Math.round(entry.contentRect.width);
+            if (!open || next <= 0 || width === next) return;
+            width = next;
+            if (series) render(true);
+          })
+        : null;
+      annotationObserver?.observe(graph);
       const load = async () => {
         if (!open) return;
         try {
-          const result = await this.fetchHistory(revision, node.bindingId);
-          if (open)
-            drawChart(graph, node, result, this.locale, this.doc.assets);
+          series = await this.fetchHistory(revision, node.bindingId);
+          if (open) render();
         } catch {
-          if (open)
-            drawChart(graph, node, { status: "unavailable" }, this.locale);
+          series = { status: "unavailable" };
+          if (open) render();
         }
         if (open) refresh = setTimeout(load, 60000);
       };
       this.charts.push(() => {
         open = false;
+        annotationObserver?.disconnect();
         clearTimeout(refresh);
       });
       drawChart(graph, node, { status: "loading" }, this.locale);

@@ -470,16 +470,60 @@ async def verify_references(
             humidity,
             "Hall humidity",
             "%",
-            [37, 48, 61, 54, 47, 50],
-            (11, 10, 9, 7, 6, 5),
+            [
+                42,
+                45,
+                47,
+                43,
+                41,
+                37,
+                39,
+                42,
+                45,
+                49,
+                51,
+                55,
+                58,
+                61,
+                57,
+                54,
+                49,
+                47,
+                50,
+                53,
+                55,
+            ],
+            tuple(offset for offset in range(22, 0, -1) if offset != 12),
             52,
         ),
         (
             temperature,
             "Hall temperature",
             "°C",
-            [24, 22, 20, 17, 19, 21],
-            (10, 9, 8, 6, 5, 4),
+            [
+                23,
+                24,
+                23,
+                22,
+                21,
+                20,
+                18,
+                17,
+                18,
+                20,
+                21,
+                22,
+                23,
+                22,
+                21,
+                20,
+                19,
+                18,
+                19,
+                21,
+                22,
+            ],
+            tuple(offset for offset in range(22, 0, -1) if offset != 9),
             20,
         ),
     )
@@ -512,7 +556,7 @@ async def verify_references(
         )
         assert result["unit"] == unit
         values_by_bucket = [point["value"] for point in result["points"]]
-        assert sum(value is not None for value in values_by_bucket) >= 7
+        assert sum(value is not None for value in values_by_bucket) == 22
         first = next(
             index for index, value in enumerate(values_by_bucket) if value is not None
         )

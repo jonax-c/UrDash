@@ -443,15 +443,13 @@ function annotation(graph, sample, rule, occupied, text, assets, width, height) 
   const { point, x, y, weather } = sample;
   const content = rule.content ?? "value";
   const icon = content !== "value" && weather;
-  const label = content !== "icon" && text(point.value);
+  const label = content !== "icon" && text(point.value, rule.unit);
   if (!icon && !label) return;
-  const size = rule.size ?? 10;
-  const padding = 2, gap = 2;
-  const labelWidth = label ? Array.from(label).length * size * 0.66 : 0;
+  const { size, padding, gap, offset } = rule;
+  const labelWidth = label ? Array.from(label).length * size * 0.62 : 0;
   const sideBySide = icon && label && rule.stack === "horizontal";
   const w = 2 * padding + (sideBySide ? labelWidth + size + gap : Math.max(labelWidth, icon ? size : 0));
   const h = 2 * padding + size + (icon && label && !sideBySide ? size + gap : 0);
-  const offset = rule.offset ?? 4;
   const position = rule.position ?? "above";
   const clamp = (n, max) => Math.min(max, Math.max(0, n));
   const left = clamp(
@@ -501,10 +499,23 @@ function annotation(graph, sample, rule, occupied, text, assets, width, height) 
   graph.append(badge);
 }
 
-export function drawChart(host, node, series, locale, assets = {}) {
+function annotationLayout(rules, width, chartWidth) {
+  const scale = Math.max(1, width / Math.max(80, chartWidth || width));
+  return rules.map((rule) => ({
+    ...rule,
+    size: (rule.size ?? 10) * scale,
+    padding: 2 * scale,
+    gap: 2 * scale,
+    offset: (rule.offset ?? 4) * Math.min(scale, 1.5),
+  }));
+}
+
+export function drawChart(host, node, series, locale, assets = {}, options = {}) {
   const points = series.points || [];
   const measured = points.filter((point) => Number.isFinite(point.value));
-  host.replaceChildren();
+  const previousGraph = options.resizeOnly && host.querySelector(".chart-svg");
+  if (options.resizeOnly && !previousGraph) return;
+  if (!previousGraph) host.replaceChildren();
   const emptyTracks = node.barTrack && series.status === "ready" && points.length;
   if (!measured.length && !emptyTracks) {
     const status = document.createElement("p");
@@ -516,16 +527,20 @@ export function drawChart(host, node, series, locale, assets = {}) {
     host.append(status);
     return;
   }
-  const width = 320, height = 112;
-  const rules = node.annotations ?? [];
+  const width = 320, defaultHeight = 112;
+  const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
   const bounds = { ...plot };
+  let roomBelow = 0;
   for (const rule of rules) {
-    const lines = rule.content === "both" && rule.stack !== "horizontal" ? 2 : 1;
-    const clearance = lines * (rule.size ?? 10) + (rule.offset ?? 4) + 6;
+    const stacked = rule.content === "both" && rule.stack !== "horizontal";
+    const badgeHeight = rule.size + 2 * rule.padding + (stacked ? rule.size + rule.gap : 0);
+    const clearance = badgeHeight + rule.offset + 2;
     const side = rule.position ?? "above";
     if (side === "above") bounds.top = Math.max(bounds.top, clearance);
-    if (side === "below") bounds.bottom = Math.min(bounds.bottom, height - clearance);
+    if (side === "below") roomBelow = Math.max(roomBelow, clearance);
   }
+  bounds.bottom = Math.max(bounds.top + 52, Math.min(plot.bottom, defaultHeight - roomBelow));
+  const height = Math.max(defaultHeight, bounds.bottom + roomBelow);
   const { left, right, top: plotTop, bottom } = bounds;
   const graph = svg("svg", {
     viewBox: `0 0 ${width} ${height}`,
@@ -560,6 +575,14 @@ export function drawChart(host, node, series, locale, assets = {}) {
   gridlines(graph, bounds, node.gridlines);
   const format = new Intl.NumberFormat(locale);
   const text = (value, unit) => `${format.format(value)} ${unit}`.trim();
+  const labelText = (value, unitMode) => {
+    const unit = series.unit || "";
+    if (unitMode === "degrees" && /^[°][CF]$/u.test(unit))
+      return format.format(value) + "°";
+    return unitMode === "series" || unitMode === "degrees"
+      ? text(value, unit)
+      : format.format(value);
+  };
   let run = [];
   const completeRun = () => {
     if (!run.length) return;
@@ -579,6 +602,9 @@ export function drawChart(host, node, series, locale, assets = {}) {
     }
     const line = svg("path", { d: path, class: "chart-line" });
     if (stroke) line.style.stroke = stroke;
+    if (node.strokeGradient || (node.areaFill && node.lineColor))
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+    if (node.strokeGradient) line.style.strokeWidth = "3px";
     graph.append(line);
     if (run.length === 1) {
       const dot = svg("circle", { cx: first[0], cy: first[1], r: 2, class: "chart-point" });
@@ -695,7 +721,7 @@ export function drawChart(host, node, series, locale, assets = {}) {
     for (const sample of selectSamples(samples, rule)) {
       sample.weather = weatherByPoint.get(sample.index);
       if (rule.content === "both" || rule.content === "icon") attachedIcons.add(sample.index);
-      annotation(graph, sample, rule, occupied, format.format, assets, width, height);
+      annotation(graph, sample, rule, occupied, labelText, assets, width, height);
     }
   }
   for (const sample of samples) {
@@ -721,6 +747,10 @@ export function drawChart(host, node, series, locale, assets = {}) {
         badge.textContent = glyph;
         graph.append(badge);
       }
+  }
+  if (previousGraph) {
+    previousGraph.replaceWith(graph);
+    return;
   }
   table.append(head, body);
   details.append(table);

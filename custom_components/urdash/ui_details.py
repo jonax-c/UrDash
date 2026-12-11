@@ -95,6 +95,7 @@ def validate_chart(node, path, source):
                 size=bounded(8, 14),
                 content=choice("value", "icon", "both"),
                 stack=choice("vertical", "horizontal"),
+                unit=choice("none", "series", "degrees"),
                 fill=PAINT,
                 color=PAINT,
             )
@@ -214,7 +215,9 @@ def validate_details(node, path, binding):
 TRACE = ("line", "sparkline", "area")
 PRESETS = {
     "dotted gridlines": {
-        "gridlines": {"horizontal": {"pattern": "dotted", "color": "#668583"}}
+        "gridlines": {
+            "horizontal": {"pattern": "dotted", "color": "#A9AFCD", "width": 1.25}
+        }
     },
     "highest bar label": {
         "annotations": [{"select": "max", "fill": "#A14388", "color": "#FAFCFA"}]
@@ -226,7 +229,8 @@ PRESETS = {
                 "position": "above",
                 "content": "both",
                 "offset": 3,
-                "size": 9,
+                "size": 11,
+                "unit": "degrees",
             }
         ]
     },
@@ -237,7 +241,9 @@ PRESETS = {
         }
     },
     "forecast start marker": {
-        "markers": {"start": {"fill": "#65D88C", "radius": 3, "width": 0}}
+        "markers": {
+            "start": {"fill": "#288342", "outline": "#134424", "radius": 4, "width": 1}
+        }
     },
     "spaced small headings": {
         "typography": {"letterSpacing": 0.18, "casing": "uppercase"}
@@ -245,22 +251,28 @@ PRESETS = {
     "independent area gradient": {
         "areaFill": {
             "baseline": "plotMin",
-            "opacity": 0.55,
+            "opacity": 0.65,
             "stops": [
-                {"offset": 0, "color": "#53BBA6", "opacity": 0.6},
+                {"offset": 0, "color": "#53BBA6", "opacity": 0.85},
                 {"offset": 1, "color": "#53BBA6", "opacity": 0},
             ],
         }
     },
     "gradient forecast line": {
         "strokeGradient": [
-            {"offset": 0, "color": "#69DC83"},
-            {"offset": 1, "color": "#59D4E4"},
+            {"offset": 0, "color": "#268545"},
+            {"offset": 1, "color": "#16889A"},
         ]
     },
     "wave liquid surface": {"liquidSurface": {"shape": "wave"}},
     "full-height activity tracks": {
-        "barTrack": {"trackWidth": 0.78, "fillWidth": 0.54, "color": "#DFEAE3"}
+        "barTrack": {
+            "trackWidth": 0.46,
+            "fillWidth": 0.46,
+            "trackRadius": 10,
+            "fillRadius": 10,
+            "color": "#CCDCD4",
+        }
     },
     "stepped battery segments": {
         "segmentStyle": {"active": "#519C74", "inactive": "#D9E9DD"}

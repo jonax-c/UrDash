@@ -281,7 +281,7 @@ for (const fixture of report.cases) {
     for (const card of paired) {
       assert.ok(card.querySelector(".tile strong"));
       assert.match(card.textContent, /Minimum/);
-      assert.ok(card.querySelectorAll(".chart-area").length >= 2);
+      assert.equal(card.querySelectorAll(".chart-area").length, 2);
       const line = card.querySelector(".chart-line");
       assert.match(line.getAttribute("d"), / L/);
       assert.match(line.style.stroke, /^(#|rgb)/);
@@ -292,7 +292,8 @@ for (const fixture of report.cases) {
   if (fixture.case === "005") {
     assert.ok(host.querySelector('linearGradient[gradientUnits="userSpaceOnUse"]'));
     assert.ok(host.querySelector('.chart-marker[data-endpoint="start"]'));
-    assert.ok(host.querySelector(".chart-annotation"));
+    assert.ok([...host.querySelectorAll(".chart-annotation text")].some((text) => text.textContent === "22°"));
+    assert.ok(host.querySelector('.chart-line[vector-effect="non-scaling-stroke"]'));
   }
   if (fixture.case === "007") {
     assert.equal(host.dataset.colorScheme, "dark");

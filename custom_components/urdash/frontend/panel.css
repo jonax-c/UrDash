@@ -275,11 +275,13 @@ input.slider-vertical {
 .meter-track[data-stepped="true"] {
   align-items: end;
   border-radius: 0;
-  height: 1.5rem;
+  height: 2.5rem;
 }
 .meter-track[data-stepped="true"] i {
+  flex: 0 1 0.75rem;
+  min-width: 0;
   height: var(--segment-size);
-  border-radius: 0.14rem;
+  border-radius: 0.5rem;
 }
 .meter-track[data-stepped="true"][data-orientation="vertical"] {
   align-items: start;
@@ -287,6 +289,7 @@ input.slider-vertical {
 }
 .meter-track[data-stepped="true"][data-orientation="vertical"] i {
   width: var(--segment-size);
+  min-height: 0;
 }
 .meter-liquid-wave {
   display: block;
