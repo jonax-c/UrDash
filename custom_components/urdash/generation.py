@@ -287,7 +287,10 @@ def fixture_document(project, catalog):
             diagnostics.append(
                 "Approve a project photo before generating a photo card."
             )
-    if not lighting:
+    has_explicit_lighting = any(term in brief for term in ("light", "two views"))
+    if not lighting and not has_explicit_lighting:
+        views.pop()
+    elif not lighting:
         lighting.append(
             {
                 "id": "no_lights",
@@ -302,13 +305,27 @@ def fixture_document(project, catalog):
             if legacy
             else "No supported control in scope."
         )
+    if "bottom dock" in brief and "vertical slider" in brief and lighting:
+        forecasts = [
+            node
+            for node in overview
+            if bindings.get(node.get("bindingId"), {}).get("source") == "forecast"
+        ]
+        if forecasts and len(views) == 2:
+            overview[:] = [
+                node
+                for node in overview
+                if node not in forecasts and node["id"] != "readings"
+            ] + lighting
+            lighting[:] = forecasts
+            views[1]["title"] = "Forecast"
     if legacy and not any(b.get("field") == "value" for b in bindings.values()):
         diagnostics.append("No temperature reading in scope.")
     doc = {
         "schemaVersion": 1,
         "title": project["title"],
         "defaultViewId": "lighting"
-        if "lighting first" in project["brief"].casefold()
+        if len(views) > 1 and "lighting first" in brief
         else "overview",
         "theme": {"accentColor": "#195e64", "density": "comfortable"},
         "views": views,
@@ -317,6 +334,8 @@ def fixture_document(project, catalog):
     }
     add_shortcuts(views, brief)
     arrange(views, brief, doc["theme"], bindings)
+    if len(views) == 1:
+        doc["defaultViewId"] = views[0]["id"]
     if images:
         doc["assets"] = images
     return doc, diagnostics

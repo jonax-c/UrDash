@@ -25,6 +25,7 @@ for (const name of ["document", "ResizeObserver"]) globalThis[name] = env[name];
 const layouts = {
   "001": { first: [".flow-svg", ".chart-bar"], last: ['[role="switch"]'] },
   "002": {
+    columns: 2,
     first: [
       ".meter-ring-fill",
       '[data-shape="segments"]',
@@ -33,11 +34,16 @@ const layouts = {
     ],
   },
   "003": {
-    first: [".dashboard-icon", '[data-shape="round"]'],
-    last: ['[aria-orientation="vertical"]'],
+    first: [
+      ".dashboard-icon",
+      '[data-shape="round"]',
+      '[aria-orientation="vertical"]',
+    ],
+    last: [".chart-line"],
     dock: true,
+    tabletDock: true,
   },
-  "004": { first: ["time", ".layer .chart-area"], last: ['[type="range"]'] },
+  "004": { columns: 2, first: ["time", ".layer .chart-area", '[type="range"]'] },
   "005": {
     first: [
       ".layer-with-backdrop",
@@ -127,8 +133,13 @@ for (const fixture of report.cases) {
     if (rule.dock)
       assert.equal(
         info.navigation,
-        { phone: "dock", tablet: "bar", desktop: "rail" }[type],
+        { phone: "dock", tablet: rule.tabletDock ? "dock" : "bar", desktop: "rail" }[type],
       );
+    if (fixture.case === "005") {
+      const feature = host.querySelector(".dashboard-content").firstElementChild;
+      assert.ok(feature.classList.contains("layer-with-backdrop"));
+      if (type === "desktop") assert.match(feature.style.gridColumn, /(?:^|\/ )span 10$/);
+    }
     const markup = [host.innerHTML];
     if (rule.last) {
       dashboard.showView(snapshot.document.views.at(-1).id);
@@ -155,6 +166,13 @@ for (const fixture of report.cases) {
     assert.match(host.textContent, /Idle/);
   }
   if (fixture.case === "002") {
+    assert.equal(snapshot.document.views.length, 1);
+    const widgets = [...host.querySelectorAll(".dashboard-content > .layer")];
+    assert.equal(widgets.length, 4);
+    assert.ok(widgets[0].querySelector(".chart-bar"));
+    assert.ok(widgets[1].querySelector('[data-shape="segments"]'));
+    assert.equal(widgets[2].querySelectorAll(".meter-ring-fill").length, 2);
+    assert.ok(widgets[3].querySelector(".chart-line"));
     assert.equal(host.querySelectorAll(".chart-bar").length, 7);
     const before = document.createElement("div");
     drawChart(before, { shape: "sparkline" }, fixture.beforeFocusGap, "en");
@@ -176,7 +194,6 @@ for (const fixture of report.cases) {
         (button) => button.textContent === "Phone controls",
       )?.disabled,
     );
-    dashboard.showView(snapshot.document.views.at(-1).id);
     const slider = [
       ...host.querySelectorAll('input[aria-orientation="vertical"]'),
     ].find((node) => /volume/i.test(node.getAttribute("aria-label")));
@@ -207,6 +224,8 @@ for (const fixture of report.cases) {
     assert.equal(document.activeElement, first);
   }
   if (fixture.case === "004") {
+    assert.equal(snapshot.document.views.length, 1);
+    assert.equal(host.querySelectorAll('[role="switch"]').length, 2);
     const paired = [...host.querySelectorAll(".layer")].filter((card) =>
       card.querySelector(".chart-area"),
     );

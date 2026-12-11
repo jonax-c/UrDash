@@ -745,6 +745,7 @@ test("photo keeps its aspect ratio without access and authorized object URLs are
   dashboard.event(event);
   await Promise.resolve();
   assert.match(host.textContent, /Image unavailable/);
+  assert.equal(host.querySelector("figure").hasAttribute("aria-busy"), false);
   assert.equal(host.querySelector("figure").style.aspectRatio, "400 / 300");
   grant = true;
   dashboard.event(event);
@@ -753,6 +754,12 @@ test("photo keeps its aspect ratio without access and authorized object URLs are
   assert.equal(image.alt, "Entry photo");
   assert.equal(image.style.objectPosition, "20% 30%");
   assert.equal(image.getAttribute("src"), "blob:approved");
+  assert.equal(image.parentElement.getAttribute("aria-busy"), "true");
+  image.onload();
+  assert.equal(image.parentElement.hasAttribute("aria-busy"), false);
+  image.onerror();
+  assert.match(host.textContent, /Image unavailable/);
+  assert.equal(host.querySelector("figure").hasAttribute("aria-busy"), false);
   dashboard.dispose();
   assert.deepEqual(revoked, ["blob:approved"]);
 });

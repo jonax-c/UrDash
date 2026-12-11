@@ -1,4 +1,4 @@
-"""Run the packaged M1 flow across two real HA processes, using loopback only."""
+"""Exercise the package across two isolated Home Assistant processes."""
 
 import argparse
 import asyncio
@@ -11,6 +11,7 @@ import sys
 import tempfile
 from contextlib import asynccontextmanager
 from io import BytesIO
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -339,7 +340,7 @@ async def run(folder, session, url, capture_ready=None):
         await viewer.ws.close()
         if capture_ready:
             fixture = {
-                "url": url,
+                "url": f"http://127.0.0.1:{url.rsplit(':', 1)[1]}",
                 "username": "owner",
                 "password": password,
                 "evidence": str(ROOT / ".cache/m3-references/evidence.json"),
@@ -1122,7 +1123,7 @@ async def verify_provider_options(owner, session, url, headers):
         await wait_for_provider("deterministic")
 
 
-async def main(port, capture_ready):
+async def main(port, capture_ready, host):
     with tempfile.TemporaryDirectory(prefix="urdash-m1-") as tmp:
         folder = Path(tmp)
         with ZipFile(ROOT / "dist/urdash.zip") as archive:
@@ -1134,20 +1135,30 @@ async def main(port, capture_ready):
         config = (
             (ROOT / "tests/ha/configuration.yaml")
             .read_text()
-            .replace("18123", str(port))
+            .replace("server_port: 18123", f"server_port: {port}")
+            .replace("server_host: 127.0.0.1", f"server_host: {host}")
         )
         (folder / "configuration.yaml").write_text(config)
         async with ClientSession(timeout=ClientTimeout(total=40)) as session:
-            await run(folder, session, f"http://127.0.0.1:{port}", capture_ready)
+            await run(folder, session, f"http://{host}:{port}", capture_ready)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--host", type=IPv4Address, default="127.0.0.1")
     parser.add_argument(
         "--capture-ready",
         type=Path,
-        help="Keep the loopback fixture running for a supervisor and write a private login file",
+        help="Keep the capture fixture running and write its private login file",
     )
     args = parser.parse_args()
-    asyncio.run(main(args.port, args.capture_ready))
+    if not args.host.is_loopback and not (
+        args.capture_ready
+        and args.port >= 18124
+        and args.host in IPv4Network("100.64.0.0/10")
+    ):
+        parser.error(
+            "Non-loopback hosts require a tailnet IP, port >= 18124 and --capture-ready"
+        )
+    asyncio.run(main(args.port, args.capture_ready, args.host))

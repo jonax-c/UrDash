@@ -132,6 +132,53 @@ def pair_sensor_histories(tiles, bindings):
         }
 
 
+def group_activity(tiles, bindings):
+    groups = {}
+    rings = [tile for tile in tiles if tile.get("shape") == "ring"]
+    for tile in tiles:
+        label = tile.get("label", "").casefold()
+        if tile.get("shape") == "segments" and "battery" in label:
+            groups["System"] = [tile]
+        if tile["type"] == "chart":
+            query = bindings[tile["bindingId"]]
+            if query.get("window") == "localWeek" and tile["shape"] == "bars":
+                groups["Activity"] = [tile]
+            if query.get("window") == "localWeek" and tile["shape"] == "sparkline":
+                groups["Focus"] = [tile]
+    if set(groups) != {"Activity", "System", "Focus"} or not rings:
+        return False
+    groups["Habits"] = rings
+    ungrouped = {item["bindingId"] for group in groups.values() for item in group}
+    supporting = {
+        member for ring in rings for member in bindings[ring["bindingId"]]["inputs"]
+    }
+    used_entities = {
+        bindings[key]["entityId"]
+        for key in ungrouped | supporting
+        if "entityId" in bindings[key]
+    }
+    remainder = [
+        tile
+        for tile in tiles
+        if tile.get("bindingId") not in ungrouped
+        and bindings.get(tile.get("bindingId"), {}).get("entityId") not in used_entities
+        and tile["id"] != "readings"
+    ]
+    tiles[:] = [
+        {
+            "id": "widget_" + label.lower(),
+            "type": "layer",
+            "anchor": "top",
+            "children": [
+                {"id": "heading_" + label.lower(), "type": "text", "text": label},
+                *groups[label],
+            ],
+        }
+        for label in ("Activity", "System", "Habits", "Focus")
+    ] + remainder
+    return True
+
+
 def arrange(views, brief, theme, bindings):
     root = views[0]["root"]
     tiles = root["children"]
@@ -142,9 +189,26 @@ def arrange(views, brief, theme, bindings):
                 "columns": 4
             }
     if "bottom dock" in brief or "clock rail" in brief:
-        theme["navigation"] = {"phone": "dock", "tablet": "bar", "desktop": "rail"}
+        theme["navigation"] = {
+            "phone": "dock",
+            "tablet": "dock" if "bottom dock" in brief else "bar",
+            "desktop": "rail",
+        }
+    if all(
+        cue in brief for cue in ("seven daily bars", "habit ring", "focus sparkline")
+    ) and group_activity(tiles, bindings):
+        root["responsive"]["desktop"]["columns"] = 2
     if "filled sparkline" in brief:
         pair_sensor_histories(tiles, bindings)
+        if (
+            "wide light controls" in brief
+            and len(views) == 2
+            and any(tile["id"].startswith("history_card_") for tile in tiles)
+        ):
+            controls = views[1]["root"]["children"]
+            tiles.extend(controls)
+            views.pop()
+            root["responsive"]["desktop"]["columns"] = 2
     if "gradient header" in brief:
         for profile, values in {
             "tablet": root["columns"],
@@ -202,7 +266,10 @@ def arrange(views, brief, theme, bindings):
                 and bindings[tile["bindingId"]]["entityId"] == weather
             ]
             tiles[:] = [
-                tile for tile in tiles if tile not in [photo, condition, *forecasts]
+                tile
+                for tile in tiles
+                if tile not in [photo, condition, *forecasts]
+                and tile["id"] != "readings"
             ]
             layer = {
                 "id": "weather_feature",
@@ -225,10 +292,10 @@ def arrange(views, brief, theme, bindings):
                 )
             if "16 columns" in brief:
                 layer["responsive"] = {
-                    "desktop": {"placement": {"columns": 8, "rows": 2}}
+                    "desktop": {"placement": {"columns": 10, "rows": 2}}
                 }
                 condition.pop("responsive", None)
-            tiles.insert(1, layer)
+            tiles.insert(0, layer)
 
 
 def add_shortcuts(views, brief):

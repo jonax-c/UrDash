@@ -566,9 +566,17 @@ async def generate(provider, project, catalog, request):
         binding = source["bindings"].get(node.get("bindingId"), {})
         action = source["actions"].get(node.get("actionId"), {})
         entity = (binding or action).get("entityId")
+        heading = next(
+            (
+                child["text"]
+                for child in node.get("children", [])
+                if child["type"] == "text"
+            ),
+            "Photo-backed weather" if node.get("backdrop") else "Grouped readings",
+        )
         summary = {
             "id": key,
-            "label": node.get("label", node.get("alt", "Photo-backed weather")),
+            "label": node.get("label", node.get("alt", heading)),
             "kind": node["type"],
             "device": entity,
         }

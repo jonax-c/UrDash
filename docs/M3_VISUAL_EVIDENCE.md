@@ -1,29 +1,29 @@
 # M3 參考構圖與截圖索引
 
-原始 JPEG 由監督者提供，位於 `docs/reference-examples/`，只用於驗收比較。產品封包及 Git 均排除這些 JPEG。表中的照片是參考圖可見內容。005／006 的 HA fixture 使用合成色塊，待換成獲准用於該測試的照片。
+## 2026-12-11 監督者實際擷取
 
-本次比較原圖、真實 HA 生成文件與 renderer 的 DOM 結構。每項「缺口」都是尚未符合正式視覺簽收的判定。下表的 PNG 檔名屬於擷取預定路徑。擷取計畫有 80 張 PNG，預覽及發布各 40。目前只產生 `.cache/m3-references/capture-plan.json`。實際已完成的 PNG 以 `.cache/m3-references/captures/index.json` 為準。
+監督者透過 Tailscale 使用 Chromium `159.0.8154.6`，回傳 80 張 PNG 及 [擷取索引](../.cache/m3-references/captures/index.json)，預覽與發布各 40 張。監督者回報零 `pageerror`。本機核對索引、實際檔名及 PNG 寬度全部相符，80 張均可解碼。索引保留每張的專案 ID、revision、view、寬度及檔名。封包 SHA-256 為 `a99f394fd5f68544d1438df45ef9f02d15f94efbcc5aaecd1d69363d28674dfb`，fixture SHA-256 為 `cbe6c236eff06f13385919840e20d673dd7a4784a3af2f1fbf77b0240b647c67`。
 
-| 案例與原圖 | 原圖 px | 對照判定 | 每案預定寬度 |
-| --- | ---: | --- | --- |
-| [001 Energy and lighting](reference-examples/001-energy-and-lighting.jpg) | 1280 × 720 | **缺口。** 原圖是全寬雙色頁首、環境讀值、分組的電力拓撲和獨立燈卡。生成有全寬漸層、環境溫度、Recorder bars、可反向二節點流與燈控。原圖的整體分組、多節點構圖和比例尚未獲實機證據。 | 1280、390 |
-| [002 Minimal activity widgets](reference-examples/002-minimal-activity-widgets.jpg) | 1024 × 1280 | **缺口。** 只比較 Activity、System、Habits、Focus 的小工具區。七日柱、分段電池、活動環與 focus 線有對應元件。原圖四個組塊的比例、組內排法與柔和浮雕需實機對照。 | 1024、390 |
-| [003 Sculpted mobile controls](reference-examples/003-sculpted-mobile-controls.jpg) | 720 × 1280 | **缺口。** 有內陰影垂直滑桿、圓捷徑、天氣及媒體，phone profile 啟用 dock。原圖在同一垂直構圖並列媒體、天氣與兩軌，fixture 仍有跨 view 分組；真實觸控和 dock 位置待驗。 | 720、390、768 |
-| [004 Mobile sensor history](reference-examples/004-mobile-sensor-history.jpg) | 575 × 1280 | **缺口。** 有問候、兩條實際區間圖及分開的寬燈控；已把每個感測器的當前值、極值與曲線組到同一卡。原圖 575 px 為雙卡並排，本版依 phone profile 重排；同頁的雙卡比例和燈控位置仍待實機。 | 575、390 |
-| [005 Wide weather and rooms](reference-examples/005-wide-weather-and-rooms.jpg) | 1280 × 1280 | **缺口。** 只比較底部可見的儀表板區。已修正當前天氣、hourly 與 daily 放在同一核准照片背景，phone 下兩圖各自成列。16 欄、照片區比例及相鄰媒體／房間卡仍需實機對照及核准照片。 | 1280、390、768 |
-| [006 Room and EV kiosk](reference-examples/006-room-and-ev-kiosk.jpg) | 1280 × 800 | **缺口。** 有三欄、照片容器、膠囊、EV、Calendar／Camera 和各自固定 fan 的 tabs。原圖整欄房間照片、中央控制與右側分頁的比例及媒體生命週期需實機，房間照片尚待核准。 | 1280、390、768 |
-| [007 Dark home overview](reference-examples/007-dark-home-overview.jpg) | 1280 × 800 | **缺口。** 有半透明卡、價格柱門檻及窗戶／安全摘要；原圖 Favorites、Status、Rooms 是分區且密集的分組，fixture 目前證明目標讀值與相依更新。待驗實機分組、色彩及對比。 | 1280、390 |
-| [008 Heating and utilities](reference-examples/008-heating-and-utilities.jpg) | 1280 × 889 | **缺口。** 時間、側欄、供暖、tank／bar、液位及不同用量單位有對應，`AUS` 狀態有 DOM 證據。原圖時鐘嵌入 rail，並有電池列表和密集設備／用量佈局，仍有分組與視覺差距。 | 1280、390、768 |
+逐案比較預覽與發布的原圖寬度、390 px，以及指定的 768 px。005 只評促銷圖下半部可見儀表板，002 只評可見的小工具區。多張長畫面下半部在共同視窗邊界截斷後呈白底，最明顯的是 001、002、004、005、006、008 的窄版預覽。部分 REST 注入的 fixture 實體在擷取 HA 重啟後失去即時狀態。這兩種畫面都不能證明完整窄版及實際資料表現。以下判定來自已收到的 PNG，後續修正有獨立的自動化證據。
 
-## 證據位置與監督者擷取
+| 案例／原圖 | 實拍寬度與張數 | 構圖判定與具體差距 |
+| --- | --- | --- |
+| [001 Energy and lighting](reference-examples/001-energy-and-lighting.jpg) | [原寬 1280](../.cache/m3-references/captures/001-published-1280-1.png)、[390](../.cache/m3-references/captures/001-preview-390-1.png)，8 張 | **缺口。** 有全寬漸層、22.5 °C、功率與兩盞獨立燈具。原圖在深底同頁把環境、能耗柱、流程與燈光分區，擷取仍是淺底兩頁，柱圖只有一筆、流程只有兩個頂點，功率歷史顯示 Recorder 排除。已讓 fixture 記錄電網功率。多節點構圖及完整圖表密度待複驗。 |
+| [002 Minimal activity widgets](reference-examples/002-minimal-activity-widgets.jpg) | [原寬 1024](../.cache/m3-references/captures/002-published-1024-1.png)、[390](../.cache/m3-references/captures/002-preview-390-1.png)，8 張 | **缺口。** 七日柱可辨認，Activity／Focus／Battery 等即時讀值不可用，習慣環在長圖下方截斷。原圖四個低對比凸起區塊與短 Focus 曲線，擷取是三欄散卡且另有空 Lighting 頁。已改為四組、寬版雙欄及手機單欄，待重拍驗證比例及 Water 5/7→6/7。 |
+| [003 Sculpted mobile controls](reference-examples/003-sculpted-mobile-controls.jpg) | [原寬 720](../.cache/m3-references/captures/003-published-720-1.png)、[390](../.cache/m3-references/captures/003-published-390-2.png)、[768](../.cache/m3-references/captures/003-published-768-1.png)，12 張 | **缺口。** 天氣、媒體、圓捷徑與兩支垂直滑桿存在，但分成兩頁，預報圖佔據主畫面，720／768 的導覽在頁首。已把垂直控制移回同頁、將詳細預報另頁，手機／平板用底部 dock。重拍需核對雙軌比例、內陰影與鍵盤；相鄰 level 留在原值仍需實體觸控實看。 |
+| [004 Mobile sensor history](reference-examples/004-mobile-sensor-history.jpg) | [原寬 575](../.cache/m3-references/captures/004-published-575-1.png)、[390](../.cache/m3-references/captures/004-preview-390-1.png)，8 張 | **缺口。** 問候與時鐘分成兩卡，雙感測器各自組卡但即時值不可用，歷史圖只見稀疏點，575 已走手機版單欄。原圖 575 同頁並排兩張曲線卡，下接兩盞燈；證據中的燈控在另一頁。已把燈控移回感測頁。須重驗實際曲線、極值／時間、窄版比例及單燈 10%。 |
+| [005 Wide weather and rooms](reference-examples/005-wide-weather-and-rooms.jpg) | [原寬 1280](../.cache/m3-references/captures/005-published-1280-1.png)、[390](../.cache/m3-references/captures/005-preview-390-1.png)、[768](../.cache/m3-references/captures/005-published-768-1.png)，12 張 | **缺口。** 有合成底色上的當前天氣和兩組可區分的預報，手機已各自成列，但寬版背景與兩圖集中在中間，周圍留白大；媒體控制另頁，獨立房間圖曾顯示 Image unavailable。原圖天氣佔寬、媒體緊鄰，房間照片在下方。已讓天氣圖層從左側起占 16 欄中的 10 欄；重拍檢查私有圖載入與長畫面，再以核准照片驗焦點、比例與可讀性。 |
+| [006 Room and EV kiosk](reference-examples/006-room-and-ev-kiosk.jpg) | [原寬 1280](../.cache/m3-references/captures/006-published-1280-1.png)、[390](../.cache/m3-references/captures/006-preview-390-1.png)、[768](../.cache/m3-references/captures/006-published-768-1.png)，12 張 | **缺口。** EV 61%、膠囊捷徑和雙 fan tabs 已出現。照片、日曆、相機出現 unavailable；原圖左側整欄照片、中間 EV／日曆／相機、右側風扇，擷取為平鋪且 tabs 另頁。保持擷取 fixture 持續運行以保留暫存資料，重拍核對照片與三欄；相機需要可用設備驗串流。 |
+| [007 Dark home overview](reference-examples/007-dark-home-overview.jpg) | [原寬 1280](../.cache/m3-references/captures/007-published-1280-1.png)、[390](../.cache/m3-references/captures/007-preview-390-1.png)，8 張 | **缺口。** 有深底、住家窗戶、開窗摘要和越界變色柱，但卡面偏白，電價即時值不可用，只有四個有資料的時段，缺 Favorites／Status／Rooms 的密集分區。已移除空 Controls 頁。仍需調整 §13 的分區、對比及代表性資料。 |
+| [008 Heating and utilities](reference-examples/008-heating-and-utilities.jpg) | [原寬 1280](../.cache/m3-references/captures/008-published-1280-1.png)、[390](../.cache/m3-references/captures/008-preview-390-1.png)、[768](../.cache/m3-references/captures/008-published-768-1.png)，12 張 | **缺口。** 有側導覽、時鐘、供暖讀值及會顯示 AUS 的控制，但時鐘在內容而非 rail，tank／bar／液位與兩個用量值不可用，缺電池清單與緊密設備分區。重拍核對即時填充與單位，再補齊 §13 的電池及設備構圖。 |
 
-- 自動化報告 `.cache/m3-references/evidence.json`。每案 `{案例}-{寬度}.html` 是該寬度的 DOM，`{案例}-layout.json` 記錄讀值／控制和排版設定。資料含測試專案、生成 revision、核准 scope、封包與 fixture 雜湊。
-- 瀏覽器輸出 `.cache/m3-references/captures/{案例}-{preview或published}-{寬度}-{view序號}.png`，以及 `captures/index.json`。腳本在完成每個畫面後更新索引，驗實際 dashboard 容器寬度及 profile。瀏覽器 viewport 另留空間給 HA 外框。實體手機 390 寬度與觸控在獨立的真機驗收。
-- 擷取使用 `tests/m3_capture.py`。監督者沿用 HA 主機的 SSH／Tailscale 轉送，把本機 `127.0.0.1:18124` 指向主機的同一 loopback port。fixture 使用獨立臨時 HA、測試 owner 與 deterministic provider，目前 HA PID `68477`。原 18123 HA 用於既有 OpenAI 設定及發布版的複查。
-- 已安裝 Playwright 的監督者環境執行 `python tests/m3_capture.py .cache/m3-references/evidence.json --login-file .cache/m3-capture-login.json`。將 fixture 的報告與私有登入檔經受信任的傳輸取到監督者執行位置。完成後只回傳 `captures/`，登入檔留在驗收機器。`--plan` 只列預定路徑，可在任何環境檢查索引。
+§15 中另有 001 的點標註與獨立節點讀值（F08／F13、U01／U02），002 的端點、字距及分段幾何（U03／U04／U08），003 的手機系統捷徑與播放拖曳（F06／F09），004 的個人化問候、複合調光與曲線獨立漸層（F02／F12／U05），005 的單筆預報、標註與曲線漸層（F07／F08、U02／U03／U06），006 的事件倒數與相對速度步進（F01／F04），007 的動態具名摘要與未來已公布電價（F03／F11），008 的動態滿量程、累計值推算、油位換算及水面輪廓（F05／F10／F14／U07）。仍須驗收上表所列的 Phase 1 構圖及互動。
 
-## 實機項目
+## 回歸與重擷取
 
-- 實體觸控、VoiceOver／TalkBack 與 iOS／Android Companion 的裝置和版本記錄。
-- 真實瀏覽器頁面隱藏後的 SVG 時序，以及 Camera 原生畫面在切頁／撤權後停止串流。DOM 可驗會暫停、恢復、保留 track 與關閉原生明細請求。
-- 005／006 獲准使用的照片、獨立 v2 ZIP 與脫敏備份，以及 HACS staging 發行來源。
+`make check` 退出 0，Python 49/49、DOM 12/12、lint、打包及真實 HA 八案功能全過。照片測試以 owner 分別請求預覽與發布的 WebP，回 HTTP 200 且可解碼。新擷取實例 HA PID `69693`，只監聽 `100.83.197.1:18125`，封包 `a1ffc7b8245b750914c7ffaaa4c51e1b4732ecd6bbd112809b449f0d26b9ef71`，fixture `ba46393e4fac031d257bca47c9ac2eef2341eb686cda0c25df09b71618b0eea3`。API 核對 `/urdash` HTTP 200、`get_services`、八案 draft／published revision、六個原本可能因重啟失去的暫存狀態。此實例須保持運行到重拍完成。
+- 原圖在 `docs/reference-examples/`，PNG 在 `.cache/m3-references/captures/`。Git 和產品封包排除這兩組素材。重新產生的 HA／DOM 證據為 `.cache/m3-references/evidence.json`、各案 `{案例}-{寬度}.html` 及 `{案例}-layout.json`。監督者重拍應另存 `captures-followup/`，以免覆寫已比較的證據。
+- `tests/m3_capture.py` 勾選 Keep me logged in、等待專案按鈕、等歷史與照片載入結束、把 HA 視窗擴到能容納整個畫面，並驗 PNG 寬高。新 `--plan` 有 68 張，預覽和發布各 34 張。002、004、007 改為單一 view，其餘維持兩個。如相同案例與舊版外觀一致，仍要重拍完整長畫面或用即時資料排除舊截圖的缺值。
+- 監督者須重擷取 **001–008**，沿用原圖寬度及 390 px，另取 003、005、006、008 的 768 px。將 Mac 的 `100.83.197.1:18125` 轉送至監督者的 `127.0.0.1:18125`。指令為 `python tests/m3_capture.py .cache/m3-references/evidence-followup.json --login-file .cache/m3-capture-followup-login.json --output .cache/m3-references/captures-followup`。登入檔仍需私下傳遞。只回傳截圖及索引。
+- 截圖擷取腳本使用 reduced motion。仍需另驗動畫暫停／恢復和系統減少動態；實機驗鍵盤焦點、觸控、VoiceOver／TalkBack、iOS／Android Companion、Camera 原生明細切頁或撤權後停止串流。現有 DOM 複驗覆蓋鍵盤事件、缺值與動畫生命週期。
+- 待提供 005／006 可用的核准照片、獨立 v2 ZIP 及脫敏備份、HACS staging 發行來源，以及正式效能所需 live provider／低配硬體樣本。八案完整構圖通過 **0/8**，M3 未簽收。

@@ -140,6 +140,17 @@ class Reference:
         self.snapshot = await self.owner.event("snapshot")
         assert self.snapshot["revisionId"] == preview["revisionId"]
         assert self.snapshot["document"] == preview["document"]
+        for asset in self.photos:
+            for mode in ("1", "0"):
+                async with self.session.get(
+                    f"{self.url}/api/urdash/images/{created['projectId']}/{asset}",
+                    params={"preview": mode, "revision": job["revisionId"]},
+                    headers=self.headers,
+                ) as response:
+                    assert (
+                        response.status == 200 and response.content_type == "image/webp"
+                    )
+                    Image.open(BytesIO(await response.read())).verify()
         self.evidence = {
             "case": case,
             "brief": brief,
@@ -257,6 +268,9 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     await qa.history(
         qa.binding(TEMP, "history"), lambda result: result["status"] == "ready"
     )
+    await qa.history(
+        qa.binding(power, "history"), lambda result: result["status"] == "ready"
+    )
     cases.append(
         await qa.finish(
             "Power import → export → idle", "Target light only", "Recorder bars"
@@ -339,6 +353,11 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
         "Weather and media panels, vertical sliders with inset shadows, bottom dock, round shortcuts and a phone-system shortcut.",
         [WEATHER, MEDIA, LAMP],
     )
+    for period in ("hourly", "daily"):
+        await qa.history(
+            qa.binding(WEATHER, "forecast", "condition", period),
+            lambda series: series["status"] == "ready",
+        )
     await qa.invoke(MEDIA, "pause_media", None)
     await qa.update(qa.binding(MEDIA, field="state"), "paused")
     await qa.invoke(MEDIA, "set_volume", 35)

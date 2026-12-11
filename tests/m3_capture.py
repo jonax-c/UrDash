@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from math import ceil
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -70,6 +71,11 @@ def capture(args, report, entries):
         ).first.fill(credentials["username"])
         password = page.locator('input[type="password"]').first
         password.fill(credentials["password"])
+        keep = page.locator("ha-formfield.store-token ha-checkbox")
+        expect(keep).to_be_visible()
+        if not keep.evaluate("(node) => node.checked"):
+            keep.click()
+        expect(keep).to_have_js_property("checked", True)
         password.press("Enter")
         panel = page.locator("urdash-panel")
         expect(panel.get_by_role("heading", name="Projects", exact=True)).to_be_visible(
@@ -83,9 +89,11 @@ def capture(args, report, entries):
                 page.set_viewport_size({"width": entry["width"] + 400, "height": 1050})
                 if entry["phase"] == "preview":
                     page.goto(origin + "/urdash")
-                    panel.get_by_role(
+                    project = panel.get_by_role(
                         "button", name="Reference " + entry["case"], exact=True
-                    ).click()
+                    )
+                    expect(project).to_be_visible(timeout=20000)
+                    project.click()
                     expect(
                         panel.get_by_text(
                             f"Draft {entry['revision']} · Preview controls are simulated.",
@@ -123,9 +131,28 @@ def capture(args, report, entries):
                 else "desktop"
             )
             expect(stage).to_have_attribute("data-profile", wanted)
-            assert round(stage.bounding_box()["width"]) == entry["width"], entry
             expect(stage.get_by_text("Loading history…", exact=True)).to_have_count(0)
-            stage.screenshot(path=args.output / entry["file"], animations="disabled")
+            expect(stage.locator(".project-image[aria-busy=true]")).to_have_count(0)
+            # Locator screenshots cannot exceed the visible area of a scrolling HA panel.
+            panel.evaluate("(node) => node.scrollTop = 0")
+            bounds = stage.bounding_box()
+            viewport = page.viewport_size
+            height = ceil(max(0, bounds["y"]) + bounds["height"]) + 64
+            if height > viewport["height"]:
+                page.set_viewport_size({"width": viewport["width"], "height": height})
+                bounds = stage.bounding_box()
+            assert round(bounds["width"]) == entry["width"], entry
+            assert (
+                bounds["y"] >= 0
+                and bounds["y"] + bounds["height"] <= page.viewport_size["height"]
+            ), entry
+            path = args.output / entry["file"]
+            stage.screenshot(path=path, animations="disabled")
+            png = path.read_bytes()
+            pixels = (int.from_bytes(png[16:20]), int.from_bytes(png[20:24]))
+            assert (
+                pixels[0] == entry["width"] and abs(pixels[1] - bounds["height"]) <= 1
+            ), entry
             completed.append(entry)
             index.write_text(
                 json.dumps(

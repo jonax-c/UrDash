@@ -250,6 +250,7 @@ recorder:
   include:
     entities:
       - sensor.kitchen_temperature
+      - sensor.net_grid_power
     entity_globs:
       - sensor.ref_*
 climate:

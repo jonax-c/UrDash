@@ -567,7 +567,14 @@ export class Dashboard {
       .join(" ");
     if (node.decorative) frame.setAttribute("aria-hidden", "true");
     const fetch = new AbortController();
+    frame.setAttribute("aria-busy", "true");
     let url;
+    const finish = (content) => {
+      frame.replaceChildren(content);
+      frame.removeAttribute("aria-busy");
+    };
+    image.onload = () => finish(image);
+    image.onerror = () => finish(fallback);
     const load = async () => {
       try {
         const blob = await this.fetchImage(
@@ -580,13 +587,13 @@ export class Dashboard {
         image.src = url;
         frame.replaceChildren(image);
       } catch {
-        // The fallback retains its dimensions for missing or unreadable images.
+        if (!fetch.signal.aborted) finish(fallback);
       }
     };
-    image.onerror = () => frame.replaceChildren(fallback);
     frame.append(fallback);
     this.charts.push(() => {
       fetch.abort();
+      image.onload = image.onerror = null;
       if (url) URL.revokeObjectURL(url);
       frame.replaceChildren();
     });
