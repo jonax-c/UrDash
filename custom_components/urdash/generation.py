@@ -8,6 +8,7 @@ from .composition import (
     arrange,
     decorate_reading,
     history_style,
+    titled_layer,
 )
 from .contract import CONTRACT, Problem, validate
 
@@ -321,8 +322,60 @@ def fixture_document(project, catalog):
                 node for node in lighting if node.get("orientation") == "vertical"
             ]
             if len(vertical) == 2:
+                weather = [
+                    node
+                    for node in readings
+                    if bindings.get(node.get("bindingId"), {})
+                    .get("entityId", "")
+                    .startswith("weather.")
+                ]
+                media = [
+                    node
+                    for node in readings
+                    if bindings.get(node.get("bindingId"), {})
+                    .get("entityId", "")
+                    .startswith("media_player.")
+                ]
+                transport = [
+                    node
+                    for node in lighting
+                    if actions.get(node.get("actionId"), {})
+                    .get("entityId", "")
+                    .startswith("media_player.")
+                    and node["type"] == "button"
+                ]
+                panels = [
+                    titled_layer(id, label, entries)
+                    for id, label, entries in (
+                        ("current_weather", "Weather", weather),
+                        ("media_playback", "Media", media + transport),
+                    )
+                    if entries
+                ]
+                for panel in panels:
+                    panel["surface"] = {
+                        "paint": {"type": "solid", "color": "#edf3ef"},
+                        "radius": 16,
+                        "shadows": [
+                            {
+                                "x": -3,
+                                "y": -3,
+                                "blur": 5,
+                                "spread": 0,
+                                "color": "#ffffff",
+                            },
+                            {
+                                "x": 3,
+                                "y": 3,
+                                "blur": 6,
+                                "spread": 0,
+                                "color": "#c7d5d0",
+                            },
+                        ],
+                    }
                 overview[:] = [
-                    *readings,
+                    *panels,
+                    *[node for node in readings if node not in weather + media],
                     {
                         "id": "paired_levels",
                         "type": "grid",
@@ -331,7 +384,7 @@ def fixture_document(project, catalog):
                         "children": vertical,
                         "responsive": {"tablet": {"placement": {"columns": 2}}},
                     },
-                    *[node for node in lighting if node not in vertical],
+                    *[node for node in lighting if node not in vertical + transport],
                 ]
             else:
                 overview[:] = readings + lighting

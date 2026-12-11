@@ -1,6 +1,6 @@
 # UrDash v3 Phase 1 實作與驗收計畫
 
-唯一產品依據為 [urdash-v3-spec.md](urdash-v3-spec.md)。本表依 §1–14 設定工作與關卡。§15 的 F01–F14、U01–U08 全數排除。規格中連往舊文件與素材的相對連結未作為輸入。M2 是 §13 的第二個交付里程碑。
+唯一產品依據為 [urdash-v3-spec.md](urdash-v3-spec.md)。本表依 §1–14 設定工作與關卡。§15 的 F01–F14、U01–U08 全數排除。規格中連往舊文件與素材的相對連結未作為輸入。M2 是 §13 的第二個交付里程碑。Chi 於 2026-12-11 取消 v2 相容與回復、v2 ZIP／脫敏備份、HACS staging 及發行驗收。§12 已標記取消範圍。本機 ZIP 安裝與同專案 v3 升降版仍屬 M3。
 
 ## 里程碑與目前狀態
 
@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已簽收（2026-12-10）。** 監督者的真實瀏覽器驗收與實例／合約／DOM 測試均通過。 |
 | M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | **已簽收。** 監督者真實 provider 瀏覽器驗收、實機 API 補驗與失敗／復原自動化均通過。 |
-| M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | **八案功能與 DOM 自動化已驗，M3 未簽收。** 逐案比較監督者初拍 80 張及重拍 68 張，第二批構圖 1/8（002），案例簽收仍待足夠實機證據。HACS 與 v2 回復待發行件。 |
+| M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | **八案功能與 DOM 自動化已驗，M3 未簽收。** 逐案比較監督者三批實拍（80／68／58 張），最新構圖 1/8（002）。新版修正與實機證據待驗。同專案 v3 升降版已驗。 |
 | M4 擴展布局與發布評估 | §1、§12、§13 M4、§14。空間平面及互動、Lovelace adapter 與專案匯出是初始側欄交付以後的獨立關卡。 | 平面互動在觸控、鍵盤、窄版可操作；Lovelace 與匯出通過安全發布及復原評估才提供。記錄評估結果與提供範圍。 | 待評估及驗收；本輪沒有實作。 |
 
 ## 章節需求與測試對照
@@ -33,7 +33,7 @@
 | §9 renderer／可及性 | preview/live 同元件但 action adapter 分流；依穩定 ID 更新，資料 tick 不打斷焦點、捲動或拖動。M1 測原生 control、標籤、focus 與 slider drag；M3 驗所有元件 touch、keyboard、screen reader、觸控面積、contrast、長字串、在地單位、非顏色狀態與 reduced motion，實際 client 重連、切換與卸載。 |
 | §10 安全／隱私 | M1 後端逐級授權、輸入驗證、文字節點、固定操作、有限預算。M2–M3 provider 僅取 prompt、核准且可讀的能力、必要 draft excerpt；測不含 HA 憑證、原始歷史、事件／相機。拒絕任意 URL、markup/code、未宣告操作；限制 history/subscription/jobs 等，安全診斷／時間／結果不記完整 payload。 |
 | §11 故障 | M1 驗衝突、寫入失敗、重啟、撤權、不可用；M2–M3 對 provider 離線／非法結果／逾時／取消、重連更新、被刪除設備、舊 schema 各注入故障。要能繼續用舊發布版，給可行操作，保留未知版本文件待遷移。 |
-| §12 安裝／升級 | M1 用打包品安裝、config flow 設定、穩定 route、無需作者寫 YAML。M3 實驗 HACS fresh install、列出支援 HA/companion/browser、測 provider 缺失、upgrade 不改既有 HA 設定、備份與回復。v2 的 custom:urdash-card、renderer resource、urdash.generate_card、urdash_card_generated 依賴要有說明與真正還原 v2 證據。依本案來源限制，升降版驗收環境須用獨立授權的發行安裝件。 |
+| §12 安裝／升級 | M1 用打包品安裝、config flow 設定、穩定 route、無需作者寫 YAML。M3 驗本機 ZIP 全新安裝、列出支援 HA／Companion／瀏覽器、測 provider 缺失、同專案 v3 封包升降版保留設定及資料。 |
 | §13／§14 | 依下列八案及跨案例驗收；M2 確認 provider credential UX 與官方支援的登入選項。M3 用實測定硬體／瀏覽器最低版本、資源及保留限制、高風險確認。M4 評估額外發布面。 |
 
 ## 初始預算與邊界測試（§4–7、§10、§14）
@@ -127,11 +127,11 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 ### M3 §13 前次驗收紀錄（b263f17）
 
 - **真實 HA 2025.10.4。** `make integration` 用乾淨設定從 ZIP 安裝。正式 WS 路徑驗遮陽簾位置 35%、場景首次啟動、暖氣模式 `heat`／目標 23 °C、暫停媒體／音量 35%，並用 HA state 驗變更。Recorder 有 24 個桶、缺值桶及 22.5 °C 極值。天氣 hourly 為 22／空值／24，含 20% 降雨機率；daily 為 25/18。原燈具、owner/viewer、撤權、重啟與舊版發布測試仍包含在 `make check`。
-- **同專案 v3 升降版。** `tests/ha_upgrade.py` 以本專案 M2 `bb42b50` 的整合 ZIP 為基線，另開 HA 做原版、升至 M3、降回 M2 三次啟動。同一 config entry、同一專案的兩個不同 draft/published revision、文件及 22.5 °C 即時值均保留。使用隔離的 loopback Responses 替身實測原 endpoint、model 及保存的測試憑證，升降版後不重填金鑰，三階段 Test connection 成功。適用於升級前已有的 v3 文件。§12 的 v2 發行件還原和 HACS／companion 跨版本矩陣仍待驗。
+- **同專案 v3 升降版。** `tests/ha_upgrade.py` 以本專案 M2 `bb42b50` 的整合 ZIP 為基線，另開 HA 做原版、升至 M3、降回 M2 三次啟動。同一 config entry、同一專案的兩個不同 draft/published revision、文件及 22.5 °C 即時值均保留。使用隔離的 loopback Responses 替身實測原 endpoint、model 及保存的測試憑證，升降版後不重填金鑰，三階段 Test connection 成功。適用於升級前已有的 v3 文件。Companion 跨版本矩陣仍待驗。
 - **卡片與無障礙自動化。** 共用 renderer 新增顯示五種表計、五種圖表、正反／零／未知電力流、原生 select、vertical slider、按鍵與固定目標 tabs、本地向量與動效，以及響應式格線和表面。DOM 驗鍵盤 tabs、滑桿拖動與 resize 焦點保留、歷史文字與非顏色 fallback，完整觸控及螢幕閱讀器仍需監督者真實客戶端驗證。DOM 另驗 rain/snow 切換、無關值更新保留 track、Pause animations、系統 reduced motion 替身、卸載清理、圖片解碼替代文與明細關閉。預報依時段使用同一套生成圖稿。向量動畫的實機連續性、隱藏／恢復、兩組真實 provider 的圖稿及系統輔助工具仍待驗。
 - **私有資料與操作。** owner 經正常生成路徑把已驗證的照片及 alt 放入 draft，HTTP 整合測試驗 draft 私有、無登入拒絕、只能讀授權發布版、還原後照片保留、撤權與刪除失效。生成者只取得已核准圖片的文字標籤與 slot，Calendar 事件及 Camera frames 留在 HA。Kiosk 整合測試以兩台 template fan 驗電源、轉速 35%、擺頭與另一台不變，EV 更新 76%。注入 HA Calendar／Camera states 驗能開授權原生明細、沒有在 revisions 寫入事件內容或 frame 線索，以及撤權後拒絕。Calendar tile 顯示 HA state 提供的下一筆事件，原生 dialog 和真實攝影機串流尚待監督者驗證。
 - **衍生值與容量。** 伺服器驗證及計算轉換、比值、百分比、sum/mean/min/max、count/any matching，實測開窗更新與撤權。遇缺值或單位不相容顯示不可用，拒絕循環。Recorder 極值含原始值及最早時間。相同授權實體集合共用狀態監聽器，最後一位離開即清理，暫設每連線 8、每實例 64 個 dashboard 訂閱。
-- **完整 M3 未簽收。** 八案缺原構圖、手機實機截圖及對照。待補參考構圖的正常生成與同一安裝端到端操作、照片疊層／導覽 dock、完整 Recorder 統計與衍生歷史配方、低配機量測及高風險確認。HACS、companion 跨版本矩陣和 v2 還原仍待驗。可驗 v2 的來源須是獨立授權的發行件。正式發行尚需成功生成比例、repair rate、延遲、訂閱與最低客戶端效能。M4 待監督者指示。
+- **完整 M3 未簽收。** 八案缺原構圖、手機實機截圖及對照。待補參考構圖的正常生成與同一安裝端到端操作、照片疊層／導覽 dock、完整 Recorder 統計與衍生歷史配方、低配機量測及高風險確認。Companion 跨版本矩陣仍待驗。正式發行尚需成功生成比例、repair rate、延遲、訂閱與最低客戶端效能。M4 待監督者指示。
 
 2026-12-11 最終 `make check` 退出碼 0。Ruff lint／format、ESLint、Python 47/47、DOM 12/12、編譯、ZIP 與 HA 雙程序整合全過；獨立 v3 三階段升降版全過。八案完整簽收 0/8。
 
@@ -150,7 +150,7 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 | 「一個安裝從生成到發布跑完下表 001–008」 | **(a)** 以同一個拋棄式 HA 的正常 project、generation、preview、publication 路徑建立可重跑證據。依八案分開驗變更；DOM 可驗結構及 profile，不替代實際視覺比較。 |
 | 「各有原構圖與窄螢幕、可操作的狀態變更證據」 | **(a)** 檢查允許的版面、文字、圖表及控制 DOM。**(b)** 監督者須在相同專案以參考與 390 px 實際截圖，對照分組、比例、樣式、可讀性與控制狀態；測真實鍵盤、觸控、螢幕閱讀器。**(c)** 監督者已提供原參考圖。可公開驗收的照片仍待獨立提供或授權。 |
 | 「氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權」及 §5、§9 細項 | **(a)** 保留實機設備證據，補圖層、導覽、長期統計、統計極值時間缺失、高風險確認與失敗、廠端最小量測。**(b)** 監督者用實機驗原生 Camera 對話框和串流關閉、真實裝置觸控、動畫隱藏後恢復與系統減少動態。 |
-| 「升／降版都要有整合證據」及 §12 安裝／升級 | **(a)** 重驗本專案 v3 升降版、封包及可用 Core／frontend 版本。**(b)** 實際 companion clients 須由監督者在支援裝置上確認。**(c)** 完整 HACS repository 安裝須有被允許的發行來源和可使用 HACS 的獨立 HA。v2 回復須由 Chi 提供或另行授權可讀的 v2 發行件與脫敏備份，含 card YAML、renderer resource、service 和 event 的回復 fixture。§12 要求實際回復這些 v2 依賴，現有 v3 升降版證據不能涵蓋。 |
+| 「升／降版都要有整合證據」及 §12 安裝／升級 | **(a)** 重驗本專案 v3 升降版、封包及可用 Core／frontend 版本。**(b)** 實際 companion clients 須由監督者在支援裝置上確認。本機 ZIP 全新安裝與同專案 v3 升降版已有整合證據。 |
 
 
 ### M3 同一安裝驗收與監督者交接
@@ -167,13 +167,13 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 4. 用真實 provider 在相同 weather scope 生成兩套不同 artwork，驗當前及預報的 day/night、未知／撤權 fallback。比對 style-only 後 binding；在降雨循環中改溫度、切 snow、隱藏／顯示頁面、按 Pause animations、切換系統 reduced motion，最後離開頁面。已授權的 Camera 開啟原生明細後切頁或撤權，確認串流停止；回原頁以受限 viewer 重試須被拒絕。
 5. 在 Companion App iOS WKWebView 與 Android WebView 各跑最少窄版、重連及原生明細；記錄 OS、App、WebView 與 HA 版號，確認實際觸控。單純瀏覽器 Playwright 兩寬面板抽驗已記錄。
 
-**(c) 待 Chi 授權或提供。** 八件原參考圖已由監督者提供，詳見最新視覺索引。005／006 仍待核准使用的照片或替代素材授權。需要可獨立安裝的 v2 發行 ZIP、可驗的版本或 hash、脫敏 HA 備份／fixture，涵蓋舊 renderer resource、`custom:urdash-card`、`urdash.generate_card`、`urdash_card_generated`，才能完成 §12 v2 回復。實際 HACS fresh install 需要 Chi 提供可讀的 staging 發行來源（repo、release 或隔離 HACS mirror）及裝有 HACS 的一次性環境。這些測試不依賴讀取舊 repo，現有工作樹不需設定 remote。HACS metadata、manifest、前端資產、ZIP clean install、config flow 與同專案 v3 升降版則已在本機查驗。
+**(c) 待 Chi 授權或提供。** 005／006 仍待核准使用的照片或替代素材授權。
 
 完整簽收前仍要用現場尺寸比對卡片組合與權限狀態，並採足量真實 provider 及最低硬體樣本確認正式效能門檻。M4 留待監督者於 M3 簽收後另行指示。
 
 ### M3 本輪最終測試、版本與部署
 
-- `make check` 結束碼 0。Ruff lint／format、ESLint、Python 49/49、DOM 12/12、編譯、HACS metadata／manifest 與 ZIP 檔案檢查、HA 雙程序整合均通過。另跑 `tests/ha_upgrade.py`，`M2 baseline → M3 upgrade → M2 rollback` 三次通過，沿用同一 config entry、分開的 draft 和 publication，以及隔離替身的原 provider 設定。官方前端套件 `20251001.4`、HA Core `2025.10.4`、x86_64 macOS、Python `3.13.14`、Node `24.22.2` 有執行證據。新版 HACS 實際下載安裝、其他 HA Core 和 Companion 版本仍待驗。
+- `make check` 結束碼 0。Ruff lint／format、ESLint、Python 49/49、DOM 12/12、編譯、HACS metadata／manifest 與 ZIP 檔案檢查、HA 雙程序整合均通過。另跑 `tests/ha_upgrade.py`，`M2 baseline → M3 upgrade → M2 rollback` 三次通過，沿用同一 config entry、分開的 draft 和 publication，以及隔離替身的原 provider 設定。官方前端套件 `20251001.4`、HA Core `2025.10.4`、x86_64 macOS、Python `3.13.14`、Node `24.22.2` 有執行證據。其他 HA Core 和 Companion 版本仍待驗。
 - 在同一隔離 Core 上，deterministic 八案 8/8 完成、零修補；從送出生成到輪詢完成中位 138.6 ms、最長 152.325 ms。15 次等待已觸發的 WS 值更新中位 0.273 ms、最長 0.698 ms。等待值不含裝置請求用時，無法當作端到端裝置延遲。8 個同連線 dashboard 訂閱同時建立成功，第 9 個被拒絕，釋放後再訂閱成功。這組結果用於本機基準，正式門檻仍需 live provider 與代表性低配硬體樣本。
 - `dist/urdash.zip` SHA-256 `4809688a3da8eb60b0e9612b8f25134209dd3871b6d9d5b3d4a357b999086ab1`。2026-12-11 台北部署 28 個對照驗證過的整合檔案。重啟後 PID `58861`，只監聽 `100.83.197.1:18123`。API 已驗 `get_services` 成功、側欄／資產 HTTP 200、原三模擬實體、Kitchen 發布 `baf8fd8a…`、M2 OpenAI Test 草稿 `9e69532f…` 及 M2 Live Test 專案仍存在，`generation/provider` 回 `openai`。部署僅替換整合目錄。
 
@@ -190,7 +190,7 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 
 監督者以 Chromium 159.0.8154.6 交回 80 張預覽／發布 PNG 及 index，回報零 pageerror。各檔案、圖寬及可解碼性全數核對。逐案構圖判定、原圖、PNG 路徑、Phase 2 邊界與重拍指南見 [M3 參考構圖與截圖索引](M3_VISUAL_EVIDENCE.md)。原始實拍 **0/8 通過完整構圖驗收**。部分長頁被視窗截斷，另有暫存 fixture 在 HA 重啟後變成不可用。這兩項皆需配合新擷取實證。
 
-同步擷取腳本的 Keep me logged in 與專案按鈕等待。加入長畫面視窗調整及 PNG 寬高驗證，並等私有照片及歷史回應。修正 001 電網功率的 Recorder 排除、002 四組小工具、003 平板 dock 及控制同頁、004 感測器和燈控同頁、005 天氣區靠左並放大到十欄、007 空控制頁。後續以同一獨立 QA 安裝的 **001–008 共 68 張**重拍，保留原 80 張。005／006 仍待核准素材及照片比例驗證。各案剩餘構圖、實體觸控、螢幕閱讀器、Companion、Camera 串流、效能樣本、v2 回復與 HACS staging 仍待補。**M3 未簽收，M4 尚未開始。**
+同步擷取腳本的 Keep me logged in 與專案按鈕等待。加入長畫面視窗調整及 PNG 寬高驗證，並等私有照片及歷史回應。修正 001 電網功率的 Recorder 排除、002 四組小工具、003 平板 dock 及控制同頁、004 感測器和燈控同頁、005 天氣區靠左並放大到十欄、007 空控制頁。後續以同一獨立 QA 安裝的 **001–008 共 68 張**重拍，保留原 80 張。005／006 仍待核准素材及照片比例驗證。各案剩餘構圖、實體觸控、螢幕閱讀器、Companion、Camera 串流、效能樣本 仍待補。**M3 未簽收，M4 尚未開始。**
 
 `make check` 退出 0，Python 49/49、DOM 12/12、lint、打包及真實 HA 八案功能通過。兩個照片案例均以 owner 複查預覽與發布 WebP 回應和解碼。重拍環境位於 `100.83.197.1:18125`，HA PID `69693`。WebSocket 複查 `get_services`、deterministic provider、八案各自的 draft／published revision 和六個暫存實體。重拍使用 `.cache/m3-references/evidence-followup.json` 對上這批 revision。原 18123、18124 與 Chi 的 OpenAI 設定保留。
 
@@ -201,6 +201,18 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 
 本輪同步 2 px PNG 高度容差，維持精確寬度及完整 viewport 裁切檢查。共用 renderer 修正讀值貼標籤、圓捷徑折字、響應式照片比例覆寫及垂直油箱、水圓 fill。新證據涵蓋 001 多筆歷史與同頁燈控，002 習慣環並列，003 雙軌，004 問候與感測／燈控分組，005 天氣／媒體並列與多筆預報，006 三欄與 fan tabs，007 深色與核准 Favorites 分組，008 電池與油箱組合。這批自動化版面待監督者重拍 001–008。
 
-M3 仍缺修正版構圖和即時互動、004 跨桶原始曲線、008 時鐘嵌入側欄、005／006 核准素材、實體觸控、VoiceOver／TalkBack、Companion、Camera 串流、真實 provider 動態／效能樣本、v2 回復與 HACS staging。§15 仍排除。**M3 未簽收，M4 尚不可推進。**
+M3 仍缺修正版構圖和即時互動、004 跨桶原始曲線、008 時鐘嵌入側欄、005／006 核准素材、實體觸控、VoiceOver／TalkBack、Companion、Camera 串流、真實 provider 動態／效能樣本。§15 仍排除。**M3 未簽收，M4 尚不可推進。**
 
-`make check` 退出 0，Python 49/49、DOM 12/12，lint、打包及真實 HA 八案功能通過。第三批獨立 HA 在 `100.83.197.1:18126`，PID `70342`。API 核對 `/urdash` HTTP 200、`get_services` 成功、八案草稿／發布版 ID 與 `.cache/m3-references/evidence-third.json` 一致。第三批計畫 58 張，預覽／發布各 29 張，現有實拍仍以第二批為最新。原 18123 和兩個既有擷取實例保留。
+`make check` 退出 0，Python 49/49、DOM 12/12，lint、打包及真實 HA 八案功能通過。第三批獨立 HA 在 `100.83.197.1:18126`，PID `70342`。API 核對 `/urdash` HTTP 200、`get_services` 成功、八案草稿／發布版 ID 與 `.cache/m3-references/evidence-third.json` 一致。第三批計畫 58 張，預覽／發布各 29 張，監督者已依索引交回，見下節。原 18123 和兩個既有擷取實例保留。
+
+### 2026-12-11 第三批實拍與修正
+
+18126 隔離 HA 的 58 張預覽／發布 PNG 均對上同批八案索引，Chromium 159.0.8154.6，監督者回報零 pageerror。逐案對照原圖結果為 **002 構圖通過，其餘七案仍有缺口**。照片缺口與 §15 細節分列於 [視覺證據](M3_VISUAL_EVIDENCE.md)。
+
+本輪修正 001 環境／用電／燈具分區，003 天氣與媒體面板，004 原始 Recorder 跨桶樣本，007 桌面電價與房間分區，008 側欄時鐘、同頁供暖／控制及獨立的綠色模擬緊急開關。第三批原有 PNG 保留。新版先重拍上述五案，005／006 在核准照片後重拍，002 沿用第三批構圖證據。
+
+M3 尚缺上述重拍與實機項目，包括鍵盤實測、實體觸控、VoiceOver／TalkBack、Companion、Camera 串流、真實 provider 動態與代表性最低硬體效能。**M3 未簽收，M4 尚不可推進。**
+
+第四批修正的 `make check` 退出 0，Python 49/49、DOM 12/12、lint、打包及八案真實 HA 功能全過。另以本專案 v3 M2 基準 ZIP 複驗升至 M3 再回降，既有專案、草稿、發布版與測試 provider 設定保留。重拍與剩餘實機驗收詳見 [視覺證據](M3_VISUAL_EVIDENCE.md)。
+
+第四批獨立 HA 於 `100.83.197.1:18127` 運作，PID `71380`。API 核對八案 revision、兩條 004 原始跨桶歷史及 008 模擬緊急開關目前關閉。這輪保留先前 18123、18125、18126 實例及其資料，第四批 PNG 待監督者實拍。

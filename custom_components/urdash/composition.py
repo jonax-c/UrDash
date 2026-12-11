@@ -70,6 +70,8 @@ def decorate_reading(node, field, unit, brief):
         elif "tank and bar" in brief and "oil" in label:
             node.update(type="meter", shape="tank", min=0, max=100)
     if node["type"] == "switch" and "aus" in brief:
+        if "emergency" in label:
+            node["surface"] = {"paint": {"type": "solid", "color": "#dceee0"}}
         node["stateStyle"] = {
             "default": {"text": "AN", "fill": "#276540"},
             "rules": [{"equals": False, "text": "AUS", "fill": "#276540"}],
@@ -197,8 +199,25 @@ def group_security(views, bindings, actions):
     for node in readings:
         for band in node.get("thresholds", []):
             band["color"] = "#f2a28d"
+    energy = titled_layer("security_energy", "Energy", readings)
+    for profile, columns in (("desktop", 3), ("tablet", 2)):
+        energy.setdefault("responsive", {})[profile] = {
+            "placement": {"columns": columns}
+        }
+    charts = [node for node in readings if node["type"] == "chart"]
+    if charts and len(readings) > len(charts):
+        energy["children"] = [
+            energy["children"][0],
+            {
+                "id": "energy_summary",
+                "type": "grid",
+                "columns": 2,
+                "responsive": {"phone": {"columns": 1}},
+                "children": readings,
+            },
+        ]
     tiles[:] = [
-        titled_layer("security_energy", "Energy", readings),
+        energy,
         *(
             [titled_layer("security_favorites", "Favorites", favorites)]
             if favorites
@@ -276,6 +295,9 @@ def arrange(views, brief, theme, bindings, actions):
         cue in brief for cue in ("seven daily bars", "habit ring", "focus sparkline")
     ) and group_activity(tiles, bindings):
         root["responsive"]["desktop"]["columns"] = 2
+    if "clock rail" in brief:
+        theme["navigationClock"] = True
+        tiles[:] = [node for node in tiles if node["id"] != "clock_time"]
     if "filled sparkline" in brief:
         pair_sensor_histories(tiles, bindings)
         if (
@@ -330,6 +352,36 @@ def arrange(views, brief, theme, bindings, actions):
         if batteries:
             tiles[:] = [node for node in tiles if node not in batteries]
             tiles.append(titled_layer("battery_status", "Battery", batteries))
+    if (
+        "clock rail" in brief
+        and "controls on the same page" in brief
+        and len(views) == 2
+    ):
+        controls = views[1]["root"]["children"]
+        heating = [
+            node
+            for node in tiles + controls
+            if (
+                bindings.get(node.get("bindingId"), {})
+                or actions.get(node.get("actionId"), {})
+            )
+            .get("entityId", "")
+            .startswith("climate.")
+        ]
+        equipment = [node for node in controls if node not in heating]
+        if heating:
+            heading = titled_layer("heating_status", "Heating", heating)
+            tiles[:] = [
+                heading,
+                *[
+                    node
+                    for node in tiles
+                    if node not in heating and node["id"] != "readings"
+                ],
+            ]
+        if equipment:
+            tiles.append(titled_layer("equipment_status", "Equipment", equipment))
+        views.pop()
     if "gradient header" in brief:
         for profile, values in {
             "tablet": root["columns"],
@@ -350,11 +402,49 @@ def arrange(views, brief, theme, bindings, actions):
         }
         if "lighting on the same page" in brief and len(views) == 2:
             controls = views[1]["root"]["children"]
-            lighting = titled_layer("energy_lights", "Lighting", controls)
+            lighting = titled_layer(
+                "energy_lights",
+                "Lighting",
+                [
+                    {
+                        "id": "energy_light_tiles",
+                        "type": "grid",
+                        "columns": 3,
+                        "responsive": {"phone": {"columns": 1}},
+                        "children": controls,
+                    }
+                ],
+            )
             lighting["responsive"] = {
                 "tablet": {"placement": {"columns": 2}},
                 "desktop": {"placement": {"columns": 3}},
             }
+            flow = next((node for node in tiles if node["type"] == "flow"), None)
+            if flow:
+                header = tiles[0]
+                header.update(
+                    text="Energy and lighting", headingLevel=2, role="headline"
+                )
+                header["surface"]["paint"]["stops"] = [
+                    {"position": 0, "color": "#503880"},
+                    {"position": 100, "color": "#8d3168"},
+                ]
+                theme.update(colorScheme="dark", accentColor="#bca7f3")
+                entity = bindings[flow["connections"][0]["bindingId"]]["entityId"]
+                energy = [
+                    node
+                    for node in tiles[1:]
+                    if node is flow
+                    or bindings.get(node.get("bindingId"), {}).get("entityId") == entity
+                ]
+                environment = [node for node in tiles[1:] if node not in energy]
+                power = titled_layer("energy_power", "Grid", energy)
+                power["responsive"] = {"desktop": {"placement": {"columns": 2}}}
+                tiles[:] = [
+                    header,
+                    titled_layer("energy_environment", "Environment", environment),
+                    power,
+                ]
             tiles.append(lighting)
             views.pop()
     if "pale raised" in brief or "translucent" in brief:

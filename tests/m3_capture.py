@@ -186,6 +186,12 @@ def main():
         action="store_true",
         help="Print expected files without opening a browser",
     )
+    parser.add_argument(
+        "--case",
+        action="append",
+        choices=tuple(f"{index:03}" for index in range(1, 9)),
+        help="Capture only the selected case. Repeat for multiple cases.",
+    )
     parser.add_argument("--login-file", type=Path)
     parser.add_argument(
         "--url",
@@ -197,6 +203,8 @@ def main():
     args = parser.parse_args()
     report = json.loads(args.evidence.read_text())
     entries = plan(report)
+    if args.case:
+        entries = [entry for entry in entries if entry["case"] in args.case]
     if args.plan:
         print(json.dumps(entries, ensure_ascii=False, indent=2))
     elif args.login_file:

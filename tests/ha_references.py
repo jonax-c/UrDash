@@ -2,10 +2,12 @@
 
 import asyncio
 import json
+from contextlib import closing
 from datetime import UTC, datetime, time, timedelta
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+from sqlite3 import connect
 from statistics import median
 from time import perf_counter
 from zoneinfo import ZoneInfo
@@ -230,6 +232,41 @@ class Reference:
         return self.evidence
 
 
+def backdate_fixture_states(database, histories):
+    """Position freshly recorded synthetic states in separate hourly buckets."""
+    with closing(connect(database, timeout=1)) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        for entity, readings, recorded, current in histories:
+            rows = conn.execute(
+                """
+                SELECT s.state_id, s.state
+                FROM states s JOIN states_meta m ON s.metadata_id = m.metadata_id
+                WHERE m.entity_id = ?
+                ORDER BY s.state_id
+                """,
+                (entity,),
+            ).fetchall()
+            if len(rows) < len(readings) + 1:
+                conn.rollback()
+                return False
+            assert [value for _, value in rows] == [
+                str(value) for value in (*readings, current)
+            ]
+            conn.executemany(
+                """
+                UPDATE states
+                SET last_updated_ts = ?, last_changed_ts = NULL, last_reported_ts = NULL
+                WHERE state_id = ?
+                """,
+                zip(
+                    (point.timestamp() for point in recorded),
+                    (row[0] for row in rows[:-1]),
+                    strict=True,
+                ),
+            )
+    return True
+
+
 def times(days, *, daily):
     zone = ZoneInfo("Asia/Taipei")
     now = datetime.now(zone)
@@ -240,7 +277,7 @@ def times(days, *, daily):
     return [hour - timedelta(hours=days - index) for index in range(days)]
 
 
-async def verify_references(owner, viewer, session, url, headers, wait_job):
+async def verify_references(owner, viewer, session, url, headers, wait_job, database):
     qa = Reference(owner, session, url, headers, wait_job)
     cases = []
 
@@ -261,7 +298,7 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     await qa.create(
         "001",
         "Gradient header, temperature, Recorder statistics history bars, lighting on the same page and grid power flow, import is positive.",
-        [TEMP, LAMP, RELAY, power],
+        [TEMP, WEATHER, LAMP, RELAY, power],
     )
     key = qa.binding(power)
     assert qa.snapshot["values"][key]["value"] == 90
@@ -389,14 +426,37 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     )
 
     humidity, temperature = "sensor.ref_humidity", "sensor.ref_temperature"
-    await qa.state(humidity, 37, "Hall humidity", "%")
-    await qa.state(temperature, 24, "Hall temperature", "°C")
-    await asyncio.sleep(0.25)
-    humidity_max = await qa.state(humidity, 61, "Hall humidity", "%")
-    await asyncio.sleep(0.25)
-    temp_min = await qa.state(temperature, 17, "Hall temperature", "°C")
-    await qa.state(humidity, 52, "Hall humidity", "%")
-    await qa.state(temperature, 20, "Hall temperature", "°C")
+    anchor = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    changes = []
+    histories = (
+        (
+            humidity,
+            "Hall humidity",
+            "%",
+            [37, 48, 61, 54, 47, 50],
+            (11, 10, 9, 7, 6, 5),
+            52,
+        ),
+        (
+            temperature,
+            "Hall temperature",
+            "°C",
+            [24, 22, 20, 17, 19, 21],
+            (10, 9, 8, 6, 5, 4),
+            20,
+        ),
+    )
+    extrema = {}
+    for entity, label, unit, readings, offsets, current in histories:
+        recorded = [anchor - timedelta(hours=offset, minutes=15) for offset in offsets]
+        for value, stamp in zip(readings, recorded, strict=True):
+            await qa.state(entity, value, label, unit)
+            extrema[entity, value] = stamp
+        await qa.state(entity, current, label, unit)
+        changes.append((entity, readings, recorded, current))
+    async with asyncio.timeout(10):
+        while not await asyncio.to_thread(backdate_fixture_states, database, changes):
+            await asyncio.sleep(0.15)
     await qa.service("light", "turn_off", RELAY)
     await qa.create(
         "004",
@@ -404,8 +464,8 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
         [humidity, temperature, LAMP, RELAY],
     )
     for entity, unit, extreme, field, stamp in (
-        (humidity, "%", 61, "max", humidity_max),
-        (temperature, "°C", 17, "min", temp_min),
+        (humidity, "%", 61, "max", extrema[humidity, 61]),
+        (temperature, "°C", 17, "min", extrema[temperature, 17]),
     ):
         result = await qa.history(
             qa.binding(entity, "history"),
@@ -413,9 +473,16 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
                 result["extrema"].get(field, {}).get("value") == extreme
             ),
         )
-        assert result["unit"] == unit and any(
-            point["value"] is None for point in result["points"]
+        assert result["unit"] == unit
+        values_by_bucket = [point["value"] for point in result["points"]]
+        assert sum(value is not None for value in values_by_bucket) >= 7
+        first = next(
+            index for index, value in enumerate(values_by_bucket) if value is not None
         )
+        last = max(
+            index for index, value in enumerate(values_by_bucket) if value is not None
+        )
+        assert None in values_by_bucket[first:last]
         assert datetime.fromisoformat(result["extrema"][field]["time"]) == stamp
     await qa.invoke(LAMP, "set_brightness", 10)
     changes = await qa.update(qa.binding(LAMP, field="brightness"), 10)
@@ -542,9 +609,10 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     await qa.state(batteries[0], 86, "Heater battery", "%")
     await qa.state(batteries[1], 72, "Thermostat battery", "%")
     vacuum = "vacuum.fixture_vacuum"
+    emergency = "light.fixture_emergency_switch"
     await qa.create(
         "008",
-        "Clock rail, oil tank and bar, liquid meter, annual and daily utility readings, AUS switch labels.",
+        "Clock rail, oil tank and bar, liquid meter, annual and daily utility readings, AUS switch labels, controls on the same page.",
         [
             oil,
             annual,
@@ -552,6 +620,7 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
             water,
             LAMP,
             vacuum,
+            emergency,
             "climate.fixture_thermostat",
             *batteries,
         ],
@@ -564,6 +633,12 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     assert qa.snapshot["values"][qa.binding(daily)]["unit"] == "L"
     await qa.invoke(LAMP, "set_power", False)
     await qa.update(qa.binding(LAMP, field="power"), False)
+    emergency_key = qa.binding(emergency, field="power")
+    qa.evidence["emergencyBinding"] = emergency_key
+    await qa.invoke(emergency, "set_power", True)
+    await qa.update(emergency_key, True)
+    await qa.invoke(emergency, "set_power", False)
+    await qa.update(emergency_key, False)
     await qa.invoke(vacuum, "start_vacuum", None, error="confirmation_required")
     command = {
         **qa.context,

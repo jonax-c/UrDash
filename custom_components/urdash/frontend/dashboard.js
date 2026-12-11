@@ -148,6 +148,11 @@ export class Dashboard {
     shell.className = "dashboard-shell";
     const content = this.node(active.root);
     content.classList.add("dashboard-content");
+    if (this.doc.theme.navigationClock) {
+      const clock = this.createNode({ type: "clock", display: "time", label: "Time" });
+      clock.classList.add("dashboard-clock");
+      shell.append(clock);
+    }
     shell.append(nav, content);
     this.shell = shell;
     this.host.replaceChildren(el("h2", this.doc.title), shell);

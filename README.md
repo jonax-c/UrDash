@@ -30,7 +30,7 @@ make check
 
 ## 安裝與側欄預覽
 
-1. 執行 `make build`。在欲測試的 HA config 目錄解開 ZIP，讓路徑成為 `config/custom_components/urdash/manifest.json`，然後重啟 HA。本輪提供本機整合封包與 HACS 目錄結構。
+1. 執行 `make build`。在欲測試的 HA config 目錄解開 ZIP，讓路徑成為 `config/custom_components/urdash/manifest.json`，然後重啟 HA。本輪提供本機整合封包。
 2. 用 HA 管理員到「設定 → 裝置與服務 → 新增整合」選 UrDash，確認設定。側欄的 **UrDash** 是建立、編輯與開啟專案的入口。
 3. 輸入專案名稱、提示，勾選至少一個可讀的溫度感測器或燈，按 **Create and generate**。例如選下述 fixture 的三個實體，輸入 `Show kitchen temperature and lights in two views.`。固定 adapter 產生 Overview 與 Lighting；提示含 `lighting first` 時預設開啟 Lighting。要即時生成，可在 HA 整合選項切換至 OpenAI。
 4. 在編輯器選 Phone、Tablet、Desktop，切換 Dashboard views，操作開關與亮度。預覽會顯示 **Simulated**，讀值繼續反映真實裝置。確認 revision 與警告後按 **Publish revision**。
@@ -76,4 +76,4 @@ git archive --format=zip -o .cache/urdash-m2-baseline.zip bb42b50 custom_compone
 .venv/bin/python tests/ha_upgrade.py .cache/urdash-m2-baseline.zip dist/urdash.zip
 ```
 
-測試使用隔離的 HA 與 loopback provider，驗證既有專案、不同的草稿與發布版，以及 OpenAI 選項可以跨版保留。升級前請備份 HA 設定及 UrDash 資料。v2 的 `custom:urdash-card`、renderer resource、`urdash.generate_card` 及 `urdash_card_generated` 需要 v2 發行版本。v2 真實回復、HACS 與完整客戶端矩陣仍待驗，八案證據與剩餘工作詳見實作計畫。
+測試使用隔離的 HA 與 loopback provider，驗證既有專案、不同的草稿與發布版，以及 OpenAI 選項可以跨版保留。升級前請備份 HA 設定及 UrDash 資料。八案證據與完整客戶端矩陣的驗收進度見實作計畫。

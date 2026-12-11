@@ -335,7 +335,15 @@ async def run(folder, session, url, capture_ready=None):
         await verify_provider_options(owner, session, url, headers)
         from ha_references import verify_references
 
-        await verify_references(owner, viewer, session, url, headers, wait_job)
+        await verify_references(
+            owner,
+            viewer,
+            session,
+            url,
+            headers,
+            wait_job,
+            folder / "home-assistant_v2.db",
+        )
         await owner.ws.close()
         await viewer.ws.close()
         if capture_ready:
@@ -370,10 +378,16 @@ async def wait_job(client, project, **inputs):
 
 
 async def verify_revision_lifecycle(owner, viewer, project, initial):
-    caps = await owner.request("urdash/capabilities/list", domain="light", limit=1)
+    caps = await owner.request(
+        "urdash/capabilities/list", domain="light", search="lamp", limit=1
+    )
     assert list(caps["entities"]) == ["light.kitchen_lamp"] and caps["cursor"]
     next_page = await owner.request(
-        "urdash/capabilities/list", domain="light", cursor=caps["cursor"], limit=1
+        "urdash/capabilities/list",
+        domain="light",
+        search="lamp",
+        cursor=caps["cursor"],
+        limit=1,
     )
     assert (
         list(next_page["entities"]) == ["light.relay_lamp"] and not next_page["cursor"]

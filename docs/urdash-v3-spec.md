@@ -488,16 +488,17 @@ remain understandable without relying on color alone.
 
 ## 12. Installation and upgrade
 
-Ship the HACS integration with all required frontend assets and a config flow. Test supported
-Home Assistant versions and companion browser clients against the packaged release. The
-panel should open after installation with a stable dashboard route. Generation setup
-requires provider configuration. A provider error leaves published dashboards accessible.
+Ship the local integration package with all required frontend assets and a config flow.
+Test supported Home Assistant versions and companion browser clients against the packaged
+release. The panel should open after installation with a stable dashboard route. Generation
+setup requires provider configuration. A provider error leaves published dashboards accessible.
 
 v3 starts with its own dashboard schema and storage namespace. Preserve existing Home
-Assistant configuration during upgrade. Existing `custom:urdash-card` configurations,
-their renderer resource, and automations using `urdash.generate_card` or
-`urdash_card_generated` depend on v2. Document these dependencies and test restoring
-the v2 release before making the v3 upgrade generally available.
+Assistant configuration during upgrade. Exercise upgrades and rollback between v3 packages.
+
+**Scope decision, Chi, 2026-12-11.** The previous v2 compatibility and restore requirements
+and HACS staging and release requirements are canceled for this delivery. v2 was a local test
+release, and UrDash has not been published through HACS.
 
 ## 13. Milestones and acceptance
 

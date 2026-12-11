@@ -71,7 +71,6 @@ const layouts = {
   "007": { first: [".chart-bar"] },
   "008": {
     first: ["time", '[data-shape="tank"]', '[data-shape="liquidCircle"]'],
-    last: ['[role="switch"]'],
     dock: true,
   },
 };
@@ -136,6 +135,12 @@ for (const fixture of report.cases) {
         info.navigation,
         { phone: "dock", tablet: rule.tabletDock ? "dock" : "bar", desktop: "rail" }[type],
       );
+    if (fixture.case === "008") {
+      const clock = host.querySelector(".dashboard-shell > time.dashboard-clock");
+      assert.ok(clock);
+      assert.equal(host.querySelectorAll("time.dashboard-clock").length, 1);
+      assert.ok(host.querySelector('[aria-label="Fixture emergency switch"]'));
+    }
     if (fixture.case === "005") {
       const feature = host.querySelector(".dashboard-content").firstElementChild;
       assert.ok(feature.classList.contains("layer-with-backdrop"));
@@ -196,6 +201,9 @@ for (const fixture of report.cases) {
   }
   if (fixture.case === "003") {
     assert.equal(host.querySelectorAll(".dashboard-content > .grid input[aria-orientation=vertical]").length, 2);
+    const [weather, media] = host.querySelector(".dashboard-content").children;
+    assert.ok(weather.querySelector(".dashboard-icon"));
+    assert.match(media.querySelector("button").textContent, /Pause media/);
     assert.match(host.textContent, /No Home Assistant operation/);
     assert.ok(
       [...host.querySelectorAll("button")].find(
@@ -247,6 +255,8 @@ for (const fixture of report.cases) {
     for (const card of paired) {
       assert.ok(card.querySelector(".tile strong"));
       assert.match(card.textContent, /Minimum/);
+      assert.ok(card.querySelectorAll(".chart-area").length >= 2);
+      assert.match(card.querySelector(".chart-line").getAttribute("d"), / L/);
     }
   }
   if (fixture.case === "007") {
@@ -256,7 +266,7 @@ for (const fixture of report.cases) {
     assert.ok(favorites.querySelector("button"));
     assert.match(status.textContent, /Status/);
     assert.match(rooms.textContent, /Rooms/);
-    const chart = snapshot.document.views[0].root.children[0].children.find(
+    const chart = snapshot.document.views[0].root.children[0].children[1].children.find(
       (node) => node.thresholds,
     );
     assert.equal(energy.querySelectorAll(".chart-bar").length, 18);
@@ -289,9 +299,17 @@ for (const fixture of report.cases) {
     assert.match(host.textContent, /72 %/);
     assert.match(host.textContent, /130 m³/);
     assert.match(host.textContent, /14 L/);
-    dashboard.showView(snapshot.document.views.at(-1).id);
-    update(fixture.updates[1]);
-    assert.match(host.textContent, /AUS/);
+    const emergency = host.querySelector('[aria-label="Fixture emergency switch"]');
+    assert.equal(emergency.checked, false);
+    assert.match(emergency.parentElement.textContent, /AUS/);
+    assert.equal(emergency.parentElement.style.background, "#dceee0");
+    const on = fixture.updates.find(
+      (event) => event.values[fixture.emergencyBinding]?.value === true,
+    );
+    assert.ok(on);
+    update(on);
+    assert.equal(emergency.checked, true);
+    assert.match(emergency.parentElement.textContent, /AN/);
   }
   dashboard.dispose();
   host.remove();

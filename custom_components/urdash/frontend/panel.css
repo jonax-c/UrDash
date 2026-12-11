@@ -419,6 +419,21 @@ input.slider-vertical {
   grid-template-areas: "navigation" "content";
   grid-template-columns: minmax(0, 1fr);
 }
+.dashboard-clock {
+  grid-area: clock;
+  font-size: clamp(1.25rem, 3.5cqw, 2rem);
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-shell:has(.dashboard-clock) {
+  grid-template-areas: "clock" "navigation" "content";
+}
+.dashboard-shell[data-navigation="rail"]:has(.dashboard-clock) {
+  grid-template-areas: "clock content" "navigation content";
+  grid-template-rows: min-content 1fr;
+}
+.dashboard-shell[data-navigation="dock"]:has(.dashboard-clock) {
+  grid-template-areas: "clock" "content" "navigation";
+}
 .dashboard-shell > nav {
   grid-area: navigation;
 }

@@ -192,12 +192,20 @@ def validate(doc, catalog):
     require(string(doc["title"]), "$.title", "Expected title")
     theme = doc["theme"]
     record(
-        theme, "$.theme", (), ("accentColor", "colorScheme", "density", "navigation")
+        theme,
+        "$.theme",
+        (),
+        ("accentColor", "colorScheme", "density", "navigation", "navigationClock"),
     )
     require(
         theme.get("colorScheme", "light") in ("light", "dark"),
         "$.theme.colorScheme",
         "Expected light or dark color scheme",
+    )
+    require(
+        type(theme.get("navigationClock", False)) is bool,
+        "$.theme.navigationClock",
+        "Expected a boolean clock setting",
     )
     if "navigation" in theme:
         navigation = theme["navigation"]
