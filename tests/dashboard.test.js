@@ -74,52 +74,121 @@ test("container breakpoints and layouts include both boundary pixels", () => {
   }
   view.dispose();
 });
-test("live patches preserve slider drag and discard events from other revisions", async () => {
+test("published vertical range commits keys, mouse and touch without snapping back before live state", async () => {
   const host = document.createElement("section"),
-    calls = [];
+    calls = [],
+    notices = [];
+  let succeed, fail;
+  const wait = () => new Promise((resolve) => setImmediate(resolve));
   document.body.append(host);
   const view = new Dashboard(
     host,
     spec,
-    (...args) => calls.push(args),
-    () => {},
+    (...args) => {
+      calls.push(args);
+      return new Promise((resolve, reject) => {
+        succeed = resolve;
+        fail = reject;
+      });
+    },
+    (notice) => notices.push(notice),
     false,
     "en",
   );
   const event = snapshot();
+  const node = event.document.views[1].root.children.find(
+    (n) => n.type === "slider",
+  );
+  node.orientation = "vertical";
   view.event(event);
   button(host, "Lighting").click();
   const slider = host.querySelector("[type=range]");
-  const node = documentFixture.views[1].root.children.find(
-    (n) => n.type === "slider",
-  );
+  const reading = slider.closest("label").querySelector(".reading-value");
+  const observe = (data, revisionId = "r1") =>
+    view.event({ kind: "update", revisionId, values: { [node.bindingId]: data } });
+  const observePercent = (value) => observe({ status: "ready", value, unit: "%" });
+  const dispatchKey = (key) => {
+    const event = new window.KeyboardEvent("keydown", {
+      key, bubbles: true, cancelable: true,
+    });
+    slider.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true);
+  };
   slider.focus();
-  slider.onpointerdown();
-  slider.value = "35";
-  view.event({
-    kind: "update",
-    revisionId: "r1",
-    values: { [node.bindingId]: { status: "ready", value: 90, unit: "%" } },
-  });
-  assert.equal(host.querySelector("[type=range]"), slider);
+  dispatchKey("ArrowUp");
+  assert.equal(slider.value, "51");
+  assert.equal(reading.textContent, "51 % · Sending…");
+  observePercent(51);
+  succeed();
+  await wait();
+  assert.equal(reading.textContent, "51 %");
+  dispatchKey("ArrowDown");
+  assert.equal(slider.value, "50");
+  fail(new Error("Fixture refused the adjustment."));
+  await wait();
+  assert.equal(notices.at(-1), "Fixture refused the adjustment.");
+  assert.equal(slider.value, "51");
+  assert.equal(reading.textContent, "51 %");
+  for (const [pointerType, value] of [["mouse", 35], ["touch", 67]]) {
+    slider.dispatchEvent(new window.PointerEvent("pointerdown", { pointerType }));
+    // Native ranges emit input during the drag and change on release.
+    slider.value = String(value);
+    slider.dispatchEvent(new window.Event("input", { bubbles: true }));
+    observePercent(90);
+    assert.equal(host.querySelector("[type=range]"), slider);
+    assert.equal(slider.value, String(value));
+    assert.equal(reading.textContent, `${value} %`);
+    slider.dispatchEvent(new window.PointerEvent("pointerup", { pointerType }));
+    slider.dispatchEvent(new window.Event("change", { bubbles: true }));
+    assert.equal(slider.value, String(value));
+    succeed();
+    await wait();
+    assert.equal(slider.value, String(value));
+    assert.match(reading.textContent, /Waiting for live state/);
+    observePercent(value);
+    assert.equal(reading.textContent, `${value} %`);
+  }
   assert.equal(document.activeElement, slider);
-  assert.equal(slider.value, "35");
-  await slider.onchange();
-  assert.deepEqual(calls, [["r1", node.actionId, 35]]);
-  view.event({
-    kind: "update",
-    revisionId: "old",
-    values: { [node.bindingId]: { status: "unavailable" } },
-  });
+  assert.deepEqual(calls, [51, 50, 35, 67].map((value) => ["r1", node.actionId, value]));
+  observe({ status: "unavailable" }, "old");
   assert.equal(slider.disabled, false);
-  view.event({
-    kind: "update",
-    revisionId: "r1",
-    values: { [node.bindingId]: { status: "unavailable" } },
-  });
+  observe({ status: "unavailable" });
   assert.equal(slider.disabled, true);
   view.dispose();
   host.remove();
+});
+test("preview range keeps simulated key and drag values local until a fresh reading", async () => {
+  const host = document.createElement("section"), notices = [];
+  const view = new Dashboard(host, spec, assert.fail, (notice) => notices.push(notice), true, "en");
+  const event = snapshot();
+  const node = event.document.views[1].root.children.find((n) => n.type === "slider");
+  node.orientation = "vertical";
+  view.event(event);
+  button(host, "Lighting").click();
+  const slider = host.querySelector("[type=range]");
+  const reading = slider.closest("label").querySelector(".reading-value");
+  slider.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowUp", cancelable: true }));
+  await Promise.resolve();
+  assert.equal(slider.value, "51");
+  assert.equal(reading.textContent, "51 % · Simulated");
+  slider.dispatchEvent(new window.PointerEvent("pointerdown", { pointerType: "touch" }));
+  slider.value = "35";
+  slider.dispatchEvent(new window.Event("input"));
+  slider.dispatchEvent(new window.PointerEvent("pointerup", { pointerType: "touch" }));
+  slider.dispatchEvent(new window.Event("change"));
+  await Promise.resolve();
+  assert.equal(slider.value, "35");
+  assert.equal(reading.textContent, "35 % · Simulated");
+  assert.deepEqual(notices, [51, 35].map((value) => `Simulated · ${node.label} → ${value}`));
+  assert.equal(view.values[node.bindingId].value, 50);
+  view.event({
+    kind: "update",
+    revisionId: "r1",
+    values: { [node.bindingId]: { status: "ready", value: 60, unit: "%" } },
+  });
+  assert.equal(slider.value, "60");
+  assert.equal(reading.textContent, "60 %");
+  view.dispose();
 });
 test("prompt form through generated preview and publication uses the HA command contract", async () => {
   // Only JSON from the packaged fixture is available to this offline DOM test.

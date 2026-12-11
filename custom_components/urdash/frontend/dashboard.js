@@ -371,22 +371,25 @@ export class Dashboard {
       card.append(stateArt);
     }
     const limits = this.controls?.[node.actionId];
+    const slider = node.type === "slider";
     let input,
       dragging = false,
-      pending = false;
+      pending = false,
+      sliderValue = null;
     const update = () => {
       const data = this.values[node.bindingId];
       const ready = data?.status === "ready";
+      const displayed = sliderValue ?? data?.value;
       let value = "Unavailable";
       if (ready) {
         value =
-          typeof data.value === "boolean"
-            ? data.value
+          typeof displayed === "boolean"
+            ? displayed
               ? "On"
               : "Off"
-            : typeof data.value === "number"
-              ? `${new Intl.NumberFormat(this.locale).format(data.value)} ${data.unit}`.trim()
-              : data.value;
+            : typeof displayed === "number"
+              ? `${new Intl.NumberFormat(this.locale).format(displayed)} ${data.unit}`.trim()
+              : displayed;
       }
       if (ready && showFraction && data.parts) {
         const format = new Intl.NumberFormat(this.locale);
@@ -419,12 +422,21 @@ export class Dashboard {
           : 0;
         showFraction(Math.max(0, Math.min(1, fraction)));
       }
-      out.textContent = pending ? "Sending…" : value;
+      if (ready && sliderValue !== null && !dragging) {
+        const status = this.preview
+          ? "Simulated"
+          : pending
+            ? "Sending…"
+            : "Waiting for live state…";
+        value += ` · ${status}`;
+      }
+      out.textContent = pending && !slider ? "Sending…" : value;
       if (!input) return;
-      input.disabled = !ready || pending || limits?.enabled === false;
+      input.disabled =
+        !ready || (pending && !slider) || limits?.enabled === false;
       if (ready && !dragging) {
         if (node.type === "switch") input.checked = data.value;
-        else input.value = data.value;
+        else input.value = displayed;
       }
     };
     if (["switch", "slider", "select"].includes(node.type)) {
@@ -451,7 +463,7 @@ export class Dashboard {
             if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key))
               return;
             event.preventDefault();
-            if (input.disabled) return;
+            if (input.disabled || pending) return;
             const previous = input.value;
             if (event.key === "Home") input.value = input.min;
             if (event.key === "End") input.value = input.max;
@@ -466,29 +478,52 @@ export class Dashboard {
             if (input.value !== previous) void input.onchange();
           };
         }
-        input.onpointerdown = () => {
+        input.oninput = () => {
+          if (!pending && !input.disabled) sliderValue = Number(input.value);
+          update();
+        };
+        input.onpointerdown = (event) => {
+          if (pending) {
+            event.preventDefault();
+            return;
+          }
           dragging = true;
         };
         input.onpointercancel = () => {
+          if (!dragging) return;
           dragging = false;
+          sliderValue = null;
           update();
         };
         input.onpointerup = () => {
           dragging = false;
+          if (sliderValue === null) update();
         };
       }
       input.onchange = async () => {
         dragging = false;
+        if (pending || input.disabled) {
+          update();
+          return;
+        }
         const value =
           node.type === "switch"
             ? input.checked
             : node.type === "select"
               ? input.value
               : Number(input.value);
+        if (slider) sliderValue = value;
         pending = !this.preview;
-        if (pending) update();
+        update();
         try {
-          await this.send(node, value);
+          const accepted = await this.send(node, value);
+          if (
+            slider &&
+            (!accepted ||
+              (!this.preview && value === this.values[node.bindingId]?.value))
+          ) {
+            sliderValue = null;
+          }
         } finally {
           pending = false;
           update();
@@ -496,7 +531,11 @@ export class Dashboard {
       };
       card.append(input);
     }
-    this.bind(node.bindingId, update);
+    this.bind(node.bindingId, () => {
+      if (!dragging || this.values[node.bindingId]?.status !== "ready")
+        sliderValue = null;
+      update();
+    });
     update();
     return card;
   }
@@ -676,7 +715,7 @@ export class Dashboard {
           ? `Simulated · ${node.label}${suffix}`
           : `Simulated · ${node.label} → ${value}${suffix}`,
       );
-      return;
+      return true;
     }
     try {
       const result =
@@ -688,10 +727,12 @@ export class Dashboard {
           ? "Command canceled."
           : "Command accepted.",
       );
+      return result?.status !== "canceled";
     } catch (err) {
       this.announce(
         err.message || "Delivery unknown. Check live state before retrying.",
       );
+      return false;
     }
   }
 }

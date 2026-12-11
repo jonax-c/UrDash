@@ -2,6 +2,8 @@
 
 最新判定見[窄版天氣疊層實拍](#窄版天氣疊層實拍)。
 
+實機滑桿修正與操作清單見 [Reference 003 複驗](#reference-003-垂直滑桿實機缺陷與複驗)。
+
 ## 2026-12-11 監督者實際擷取
 
 監督者透過 Tailscale 使用 Chromium `159.0.8154.6`，回傳 80 張 PNG 及 [擷取索引](../.cache/m3-references/captures/index.json)，預覽與發布各 40 張。監督者回報零 `pageerror`。本機核對索引、實際檔名及 PNG 寬度全部相符，80 張均可解碼。索引保留每張的專案 ID、revision、view、寬度及檔名。封包 SHA-256 為 `a99f394fd5f68544d1438df45ef9f02d15f94efbcc5aaecd1d69363d28674dfb`，fixture SHA-256 為 `cbe6c236eff06f13385919840e20d673dd7a4784a3af2f1fbf77b0240b647c67`。
@@ -245,3 +247,18 @@ python tests/m3_capture.py .cache/m3-references/narrow-photo-capture/evidence.js
 | 008 | **通過，無退步。** 六張的差異限於時鐘文字，側欄、油水量表、設備分區與綠色 AUS 維持。[1280](../.cache/m3-references/captures-narrow/008-published-1280-1.png)／[390](../.cache/m3-references/captures-narrow/008-preview-390-1.png) |
 
 **構圖 8/8，M3 未簽收。** 八案構圖與核准照片證據已齊，無須再重拍。單筆預報標註及漸層線、相對風速步進與日曆倒數仍屬 §15。待驗項目及 Chi 的最小配合清單見 [M3 實機與效能驗收](IMPLEMENTATION_PLAN.md#m3-實機與效能驗收)。
+
+## Reference 003 垂直滑桿實機缺陷與複驗
+
+Chi 在 18131 使用 MacBook Pro 鍵盤，上下方向鍵未留下新值，滑鼠拖放後回跳。Pixel 8 Pro 觸控能拖動但數值未更新。回報沒有路徑或狀態文字，無法確定當時是否在預覽。在修正前的 renderer 上，兩個新 DOM 測試都重現 51% 被 50% 舊值覆蓋。
+
+- 規格 §2、§5、§9 及 §13 要求上下鍵與拖放能調整垂直滑桿，往上增加，同一滑桿的即時更新也不能打斷拖曳。編輯頁顯示 `Preview controls are simulated`，預覽只更新本地控制並標為 `Simulated`。發布頁標為 `Published dashboard`，實際送出命令，並以 HA 後續狀態為準。
+- 根因是共用 renderer 的更新順序。預覽送出模擬提示後立即用來源值重畫。發布在剛進入送出狀態、後端尚未回報新值前，就把 range 設回舊值，並停用正在聚焦的控制。現在鍵盤及拖放共用同一提交路徑。預覽保留本地模擬值，直到收到該 binding 的新讀值或重新載入。發布保留手勢選值和鍵盤焦點，明示送出／等待狀態。收到 HA 更新後顯示實際值，命令被拒絕則恢復實際值並回報錯誤。
+- `make check` 退出 0，Python 50/50、DOM 13/13、lint、打包與 HA 八案整合均通過。DOM 驗上下鍵、滑鼠／觸控事件、拖曳中收到新值、命令回覆先於或晚於狀態事件、失敗回復，以及預覽零裝置呼叫。18132 的發布 WebSocket 實際驗音量 35→36→35%、亮度 0→35→0%，每次命令均有對應 HA 讀值，另一滑桿維持原值。
+
+新版獨立 HA 在 `100.83.197.1:18132`，PID `81336`。面板回 HTTP 200，`get_services` 成功，部署的 `dashboard.js` 已逐位元核對。八案於新實例重新生成，文件內容及核准照片指紋與 18131 一致。驗收帳號私用登入檔為 `.cache/m3-capture-slider-login.json`，只透過私下管道取得。新 revision `2273a3c413ac4ef2b2587ff45012bd40`。封包 SHA-256 為 `3a19ecef516a38d41082fee0c9a5fd5687663ed94a2c505bad56184c0b61a7fb`。[18132 八案證據](../.cache/m3-references/slider-capture/evidence.json)
+
+1. 將 tailnet `100.83.197.1:18132` 轉送至實機可用位置，登入後從 `/urdash` 選 **Reference 003** 進入預覽。在 MacBook Pro 按 Tab 聚焦音量，按上／下鍵各一次，再以滑鼠拖放。Pixel 8 Pro 以觸控拖放。讀值與滑桿應跟進且顯示 `Simulated`，已發布裝置狀態維持基準。
+2. 進入 **Open published dashboard** 或 `/urdash/513a339ace2b4da1bbe6cc7434530381` 重做同樣操作。音量從 35% 開始，亮度從 0% 開始。每次調整確認 `Command accepted` 後的實際讀值，另一軌維持原值。拖動途中由另一客戶端更新該設備，確認手指或滑鼠放開前滑桿未被外部更新搶走。
+
+**構圖仍為 8/8。** 此缺陷屬 §13 的實機操作驗收，修正後仍待 MacBook Pro 與 Pixel 8 Pro 複驗。M3 未簽收。

@@ -232,9 +232,10 @@ for (const fixture of report.cases) {
     assert.ok(slider);
     slider.focus();
     const baseline = Number(slider.value);
-    slider.onkeydown(new env.KeyboardEvent("keydown", { key: "ArrowUp" }));
+    slider.dispatchEvent(new env.KeyboardEvent("keydown", { key: "ArrowUp", cancelable: true }));
     await wait();
     assert.equal(calls.at(-1)[2], baseline + 1);
+    assert.equal(Number(slider.value), baseline + 1);
     assert.equal(document.activeElement, slider);
     dashboard.resize(390);
     assert.equal(document.activeElement, slider);
