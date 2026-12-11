@@ -1,7 +1,9 @@
 """Run the packaged M1 flow across two real HA processes, using loopback only."""
 
+import argparse
 import asyncio
 import json
+import os
 import secrets
 import signal
 import socket
@@ -139,7 +141,14 @@ async def check_service_catalog(client):
     assert services["light"]["turn_on"]["fields"]["brightness_pct"]["selector"]
 
 
-async def run(folder, session, url):
+def write_private_json(path, payload):
+    with open(
+        path, "x", opener=lambda name, flags: os.open(name, flags, 0o600)
+    ) as target:
+        json.dump(payload, target)
+
+
+async def run(folder, session, url, capture_ready=None):
     password = secrets.token_urlsafe(20)
     async with instance(folder, url, session):
         initial = await post(
@@ -263,6 +272,12 @@ async def run(folder, session, url):
         assert len(visible["values"]) == 4
         await owner.ws.close()
         await viewer.ws.close()
+    if capture_ready:
+        # The generated test owner exists. Mark only this fresh fixture as onboarded.
+        onboarding = folder / ".storage/onboarding"
+        state = json.loads(onboarding.read_text())
+        state["data"]["done"] = ["user", "core_config", "analytics", "integration"]
+        onboarding.write_text(json.dumps(state))
     async with instance(folder, url, session):
         owner = await Client.connect(session, url, owner_token)
         viewer = await Client.connect(session, url, viewer_token)
@@ -322,6 +337,22 @@ async def run(folder, session, url):
         await verify_references(owner, viewer, session, url, headers, wait_job)
         await owner.ws.close()
         await viewer.ws.close()
+        if capture_ready:
+            fixture = {
+                "url": url,
+                "username": "owner",
+                "password": password,
+                "evidence": str(ROOT / ".cache/m3-references/evidence.json"),
+            }
+            await asyncio.to_thread(write_private_json, capture_ready, fixture)
+            print(
+                f"Reference fixture ready at {url}/urdash. Private login file: {capture_ready}",
+                flush=True,
+            )
+            try:
+                await asyncio.Event().wait()
+            finally:
+                capture_ready.unlink(missing_ok=True)
     print(
         "PASS packaged config flow, get_services, generation, projections, publication, restart, live light services, revocation, M2 history, provider probe, endpoint/model reload and M3 climate/shade/scene/media/weather/Recorder/signed power, contact summary, private photos, kiosk adapter and revocation"
     )
@@ -1091,14 +1122,15 @@ async def verify_provider_options(owner, session, url, headers):
         await wait_for_provider("deterministic")
 
 
-async def main():
+async def main(port, capture_ready):
     with tempfile.TemporaryDirectory(prefix="urdash-m1-") as tmp:
         folder = Path(tmp)
         with ZipFile(ROOT / "dist/urdash.zip") as archive:
             archive.extractall(folder)
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
+        if not port:
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
         config = (
             (ROOT / "tests/ha/configuration.yaml")
             .read_text()
@@ -1106,8 +1138,16 @@ async def main():
         )
         (folder / "configuration.yaml").write_text(config)
         async with ClientSession(timeout=ClientTimeout(total=40)) as session:
-            await run(folder, session, f"http://127.0.0.1:{port}")
+            await run(folder, session, f"http://127.0.0.1:{port}", capture_ready)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=0)
+    parser.add_argument(
+        "--capture-ready",
+        type=Path,
+        help="Keep the loopback fixture running for a supervisor and write a private login file",
+    )
+    args = parser.parse_args()
+    asyncio.run(main(args.port, args.capture_ready))

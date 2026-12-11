@@ -13,7 +13,17 @@ from zoneinfo import ZoneInfo
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-WIDTHS = (1280, 390)
+REFERENCE_WIDTH = {
+    "001": 1280,
+    "002": 1024,
+    "003": 720,
+    "004": 575,
+    "005": 1280,
+    "006": 1280,
+    "007": 1280,
+    "008": 1280,
+}
+TABLET_SAMPLE = {"003", "005", "006", "008"}
 TEMP, LAMP, RELAY = (
     "sensor.kitchen_temperature",
     "light.kitchen_lamp",
@@ -138,7 +148,12 @@ class Reference:
             "snapshot": self.snapshot,
             "series": {},
             "updates": [],
-            "widths": WIDTHS,
+            "widths": [
+                REFERENCE_WIDTH[case],
+                390,
+                *([768] if case in TABLET_SAMPLE else []),
+            ],
+            "projectId": created["projectId"],
             "generationMs": round(self.generation_ms, 3),
             "checks": [],
         }

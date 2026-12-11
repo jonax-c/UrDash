@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Window } from "happy-dom";
-import { Dashboard } from "../custom_components/urdash/frontend/dashboard.js";
+import {
+  Dashboard,
+  profile,
+} from "../custom_components/urdash/frontend/dashboard.js";
 import { drawChart } from "../custom_components/urdash/frontend/graphics.js";
 
 const input = process.argv[2];
@@ -34,7 +37,7 @@ const layouts = {
     last: ['[aria-orientation="vertical"]'],
     dock: true,
   },
-  "004": { first: ["time", ".chart-area"], last: ['[type="range"]'] },
+  "004": { first: ["time", ".layer .chart-area"], last: ['[type="range"]'] },
   "005": {
     first: [
       ".layer-with-backdrop",
@@ -44,6 +47,10 @@ const layouts = {
       ".chart-bar",
     ],
     columns: 16,
+    within: [
+      ".layer-with-backdrop .chart-line",
+      ".layer-with-backdrop .chart-bar",
+    ],
   },
   "006": {
     first: [
@@ -112,16 +119,16 @@ for (const fixture of report.cases) {
     dashboard.showView(snapshot.document.views[0].id);
     dashboard.resize(width);
     await wait();
-    expected(host, rule.first);
+    expected(host, [...rule.first, ...(rule.within || [])]);
     const info = summary(host);
-    assert.match(
-      info.columns,
-      new RegExp(
-        width === 390 ? "repeat\\(1," : `repeat\\(${rule.columns || 3},`,
-      ),
-    );
+    const type = profile(width, contract.breakpoints);
+    const columns = { phone: 1, tablet: 2, desktop: rule.columns || 3 }[type];
+    assert.match(info.columns, new RegExp(`repeat\\(${columns},`));
     if (rule.dock)
-      assert.equal(info.navigation, width === 390 ? "dock" : "rail");
+      assert.equal(
+        info.navigation,
+        { phone: "dock", tablet: "bar", desktop: "rail" }[type],
+      );
     const markup = [host.innerHTML];
     if (rule.last) {
       dashboard.showView(snapshot.document.views.at(-1).id);
@@ -153,6 +160,10 @@ for (const fixture of report.cases) {
     drawChart(before, { shape: "sparkline" }, fixture.beforeFocusGap, "en");
     assert.equal(before.querySelectorAll(".chart-line").length, 1);
     assert.ok(host.querySelectorAll(".chart-line").length > 1);
+    assert.match(host.textContent, /Missing/);
+    const series = host.querySelector("summary");
+    series.focus();
+    assert.equal(document.activeElement, series);
     assert.match(host.textContent, /5\/7/);
     update(fixture.updates[0]);
     assert.match(host.textContent, /6\/7/);
@@ -176,6 +187,34 @@ for (const fixture of report.cases) {
     await wait();
     assert.equal(calls.at(-1)[2], baseline + 1);
     assert.equal(document.activeElement, slider);
+    dashboard.resize(390);
+    assert.equal(document.activeElement, slider);
+    const nav = host.querySelector('nav[aria-label="Dashboard views"]');
+    assert.ok(
+      nav.compareDocumentPosition(slider) &
+        env.Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  }
+  if (fixture.case === "006") {
+    dashboard.showView(snapshot.document.views.at(-1).id);
+    const [first, last] = host.querySelectorAll('[role="tab"]');
+    first.focus();
+    first.onkeydown(new env.KeyboardEvent("keydown", { key: "End" }));
+    assert.equal(document.activeElement, last);
+    assert.equal(last.tabIndex, 0);
+    assert.equal(first.tabIndex, -1);
+    last.onkeydown(new env.KeyboardEvent("keydown", { key: "Home" }));
+    assert.equal(document.activeElement, first);
+  }
+  if (fixture.case === "004") {
+    const paired = [...host.querySelectorAll(".layer")].filter((card) =>
+      card.querySelector(".chart-area"),
+    );
+    assert.equal(paired.length, 2);
+    for (const card of paired) {
+      assert.ok(card.querySelector(".tile strong"));
+      assert.match(card.textContent, /Minimum/);
+    }
   }
   if (fixture.case === "007") {
     const chart = snapshot.document.views[0].root.children.find(
@@ -220,6 +259,6 @@ for (const fixture of report.cases) {
   );
 }
 console.log(
-  "PASS DOM composition and responsive structure for references 001–008 (1280 and 390 CSS pixels)",
+  "PASS DOM composition for 001–008 at reference widths and 390 px, plus four 768 px samples",
 );
 await env.happyDOM.close();

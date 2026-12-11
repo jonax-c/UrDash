@@ -565,10 +565,24 @@ test("weather tracks retain their node on unrelated updates, switch variants, an
   const previous = new Map();
   const callbacks = new Map();
   let frameNumber = 0;
+  let intersection;
+  let documentHidden = true;
+  const previousHidden = Object.getOwnPropertyDescriptor(document, "hidden");
+  Object.defineProperty(document, "hidden", {
+    configurable: true,
+    get: () => documentHidden,
+  });
   const preference = new window.EventTarget();
   preference.matches = false;
   for (const [key, replacement] of Object.entries({
     matchMedia: () => preference,
+    IntersectionObserver: class {
+      constructor(callback) {
+        intersection = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
     requestAnimationFrame: (fn) => {
       callbacks.set(++frameNumber, fn);
       return frameNumber;
@@ -581,6 +595,9 @@ test("weather tracks retain their node on unrelated updates, switch variants, an
     globalThis[key] = replacement;
   }
   t.after(() => {
+    if (previousHidden)
+      Object.defineProperty(document, "hidden", previousHidden);
+    else delete document.hidden;
     for (const [key, value] of previous) {
       if (value === undefined) delete globalThis[key];
       else globalThis[key] = value;
@@ -638,10 +655,30 @@ test("weather tracks retain their node on unrelated updates, switch variants, an
   });
   event.values.condition = { status: "ready", value: "rainy" };
   dashboard.event(event);
-  tick();
   const art = host.querySelector(".dashboard-icon");
+  assert.equal(callbacks.size, 0);
+  intersection([{ isIntersecting: true }]);
+  assert.equal(callbacks.size, 0);
+  const drawing = art.querySelector("svg");
+  let paused = 0,
+    resumed = 0;
+  drawing.pauseAnimations = () => paused++;
+  drawing.unpauseAnimations = () => resumed++;
+  documentHidden = false;
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  tick();
   const track = [...art.querySelectorAll("[attributeName]")][0];
   assert.equal(track.getAttribute("to"), "0 6");
+  documentHidden = true;
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(paused, 1);
+  intersection([{ isIntersecting: false }]);
+  documentHidden = false;
+  document.dispatchEvent(new window.Event("visibilitychange"));
+  assert.equal(resumed, 1);
+  intersection([{ isIntersecting: true }]);
+  assert.equal(resumed, 2);
+  assert.equal(art.querySelector("[attributeName]"), track);
   const value = (values) =>
     dashboard.event({ kind: "update", revisionId: "r1", values });
   value({ anything: { status: "ready", value: 25 } });
@@ -752,12 +789,15 @@ test("native details recheck authorization and close after a permission-safe sna
   });
   event.values.entry = { status: "ready", value: "idle", unit: "" };
   dashboard.event(event);
-  const details = button(host, "Open details");
-  await details.onclick();
+  await button(host, "Open details").onclick();
   assert.deepEqual(native, ["camera.entry"]);
+  button(host, "Lighting").click();
+  assert.deepEqual(native, ["camera.entry", null]);
+  button(host, "Overview").click();
+  await button(host, "Open details").onclick();
   grant = false;
-  await details.onclick();
-  assert.deepEqual(native, ["camera.entry"]);
+  await button(host, "Open details").onclick();
+  assert.deepEqual(native, ["camera.entry", null, "camera.entry"]);
   delete event.values.entry;
   root.children.splice(-1, 1, {
     type: "text",
@@ -765,7 +805,7 @@ test("native details recheck authorization and close after a permission-safe sna
     text: "Unavailable",
   });
   dashboard.event(event);
-  assert.deepEqual(native, ["camera.entry", null]);
+  assert.deepEqual(native, ["camera.entry", null, "camera.entry", null]);
   assert.match(host.textContent, /Unavailable/);
   assert.doesNotMatch(host.textContent, /Entry camera/);
   dashboard.dispose();

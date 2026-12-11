@@ -315,7 +315,7 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         )
         children = []
         for slot in order:
-            item = {**slots[slot], **appearances.get(slot, {})}
+            item = {**deepcopy(slots[slot]), **appearances.get(slot, {})}
             if primary_view[slot] != key:
                 require(
                     item["type"] != "layer",
@@ -330,14 +330,6 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             ) and placement.get("columns", 1) > columns["desktop"]:
                 item["responsive"] = {**item["responsive"], "desktop": {}}
             children.append(item)
-            if binding_id := item.get("bindingId"):
-                include_binding(binding_id)
-                binding = bindings[binding_id]
-                if (
-                    binding["source"] == "forecast"
-                    and binding["entityId"] in weather_variants
-                ):
-                    item["variants"] = weather_variants[binding["entityId"]]
             if item["type"] == "image":
                 assets[item["assetId"]] = source["assets"][item["assetId"]]
             if backdrop := item.get("backdrop"):
@@ -348,6 +340,12 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             for member in nodes(item):
                 if binding_id := member.get("bindingId"):
                     include_binding(binding_id)
+                    binding = bindings[binding_id]
+                    if (
+                        binding["source"] == "forecast"
+                        and binding["entityId"] in weather_variants
+                    ):
+                        member["variants"] = weather_variants[binding["entityId"]]
                 if action_id := member.get("actionId"):
                     actions[action_id] = source["actions"][action_id]
         views.append(

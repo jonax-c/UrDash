@@ -7,3 +7,6 @@ dist/
 .ha*/
 .DS_Store
 node_modules/
+
+# Supervisor-provided visual references for acceptance only.
+docs/reference-examples/

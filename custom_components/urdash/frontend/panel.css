@@ -158,6 +158,8 @@ a {
 .stage {
   container-type: inline-size;
   margin: auto;
+  padding: 0;
+  border: 0;
   max-width: 100%;
 }
 
@@ -166,6 +168,9 @@ a {
 }
 main {
   max-width: 84rem;
+}
+main:has(.stage) {
+  max-width: none;
 }
 
 details {

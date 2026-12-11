@@ -76,6 +76,7 @@ export function resolveWeather(node, value) {
 function playTrack(layer, track, fallback) {
   const common = {
     dur: track.durationMs + "ms",
+    begin: "indefinite",
     calcMode: "linear",
     fill: "freeze",
     repeatCount: track.repeat === "loop" ? "indefinite" : 1,
@@ -173,15 +174,35 @@ export function mountIcon(host, node, assets, motionEnabled) {
   const preference = globalThis.matchMedia?.(
     "(prefers-reduced-motion: reduce)",
   );
-  let selected, identity, drawing, frame;
-  let visible = true;
+  let selected, identity, drawing, frame, start;
+  const observesVisibility = typeof IntersectionObserver === "function";
+  let visible = !observesVisibility;
+  const hidden = () => document.hidden || !visible;
   function visibility() {
-    if (document.hidden || !visible) drawing?.pauseAnimations?.();
-    else drawing?.unpauseAnimations?.();
+    if (!drawing) return;
+    if (hidden()) {
+      drawing.pauseAnimations?.();
+      return;
+    }
+    drawing.unpauseAnimations?.();
+    if (start && frame === undefined) {
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        if (hidden()) return;
+        const play = start;
+        start = undefined;
+        play();
+      });
+    }
+  }
+  function stopScheduledStart() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    start = undefined;
   }
   function render() {
     if (!selected) return;
-    if (frame !== undefined) cancelAnimationFrame(frame);
+    stopScheduledStart();
     drawing = null;
     const { assetId, label, glyph } = selected;
     if (node.decorative) host.setAttribute("aria-hidden", "true");
@@ -198,25 +219,23 @@ export function mountIcon(host, node, assets, motionEnabled) {
     drawing = vector.drawing;
     host.replaceChildren(drawing);
     if (motionEnabled() && !preference?.matches && asset.animations?.length) {
-      frame = requestAnimationFrame(() => {
-        frame = undefined;
+      start = () => {
         for (const track of asset.animations) {
           playTrack(vector.layers.get(track.layerId), track, [
             asset.width / 2,
             asset.height / 2,
           ]);
         }
-        visibility();
-      });
+      };
+      visibility();
     }
   }
-  const intersection =
-    typeof IntersectionObserver === "function"
-      ? new IntersectionObserver(([entry]) => {
-          visible = entry.isIntersecting;
-          visibility();
-        })
-      : null;
+  const intersection = observesVisibility
+    ? new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        visibility();
+      })
+    : null;
   intersection?.observe(host);
   preference?.addEventListener("change", render);
   document.addEventListener("visibilitychange", visibility);
@@ -244,7 +263,7 @@ export function mountIcon(host, node, assets, motionEnabled) {
     },
     motionChanged: render,
     dispose() {
-      if (frame !== undefined) cancelAnimationFrame(frame);
+      stopScheduledStart();
       intersection?.disconnect();
       preference?.removeEventListener("change", render);
       document.removeEventListener("visibilitychange", visibility);

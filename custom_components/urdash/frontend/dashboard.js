@@ -55,6 +55,7 @@ export class Dashboard {
     this.motionPaused = false;
     this.charts = [];
     this.selectedTabs = new Map();
+    this.detailClosers = new Map();
     this.observer = new ResizeObserver(([entry]) =>
       this.resize(entry.contentRect.width),
     );
@@ -108,6 +109,7 @@ export class Dashboard {
     this.icons = [];
     this.charts.forEach((dispose) => dispose());
     this.charts = [];
+    this.detailClosers.clear();
   }
   showView(id) {
     this.view = id;
@@ -531,7 +533,7 @@ export class Dashboard {
           this.revision,
           node.bindingId,
         );
-        if (!disposed && ready()) {
+        if (!disposed && ready() && !tile.closest("[hidden]")) {
           this.nativeDetails(details.entityId);
           open = true;
         }
@@ -543,6 +545,7 @@ export class Dashboard {
       }
     };
     this.bind(node.bindingId, update);
+    this.detailClosers.set(tile, close);
     this.charts.push(() => {
       disposed = true;
       close();
@@ -605,6 +608,11 @@ export class Dashboard {
         button.setAttribute("aria-selected", String(i === index));
         button.tabIndex = i === index ? 0 : -1;
         panels[i].hidden = i !== index;
+        if (panels[i].hidden) {
+          for (const [tile, close] of this.detailClosers) {
+            if (panels[i].contains(tile)) close();
+          }
+        }
       });
       if (focus) buttons[index].focus();
     };

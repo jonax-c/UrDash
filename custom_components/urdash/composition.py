@@ -108,6 +108,30 @@ def add_habits(overview, bindings, catalog):
         )
 
 
+def pair_sensor_histories(tiles, bindings):
+    readings = {
+        bindings[tile["bindingId"]]["entityId"]: tile
+        for tile in tiles
+        if tile["type"] == "value" and bindings[tile["bindingId"]]["source"] == "entity"
+    }
+    for chart in list(tiles):
+        if chart["type"] != "chart" or chart["shape"] != "area":
+            continue
+        series = bindings[chart["bindingId"]]
+        reading = readings.get(series["entityId"])
+        if reading is None:
+            continue
+        index = tiles.index(reading)
+        tiles.remove(chart)
+        tiles[index] = {
+            "id": "history_card_" + chart["id"],
+            "type": "layer",
+            "anchor": "top",
+            "surface": {"paint": {"type": "solid", "color": "#ffffff"}, "radius": 12},
+            "children": [reading, chart],
+        }
+
+
 def arrange(views, brief, theme, bindings):
     root = views[0]["root"]
     tiles = root["children"]
@@ -119,7 +143,16 @@ def arrange(views, brief, theme, bindings):
             }
     if "bottom dock" in brief or "clock rail" in brief:
         theme["navigation"] = {"phone": "dock", "tablet": "bar", "desktop": "rail"}
+    if "filled sparkline" in brief:
+        pair_sensor_histories(tiles, bindings)
     if "gradient header" in brief:
+        for profile, values in {
+            "tablet": root["columns"],
+            "desktop": root["responsive"]["desktop"]["columns"],
+        }.items():
+            tiles[0].setdefault("responsive", {}).setdefault(profile, {})[
+                "placement"
+            ] = {"columns": values}
         tiles[0]["surface"] = {
             "paint": {
                 "type": "linear",
@@ -160,8 +193,17 @@ def arrange(views, brief, theme, bindings):
             None,
         )
         if photo and condition:
-            tiles.remove(photo)
-            tiles.remove(condition)
+            weather = bindings[condition["bindingId"]]["entityId"]
+            forecasts = [
+                tile
+                for tile in tiles
+                if tile["type"] == "chart"
+                and bindings[tile["bindingId"]]["source"] == "forecast"
+                and bindings[tile["bindingId"]]["entityId"] == weather
+            ]
+            tiles[:] = [
+                tile for tile in tiles if tile not in [photo, condition, *forecasts]
+            ]
             layer = {
                 "id": "weather_feature",
                 "type": "layer",
@@ -169,6 +211,18 @@ def arrange(views, brief, theme, bindings):
                 "backdrop": {"assetId": photo["assetId"]},
                 "children": [condition],
             }
+            if forecasts:
+                for chart in forecasts:
+                    chart.pop("responsive", None)
+                layer["children"].append(
+                    {
+                        "id": "weather_periods",
+                        "type": "grid",
+                        "columns": 2,
+                        "responsive": {"phone": {"columns": 1}},
+                        "children": forecasts,
+                    }
+                )
             if "16 columns" in brief:
                 layer["responsive"] = {
                     "desktop": {"placement": {"columns": 8, "rows": 2}}

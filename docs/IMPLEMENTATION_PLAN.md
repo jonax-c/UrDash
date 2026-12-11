@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | M1 首個可執行儀表板 | §1–5、§6 固定 adapter、§7–12 核心切片、§13 M1。HA 配置、側欄、授權實體、提示、兩個 responsive views、共用 renderer、revision 發布。 | 把打包成品安裝到拋棄式 HA。正常提示 UI 生成，三種寬度可用、即時溫度、電源、可調光亮度、開關型燈只可切換；模擬零裝置呼叫；發布、重啟後操作；owner/viewer、權限撤回與過期發布。 | **已簽收（2026-12-10）。** 監督者的真實瀏覽器驗收與實例／合約／DOM 測試均通過。 |
 | M2 即時生成、修訂與還原 | §2、§3、§5–11、§13 M2。首選 OpenAI Responses API；提供可替換 adapter、明確計畫、受限修補、取消、比較與局部 refinement、歷史 checkout/restore。 | 同一 scope 用 live provider 產生有差異的手機／平板版面；style-only 保留 bindings，修改指定節點時其他節點與 actions 不變；還原指定舊版，過期版本／取消／逾時／遲到結果均保留先前有效版本。 | **已簽收。** 監督者真實 provider 瀏覽器驗收、實機 API 補驗與失敗／復原自動化均通過。 |
-| M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | **八案功能與雙寬 DOM 自動化通過，M3 未簽收。** 真實操作與原參考圖對照待監督者，HACS 及 v2 回復待發行件。 |
+| M3 完整卡片與 beta | §4–5、§9–13。補齊節點、資料 adapter、能力、向量／動畫、無障礙、多裝置與八個 reference cases；打包、升級、回復、效能與覆蓋報告。 | 一個安裝從生成到發布跑完下表 001–008，各有原構圖與窄螢幕、可操作的狀態變更證據。氣候、窗簾、場景、媒體、天氣、Recorder、不可用／撤權、輔助操作、升／降版都要有整合證據。 | **八案功能與雙寬 DOM 自動化通過，M3 未簽收。** 原圖已提供並完成 DOM 對照，待監督者實機截圖及操作；HACS 與 v2 回復待發行件。 |
 | M4 擴展布局與發布評估 | §1、§12、§13 M4、§14。空間平面及互動、Lovelace adapter 與專案匯出是初始側欄交付以後的獨立關卡。 | 平面互動在觸控、鍵盤、窄版可操作；Lovelace 與匯出通過安全發布及復原評估才提供。記錄評估結果與提供範圍。 | 待評估及驗收；本輪沒有實作。 |
 
 ## 章節需求與測試對照
@@ -167,7 +167,7 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 4. 用真實 provider 在相同 weather scope 生成兩套不同 artwork，驗當前及預報的 day/night、未知／撤權 fallback。比對 style-only 後 binding；在降雨循環中改溫度、切 snow、隱藏／顯示頁面、按 Pause animations、切換系統 reduced motion，最後離開頁面。已授權的 Camera 開啟原生明細後切頁或撤權，確認串流停止；回原頁以受限 viewer 重試須被拒絕。
 5. 在 Companion App iOS WKWebView 與 Android WebView 各跑最少窄版、重連及原生明細；記錄 OS、App、WebView 與 HA 版號，確認實際觸控。單純瀏覽器 Playwright 兩寬面板抽驗已記錄。
 
-**(c) 待 Chi 授權或提供。** 需要本 repo 可讀的八件原參考圖，以及 005／006 核准使用的照片或清楚的替代素材授權，才能完成像素構圖對照。需要可獨立安裝的 v2 發行 ZIP、可驗的版本或 hash、脫敏 HA 備份／fixture，涵蓋舊 renderer resource、`custom:urdash-card`、`urdash.generate_card`、`urdash_card_generated`，才能完成 §12 v2 回復。實際 HACS fresh install 需要 Chi 提供可讀的 staging 發行來源（repo、release 或隔離 HACS mirror）及裝有 HACS 的一次性環境。這些測試不依賴讀取舊 repo，現有工作樹不需設定 remote。HACS metadata、manifest、前端資產、ZIP clean install、config flow 與同專案 v3 升降版則已在本機查驗。
+**(c) 待 Chi 授權或提供。** 八件原參考圖已由監督者提供，詳見最新視覺索引。005／006 仍待核准使用的照片或替代素材授權。需要可獨立安裝的 v2 發行 ZIP、可驗的版本或 hash、脫敏 HA 備份／fixture，涵蓋舊 renderer resource、`custom:urdash-card`、`urdash.generate_card`、`urdash_card_generated`，才能完成 §12 v2 回復。實際 HACS fresh install 需要 Chi 提供可讀的 staging 發行來源（repo、release 或隔離 HACS mirror）及裝有 HACS 的一次性環境。這些測試不依賴讀取舊 repo，現有工作樹不需設定 remote。HACS metadata、manifest、前端資產、ZIP clean install、config flow 與同專案 v3 升降版則已在本機查驗。
 
 完整簽收前仍要用現場尺寸比對卡片組合與權限狀態，並採足量真實 provider 及最低硬體樣本確認正式效能門檻。M4 留待監督者於 M3 簽收後另行指示。
 
@@ -176,3 +176,12 @@ UrDash 整合選項填寫 OpenAI 設定並按 **Next**，會顯示 HA 原生選�
 - `make check` 結束碼 0。Ruff lint／format、ESLint、Python 49/49、DOM 12/12、編譯、HACS metadata／manifest 與 ZIP 檔案檢查、HA 雙程序整合均通過。另跑 `tests/ha_upgrade.py`，`M2 baseline → M3 upgrade → M2 rollback` 三次通過，沿用同一 config entry、分開的 draft 和 publication，以及隔離替身的原 provider 設定。官方前端套件 `20251001.4`、HA Core `2025.10.4`、x86_64 macOS、Python `3.13.14`、Node `24.22.2` 有執行證據。新版 HACS 實際下載安裝、其他 HA Core 和 Companion 版本仍待驗。
 - 在同一隔離 Core 上，deterministic 八案 8/8 完成、零修補；從送出生成到輪詢完成中位 138.6 ms、最長 152.325 ms。15 次等待已觸發的 WS 值更新中位 0.273 ms、最長 0.698 ms。等待值不含裝置請求用時，無法當作端到端裝置延遲。8 個同連線 dashboard 訂閱同時建立成功，第 9 個被拒絕，釋放後再訂閱成功。這組結果用於本機基準，正式門檻仍需 live provider 與代表性低配硬體樣本。
 - `dist/urdash.zip` SHA-256 `4809688a3da8eb60b0e9612b8f25134209dd3871b6d9d5b3d4a357b999086ab1`。2026-12-11 台北部署 28 個對照驗證過的整合檔案。重啟後 PID `58861`，只監聽 `100.83.197.1:18123`。API 已驗 `get_services` 成功、側欄／資產 HTTP 200、原三模擬實體、Kitchen 發布 `baf8fd8a…`、M2 OpenAI Test 草稿 `9e69532f…` 及 M2 Live Test 專案仍存在，`generation/provider` 回 `openai`。部署僅替換整合目錄。
+
+
+### M3 參考原圖對照與擷取交接
+
+監督者已提供八張原圖。逐案原尺寸、DOM 對照判定、未決構圖與預定 PNG 索引見 [M3 參考構圖與截圖索引](M3_VISUAL_EVIDENCE.md)。原圖只用於驗收，留在本專案的 `docs/reference-examples/`，排除於 Git 及產品封包。最新 DOM 比對使用每案原圖寬度與 390 px，另抽 003、005、006、008 的 768 px。正式實機截圖和簽收仍待監督者瀏覽器執行。
+
+- 本輪 `make check` 結束碼 0。Python 49/49、DOM 12/12、lint、編譯、ZIP 與真實 HA 整合通過。新增視覺回歸包含全寬漸層、兩條感測區間各自與其當前值組卡、預報與天氣共用照片背景。DOM 另驗 dock 與滑桿的焦點順序、tabs 的 Home／End、缺值文字、SVG 畫面一開始不可見時延後啟動、隱藏後暫停並以同一 track 恢復、reduced motion，以及切頁或撤權關閉 Camera 明細。
+- 修正包 SHA-256 `a99f394fd5f68544d1438df45ef9f02d15f94efbcc5aaecd1d69363d28674dfb`。既有拋棄式 HA 重啟後 PID `68413`，仍僅監聽 `100.83.197.1:18123`。API 複查 `get_services`、側欄與資產、Kitchen 發布、M2 草稿及 OpenAI provider 啟用狀態。部署只替換整合目錄。
+- 擷取用獨立 HA 已運作於 `127.0.0.1:18124`，HA PID `68477`，外層測試程序 PID `68469`。八案預覽與發布 revision 皆以 API 複查。`.cache/m3-references/capture-plan.json` 列出 80 個預期檔名，預覽及發布各 40；實際 PNG 目前 0，待監督者依索引取證。試跑 launchd 受到 macOS Documents 存取限制，已撤下該工作並改用獨立背景程序。
