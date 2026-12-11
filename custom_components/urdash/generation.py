@@ -312,11 +312,29 @@ def fixture_document(project, catalog):
             if bindings.get(node.get("bindingId"), {}).get("source") == "forecast"
         ]
         if forecasts and len(views) == 2:
-            overview[:] = [
+            readings = [
                 node
                 for node in overview
                 if node not in forecasts and node["id"] != "readings"
-            ] + lighting
+            ]
+            vertical = [
+                node for node in lighting if node.get("orientation") == "vertical"
+            ]
+            if len(vertical) == 2:
+                overview[:] = [
+                    *readings,
+                    {
+                        "id": "paired_levels",
+                        "type": "grid",
+                        "columns": 2,
+                        "gap": "small",
+                        "children": vertical,
+                        "responsive": {"tablet": {"placement": {"columns": 2}}},
+                    },
+                    *[node for node in lighting if node not in vertical],
+                ]
+            else:
+                overview[:] = readings + lighting
             lighting[:] = forecasts
             views[1]["title"] = "Forecast"
     if legacy and not any(b.get("field") == "value" for b in bindings.values()):
@@ -332,8 +350,8 @@ def fixture_document(project, catalog):
         "bindings": bindings,
         "actions": actions,
     }
+    arrange(views, brief, doc["theme"], bindings, actions)
     add_shortcuts(views, brief)
-    arrange(views, brief, doc["theme"], bindings)
     if len(views) == 1:
         doc["defaultViewId"] = views[0]["id"]
     if images:

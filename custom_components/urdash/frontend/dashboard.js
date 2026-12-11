@@ -93,6 +93,7 @@ export class Dashboard {
         doc.theme.accentColor || "#195e64",
       );
       this.host.dataset.density = doc.theme.density || "comfortable";
+      this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
         ? previous
         : doc.defaultViewId;
@@ -354,6 +355,7 @@ export class Dashboard {
     );
     card.className = "tile";
     const out = el("span");
+    out.className = "reading-value";
     card.append(el("strong", node.label), out);
     const showFraction = node.type === "meter" ? meter(card, node) : null;
     const stateArt = node.stateStyle && el("span");
@@ -557,7 +559,7 @@ export class Dashboard {
     const asset = this.doc.assets[node.assetId];
     const frame = el("figure");
     frame.className = "project-image";
-    frame.style.aspectRatio = `${asset.width}/${asset.height}`;
+    frame.style.setProperty("--asset-aspect-ratio", `${asset.width} / ${asset.height}`);
     const fallback = el("figcaption", "Image unavailable");
     const image = el("img");
     image.alt = node.decorative ? "" : node.alt;

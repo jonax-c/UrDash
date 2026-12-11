@@ -191,7 +191,14 @@ def validate(doc, catalog):
     )
     require(string(doc["title"]), "$.title", "Expected title")
     theme = doc["theme"]
-    record(theme, "$.theme", (), ("accentColor", "density", "navigation"))
+    record(
+        theme, "$.theme", (), ("accentColor", "colorScheme", "density", "navigation")
+    )
+    require(
+        theme.get("colorScheme", "light") in ("light", "dark"),
+        "$.theme.colorScheme",
+        "Expected light or dark color scheme",
+    )
     if "navigation" in theme:
         navigation = theme["navigation"]
         record(navigation, "$.theme.navigation", (), PROFILES)

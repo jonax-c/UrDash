@@ -219,10 +219,16 @@ template:
           {% set start = utcnow().replace(minute=0, second=0, microsecond=0) %}
           {{ [dict(datetime=start.isoformat(), temperature=22, condition='rainy'),
               dict(datetime=(start + timedelta(hours=2)).isoformat(), temperature=states('input_number.forecast_hour_two') | int(24),
-                   condition='sunny', precipitation_probability=20)] }}
+                   condition='sunny', precipitation_probability=20),
+              dict(datetime=(start + timedelta(hours=3)).isoformat(), temperature=25, condition='partlycloudy'),
+              dict(datetime=(start + timedelta(hours=4)).isoformat(), temperature=24, condition='rainy'),
+              dict(datetime=(start + timedelta(hours=5)).isoformat(), temperature=23, condition='rainy')] }}
         forecast_daily_template: >-
           {{ [dict(datetime=today_at().isoformat(), temperature=25, templow=states('input_number.forecast_daily_low') | int(18),
-                   condition='rainy')] }}
+                   condition='rainy'),
+              dict(datetime=(today_at() + timedelta(days=1)).isoformat(), temperature=26, templow=19, condition='sunny'),
+              dict(datetime=(today_at() + timedelta(days=2)).isoformat(), temperature=24, templow=17, condition='partlycloudy'),
+              dict(datetime=(today_at() + timedelta(days=3)).isoformat(), temperature=22, templow=16, condition='rainy')] }}
   - cover:
       - name: Fixture shade
         unique_id: urdash_fixture_shade

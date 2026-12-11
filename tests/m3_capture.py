@@ -150,9 +150,14 @@ def capture(args, report, entries):
             stage.screenshot(path=path, animations="disabled")
             png = path.read_bytes()
             pixels = (int.from_bytes(png[16:20]), int.from_bytes(png[20:24]))
+            # Chromium can round the top and bottom edges independently at DPR 1.
             assert (
-                pixels[0] == entry["width"] and abs(pixels[1] - bounds["height"]) <= 1
-            ), entry
+                pixels[0] == entry["width"] and abs(pixels[1] - bounds["height"]) <= 2
+            ), (
+                entry["file"],
+                pixels,
+                bounds["height"],
+            )
             completed.append(entry)
             index.write_text(
                 json.dumps(

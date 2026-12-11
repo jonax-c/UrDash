@@ -121,9 +121,29 @@ nav {
   margin: 0;
   align-content: start;
 }
-.tile span {
+.tile .reading-value {
+  display: block;
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
+}
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+  background: #132323;
+  color: #f1faf7;
+  border-radius: 12px;
+}
+[data-color-scheme="dark"] .tile {
+  background: #1f3435;
+}
+[data-color-scheme="dark"] :is(button:not([aria-pressed="true"]), input, select),
+[data-color-scheme="dark"] .tile tbody tr:nth-child(odd) {
+  background: #203d3e;
+}
+[data-color-scheme="dark"] .chart-bar {
+  fill: var(--accent);
+}
+[data-color-scheme="dark"] .chart-line {
+  stroke: var(--accent);
 }
 [data-density="compact"] .tile {
   padding: 0.55rem;
@@ -223,7 +243,7 @@ input.slider-vertical {
 .meter-track[data-shape="tank"],
 .meter-track[data-shape="liquidCircle"] {
   flex-direction: column-reverse;
-  min-height: 5rem;
+  height: 5rem;
   width: 4rem;
 }
 .meter-track[data-orientation="vertical"] i,
@@ -377,6 +397,7 @@ input.slider-vertical {
   position: relative;
   display: grid;
   place-items: center;
+  aspect-ratio: var(--asset-aspect-ratio);
   min-height: 2.75rem;
   max-height: 20rem;
   width: 100%;
@@ -454,8 +475,10 @@ button[data-shape="pill"] {
   border-radius: 999px;
 }
 button[data-shape="round"] {
-  width: 4.25rem;
-  height: 4.25rem;
+  flex: none;
+  width: 5rem;
+  height: 5rem;
   padding: 0.25rem;
-  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  overflow-wrap: break-word;
 }

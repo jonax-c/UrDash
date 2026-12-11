@@ -23,7 +23,7 @@ const env = new Window({
 });
 for (const name of ["document", "ResizeObserver"]) globalThis[name] = env[name];
 const layouts = {
-  "001": { first: [".flow-svg", ".chart-bar"], last: ['[role="switch"]'] },
+  "001": { first: [".flow-svg", ".chart-bar", '[role="switch"]'] },
   "002": {
     columns: 2,
     first: [
@@ -43,7 +43,7 @@ const layouts = {
     dock: true,
     tabletDock: true,
   },
-  "004": { columns: 2, first: ["time", ".layer .chart-area", '[type="range"]'] },
+  "004": { columns: 1, tabletColumns: 1, first: ["time", ".layer .chart-area", '[type="range"]'] },
   "005": {
     first: [
       ".layer-with-backdrop",
@@ -64,8 +64,9 @@ const layouts = {
       ".project-image",
       '[data-shape="pill"]',
       'button[aria-label^="Open"]',
+      '[role="tablist"]',
     ],
-    last: ['[role="tablist"]'],
+    last: ['[role="switch"]'],
   },
   "007": { first: [".chart-bar"] },
   "008": {
@@ -128,7 +129,7 @@ for (const fixture of report.cases) {
     expected(host, [...rule.first, ...(rule.within || [])]);
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
-    const columns = { phone: 1, tablet: 2, desktop: rule.columns || 3 }[type];
+    const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
     assert.match(info.columns, new RegExp(`repeat\\(${columns},`));
     if (rule.dock)
       assert.equal(
@@ -138,7 +139,12 @@ for (const fixture of report.cases) {
     if (fixture.case === "005") {
       const feature = host.querySelector(".dashboard-content").firstElementChild;
       assert.ok(feature.classList.contains("layer-with-backdrop"));
-      if (type === "desktop") assert.match(feature.style.gridColumn, /(?:^|\/ )span 10$/);
+      const media = feature.nextElementSibling;
+      assert.ok(media.querySelector('input[type="range"]'));
+      if (type === "desktop") {
+        assert.match(feature.style.gridColumn, /(?:^|\/ )span 10$/);
+        assert.match(media.style.gridColumn, /(?:^|\/ )span 6$/);
+      }
     }
     const markup = [host.innerHTML];
     if (rule.last) {
@@ -159,6 +165,7 @@ for (const fixture of report.cases) {
   dashboard.showView(snapshot.document.views[0].id);
   await wait();
   if (fixture.case === "001") {
+    assert.equal(host.querySelectorAll(".chart-bar").length >= 24, true);
     assert.match(host.textContent, /Grid → Home/);
     update(fixture.updates[0]);
     assert.match(host.textContent, /Home → Grid/);
@@ -188,6 +195,7 @@ for (const fixture of report.cases) {
     assert.match(host.textContent, /3\/7/);
   }
   if (fixture.case === "003") {
+    assert.equal(host.querySelectorAll(".dashboard-content > .grid input[aria-orientation=vertical]").length, 2);
     assert.match(host.textContent, /No Home Assistant operation/);
     assert.ok(
       [...host.querySelectorAll("button")].find(
@@ -213,7 +221,10 @@ for (const fixture of report.cases) {
     );
   }
   if (fixture.case === "006") {
-    dashboard.showView(snapshot.document.views.at(-1).id);
+    const [photo, status, fan] = host.querySelector(".dashboard-content").children;
+    assert.ok(photo.classList.contains("project-image"));
+    assert.match(status.textContent, /Room status/);
+    assert.ok(fan.querySelector('[role="tablist"]'));
     const [first, last] = host.querySelectorAll('[role="tab"]');
     first.focus();
     first.onkeydown(new env.KeyboardEvent("keydown", { key: "End" }));
@@ -230,15 +241,25 @@ for (const fixture of report.cases) {
       card.querySelector(".chart-area"),
     );
     assert.equal(paired.length, 2);
+    const pair = paired[0].parentElement;
+    assert.equal(paired[1].parentElement, pair);
+    assert.match(pair.style.gridTemplateColumns, /^repeat\(2,/);
     for (const card of paired) {
       assert.ok(card.querySelector(".tile strong"));
       assert.match(card.textContent, /Minimum/);
     }
   }
   if (fixture.case === "007") {
-    const chart = snapshot.document.views[0].root.children.find(
+    assert.equal(host.dataset.colorScheme, "dark");
+    const [energy, favorites, status, rooms] = host.querySelector(".dashboard-content").children;
+    assert.match(favorites.textContent, /Favorites/);
+    assert.ok(favorites.querySelector("button"));
+    assert.match(status.textContent, /Status/);
+    assert.match(rooms.textContent, /Rooms/);
+    const chart = snapshot.document.views[0].root.children[0].children.find(
       (node) => node.thresholds,
     );
+    assert.equal(energy.querySelectorAll(".chart-bar").length, 18);
     const before = document.createElement("div");
     drawChart(before, chart, fixture.beforeThreshold, "en");
     const up = host.querySelectorAll(".chart-bar");
@@ -264,6 +285,8 @@ for (const fixture of report.cases) {
       ].map((element) => element.style.getPropertyValue("--fraction")),
       ["60%", "60%"],
     );
+    assert.match(host.textContent, /86 %/);
+    assert.match(host.textContent, /72 %/);
     assert.match(host.textContent, /130 m³/);
     assert.match(host.textContent, /14 L/);
     dashboard.showView(snapshot.document.views.at(-1).id);

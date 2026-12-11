@@ -318,9 +318,9 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             item = {**deepcopy(slots[slot]), **appearances.get(slot, {})}
             if primary_view[slot] != key:
                 require(
-                    item["type"] != "layer",
+                    item["type"] not in ("layer", "grid"),
                     "$.views.order",
-                    "Place each layered card once",
+                    "Place each grouped card once",
                 )
                 item["id"] = f"{slot}_{view_key}"
             if (
@@ -559,7 +559,7 @@ async def generate(provider, project, catalog, request):
         for node in view["root"]["children"]
         if "bindingId" in node
         or "actionId" in node
-        or node["type"] in ("clock", "image", "flow", "tabs", "layer")
+        or node["type"] in ("clock", "image", "flow", "tabs", "layer", "grid")
     }
     context["slots"] = []
     for key, node in slots.items():
@@ -601,7 +601,7 @@ async def generate(provider, project, catalog, request):
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
-        "Put value, clock, icon, image, details, flow, layered card and chart slots in readings and "
+        "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
         "switch, slider, select, tabs and button slots in controls. Include all requested supported slots and list unsupported needs.",
         context,
         PLAN,

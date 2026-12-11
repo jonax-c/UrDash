@@ -247,9 +247,20 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     power = "sensor.net_grid_power"
     await qa.service("input_number", "set_value", "input_number.grid_power", value=90)
     await asyncio.sleep(0.1)
+    hours = times(12, daily=False)
+    await qa.stats(
+        power,
+        "W",
+        zip(hours, [22, 51, 92, 75, 22, 17, -15, -35, -10, 23, 72, 90], strict=True),
+    )
+    await qa.stats(
+        TEMP,
+        "°C",
+        zip(hours, [18, 18, 19, 20, 20, 21, 21, 22, 23, 23, 22, 22], strict=True),
+    )
     await qa.create(
         "001",
-        "Gradient header, temperature, history bars, lighting and grid power flow, import is positive.",
+        "Gradient header, temperature, Recorder statistics history bars, lighting on the same page and grid power flow, import is positive.",
         [TEMP, LAMP, RELAY, power],
     )
     key = qa.binding(power)
@@ -266,10 +277,16 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     changed = await qa.update(qa.binding(LAMP, field="brightness"), 30)
     assert qa.binding(RELAY, field="power") not in changed
     await qa.history(
-        qa.binding(TEMP, "history"), lambda result: result["status"] == "ready"
+        qa.binding(TEMP, "history"),
+        lambda result: (
+            sum(point["value"] is not None for point in result["points"]) >= 12
+        ),
     )
     await qa.history(
-        qa.binding(power, "history"), lambda result: result["status"] == "ready"
+        qa.binding(power, "history"),
+        lambda result: (
+            sum(point["value"] is not None for point in result["points"]) >= 12
+        ),
     )
     cases.append(
         await qa.finish(
@@ -451,7 +468,7 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
     await qa.create(
         "006",
         "Room photo, shortcut pills, EV charge bar, calendar and camera, tabbed fan controls.",
-        [kitchen, bedroom, charge, "calendar.kiosk", "camera.kiosk"],
+        [kitchen, bedroom, charge, "calendar.kiosk", "camera.kiosk", RELAY],
         ["Room photo"],
     )
     await qa.invoke(kitchen, "set_speed", 42)
@@ -480,20 +497,26 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
 
     price = "sensor.ref_price"
     await qa.state(price, 3, "Electricity price", "€/kWh")
-    hours = times(4, daily=False)
-    await qa.stats(price, "€/kWh", zip(hours, [2, 5, 10, 4], strict=True))
+    hours = times(18, daily=False)
+    prices = [3, 3, 4, 5, 4, 6, 8, 9, 7, 4, 3, 2, 2, 3, 2, 5, 10, 4]
+    await qa.stats(price, "€/kWh", zip(hours, prices, strict=True))
     await qa.service("input_boolean", "turn_off", "input_boolean.kitchen_window")
     await qa.create(
         "007",
         "Dark overview and translucent panels, Recorder statistics history and price bars threshold 6 and open window count for security.",
-        [price, "binary_sensor.kitchen_window", "binary_sensor.bedroom_window"],
+        [
+            price,
+            "binary_sensor.kitchen_window",
+            "binary_sensor.bedroom_window",
+            "scene.fixture_relay_on",
+        ],
     )
     price_key = qa.binding(price, "history")
     before = await qa.history(
         price_key, lambda result: values(result)[-4:] == [2, 5, 10, 4]
     )
     qa.evidence["beforeThreshold"] = before
-    await qa.stats(price, "€/kWh", [(hours[1], 7)])
+    await qa.stats(price, "€/kWh", [(hours[-3], 7)])
     await qa.history(price_key, lambda result: values(result)[-4:] == [2, 7, 10, 4])
     await qa.service("input_boolean", "turn_on", "input_boolean.kitchen_window")
     changes = await qa.update("open_contacts", 1)
@@ -515,11 +538,23 @@ async def verify_references(owner, viewer, session, url, headers, wait_job):
         (water, 64, "Water level", "%"),
     ):
         await qa.state(entity, value, label, unit)
+    batteries = ["sensor.ref_heater_battery", "sensor.ref_thermostat_battery"]
+    await qa.state(batteries[0], 86, "Heater battery", "%")
+    await qa.state(batteries[1], 72, "Thermostat battery", "%")
     vacuum = "vacuum.fixture_vacuum"
     await qa.create(
         "008",
         "Clock rail, oil tank and bar, liquid meter, annual and daily utility readings, AUS switch labels.",
-        [oil, annual, daily, water, LAMP, vacuum, "climate.fixture_thermostat"],
+        [
+            oil,
+            annual,
+            daily,
+            water,
+            LAMP,
+            vacuum,
+            "climate.fixture_thermostat",
+            *batteries,
+        ],
     )
     key = qa.binding(oil)
     assert qa.snapshot["values"][key]["value"] == 36

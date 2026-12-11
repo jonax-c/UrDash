@@ -27,3 +27,28 @@
 - 監督者須重擷取 **001–008**，沿用原圖寬度及 390 px，另取 003、005、006、008 的 768 px。將 Mac 的 `100.83.197.1:18125` 轉送至監督者的 `127.0.0.1:18125`。指令為 `python tests/m3_capture.py .cache/m3-references/evidence-followup.json --login-file .cache/m3-capture-followup-login.json --output .cache/m3-references/captures-followup`。登入檔仍需私下傳遞。只回傳截圖及索引。
 - 截圖擷取腳本使用 reduced motion。仍需另驗動畫暫停／恢復和系統減少動態；實機驗鍵盤焦點、觸控、VoiceOver／TalkBack、iOS／Android Companion、Camera 原生明細切頁或撤權後停止串流。現有 DOM 複驗覆蓋鍵盤事件、缺值與動畫生命週期。
 - 待提供 005／006 可用的核准照片、獨立 v2 ZIP 及脫敏備份、HACS staging 發行來源，以及正式效能所需 live provider／低配硬體樣本。八案完整構圖通過 **0/8**，M3 未簽收。
+
+## 2026-12-11 第二批實拍判定
+
+18125 隔離 fixture 的 [重拍索引](../.cache/m3-references/captures-followup/index.json) 對上同一批專案、revision、封包與 `capture-followup-plan.json`。Chromium `159.0.8154.6` 共 68 張，預覽／發布各 34 張。核對實際檔名、寬度及 PNG 解碼全部相符，監督者回報零 `pageerror`。前一批可見的長圖截斷與重啟後暫存資料缺失已改善。構圖評分以這批實拍為準，右欄的產品修正須以新實拍驗證。
+
+| 案例 | 第二批構圖判定與進展 | 本輪修正及下一次比對 |
+| --- | --- | --- |
+| 001 | **缺口。** 390 px 可完整看到電網流程及 idle，兩種 Recorder 柱圖均出現。各圖只有一筆，淺色同尺寸卡與另頁燈具仍異於原圖的同頁環境、用電及獨立燈區。[1280](../.cache/m3-references/captures-followup/001-published-1280-1.png)／[390](../.cache/m3-references/captures-followup/001-preview-390-1.png) | 兩種歷史各用 12 筆 Recorder 小時資料。強化頁首漸層並把獨立燈具排回同頁。重拍比對圖表密度、環境／用電分組與燈區。逐節點的獨立讀值與標註屬 §15。 |
+| 002 | **構圖通過。** 1024 px 有四塊淺凸面，390 px 完整重排。七柱、分段電池 60%、Reading 3/7、Water 6/7、Focus 斷線清楚可認。參考圖的逐柱淡軌、逐節上升及端點造型屬 §15。靜態圖是更新後狀態，5/7→6/7 及只改一柱有 HA／DOM 證據。[1024](../.cache/m3-references/captures-followup/002-published-1024-1.png)／[390](../.cache/m3-references/captures-followup/002-preview-390-1.png) | 將兩個習慣環並列並加語意小標。重拍抽查 1024／390 的環、標籤與四組比例。 |
+| 003 | **缺口。** 三寬有底部 dock，主畫面同頁可見 paused、天氣、0% 和 35% 垂直滑桿，但兩軌仍四散、圓捷徑文字被折成單字碎片。[720](../.cache/m3-references/captures-followup/003-published-720-1.png)／[390](../.cache/m3-references/captures-followup/003-preview-390-1.png)／[768](../.cache/m3-references/captures-followup/003-published-768-1.png) | 兩軌共用雙欄，保有獨立綁定，增加圓鈕可用文字空間。重拍配合真實鍵盤與觸控調整。手機系統按鈕及播放 seek 屬 §15。 |
+| 004 | **缺口。** 575／390 均恢復 52% 和 20 °C，且讀值、極值及兩具燈控同頁完整可見。575 的兩張感測卡仍堆疊，問候和時鐘分離，短時間 fixture 只形成一個有值的歷史桶，輪廓仍看不到原圖填色曲線。擷取時兩燈關閉，單燈 10% 有另外的 HA 互動證據。[575](../.cache/m3-references/captures-followup/004-published-575-1.png)／[390](../.cache/m3-references/captures-followup/004-preview-390-1.png) | 合併問候時鐘區，兩張感測卡在內層雙欄，燈控另組全寬。重拍要核對 390 字串與資料表展開，並取得跨多個 Recorder 桶的原始樣本，以顯示雙曲線、缺口和真正的極值時間。複合調光屬 §15。 |
+| 005 | **缺口。** 十欄天氣主區靠左，手機區分 hourly／daily，兩張合成圖已載入。房間圖受比例覆寫成細條，媒體控制仍另頁，預報稀疏至兩個有效小時、一個日區間。原圖把天氣、旁邊的媒體及底下房照排在同一區。[1280](../.cache/m3-references/captures-followup/005-published-1280-1.png)／[390](../.cache/m3-references/captures-followup/005-preview-390-1.png)／[768](../.cache/m3-references/captures-followup/005-published-768-1.png) | 保留照片原比例，天氣十欄／媒體六欄同頁，擴為六個小時桶（含一個缺值）和四個日區間。重拍需核准照片檢查可讀性、裁切與焦點。 |
+| 006 | **缺口。** 合成房圖、日曆正常、相機 idle 與 EV 76% 已恢復，原寬仍是平鋪，照片未成左欄、右欄的風扇 tabs 仍要另頁。[1280](../.cache/m3-references/captures-followup/006-published-1280-1.png)／[390](../.cache/m3-references/captures-followup/006-preview-390-1.png)／[768](../.cache/m3-references/captures-followup/006-published-768-1.png) | 調整為左圖、中間房況及膠囊捷徑、右側風扇 tabs。核准照片、可串流 Camera 與受限帳號仍需實機；相對加減速與事件倒數屬 §15。 |
+| 007 | **缺口。** 電價 3 €/kWh、廚房窗開、臥室窗關及摘要 1 都可見，空 Controls 已消失。原圖深底通透且分 Favorites／Status／Rooms，重拍仍是近白散卡，電價只四柱。[1280](../.cache/m3-references/captures-followup/007-published-1280-1.png)／[390](../.cache/m3-references/captures-followup/007-preview-390-1.png) | 深色與半透明版面，分出電價、核准場景、狀態、房間，18 個有資料的歷史小時。重拍驗層次、文字對比與閾值柱。具名動態摘要與未來費率資料屬 §15。 |
+| 008 | **缺口。** 60% 油位、64% 水位、130 m³／14 L 和 AUS 均已可見。橫條正確，垂直油槽與水圓只有空底形；時鐘仍在內容區，缺電池清單。[1280](../.cache/m3-references/captures-followup/008-published-1280-1.png)／[390](../.cache/m3-references/captures-followup/008-preview-390-1.png)／[768](../.cache/m3-references/captures-followup/008-published-768-1.png) | 垂直 track 有固定高度以解析百分比填充，油箱與橫條成組，加入兩個電池測試實體。重拍驗水平／垂直 fill、電池與設備比例；時鐘實際位於 rail 仍是 Phase 1 缺口，水面波紋等屬 §15。 |
+
+001 發布版 1280 px PNG 高度實測 1039 px。監督者回報 1 px 比對失敗、2 px 通過。本批索引未存當下的 DOM 浮點高度。Chromium 在 DPR 1 可按上下邊界各自取整，腳本同步採最大 2 px 的高度差，PNG 寬度仍須精確相等，且事前仍要求整個舞台位於 viewport 內。容差調整本身不需要重拍；共用 renderer 與新版面影響所有案例，仍須第三批預覽／發布各一組。保留兩批原圖證據，第三批另存 `captures-third/`。
+
+### 第三批重拍環境
+
+`make check` 退出 0。Python 49/49、DOM 12/12、lint、編譯、ZIP 及同一真實 HA 隔離環境的八案功能皆通過。新版封包 SHA-256 `ed0bc9322b48e199f67431b4e635601587ee6742ce9b40dd4e1acf0070f202ec`，fixture SHA-256 `d93def9d95d687e9b8d8bdcdbfc2bac1a30e688705f411436e11e64566b41218`。18126 上的八案 draft／published revision 與報告一致，`/urdash` 回 HTTP 200，WebSocket `get_services` 成功。
+
+- HA PID `70342`，只監聽 Mac 的 `100.83.197.1:18126`。監督者將該位址轉送到自己的 `127.0.0.1:18126`。
+- 依原圖寬度及 390 px，另抽 003／005／006／008 的 768 px。第三批計畫共 58 張，預覽／發布各 29 張。001 和 005 改為單一 view，002 窄寬都需抽查以確認共用排版沒有回歸。
+- 在監督者環境執行 `python tests/m3_capture.py .cache/m3-references/evidence-third.json --login-file .cache/m3-capture-third-login.json --output .cache/m3-references/captures-third`。登入檔私下傳遞，只回傳 PNG 與 index。第三批自動化合格，瀏覽器截圖待擷取。

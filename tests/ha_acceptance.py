@@ -510,9 +510,14 @@ async def verify_beta(owner, viewer, viewer_id, session, url, headers):
 
     hourly = await forecast("hourly")
     daily = await forecast("daily")
-    assert [point["value"] for point in hourly] == [22, None, 24]
+    assert [point["value"] for point in hourly] == [22, None, 24, 25, 24, 23]
     assert hourly[2]["precipitationProbability"] == 20
-    assert [(point["high"], point["low"]) for point in daily] == [(25, 18)]
+    assert [(point["high"], point["low"]) for point in daily] == [
+        (25, 18),
+        (26, 19),
+        (24, 17),
+        (22, 16),
+    ]
     await owner.request(
         "urdash/publication/publish",
         **project,
@@ -525,9 +530,9 @@ async def verify_beta(owner, viewer, viewer_id, session, url, headers):
             "hourly",
             "forecast_hour_two",
             26,
-            [*hourly[:2], {**hourly[2], "value": 26, "high": 26}],
+            [*hourly[:2], {**hourly[2], "value": 26, "high": 26}, *hourly[3:]],
         ),
-        ("daily", "forecast_daily_low", 15, [{**daily[0], "low": 15}]),
+        ("daily", "forecast_daily_low", 15, [{**daily[0], "low": 15}, *daily[1:]]),
     ):
         await post(
             session,

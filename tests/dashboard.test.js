@@ -741,12 +741,19 @@ test("photo keeps its aspect ratio without access and authorized object URLs are
     fit: "cover",
     alt: "Entry photo",
     focalPoint: [20, 30],
+    responsive: { desktop: { placement: { aspectRatio: "1 / 1" } } },
   });
   dashboard.event(event);
+  dashboard.resize(1280);
   await Promise.resolve();
   assert.match(host.textContent, /Image unavailable/);
   assert.equal(host.querySelector("figure").hasAttribute("aria-busy"), false);
-  assert.equal(host.querySelector("figure").style.aspectRatio, "400 / 300");
+  const frame = host.querySelector("figure");
+  assert.equal(frame.style.getPropertyValue("--asset-aspect-ratio"), "400 / 300");
+  assert.equal(frame.style.aspectRatio, "1 / 1");
+  dashboard.resize(390);
+  assert.equal(frame.style.aspectRatio, "");
+  assert.equal(frame.style.getPropertyValue("--asset-aspect-ratio"), "400 / 300");
   grant = true;
   dashboard.event(event);
   await Promise.resolve();

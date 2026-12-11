@@ -132,6 +132,83 @@ def pair_sensor_histories(tiles, bindings):
         }
 
 
+def titled_layer(key, label, children):
+    return {
+        "id": key,
+        "type": "layer",
+        "anchor": "top",
+        "children": [
+            {
+                "id": key + "_heading",
+                "type": "text",
+                "headingLevel": 3,
+                "text": label,
+            },
+            *children,
+        ],
+    }
+
+
+def arrange_kiosk(views):
+    overview, controls = (view["root"]["children"] for view in views)
+    photo = next((node for node in overview if node["type"] == "image"), None)
+    fan = next((node for node in controls if node["type"] == "tabs"), None)
+    if not photo or not fan:
+        return
+    summary = [
+        node for node in overview if node is not photo and node["id"] != "readings"
+    ]
+    if not summary:
+        return
+    controls.remove(fan)
+    overview[:] = [photo, titled_layer("kiosk_status", "Room status", summary), fan]
+    if not controls:
+        views.pop()
+
+
+def group_security(views, bindings, actions):
+    tiles = views[0]["root"]["children"]
+    contact = [node for node in tiles if node["id"] == "contact_count"]
+    rooms = [
+        node
+        for node in tiles
+        if bindings.get(node.get("bindingId"), {}).get("field") == "active"
+    ]
+    if not contact or not rooms:
+        return
+    readings = [
+        node
+        for node in tiles
+        if node not in (*contact, *rooms) and node["id"] != "readings"
+    ]
+    favorites = []
+    if len(views) == 2:
+        controls = views[1]["root"]["children"]
+        favorites = [
+            node
+            for node in controls
+            if actions.get(node.get("actionId"), {}).get("operation")
+            == "activate_scene"
+        ]
+        if favorites:
+            controls[:] = [node for node in controls if node not in favorites]
+            if not controls:
+                views.pop()
+    for node in readings:
+        for band in node.get("thresholds", []):
+            band["color"] = "#f2a28d"
+    tiles[:] = [
+        titled_layer("security_energy", "Energy", readings),
+        *(
+            [titled_layer("security_favorites", "Favorites", favorites)]
+            if favorites
+            else []
+        ),
+        titled_layer("security_status", "Status", contact),
+        titled_layer("security_rooms", "Rooms", rooms),
+    ]
+
+
 def group_activity(tiles, bindings):
     groups = {}
     rings = [tile for tile in tiles if tile.get("shape") == "ring"]
@@ -164,22 +241,23 @@ def group_activity(tiles, bindings):
         and bindings.get(tile.get("bindingId"), {}).get("entityId") not in used_entities
         and tile["id"] != "readings"
     ]
-    tiles[:] = [
+    groups["Habits"] = [
         {
-            "id": "widget_" + label.lower(),
-            "type": "layer",
-            "anchor": "top",
-            "children": [
-                {"id": "heading_" + label.lower(), "type": "text", "text": label},
-                *groups[label],
-            ],
+            "id": "habit_rings",
+            "type": "grid",
+            "columns": 2,
+            "gap": "small",
+            "children": rings,
         }
+    ]
+    tiles[:] = [
+        titled_layer("widget_" + label.lower(), label, groups[label])
         for label in ("Activity", "System", "Habits", "Focus")
     ] + remainder
     return True
 
 
-def arrange(views, brief, theme, bindings):
+def arrange(views, brief, theme, bindings, actions):
     root = views[0]["root"]
     tiles = root["children"]
     if "16 columns" in brief:
@@ -206,9 +284,52 @@ def arrange(views, brief, theme, bindings):
             and any(tile["id"].startswith("history_card_") for tile in tiles)
         ):
             controls = views[1]["root"]["children"]
-            tiles.extend(controls)
+            clocks = [node for node in tiles if node["type"] == "clock"]
+            sensors = [node for node in tiles if node["id"].startswith("history_card_")]
+            others = [
+                node
+                for node in tiles
+                if node not in clocks + sensors and node["id"] != "readings"
+            ]
+            tiles[:] = [
+                *([titled_layer("sensor_greeting", "Home", clocks)] if clocks else []),
+                {
+                    "id": "sensor_pair",
+                    "type": "grid",
+                    "columns": 2,
+                    "gap": "small",
+                    "children": sensors,
+                },
+                *others,
+                titled_layer("room_lights", "Lights", controls),
+            ]
             views.pop()
-            root["responsive"]["desktop"]["columns"] = 2
+            root.update(
+                columns=1,
+                responsive={"phone": {"columns": 1}, "desktop": {"columns": 1}},
+            )
+    if "room photo" in brief and "tabbed fan" in brief and len(views) == 2:
+        arrange_kiosk(views)
+    if "dark overview" in brief and "translucent" in brief:
+        group_security(views, bindings, actions)
+        theme.update(colorScheme="dark", accentColor="#84d4d1")
+    if "tank and bar" in brief:
+        tank = [node for node in tiles if node.get("shape") == "tank"]
+        if tank:
+            pair = [
+                node for node in tiles if node.get("bindingId") == tank[0]["bindingId"]
+            ]
+            index = tiles.index(tank[0])
+            tiles[:] = [node for node in tiles if node not in pair]
+            tiles.insert(index, titled_layer("oil_storage", "Oil storage", pair))
+        batteries = [
+            node
+            for node in tiles
+            if node["type"] == "value" and "battery" in node["label"].casefold()
+        ]
+        if batteries:
+            tiles[:] = [node for node in tiles if node not in batteries]
+            tiles.append(titled_layer("battery_status", "Battery", batteries))
     if "gradient header" in brief:
         for profile, values in {
             "tablet": root["columns"],
@@ -221,12 +342,21 @@ def arrange(views, brief, theme, bindings):
             "paint": {
                 "type": "linear",
                 "stops": [
-                    {"position": 0, "color": "#c7e7ea"},
-                    {"position": 100, "color": "#eff6de"},
+                    {"position": 0, "color": "#b7c9fa"},
+                    {"position": 100, "color": "#f0b9d8"},
                 ],
             },
             "radius": 12,
         }
+        if "lighting on the same page" in brief and len(views) == 2:
+            controls = views[1]["root"]["children"]
+            lighting = titled_layer("energy_lights", "Lighting", controls)
+            lighting["responsive"] = {
+                "tablet": {"placement": {"columns": 2}},
+                "desktop": {"placement": {"columns": 3}},
+            }
+            tiles.append(lighting)
+            views.pop()
     if "pale raised" in brief or "translucent" in brief:
         surfaces = {
             "paint": {"type": "solid", "color": "#f6f8f4"},
@@ -242,6 +372,11 @@ def arrange(views, brief, theme, bindings):
                 "type": "translucent",
                 "color": "#ffffff",
                 "alpha": 0.9,
+            }
+        if theme.get("colorScheme") == "dark":
+            surfaces = {
+                "paint": {"type": "translucent", "color": "#244344", "alpha": 0.86},
+                "radius": 12,
             }
         for tile in tiles:
             tile.setdefault("surface", surfaces)
@@ -296,6 +431,36 @@ def arrange(views, brief, theme, bindings):
                 }
                 condition.pop("responsive", None)
             tiles.insert(0, layer)
+            if "media" in brief and "16 columns" in brief and len(views) == 2:
+                controls = views[1]["root"]["children"]
+                media_status = [
+                    node
+                    for node in tiles
+                    if bindings.get(node.get("bindingId"), {})
+                    .get("entityId", "")
+                    .startswith("media_player.")
+                ]
+                media_controls = [
+                    node
+                    for node in controls
+                    if actions.get(node.get("actionId"), {})
+                    .get("entityId", "")
+                    .startswith("media_player.")
+                ]
+                if media_status or media_controls:
+                    tiles[:] = [node for node in tiles if node not in media_status]
+                    feature = titled_layer(
+                        "weather_media", "Media", media_status + media_controls
+                    )
+                    feature["responsive"] = {
+                        "desktop": {"placement": {"columns": 6, "rows": 2}}
+                    }
+                    tiles.insert(1, feature)
+                    controls[:] = [
+                        node for node in controls if node not in media_controls
+                    ]
+                    if not controls:
+                        views.pop()
 
 
 def add_shortcuts(views, brief):
@@ -329,7 +494,9 @@ def add_shortcuts(views, brief):
             }
         )
     if children:
-        views[0]["root"]["children"].append(
+        root = views[0]["root"]["children"]
+        status = next((node for node in root if node["id"] == "kiosk_status"), None)
+        (status["children"] if status else root).append(
             {
                 "id": "view_shortcuts",
                 "type": "stack",
