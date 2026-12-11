@@ -17,6 +17,7 @@ from zipfile import ZipFile
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiohttp.test_utils import TestServer
+from ha_references import APPROVED_PHOTOS, verify_references
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -149,7 +150,7 @@ def write_private_json(path, payload):
         json.dump(payload, target)
 
 
-async def run(folder, session, url, capture_ready=None):
+async def run(folder, session, url, capture_ready, approved_photos):
     password = secrets.token_urlsafe(20)
     async with instance(folder, url, session):
         initial = await post(
@@ -333,9 +334,7 @@ async def run(folder, session, url, capture_ready=None):
         await verify_images(owner, viewer_token, user, session, url, headers)
         await verify_kiosk(owner, viewer, user, session, url, headers)
         await verify_provider_options(owner, session, url, headers)
-        from ha_references import verify_references
-
-        await verify_references(
+        evidence = await verify_references(
             owner,
             viewer,
             session,
@@ -343,6 +342,7 @@ async def run(folder, session, url, capture_ready=None):
             headers,
             wait_job,
             folder / "home-assistant_v2.db",
+            approved_photos,
         )
         await owner.ws.close()
         await viewer.ws.close()
@@ -351,7 +351,7 @@ async def run(folder, session, url, capture_ready=None):
                 "url": f"http://127.0.0.1:{url.rsplit(':', 1)[1]}",
                 "username": "owner",
                 "password": password,
-                "evidence": str(ROOT / ".cache/m3-references/evidence.json"),
+                "evidence": str(evidence),
             }
             await asyncio.to_thread(write_private_json, capture_ready, fixture)
             print(
@@ -1142,7 +1142,7 @@ async def verify_provider_options(owner, session, url, headers):
         await wait_for_provider("deterministic")
 
 
-async def main(port, capture_ready, host):
+async def main(port, capture_ready, host, approved_photos):
     with tempfile.TemporaryDirectory(prefix="urdash-m1-") as tmp:
         folder = Path(tmp)
         with ZipFile(ROOT / "dist/urdash.zip") as archive:
@@ -1159,7 +1159,9 @@ async def main(port, capture_ready, host):
         )
         (folder / "configuration.yaml").write_text(config)
         async with ClientSession(timeout=ClientTimeout(total=40)) as session:
-            await run(folder, session, f"http://{host}:{port}", capture_ready)
+            await run(
+                folder, session, f"http://{host}:{port}", capture_ready, approved_photos
+            )
 
 
 if __name__ == "__main__":
@@ -1171,6 +1173,11 @@ if __name__ == "__main__":
         type=Path,
         help="Keep the capture fixture running and write its private login file",
     )
+    parser.add_argument(
+        "--approved-photos",
+        type=Path,
+        help="Use the approved 005 weather and 006 room JPEGs from this directory",
+    )
     args = parser.parse_args()
     if not args.host.is_loopback and not (
         args.capture_ready
@@ -1180,4 +1187,15 @@ if __name__ == "__main__":
         parser.error(
             "Non-loopback hosts require a tailnet IP, port >= 18124 and --capture-ready"
         )
-    asyncio.run(main(args.port, args.capture_ready, args.host))
+    try:
+        approved_photos = (
+            {
+                label: (args.approved_photos / filename).read_bytes()
+                for label, filename in APPROVED_PHOTOS.items()
+            }
+            if args.approved_photos is not None
+            else {}
+        )
+    except OSError as error:
+        parser.error(f"Could not read approved fixture photos: {error}")
+    asyncio.run(main(args.port, args.capture_ready, args.host, approved_photos))

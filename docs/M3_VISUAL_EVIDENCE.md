@@ -142,3 +142,24 @@ python tests/m3_capture.py .cache/m3-references/evidence-fifth.json \
 照片驗收以外，剩餘的是實機及效能證據。實機需驗鍵盤／觸控、VoiceOver 或 TalkBack、iOS／Android Companion、動畫隱藏／恢復與系統減少動態、Camera 串流切頁／撤權，以及真實 provider 的兩套天氣圖稿與日夜／缺值行為。效能需在代表性最低支援裝置上記錄真實 provider 生成成功／修補率、延遲、並行訂閱與更新回應，再確認支援矩陣與門檻。目前實測 HA Core 版本為 2025.10.4。M4 暫不推進。
 
 本輪重跑 `make check` 退出 0，Python 49/49、DOM 12/12、lint、編譯、ZIP 及真實 HA 八案整合全過。重建的 `.cache/m3-references/evidence-fifth-review.json` 包含新隔離測試的八案及各寬度 DOM 驗證，封包與 fixture 雜湊和第五批實拍相同。原實拍仍配對 `.cache/m3-references/evidence-fifth.json` 的 18128 revision。重跑樣本是本機 deterministic 基準，正式效能仍待實測。
+
+## 005／006 核准照片重拍環境
+
+Chi 核准兩張新生成圖。原始 JPEG 存在 `.cache/m3-references/approved-photos/`。啟動隔離 HA 時以 `--approved-photos` 讀入檔案，經正常專案 owner 照片上傳 API 核准，再生成並發布 revision。一般 `make check` 仍以合成圖執行，可以獨立重跑。
+
+| 檔案 | 實際用途 | 尺寸 |
+| --- | --- | --- |
+| `005-weather-background.jpg` | 005 天氣背景圖層 | 2304 × 1008 |
+| `006-room-photo.jpg` | 005 的房照卡、006 左欄的直式房照 | 1344 × 1792 |
+
+新隔離 HA 綁定 `100.83.197.1:18129`，PID `76023`。API 已核對兩案草稿及發布 revision、各圖的來源 SHA-256、文件引用、預覽／發布 WebP 尺寸與檔案雜湊。面板 HTTP 200，`get_services` 成功。證據的產品 ZIP 為 `a3e4f397c7fd90d8e17a9d66b9e0d68326cda16ce77ada3e281bf19c0ce2ac4c`，包含核准照片指紋的 fixture digest 為 `53cdbb830ff37b4634dbea43c227de8f5a246c53f2e06548d15cb0ccae81f246`。已檢查照片未進入 Git 或產品 ZIP。
+
+將 `100.83.197.1:18129` 轉送到監督者本機 `127.0.0.1:18129`。私下取得登入檔及 evidence。預計 **18 張 PNG**，005 六張、006 十二張，涵蓋 1280、390、768 px 的預覽與發布。只回傳 PNG 與索引。
+
+```sh
+python tests/m3_capture.py .cache/m3-references/approved-photo-capture/evidence.json \
+  --login-file .cache/m3-capture-approved-photos-login.json --case 005 --case 006 \
+  --output .cache/m3-references/captures-approved-photos
+```
+
+`make check` 退出 0，含 Python 49/49、DOM 12/12、lint、打包及真實 HA 八案整合。核准照片 fixture 也完成八案整合，報告與擷取計畫在 `.cache/m3-references/approved-photo-capture/`。實拍仍待監督者，構圖判定維持 6/8，M3 未簽收。

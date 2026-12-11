@@ -32,12 +32,17 @@ TEMP, LAMP, RELAY = (
     "light.relay_lamp",
 )
 WEATHER, MEDIA = "weather.fixture_weather", "media_player.fixture_player"
+APPROVED_PHOTOS = {
+    "Cloud backdrop": "005-weather-background.jpg",
+    "Room photo": "006-room-photo.jpg",
+}
 
 
 class Reference:
-    def __init__(self, owner, session, url, headers, wait_job):
+    def __init__(self, owner, session, url, headers, wait_job, approved_photos):
         self.owner, self.session, self.url, self.headers = owner, session, url, headers
         self.wait_job = wait_job
+        self.approved_photos = approved_photos
 
     async def post(self, path, **kwargs):
         async with self.session.post(
@@ -103,16 +108,33 @@ class Reference:
         self.project = {"projectId": created["projectId"]}
         version = created["version"]
         self.photos = []
+        photo_sources = []
         for index, label in enumerate(photos):
-            buffer = BytesIO()
-            Image.new("RGB", (32, 20), (35 + index * 32, 85, 110)).save(buffer, "PNG")
+            if self.approved_photos:
+                data = self.approved_photos[label]
+            else:
+                buffer = BytesIO()
+                Image.new("RGB", (32, 20), (35 + index * 32, 85, 110)).save(
+                    buffer, "PNG"
+                )
+                data = buffer.getvalue()
             approved = await self.post(
                 "/api/urdash/images/" + created["projectId"],
                 params={"label": label},
-                data=buffer.getvalue(),
+                data=data,
             )
             version += 1
             self.photos.append(approved["id"])
+            if self.approved_photos:
+                photo_sources.append(
+                    {
+                        "file": APPROVED_PHOTOS[label],
+                        "sha256": sha256(data).hexdigest(),
+                        "assetId": approved["id"],
+                        "width": approved["width"],
+                        "height": approved["height"],
+                    }
+                )
         start = perf_counter()
         job = await self.wait_job(self.owner, self.project, expectedVersion=version)
         self.generation_ms = (perf_counter() - start) * 1000
@@ -152,7 +174,10 @@ class Reference:
                     assert (
                         response.status == 200 and response.content_type == "image/webp"
                     )
-                    Image.open(BytesIO(await response.read())).verify()
+                    data = await response.read()
+                    assert asset == "img_" + sha256(data).hexdigest()
+                    with Image.open(BytesIO(data)) as image:
+                        image.verify()
         self.evidence = {
             "case": case,
             "brief": brief,
@@ -170,6 +195,8 @@ class Reference:
             "generationMs": round(self.generation_ms, 3),
             "checks": [],
         }
+        if photo_sources:
+            self.evidence["photoSources"] = photo_sources
 
     def binding(self, entity, source="entity", field="value", period=None):
         return next(
@@ -277,8 +304,10 @@ def times(days, *, daily):
     return [hour - timedelta(hours=days - index) for index in range(days)]
 
 
-async def verify_references(owner, viewer, session, url, headers, wait_job, database):
-    qa = Reference(owner, session, url, headers, wait_job)
+async def verify_references(
+    owner, viewer, session, url, headers, wait_job, database, approved_photos
+):
+    qa = Reference(owner, session, url, headers, wait_job, approved_photos)
     cases = []
 
     power = "sensor.net_grid_power"
@@ -710,13 +739,17 @@ async def verify_references(owner, viewer, session, url, headers, wait_job, data
     await owner.request("unsubscribe_events", subscription=owner.mid)
     update_wait = [wait for item in cases for wait in item.get("updateWaitMs", [])]
     out = ROOT / ".cache/m3-references"
+    fixture_hash = sha256((ROOT / "tests/ha/configuration.yaml").read_bytes())
+    if approved_photos:
+        out /= "approved-photo-capture"
+        for label, data in approved_photos.items():
+            fixture_hash.update(APPROVED_PHOTOS[label].encode())
+            fixture_hash.update(sha256(data).digest())
     out.mkdir(parents=True, exist_ok=True)
     package_hash = sha256((ROOT / "dist/urdash.zip").read_bytes()).hexdigest()
     report = {
         "package": package_hash,
-        "fixture": sha256(
-            (ROOT / "tests/ha/configuration.yaml").read_bytes()
-        ).hexdigest(),
+        "fixture": fixture_hash.hexdigest(),
         "adapter": "deterministic",
         "successful": len(cases),
         "attempts": 8,
@@ -744,3 +777,4 @@ async def verify_references(owner, viewer, session, url, headers, wait_job, data
         json.dumps({key: value for key, value in report.items() if key != "cases"}),
         flush=True,
     )
+    return evidence
