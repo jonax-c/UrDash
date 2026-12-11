@@ -401,12 +401,14 @@ M3 未簽收，TalkBack、實機動畫及系統減少動態、Camera 串流與�
 
 ### 001 左側天氣與六格開關
 
-依 [§15 的元件與綁定契約](urdash-v3-spec.md#001-environment-readouts-and-status-tiles) 驗證左上三欄白色向量圖示與即時讀值，以及左下 3×2 的狀態磚。驗證切換只到目標實體、鍵盤原生按鈕與焦點、讀取／控制撤權、即時分鐘數及預覽零裝置呼叫。1280 與 390 px 的預覽／發布由監督者與原圖對照。**已實作，待監督者截圖與實機鍵盤複驗。** M3 延後清單維持。
+依 [§15 的元件與綁定契約](urdash-v3-spec.md#001-environment-readouts-and-status-tiles) 驗證左上三欄白色向量圖示與即時讀值，以及左下 3×2 的狀態磚。驗證切換只到目標實體、鍵盤原生按鈕與焦點、讀取／控制撤權、即時分鐘數及預覽零裝置呼叫。1280 與 390 px 的預覽／發布由監督者與原圖對照。**001 左上讀值卡與左下狀態磚的視覺及鍵盤複驗均通過。** M3 延後清單維持。
 
 離線生成器從已核准的實體選出三個讀值、六個開關與可選的分鐘數。簡報可用 `Dutch weather readout and status tiles` 搭配各角色實體 ID。live 生成器保留已組好的節點與原 bindings，缺少必要實體會提示。圖示是封包內的 SVG 路徑。預覽切換與即時讀值各有獨立狀態，發布只透過既有授權操作通道處理開關。
 
 `make check` 退出 0，Python 63/63、DOM 25/25、lint、編譯、ZIP 與 HA 八案整合全過。DOM 驗讀值格式、即時更新、原生按鈕、焦點、`aria-checked`、等待期間不重送、不可用與唯讀，以及預覽零裝置呼叫。HA 驗三筆讀值與兩筆分鐘數更新、六個開關逐一切換並恢復，WebSocket 與實體狀態只反映各次目標。[完整紀錄](../.cache/reference-001-left-final-check.log)
 
-18123 已部署並重啟至 PID `90778`。九個既有專案的草稿／發布版本相符，OpenAI provider 啟用且 `get_services` 正常。18138 使用同一封包 `a786001f94529117dc8fb0e5dfa0233a4b2a187bda2e9fc8169ae8a85e971f07`，PID `90812`。已核對 HTTP、已部署模組與 001 預覽／發布版本。待監督者重拍四張及實機按鍵操作。[部署紀錄](../.cache/reference-001-left-deploy.log) · [複驗交接](M3_VISUAL_EVIDENCE.md#001-左側兩區重拍交接)
+18123 已部署並重啟至 PID `90778`。九個既有專案的草稿／發布版本相符，OpenAI provider 啟用且 `get_services` 正常。18138 使用同一封包 `a786001f94529117dc8fb0e5dfa0233a4b2a187bda2e9fc8169ae8a85e971f07`，PID `90812`。已核對 HTTP、已部署模組與 001 預覽／發布版本。四張實拍與兩種模式的鍵盤操作已複驗。[部署紀錄](../.cache/reference-001-left-deploy.log) · [複驗交接](M3_VISUAL_EVIDENCE.md#001-左側兩區重拍交接)
+
+18138 回傳 1280／390 px 預覽及發布共四張，皆符合擷取索引與已測封包，監督者回報零 `pageerror`。獨立比對 001 原圖後，兩區均達到「可辨識為同一設計」。監督者用 Enter 與 Space 分別驗證預覽第一格與發布第二格，兩格皆可切換及恢復，預覽顯示 `Simulated`。六格基準 `aria-checked` 與原圖一致。保留原有元件樣式，無須再次擷取。本輪核對沿用同封包的 `make check` 與 DOM／HA 整合證據。[四張截圖與鍵盤複驗](M3_VISUAL_EVIDENCE.md#001-左側兩區-18138-實拍與鍵盤複驗)
 
 M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串流與撤權、Companion 版本、代表性低配裝置效能仍列入[延後清單](#m3-實機與效能驗收)。

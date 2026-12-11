@@ -361,4 +361,21 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 2. 對照 [001 原圖](reference-examples/001-energy-and-lighting.jpg) 左上深藍紫卡的三欄白圖示、數值和小標籤，以及左下六個方磚的相對尺寸、排列、啟用漸層與關閉描邊。基準讀值是 `0°C`、`52,0%`、`20,7 °C`。基準六磚的蛋糕和盾牌為亮色，狗、學士帽、洗衣機與 EV 為暗色。
 3. 預覽以 Tab 聚焦任一狀態磚，使用 Enter 與 Space 各驗一次，確認焦點可見、磚樣式與 `aria-checked` 更新、顯示 `Simulated`，WebSocket 零裝置命令。於發布版重做，確認 HA 更新才切換磚狀態，各次只變動目標，再恢復基準。驗收用的盾牌和 EV 均綁合成 Boolean helper。
 
-**待監督者確認實拍與鍵盤操作。** 既有 Phase 2 U01–U08 驗收結果有獨立證據。
+實際結果見 [18138 實拍與鍵盤複驗](#001-左側兩區-18138-實拍與鍵盤複驗)。既有 Phase 2 U01–U08 驗收結果有獨立證據。
+
+## 001 左側兩區 18138 實拍與鍵盤複驗
+
+監督者以 Chromium 159.0.8154.6 回傳四張 PNG，回報零 `pageerror`。檔名、寬度、草稿／發布 revision `ad3293720378460780abdada96d02065`、fixture 指紋及封包 SHA-256 `a786001f94529117dc8fb0e5dfa0233a4b2a187bda2e9fc8169ae8a85e971f07` 均與 18138 擷取證據相符，四張均可解碼。以下判定逐張對照 [001 原圖](reference-examples/001-energy-and-lighting.jpg) 的左側兩區。[回傳索引](../.cache/reference-001-left-captures/index.json)
+
+| 截圖 | 左上讀值卡 | 左下狀態磚 |
+| --- | --- | --- |
+| [1280 預覽](../.cache/reference-001-left-captures/001-preview-1280-1.png) | **通過。** 左上 Welkom 小標題及深藍紫圓角底，三欄白圖示、讀值與荷蘭文標籤齊全。濕度標籤換兩行。 | **通過。** 3×2 排列、蛋糕與盾牌的白色實心圖示與粉紫漸層均清楚，其餘四磚為深底及粉紫輪廓。 |
+| [1280 發布](../.cache/reference-001-left-captures/001-published-1280-1.png) | **通過。** 三欄內容順序和層級與原圖一致，卡片在整頁內容中的占比略窄。 | **通過。** 六格的順序、顏色與標籤和預覽相符。圖示相對面積略小，仍可辨認六種圖案。 |
+| [390 預覽](../.cache/reference-001-left-captures/001-preview-390-1.png) | **通過。** 全寬卡保留三欄，`0°C`、`52,0%`、`20,7 °C` 及各自標籤均可讀。 | **通過。** 六個方磚維持三欄兩列，圖示和文字無重疊或截斷。 |
+| [390 發布](../.cache/reference-001-left-captures/001-published-390-1.png) | **通過。** 圖示與讀值層級維持，標籤為單行，仍可辨三組。 | **通過。** 蛋糕、盾牌亮色及其他四格深色均可辨，`52 Minuten`、`32 Minuten` 等標籤完整。 |
+
+兩區達到「視覺還原到可辨識為同一設計」。狗圖示採描邊，原圖較接近實心剪影。部分文字長度、換行、圖示比例與桌面欄寬略有差距。這些差異未改變兩區的排列、辨識或狀態判讀，沿用現有樣式。
+
+監督者實測預覽第一格（蛋糕）按 Enter，`aria-checked` 由 `true` 轉 `false` 並顯示 `Simulated`，按 Space 恢復 `true`。發布第二格（`52 Minuten`）按 Enter 由 `false` 轉 `true`，按 Space 恢復 `false`。六格基準依序為 `true, false, false, true, false, false`，與原圖啟用狀態一致。預覽零裝置呼叫、發布只更新目標及讀值即時更新，沿用同封包的 DOM 與 HA 整合驗證。[自動化紀錄](../.cache/reference-001-left-final-check.log)
+
+**001 左側兩區視覺與鍵盤驗收通過，無須重拍。** M3 維持未簽收，實機與效能延後項目仍見[驗收清單](IMPLEMENTATION_PLAN.md#m3-實機與效能驗收)。
