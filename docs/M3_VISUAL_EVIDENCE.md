@@ -84,3 +84,40 @@ python tests/m3_capture.py .cache/m3-references/evidence-fourth.json \
   --case 001 --case 003 --case 004 --case 007 --case 008 \
   --output .cache/m3-references/captures-fourth
 ```
+
+## 2026-12-11 第四批實拍判定
+
+18127 隔離 HA 的 [第四批實拍索引](../.cache/m3-references/captures-fourth/index.json) 與 `evidence-fourth.json` 的完整八案擷取計畫一致。實際是 **52 張，預覽／發布各 26 張**。先前 30 張是建議的五案重拍範圍。Chromium `159.0.8154.6`，監督者回報零 `pageerror`。52 個獨立檔名、寬度、專案、revision、封包、fixture 與 PNG 完整性均核對通過。005／006 使用的仍是合成圖。
+
+| 案例 | 第四批構圖及較第三批的進展 | 下一步 |
+| --- | --- | --- |
+| 001 | **構圖通過。** 1280 px 深底、漸層頁首、環境／用電分區與獨立燈卡均可獨立辨識；390 px 正常依序堆疊。原圖更緊湊，本案保留兩套柱圖與既有簽核的單一電網連線。擷取可見 idle；匯入／匯出及單燈隔離由 HA／DOM 另驗。[1280](../.cache/m3-references/captures-fourth/001-published-1280-1.png)／[390](../.cache/m3-references/captures-fourth/001-preview-390-1.png) | 沿用實拍。點標註與獨立節點讀值是 §15。 |
+| 002 | **構圖通過。** 第四批額外重拍，1024／390 均維持淺色四組、七柱、電池 60%、Reading 3/7、Water 6/7 與可辨認的 Focus 斷線。柱軌和逐節幾何正式排除於本次範圍。[1024](../.cache/m3-references/captures-fourth/002-published-1024-1.png)／[390](../.cache/m3-references/captures-fourth/002-preview-390-1.png) | 沿用實拍；Water 5/7→6/7 和單柱變化已有 HA／DOM。 |
+| 003 | **缺口。** Weather／Media 面板已各自完整，三寬的雙垂直滑桿、圓鈕與 dock 保留，35% 與相鄰 0% 清楚。實拍的軌仍偏平，播放狀態只見文字，距原圖的凹槽與媒體圖示有差異。[720](../.cache/m3-references/captures-fourth/003-published-720-1.png)／[390](../.cache/m3-references/captures-fourth/003-preview-390-1.png)／[768](../.cache/m3-references/captures-fourth/003-published-768-1.png) | 新版加上凹槽軌道與播放／暫停圖示，沿用同一已核准媒體綁定。重拍及實體鍵盤、觸控。手機系統控制及播放 seek 屬 §15。 |
+| 004 | **構圖通過。** 575／390 可同時讀到雙感測卡、填色歷史、刻意維持的缺桶斷線與不同時間的極值，問候／時鐘在上、全寬兩盞燈在下。原圖的個人化問候、單列複合調光與漸層填色屬 §15。擷取是靜態；單燈 10% 且鄰燈保持關閉有 HA／DOM 證據。[575](../.cache/m3-references/captures-fourth/004-published-575-1.png)／[390](../.cache/m3-references/captures-fourth/004-preview-390-1.png) | 沿用實拍；390 px 的表格展開納入螢幕閱讀器抽驗。 |
+| 005 | **缺口，待核准照片。** 十六欄天氣／媒體、房照位置與預報手機重排維持，第四批與第三批一致。背景與房照仍為純色合成圖，無法核對實景焦點、文字與背景對比。[1280](../.cache/m3-references/captures-fourth/005-published-1280-1.png)／[390](../.cache/m3-references/captures-fourth/005-preview-390-1.png)／[768](../.cache/m3-references/captures-fourth/005-published-768-1.png) | 提供使用獲准的橫向天氣背景及房間照片再拍。單筆預報標註和漸層線屬 §15。 |
+| 006 | **缺口，待核准照片。** 桌面左圖、中間 Calendar／Camera／EV 76%、右風扇分頁與手機重排維持。實拍左側仍是橫幅合成色塊，無法評原圖縱向房景的焦點或裁切；相機 idle 也無法證明串流關閉。[1280](../.cache/m3-references/captures-fourth/006-published-1280-1.png)／[390](../.cache/m3-references/captures-fourth/006-preview-390-1.png)／[768](../.cache/m3-references/captures-fourth/006-published-768-1.png) | 核准直向房照後重拍，另開可串流的測試相機並以受限 viewer 驗撤權。相對速度步進和事件倒數屬 §15。 |
+| 007 | **構圖通過。** 1280 px 電價區橫跨上方，Favorites／Status／Rooms 已並列於下方；390 px 依序排列。18 根帶門檻的柱、開窗與摘要皆清楚。較少場景與房間符合 fixture 的核准範圍。[1280](../.cache/m3-references/captures-fourth/007-published-1280-1.png)／[390](../.cache/m3-references/captures-fourth/007-preview-390-1.png) | 沿用實拍；指定開窗名稱的動態文字與未來價格屬 §15。 |
+| 008 | **缺口。** 1280 px 按鈕上方的側欄時鐘、同頁供暖／設備、填充與綠色 AUS 已可見。原寬及 768 px 有被同列高卡撐大的問候、個別用量與吸塵器讀值；側欄的 AM 也換行。與原圖密集的供暖、電池、設備和用量分區有差距。[1280](../.cache/m3-references/captures-fourth/008-published-1280-1.png)／[390](../.cache/m3-references/captures-fourth/008-preview-390-1.png)／[768](../.cache/m3-references/captures-fourth/008-published-768-1.png) | 新版將供暖、油槽、電池、用量及設備分組，採緊湊深色版面，時鐘留同一行，AUS 的色彩和文字仍保留。重拍驗分區。比例滿量程及液面輪廓屬 §15。 |
+
+第四批構圖 **4/8 通過**。其餘新版程式項目集中於 003／008，須取新版實拍才能重判。005／006 的合成照片不得用來簽收。
+
+### 第五批與實機清單
+
+`make check` 退出 0，Python 49/49、DOM 12/12、lint、編譯、ZIP 和真實 HA 八案功能全過。003 的真實 HA 暫停事件使 DOM 從播放形狀切到暫停雙線，音量 35% 更新且相鄰燈光亮度不變。008 驗分區、側欄時鐘、油槽／橫條同步和綠色開關從 AUS 切到 AN。其餘四個構圖通過案例無須重拍。
+
+第五批封包 SHA-256 `a3e4f397c7fd90d8e17a9d66b9e0d68326cda16ce77ada3e281bf19c0ce2ac4c`，fixture SHA-256 `aed720fe9f6d135d595724b48855e6c94f73a1cef9012c31d99ed52dc28891d8`。另開的 HA PID `71810`，只監聽 `100.83.197.1:18128`。API 已確認面板 HTTP 200、`get_services` 成功、八案 draft／published revision，以及 003 兩個狀態圖示與 008 深色時鐘設定。Chi 的實例與舊擷取資料保留。
+
+監督者先拍 **003／008 共 18 張**（原寬、390、768 的預覽／發布，003 另含 Forecast view）。將 `100.83.197.1:18128` 轉送至 `127.0.0.1:18128`，私下取得一次性 fixture 登入檔，只回傳 PNG 與 index。
+
+```sh
+python tests/m3_capture.py .cache/m3-references/evidence-fifth.json \
+  --login-file .cache/m3-capture-fifth-login.json --case 003 --case 008 \
+  --output .cache/m3-references/captures-fifth
+```
+
+需要 Chi 協調的最少項目如下。
+
+1. 核准 005 的天氣背景與房間照片、006 的直向房間照片。若同一張房照可兼用直／橫裁切，只需另外一張天氣背景。拿到素材後用其生成 005／006，再拍原寬、390 及 768 的預覽／發布。
+2. 安排一次鍵盤與實體觸控、VoiceOver 或 TalkBack、iOS／Android Companion 的合併驗收，並提供可串流的測試相機與受限 viewer。同一輪驗 003 垂直滑桿、004 缺值表格、006 分頁與串流撤權，並驗動畫的隱藏／恢復、暫停及系統減少動態。
+3. 指定一台代表最低支援等級的裝置，並允許監督者使用已配置的真實 provider 做生成樣本。可沿用上項任一具代表性的測試裝置。記錄成功／修補率、生成時間、並行訂閱和更新延遲，並用同一 weather scope 驗兩套圖示。已有的本機 deterministic 數字可當對照。API key 留在現有 HA 設定。

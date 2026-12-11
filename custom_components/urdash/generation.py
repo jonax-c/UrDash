@@ -72,6 +72,45 @@ def grid_flow(bindings, catalog, brief):
     }
 
 
+def media_state_icons(media, bindings, assets):
+    states = [node for node in media if bindings[node["bindingId"]]["field"] == "state"]
+    if not states:
+        return
+    icons = {
+        "playing": [
+            {
+                "kind": "path",
+                "commands": [
+                    {"op": "M", "points": [6, 4]},
+                    {"op": "L", "points": [20, 12]},
+                    {"op": "L", "points": [6, 20]},
+                    {"op": "Z", "points": []},
+                ],
+            }
+        ],
+        "paused": [
+            {"kind": "rect", "x": x, "y": 4, "width": 4, "height": 16} for x in (6, 14)
+        ],
+    }
+    rules = []
+    for state, shapes in icons.items():
+        asset_id = "media_" + state
+        assets[asset_id] = {
+            "type": "vector",
+            "width": 24,
+            "height": 24,
+            "layers": [
+                {
+                    "id": "symbol",
+                    "shapes": [{**shape, "fill": "accentColor"} for shape in shapes],
+                }
+            ],
+        }
+        rules.append({"equals": state, "assetId": asset_id})
+    for node in states:
+        node["stateStyle"] = {"default": {}, "rules": rules}
+
+
 def fixture_document(project, catalog):
     if not catalog:
         raise Problem(
@@ -266,11 +305,11 @@ def fixture_document(project, catalog):
             diagnostics.append(
                 "Select one signed grid power sensor in W or kW and specify whether import or export is positive."
             )
-    images = {}
+    assets = {}
     if any(word in brief for word in ("photo", "image", "照片")):
         for image in project.get("images", {}).values():
             key = image["id"]
-            images[key] = {
+            assets[key] = {
                 "type": "image",
                 "width": image["width"],
                 "height": image["height"],
@@ -284,7 +323,7 @@ def fixture_document(project, catalog):
                     "alt": image["label"],
                 }
             )
-        if not images:
+        if not assets:
             diagnostics.append(
                 "Approve a project photo before generating a photo card."
             )
@@ -336,6 +375,7 @@ def fixture_document(project, catalog):
                     .get("entityId", "")
                     .startswith("media_player.")
                 ]
+                media_state_icons(media, bindings, assets)
                 transport = [
                     node
                     for node in lighting
@@ -407,8 +447,8 @@ def fixture_document(project, catalog):
     add_shortcuts(views, brief)
     if len(views) == 1:
         doc["defaultViewId"] = views[0]["id"]
-    if images:
-        doc["assets"] = images
+    if assets:
+        doc["assets"] = assets
     return doc, diagnostics
 
 

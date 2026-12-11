@@ -204,6 +204,11 @@ for (const fixture of report.cases) {
     const [weather, media] = host.querySelector(".dashboard-content").children;
     assert.ok(weather.querySelector(".dashboard-icon"));
     assert.match(media.querySelector("button").textContent, /Pause media/);
+    assert.equal(media.querySelectorAll(".state-art svg path").length, 1);
+    update(fixture.updates[0]);
+    assert.equal(media.querySelectorAll(".state-art svg rect").length, 2);
+    assert.equal(media.querySelector(".state-art svg path"), null);
+    update(fixture.updates[1]);
     assert.match(host.textContent, /No Home Assistant operation/);
     assert.ok(
       [...host.querySelectorAll("button")].find(
@@ -302,7 +307,16 @@ for (const fixture of report.cases) {
     const emergency = host.querySelector('[aria-label="Fixture emergency switch"]');
     assert.equal(emergency.checked, false);
     assert.match(emergency.parentElement.textContent, /AUS/);
-    assert.equal(emergency.parentElement.style.background, "#dceee0");
+    assert.equal(host.dataset.colorScheme, "dark");
+    assert.equal(emergency.parentElement.style.background, "#1a4b3b");
+    const sections = [...host.querySelector(".dashboard-content").children];
+    assert.deepEqual(sections.map((section) => section.querySelector("h3").textContent), [
+      "Heating",
+      "Oil storage",
+      "Battery",
+      "Utilities",
+      "Equipment",
+    ]);
     const on = fixture.updates.find(
       (event) => event.values[fixture.emergencyBinding]?.value === true,
     );

@@ -338,6 +338,10 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             for edge in item.get("connections", []):
                 include_binding(edge["bindingId"])
             for member in nodes(item):
+                if style := member.get("stateStyle"):
+                    for appearance in (style["default"], *style["rules"]):
+                        if asset_id := appearance.get("assetId"):
+                            assets[asset_id] = source["assets"][asset_id]
                 if binding_id := member.get("bindingId"):
                     include_binding(binding_id)
                     binding = bindings[binding_id]

@@ -276,6 +276,77 @@ def group_activity(tiles, bindings):
     return True
 
 
+def arrange_heating(views, theme, bindings, actions):
+    tiles = views[0]["root"]["children"]
+    controls = views[1]["root"]["children"]
+    heating = [
+        node
+        for node in tiles + controls
+        if (
+            bindings.get(node.get("bindingId"), {})
+            or actions.get(node.get("actionId"), {})
+        )
+        .get("entityId", "")
+        .startswith("climate.")
+    ]
+    utilities = [
+        node
+        for node in tiles
+        if node["type"] in ("value", "meter")
+        and any(
+            term in node["label"].casefold() for term in ("water", "annual", "daily")
+        )
+    ]
+    equipment = [node for node in controls if node not in heating]
+    for node in equipment:
+        if node["type"] == "switch" and "emergency" in node["label"].casefold():
+            node.setdefault("surface", {})["paint"] = {
+                "type": "solid",
+                "color": "#1a4b3b",
+            }
+    status = [
+        node
+        for node in tiles
+        if bindings.get(node.get("bindingId"), {})
+        .get("entityId", "")
+        .startswith("vacuum.")
+    ]
+    remaining = [
+        node
+        for node in tiles
+        if node not in heating + utilities + status
+        and node["id"] not in ("readings", "clock_greeting")
+    ]
+    tiles[:] = [
+        *([titled_layer("heating_status", "Heating", heating)] if heating else []),
+        *remaining,
+        *(
+            [titled_layer("utility_status", "Utilities", utilities)]
+            if utilities
+            else []
+        ),
+    ]
+    if equipment or status:
+        section = titled_layer(
+            "equipment_status",
+            "Equipment",
+            [
+                {
+                    "id": "equipment_controls",
+                    "type": "grid",
+                    "columns": 2,
+                    "gap": "small",
+                    "responsive": {"phone": {"columns": 1}},
+                    "children": status + equipment,
+                }
+            ],
+        )
+        section["responsive"] = {"desktop": {"placement": {"columns": 2}}}
+        tiles.append(section)
+    theme.update(colorScheme="dark", accentColor="#84d4d1", density="compact")
+    views.pop()
+
+
 def arrange(views, brief, theme, bindings, actions):
     root = views[0]["root"]
     tiles = root["children"]
@@ -357,31 +428,7 @@ def arrange(views, brief, theme, bindings, actions):
         and "controls on the same page" in brief
         and len(views) == 2
     ):
-        controls = views[1]["root"]["children"]
-        heating = [
-            node
-            for node in tiles + controls
-            if (
-                bindings.get(node.get("bindingId"), {})
-                or actions.get(node.get("actionId"), {})
-            )
-            .get("entityId", "")
-            .startswith("climate.")
-        ]
-        equipment = [node for node in controls if node not in heating]
-        if heating:
-            heading = titled_layer("heating_status", "Heating", heating)
-            tiles[:] = [
-                heading,
-                *[
-                    node
-                    for node in tiles
-                    if node not in heating and node["id"] != "readings"
-                ],
-            ]
-        if equipment:
-            tiles.append(titled_layer("equipment_status", "Equipment", equipment))
-        views.pop()
+        arrange_heating(views, theme, bindings, actions)
     if "gradient header" in brief:
         for profile, values in {
             "tablet": root["columns"],

@@ -214,6 +214,11 @@ input.slider-vertical {
   direction: rtl;
   height: 9rem;
   width: 44px;
+  padding: 0.5rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: #e4ece8;
+  box-shadow: inset 2px 2px 4px #b4c4bb, inset -2px -2px 4px #fff;
 }
 .dashboard-icon {
   display: inline-grid;
@@ -421,8 +426,9 @@ input.slider-vertical {
 }
 .dashboard-clock {
   grid-area: clock;
-  font-size: clamp(1.25rem, 3.5cqw, 2rem);
+  font-size: clamp(1.25rem, 2.2cqw, 1.8rem);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .dashboard-shell:has(.dashboard-clock) {
   grid-template-areas: "clock" "navigation" "content";
@@ -430,6 +436,7 @@ input.slider-vertical {
 .dashboard-shell[data-navigation="rail"]:has(.dashboard-clock) {
   grid-template-areas: "clock content" "navigation content";
   grid-template-rows: min-content 1fr;
+  grid-template-columns: minmax(8rem, 10rem) minmax(0, 1fr);
 }
 .dashboard-shell[data-navigation="dock"]:has(.dashboard-clock) {
   grid-template-areas: "clock" "content" "navigation";
@@ -460,6 +467,10 @@ input.slider-vertical {
   padding: 0.35rem 0.5rem max(0.35rem, env(safe-area-inset-bottom));
   background: #f2f4ef;
   border-top: 1px solid #b5c6c0;
+}
+[data-color-scheme="dark"] .dashboard-shell[data-navigation="dock"] > nav {
+  background: #132323;
+  border-color: #567a77;
 }
 .layer-with-backdrop {
   position: relative;
