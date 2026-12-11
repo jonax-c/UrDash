@@ -463,7 +463,9 @@ async def verify_references(
     )
 
     humidity, temperature = "sensor.ref_humidity", "sensor.ref_temperature"
-    anchor = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    # Recorder uses a rolling 24-hour window. Keep samples near each bucket's
+    # center so the current reading stays adjacent to the final historical one.
+    anchor = datetime.now(UTC)
     changes = []
     histories = (
         (
@@ -529,7 +531,7 @@ async def verify_references(
     )
     extrema = {}
     for entity, label, unit, readings, offsets, current in histories:
-        recorded = [anchor - timedelta(hours=offset, minutes=15) for offset in offsets]
+        recorded = [anchor - timedelta(hours=offset, minutes=30) for offset in offsets]
         for value, stamp in zip(readings, recorded, strict=True):
             await qa.state(entity, value, label, unit)
             extrema[entity, value] = stamp

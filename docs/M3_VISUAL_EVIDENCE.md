@@ -1,6 +1,6 @@
 # M3 參考構圖與截圖索引
 
-M3 構圖判定見[窄版天氣疊層實拍](#窄版天氣疊層實拍)。Phase 2 UI 實拍另見 [U01–U08 比對](#phase-2-ui-18136-實拍比對)。
+M3 構圖判定見[窄版天氣疊層實拍](#窄版天氣疊層實拍)。Phase 2 UI 實拍另見 [U01–U08 複驗](#phase-2-ui-18137-實拍複驗)。
 
 實機滑桿修正與操作清單見 [Reference 003 複驗](#reference-003-垂直滑桿實機缺陷與複驗)。
 
@@ -324,3 +324,31 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 修正版 HA 只在 tailnet `100.83.197.1:18137` 監聽，HA PID `86380`。面板 HTTP 200，實際送出的 renderer 與封包一致。WebSocket `get_services` 成功，八案草稿與發布 revision 已比對，005／006 核准照片指紋相符。封包 SHA-256 `d980b30b6451513c54addc981ee539faf37848a77bf3741a941a5f02c3b3b260`。18123 及 Chi 的既有 OpenAI 設定保持原狀。
 
 轉送到 `http://127.0.0.1:18137`，使用 `tests/m3_capture.py` 依次指定 `--case 001 --case 002 --case 004 --case 005` 重拍預覽／發布共 **18 張**。回傳至 `.cache/phase2-ui-followup-captures/`。重點是 001 點線與柱頂，002 底槽及電池，004 兩條長區段的填色，005 的 1280／390／768 px 標註及線條對比。[新版證據](../.cache/phase2-ui-followup-evidence/evidence.json) · [18 張擷取索引](../.cache/phase2-ui-followup-evidence/capture-plan.json) · [私用登入檔](../.cache/phase2-ui-followup-login.json)
+
+## Phase 2 UI 18137 實拍複驗
+
+監督者使用 Chromium 159.0.8154.6 回傳八案共 52 張 PNG，回報零 `pageerror`。52 張可解碼，寬度、view、草稿／發布 revision 及封包 `d980b30b…` 與 18137 證據一致。逐案比對原圖、18136 與 M3 `captures-narrow`，涵蓋原寬與 390 px 的預覽／發布，003／005／006／008 另有 768 px。[實拍索引](../.cache/phase2-ui-followup-captures/index.json) · [八案資料與 revision](../.cache/phase2-ui-followup-evidence/evidence.json) · [像素差異索引](../.cache/phase2-ui-followup-review/comparison.json)
+
+| 案例 | 18137 構圖判定 | 複驗觀察 |
+| --- | --- | --- |
+| 001 | **通過。** 環境／電網分欄、燈控位置與手機順序維持。 | 紫色徽章仍錨在 92 的柱頂，兩個圖表的水平點線更清楚。[1280](../.cache/phase2-ui-followup-captures/001-published-1280-1.png) · [390](../.cache/phase2-ui-followup-captures/001-preview-390-1.png) |
+| 002 | **通過。** 桌面兩欄與手機四卡順序維持，390 px 版因分段變高增 14 px。 | 七個淺色活動槽與實色柱改為膠囊，電池為直立分段；寬字距與 Focus 末端圓點維持。[1024](../.cache/phase2-ui-followup-captures/002-published-1024-1.png) · [390](../.cache/phase2-ui-followup-captures/002-preview-390-1.png) |
+| 003 | **通過。** 天氣／媒體、雙垂直滑桿、dock 與預報頁維持。 | 12 張與 18136 同像素。[720](../.cache/phase2-ui-followup-captures/003-published-720-1.png) · [768 預報](../.cache/phase2-ui-followup-captures/003-published-768-2.png) |
+| 004 | **通過。** 問候、並排感測器、下方燈控維持，頁高相同。 | 藍色濕度與橙色溫度均有清楚淡出，跨越大部分圖寬，各保留一個內部資料缺口。[575](../.cache/phase2-ui-followup-captures/004-published-575-1.png) · [390](../.cache/phase2-ui-followup-captures/004-preview-390-1.png) |
+| 005 | **通過。** 山湖裁切、媒體分欄與預報窄版排列維持，768 px 增 5 px 給標註。 | 1280／390 px 可見五筆逐時度數與圖示；768 px 可見 22°、27°、24°，較密的兩筆按避撞規則省略。曲線清楚，首點與缺桶仍可辨。[1280](../.cache/phase2-ui-followup-captures/005-published-1280-1.png) · [768](../.cache/phase2-ui-followup-captures/005-published-768-1.png) · [390](../.cache/phase2-ui-followup-captures/005-preview-390-1.png) |
+| 006 | **通過。** 桌面三欄、核准房照比例及兩視圖維持。 | 12 張與 18136 同像素。[1280](../.cache/phase2-ui-followup-captures/006-published-1280-1.png) · [768](../.cache/phase2-ui-followup-captures/006-published-768-1.png) |
+| 007 | **通過。** 深底電價與 Favorites／Status／Rooms 維持。 | 四張與 18136 同像素。[1280](../.cache/phase2-ui-followup-captures/007-published-1280-1.png) · [390](../.cache/phase2-ui-followup-captures/007-preview-390-1.png) |
+| 008 | **通過。** 側欄、油水量表與設備分組維持。 | 六張與 18136 的像素差只在時鐘數字，圓形水表微波浪維持。[1280](../.cache/phase2-ui-followup-captures/008-published-1280-1.png) · [768](../.cache/phase2-ui-followup-captures/008-published-768-1.png) |
+
+| U 項目 | 18137 判定 |
+| --- | --- |
+| U01 | **通過，無退步。** 001 點線可辨，仍在資料柱後。獨立垂直軸的開關、線型和位置以 DOM 驗證。 |
+| U02 | **通過，缺口已補。** 001 柱頂數值與 005 改用度數的逐點圖示在實拍可讀，圖面無重疊。005 的 768 px 避撞省略符合契約，完整值仍在資料表。 |
+| U03 | **通過，無退步。** 002 平滑曲線保留空心尾點，005 保留實心首點；fixture 缺桶仍然切斷曲線。 |
+| U04 | **通過，無退步。** 002 小標題字距在 1024／390 px 都可辨，讀值文字維持。 |
+| U05 | **通過，缺口已補。** 004 冷暖區域各自淡向基線，描邊清楚，填色保留缺桶。兩條歷史各有 22/24 有值桶。 |
+| U06 | **通過，缺口已補。** 005 綠至青筆畫在 1280／390／768 px 淺底可辨，缺桶未連線。DOM 驗證可見片段共用同一組時間軸漸層。 |
+| U07 | **通過，無退步。** 008 微波浪維持在圓面內，空／滿邊界由 DOM 驗證。 |
+| U08 | **通過，缺口已補。** 002 共有七道等高活動槽與同寬圓端柱，電池七段直立、底部對齊且高度有別。綠色四段與淺色三段對應 fixture 的 60%。 |
+
+**構圖 8/8，U01–U08 視覺驗收 8/8。** 此範圍無須再重拍。M3 未簽收，TalkBack、實機動畫與系統減少動態、Camera 串流與撤權、Companion 版本及代表性低配裝置效能仍列在延後清單。[M3 實機與效能驗收](IMPLEMENTATION_PLAN.md#m3-實機與效能驗收)
