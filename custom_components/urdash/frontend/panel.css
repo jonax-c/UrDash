@@ -612,3 +612,94 @@ button[data-shape="round"] {
   font-size: 0.875rem;
   overflow-wrap: break-word;
 }
+
+.environment-readouts {
+  background: #373d56;
+  border: 1px solid #30364f;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.16rem 0.38rem #23283855;
+  color: #fff;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: clamp(0.8rem, 3vw, 2rem);
+  min-height: clamp(11rem, 18vw, 15rem);
+  padding: clamp(0.75rem, 2vw, 1.3rem);
+}
+.environment-readouts > h3 {
+  font-size: 0.75rem;
+  margin: 0;
+}
+.environment-readouts > .grid {
+  align-items: end;
+  gap: 0.45rem;
+}
+.environment-reading {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(0.65rem, 0.9vw, 0.87rem);
+  line-height: 1.15;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.environment-reading svg {
+  display: block;
+  width: min(92%, 4.5rem);
+  aspect-ratio: 1;
+  margin-bottom: 0.55rem;
+}
+.environment-reading .environment-value {
+  font-size: clamp(1rem, 1.65vw, 1.6rem);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.4rem;
+}
+.tile-icon-outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tile-icon-solid {
+  fill: currentColor;
+}
+button.dashboard-switch-tile[role="switch"] {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 44px;
+  aspect-ratio: 1;
+  gap: 0.28rem;
+  padding: 0.35rem;
+  border: 1px solid #30364f;
+  border-radius: 0.5rem;
+  background: #373d56;
+  color: #df92df;
+  box-shadow: 0 0.12rem 0.3rem #23283855;
+}
+button.dashboard-switch-tile[aria-checked="true"] {
+  background: linear-gradient(135deg, #7660bc 0%, #b44d87 100%);
+  color: #fff;
+}
+.dashboard-switch-tile svg {
+  width: min(66%, 3.2rem);
+  aspect-ratio: 1;
+}
+.dashboard-switch-tile[aria-checked="true"] svg:is([data-icon="cake"], [data-icon="shield"]) .tile-icon-outline,
+.dashboard-switch-tile[aria-checked="false"] .tile-icon-solid {
+  display: none;
+}
+.dashboard-switch-tile span {
+  color: #fff;
+  font-size: clamp(0.6rem, 0.85vw, 0.78rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+button.dashboard-switch-tile:focus-visible {
+  outline: 3px solid #ffe19a;
+  outline-offset: 2px;
+}

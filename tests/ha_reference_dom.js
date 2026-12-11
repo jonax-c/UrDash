@@ -23,7 +23,7 @@ const env = new Window({
 });
 for (const name of ["document", "ResizeObserver"]) globalThis[name] = env[name];
 const layouts = {
-  "001": { first: [".flow-svg", ".chart-bar", '[role="switch"]'] },
+  "001": { first: [".environment-readouts", ".dashboard-switch-tile", ".flow-svg", ".chart-bar", '[role="switch"]'] },
   "002": {
     columns: 2,
     first: [
@@ -184,6 +184,15 @@ for (const fixture of report.cases) {
     assert.equal(host.querySelectorAll(".chart-bar").length >= 24, true);
     assert.ok(host.querySelector('line[data-axis="horizontal"][stroke-linecap="round"]'));
     assert.equal(host.querySelectorAll(".chart-annotation").length, 2);
+    const readings = host.querySelector(".environment-readouts");
+    assert.equal(readings.querySelector("h3").textContent, "Welkom");
+    assert.match(readings.querySelector(".grid").style.gridTemplateColumns, /^repeat\(3,/);
+    assert.deepEqual([...readings.querySelectorAll(".environment-value")].map((out) => out.textContent), ["0°C", "52,0%", "20,7 °C"]);
+    const switches = [...host.querySelectorAll(".dashboard-switch-tile")];
+    assert.deepEqual(switches.map((tile) => tile.querySelector("svg").dataset.icon), ["cake", "dog", "graduation", "shield", "washer", "ev"]);
+    assert.deepEqual(switches.map((tile) => tile.getAttribute("aria-checked")), ["true", "false", "false", "true", "false", "false"]);
+    assert.deepEqual(switches.map((tile) => tile.textContent), ["Feest", "52 Minuten", "32 Minuten", "Uitgeschakeld", "Uit", "EV Connected"]);
+    assert.match(switches[0].parentElement.style.gridTemplateColumns, /^repeat\(3,/);
     assert.match(host.textContent, /Grid → Home/);
     update(fixture.updates[0]);
     assert.match(host.textContent, /Home → Grid/);

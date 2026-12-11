@@ -8,6 +8,7 @@ import {
   styleLabel,
 } from "./graphics.js";
 import { applyLayout } from "./layout.js";
+import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
 export function el(tag, text) {
   const node = document.createElement(tag);
@@ -184,6 +185,8 @@ export class Dashboard {
     if (["grid", "stack", "layer"].includes(node.type)) {
       const container = el("div");
       container.className = node.type;
+      if (node.appearance === "environmentReadouts")
+        container.classList.add("environment-readouts");
       if (node.backdrop) {
         const background = this.image({
           ...node.backdrop,
@@ -367,6 +370,8 @@ export class Dashboard {
       }
       return button;
     }
+    if (node.readout) return this.readout(node);
+    if (node.switchTile) return this.switchTile(node);
     const card = el(
       node.type === "value" || node.type === "meter" ? "div" : "label",
     );
@@ -762,6 +767,72 @@ export class Dashboard {
     });
     activate(Math.min(this.selectedTabs.get(node.id) ?? 0, panels.length - 1));
     return container;
+  }
+  readout(node) {
+    const style = node.readout;
+    const card = el("div");
+    card.className = "environment-reading";
+    const out = el("span");
+    out.className = "environment-value";
+    const update = () => {
+      const data = this.values[node.bindingId];
+      out.textContent = data?.status === "ready" && Number.isFinite(data.value)
+        ? formatTileValue(data, style.locale || this.locale, style)
+        : "Unavailable";
+    };
+    card.append(bundledTileIcon(style.icon), out, el("span", node.label));
+    this.bind(node.bindingId, update);
+    update();
+    return card;
+  }
+  switchTile(node) {
+    const style = node.switchTile;
+    const button = el("button");
+    button.type = "button";
+    button.className = "dashboard-switch-tile";
+    button.setAttribute("role", "switch");
+    button.setAttribute("aria-label", node.label);
+    const caption = el("span");
+    caption.id = "tile-caption-" + node.id;
+    button.setAttribute("aria-describedby", caption.id);
+    button.append(bundledTileIcon(style.icon), caption);
+    let pending = false;
+    let simulated = null;
+    const update = () => {
+      const data = this.values[node.bindingId];
+      const ready = data?.status === "ready" && typeof data.value === "boolean";
+      const checked = ready && (simulated ?? data.value);
+      button.setAttribute("aria-checked", String(checked));
+      button.disabled = !ready || !node.actionId || this.controls?.[node.actionId]?.enabled === false;
+      button.setAttribute("aria-disabled", String(button.disabled || pending));
+      button.setAttribute("aria-busy", String(pending));
+      const liveCaption = this.values[style.captionBindingId];
+      const state = checked ? (style.onText ?? "On") : (style.offText ?? "Off");
+      const label = liveCaption?.status === "ready" && Number.isFinite(liveCaption.value)
+        ? formatTileValue(liveCaption, this.locale, { unit: style.captionUnit })
+        : state;
+      caption.textContent = !ready ? "Unavailable" : simulated === null ? label : `${label} · Simulated`;
+    };
+    this.bind(node.bindingId, () => {
+      simulated = null;
+      update();
+    });
+    if (style.captionBindingId) this.bind(style.captionBindingId, update);
+    button.onclick = async () => {
+      if (button.disabled || pending) return;
+      const next = button.getAttribute("aria-checked") !== "true";
+      if (this.preview) simulated = next;
+      else pending = true;
+      update();
+      try {
+        await this.send(node, next);
+      } finally {
+        pending = false;
+        update();
+      }
+    };
+    update();
+    return button;
   }
   bind(id, update) {
     if (!this.bound.has(id)) this.bound.set(id, []);

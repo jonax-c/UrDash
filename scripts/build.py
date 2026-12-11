@@ -29,6 +29,7 @@ def build():
             "frontend/dashboard.js",
             "frontend/graphics.js",
             "frontend/layout.js",
+            "frontend/status-tiles.js",
             "frontend/editor.js",
             "frontend/lovelace.js",
             "frontend/panel.css",

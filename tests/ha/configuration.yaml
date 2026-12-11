@@ -12,6 +12,24 @@ frontend:
 person:
 config:
 input_boolean:
+  reference_cake:
+    name: Reference birthday
+    initial: true
+  reference_dog:
+    name: Reference dog walk
+    initial: false
+  reference_graduation:
+    name: Reference study
+    initial: false
+  reference_shield:
+    name: Reference security status
+    initial: true
+  reference_washer:
+    name: Reference washer
+    initial: false
+  reference_ev:
+    name: Reference EV charging
+    initial: false
   vacuum_running:
     name: Vacuum running fixture
   vacuum_available:

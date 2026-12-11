@@ -628,3 +628,43 @@ stage identifies a planned node by ID and can select a named preset in `uiDetail
 set an exact presentation field in `uiOverrides` with the field's JSON value. Overrides
 are limited to the node's supported fields. Both routes validate the result before save
 and publish. Unrequested documents retain their existing defaults.
+
+### 001 environment readouts and status tiles
+
+Reuse the Schema 1 layer, grid, value and switch nodes. A layer with
+`appearance: "environmentReadouts"` has a small heading and a three-column readout
+grid in document order. A value's optional `readout` has a bundled `icon`
+(`cloud`, `humidity` or `thermometer`), optional `digits` (0–2; default locale
+format), `compactUnit` (default false) and optional `locale` (`en` or `nl-NL`; default
+viewer locale). Its value comes from an approved numeric live or derived binding.
+Readouts use a deep blue-violet surface, large white icons, large values and smaller
+labels. Maintain three columns on phones, allow labels to wrap and render missing
+values as unavailable.
+
+A switch's optional `switchTile` has a bundled `icon` (`cake`, `dog`, `graduation`,
+`shield`, `washer`, `ev`), optional `onText` / `offText` (default On / Off),
+and optional `captionBindingId` for an approved numeric live or derived caption.
+`captionUnit` can override the caption's displayed unit (up to 24 printable
+characters). State text is the fallback for an absent or unavailable caption.
+Arrange the six switches in a three-column grid with two rows. Keep approximately
+square rounded tiles, a violet-to-pink gradient and white icon for true, and a dark
+surface and violet-pink outline for false. Bind the stable accessible label to the
+node's label and use the displayed text as its description. A native button has
+switch semantics and a visible focus outline. Space and Enter activate it.
+Disabled, unavailable and read-only states cannot dispatch. Published state follows
+the authorized Home Assistant reading. A pending command prevents another press.
+In preview, locally show the simulated switch state and label it Simulated. It
+never calls an HA service. A new primary reading replaces the local simulation.
+
+Generation recognizes a weather readout and/or status tiles request. The Dutch
+preset uses Welkom, Temperatuur Buiten, Luchtvochtigheid Binnen and Temperatuur
+Binnen. Briefs can bind exact approved entity IDs using `outdoor=`, `humidity=`,
+`indoor=`, `cake=`, `dog=`, `graduation=`, `shield=`, `washer=`, `ev=`,
+`dog_minutes=` or `graduation_minutes=`. Without an explicit target, prefer one
+unambiguous compatible label. Leave incomplete groups uncomposed and report
+missing slots. Live generation receives the same scoped groups and places them
+without changing their bindings. Ordinary switches and input booleans can use
+`set_switch_power` on their own entity after the usual permission checks. An icon
+does not grant alarm, car, appliance or other domain-specific actions. 001 uses
+disposable boolean helpers and live numeric sensors. Keep the current readout
+and all six controls testable in preview and publication at 1280 px and 390 px.

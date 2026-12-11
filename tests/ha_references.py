@@ -332,10 +332,30 @@ async def verify_references(
         "°C",
         zip(hours, [18, 18, 19, 20, 20, 21, 21, 22, 23, 23, 22, 22], strict=True),
     )
+    readings = {
+        "outdoor": ("sensor.reference_outdoor", 0, "Outdoor temperature", "°C"),
+        "humidity": ("sensor.reference_humidity", 52, "Indoor humidity", "%"),
+        "indoor": ("sensor.reference_indoor", 20.7, "Indoor temperature", "°C"),
+        "dog_minutes": ("sensor.reference_dog_minutes", 52, "Dog minutes", "min"),
+        "graduation_minutes": (
+            "sensor.reference_study_minutes",
+            32,
+            "Study minutes",
+            "min",
+        ),
+    }
+    for entity, value, label, unit in readings.values():
+        await qa.state(entity, value, label, unit)
+    toggles = {
+        name: f"input_boolean.reference_{name}"
+        for name in ("cake", "dog", "graduation", "shield", "washer", "ev")
+    }
+    slots = {**{key: value[0] for key, value in readings.items()}, **toggles}
     await qa.create(
         "001",
-        "Gradient header, temperature, Recorder statistics history bars, lighting on the same page and grid power flow, import is positive. Add dotted gridlines and a highest bar label.",
-        [TEMP, WEATHER, LAMP, RELAY, power],
+        "Gradient header, temperature, Recorder statistics history bars, lighting on the same page and grid power flow, import is positive. Add dotted gridlines and a highest bar label. Dutch weather readout and status tiles. "
+        + " ".join(f"{key}={value}" for key, value in slots.items()),
+        [TEMP, LAMP, RELAY, power, *slots.values()],
     )
     key = qa.binding(power)
     assert qa.snapshot["values"][key]["value"] == 90
@@ -362,9 +382,37 @@ async def verify_references(
             sum(point["value"] is not None for point in result["points"]) >= 12
         ),
     )
+    for entity, value, label, unit in readings.values():
+        binding = qa.binding(entity)
+        assert qa.snapshot["values"][binding]["value"] == value
+        await qa.state(entity, value + 1, label, unit)
+        await qa.update(binding, value + 1)
+        await qa.state(entity, value, label, unit)
+        await qa.update(binding, value)
+
+    toggle_bindings = {
+        qa.binding(entity, field="active") for entity in toggles.values()
+    }
+    for name, entity in toggles.items():
+        binding = qa.binding(entity, field="active")
+        initial = name in ("cake", "shield")
+        assert qa.snapshot["values"][binding]["value"] is initial
+        for desired in (not initial, initial):
+            await qa.invoke(entity, "set_switch_power", desired)
+            changes = await qa.update(binding, desired)
+            assert changes.keys() & toggle_bindings == {binding}
+            async with session.get(
+                url + "/api/states/" + entity, headers=headers
+            ) as response:
+                assert response.status == 200
+                assert (await response.json())["state"] == ("on" if desired else "off")
     cases.append(
         await qa.finish(
-            "Power import → export → idle", "Target light only", "Recorder bars"
+            "Power import → export → idle",
+            "Target light only",
+            "Recorder bars",
+            "Three live readouts and two numeric captions",
+            "Six live switch tiles, isolated targets and restored states",
         )
     )
 

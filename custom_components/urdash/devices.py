@@ -88,6 +88,8 @@ def control_definitions(state):
         defs["set_power"] = {}
         if brightness_supported(attrs.get("supported_color_modes") or set()):
             defs["set_brightness"] = PERCENT
+    elif domain in ("switch", "input_boolean"):
+        defs["set_switch_power"] = {}
     elif domain == "fan":
         if flags & Fan.TURN_ON and flags & Fan.TURN_OFF:
             defs["set_fan_power"] = {}
@@ -148,7 +150,7 @@ def fields_for(state, controls):
         )
     if domain == "light":
         return ["power", "brightness"] if "set_brightness" in controls else ["power"]
-    if domain in ("binary_sensor", "switch"):
+    if domain in ("binary_sensor", "switch", "input_boolean"):
         return ["active"]
     fields = {
         "fan": ["power"],
@@ -342,6 +344,9 @@ def service_call(action, value, limits=None):
     if operation in ("set_power", "set_fan_power"):
         target = "light" if operation == "set_power" else "fan"
         if domain == target and type(value) is bool:
+            return ("turn_on" if value else "turn_off"), data
+    elif operation == "set_switch_power":
+        if domain in ("switch", "input_boolean") and type(value) is bool:
             return ("turn_on" if value else "turn_off"), data
     elif operation in BUTTON_SERVICES:
         target, name = BUTTON_SERVICES[operation]

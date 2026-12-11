@@ -54,8 +54,17 @@ def project_view(hass, records, pid, user, preview):
         if "actionId" in node and node["actionId"] not in actions:
             if "bindingId" not in node:
                 return {"type": "text", "id": node["id"], "text": "Unavailable"}
-            result["type"] = "value"
+            if "switchTile" not in node:
+                result["type"] = "value"
             del result["actionId"]
+        if (tile := result.get("switchTile")) and tile.get(
+            "captionBindingId"
+        ) not in values:
+            result["switchTile"] = {
+                key: value
+                for key, value in tile.items()
+                if key not in ("captionBindingId", "captionUnit")
+            }
         if "children" in node:
             result["children"] = [redact(child) for child in node["children"]]
         if "panels" in node:

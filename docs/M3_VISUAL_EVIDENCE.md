@@ -352,3 +352,13 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 | U08 | **通過，缺口已補。** 002 共有七道等高活動槽與同寬圓端柱，電池七段直立、底部對齊且高度有別。綠色四段與淺色三段對應 fixture 的 60%。 |
 
 **構圖 8/8，U01–U08 視覺驗收 8/8。** 此範圍無須再重拍。M3 未簽收，TalkBack、實機動畫與系統減少動態、Camera 串流與撤權、Companion 版本及代表性低配裝置效能仍列在延後清單。[M3 實機與效能驗收](IMPLEMENTATION_PLAN.md#m3-實機與效能驗收)
+
+## 001 左側兩區重拍交接
+
+18138 的預覽在 `http://100.83.197.1:18138/urdash` 選 **Reference 001**。發布版路徑為 `/urdash/cbcd16afbef348949484236f75105c0d`，兩者皆為 revision `ad3293720378460780abdada96d02065`。[八案資料](../.cache/reference-001-left-evidence/evidence.json) · [四張擷取索引](../.cache/reference-001-left-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-001-left-login.json)
+
+1. 將 18138 轉送至監督者的 `127.0.0.1:18138`。用 `tests/m3_capture.py --case 001` 擷取 1280／390 px 的預覽與發布，四張圖與索引回傳到 `.cache/reference-001-left-captures/`。
+2. 對照 [001 原圖](reference-examples/001-energy-and-lighting.jpg) 左上深藍紫卡的三欄白圖示、數值和小標籤，以及左下六個方磚的相對尺寸、排列、啟用漸層與關閉描邊。基準讀值是 `0°C`、`52,0%`、`20,7 °C`。基準六磚的蛋糕和盾牌為亮色，狗、學士帽、洗衣機與 EV 為暗色。
+3. 預覽以 Tab 聚焦任一狀態磚，使用 Enter 與 Space 各驗一次，確認焦點可見、磚樣式與 `aria-checked` 更新、顯示 `Simulated`，WebSocket 零裝置命令。於發布版重做，確認 HA 更新才切換磚狀態，各次只變動目標，再恢復基準。驗收用的盾牌和 EV 均綁合成 Boolean helper。
+
+**待監督者確認實拍與鍵盤操作。** 既有 Phase 2 U01–U08 驗收結果有獨立證據。

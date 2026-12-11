@@ -386,6 +386,8 @@ def validate(doc, catalog):
                 "Unknown gap token",
             )
 
+    from .reference_tiles import FIELDS as TILE_FIELDS
+    from .reference_tiles import validate_environment, validate_tile
     from .ui_details import FIELDS, validate_details
 
     def visit(node, path, depth, parent_columns=None):
@@ -429,7 +431,13 @@ def validate(doc, catalog):
             node,
             path,
             ("id", "type", *required),
-            (*extra, *FIELDS.get(kind, ()), *PRESENTATION, "responsive"),
+            (
+                *extra,
+                *FIELDS.get(kind, ()),
+                *TILE_FIELDS.get(kind, ()),
+                *PRESENTATION,
+                "responsive",
+            ),
         )
         validate_presentation(node, path)
         responsive = node.get("responsive", {})
@@ -489,6 +497,8 @@ def validate(doc, catalog):
             require(
                 isinstance(node["children"], list), path + ".children", "Expected array"
             )
+            if kind == "layer":
+                validate_environment(node, path)
             for index, child in enumerate(node["children"]):
                 visit(child, f"{path}.children[{index}]", depth + 1, columns)
         elif kind == "text":
@@ -632,6 +642,7 @@ def validate(doc, catalog):
                     path + ".stateStyle",
                 )
             validate_details(node, path, binding)
+            validate_tile(node, path, doc["bindings"], binding)
             if kind == "chart":
                 chart_thresholds(node, path)
                 if "variants" in node:

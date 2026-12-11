@@ -15,6 +15,7 @@ from .contract import (
 )
 from .derived import binding_type
 from .generation import fixture_document
+from .reference_tiles import GROUP_IDS, assignments, requested
 from .ui_details import FIELDS, PRESETS, detail_preset
 
 TEXT = {"type": "string"}
@@ -213,6 +214,14 @@ def plan_slots(plan, slots):
             "$.views",
             "Duplicate slot in a view",
         )
+    placed = [key for view in plan["views"] for key in view["readings"]]
+    for key in GROUP_IDS:
+        if key in slots:
+            require(
+                placed.count(key) == 1,
+                "$.views.readings",
+                "Include each requested readout or status group once",
+            )
     require(len(plan["unresolved"]) <= 16, "$.unresolved", "Too many warnings")
     require(
         all(
@@ -431,6 +440,8 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             for edge in item.get("connections", []):
                 include_binding(edge["bindingId"])
             for member in iter_nodes(item):
+                if caption := member.get("switchTile", {}).get("captionBindingId"):
+                    include_binding(caption)
                 if member["type"] == "image":
                     assets[member["assetId"]] = source["assets"][member["assetId"]]
                 if backdrop := member.get("backdrop"):
@@ -687,6 +698,12 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "kind": node["type"],
             "device": entity,
         }
+        if node["id"] in GROUP_IDS:
+            summary["contents"] = [
+                member["label"]
+                for member in iter_nodes(node)
+                if "readout" in member or "switchTile" in member
+            ]
         if binding:
             summary.update(
                 source=binding["source"],
@@ -704,12 +721,16 @@ async def generate(provider, project, catalog, request, on_repair=None):
         prior = project["revisions"][project["draft"]]["document"]
         if prior.get("schemaVersion") == CONTRACT["version"]:
             context["priorViewIds"] = [view["id"] for view in prior["views"]]
+    brief = context["brief"].casefold()
+    if any(requested(brief, assignments(brief))):
+        context["unavailableTileSlots"] = warnings
     plan, _ = await step(
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
         "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
-        "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs.",
+        "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
+        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),
@@ -795,4 +816,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
             source, plan, proposal, slots, catalog, context["brief"].casefold()
         ),
     )
-    return doc, plan["unresolved"], plan, provider.provenance
+    notices = list(
+        dict.fromkeys([*context.get("unavailableTileSlots", []), *plan["unresolved"]])
+    )
+    return doc, notices, plan, provider.provenance

@@ -11,6 +11,7 @@ from .composition import (
     titled_layer,
 )
 from .contract import CONTRACT, Problem, validate
+from .reference_tiles import assemble, assignments
 from .spatial import arrange_floor_plan
 from .ui_details import apply_details
 
@@ -165,6 +166,7 @@ def fixture_document(project, catalog):
                 },
             ]
         )
+    reference_entities = set(assignments(brief).values())
     wants_history = any(term in brief for term in ("history", "chart", "trend"))
     for entity, cap in sorted(catalog.items()):
         entity_key = sha256(entity.encode()).hexdigest()[:16]
@@ -211,7 +213,12 @@ def fixture_document(project, catalog):
                         "label": cap["label"],
                     }
                 )
-            if field == "value" and entity.startswith("sensor.") and wants_history:
+            if (
+                field == "value"
+                and entity.startswith("sensor.")
+                and wants_history
+                and entity not in reference_entities
+            ):
                 history = f"history_{key}"
                 query, style = history_style(cap["label"], brief)
                 bindings[history] = {
@@ -452,6 +459,16 @@ def fixture_document(project, catalog):
         "actions": actions,
     }
     arrange(views, brief, doc["theme"], bindings, actions)
+    assemble(
+        views[0]["root"],
+        brief,
+        bindings,
+        actions,
+        diagnostics,
+        related=views[1]["root"] if len(views) > 1 else None,
+    )
+    if len(views) == 2 and not views[1]["root"]["children"]:
+        views.pop()
     if len(views) == 1:
         doc["defaultViewId"] = views[0]["id"]
     if assets:

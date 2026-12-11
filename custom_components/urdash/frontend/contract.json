@@ -32,6 +32,7 @@
   },
   "operations": {
     "set_power": ["power", "boolean"],
+    "set_switch_power": ["active", "boolean"],
     "set_brightness": ["brightness", "number"],
     "set_fan_power": ["power", "boolean"],
     "set_speed": ["speed", "number"],
