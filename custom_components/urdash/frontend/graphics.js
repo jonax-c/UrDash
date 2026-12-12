@@ -549,9 +549,10 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     host.append(status);
     return;
   }
-  const width = 320, defaultHeight = activity ? 148 : 112;
+  const width = 320, defaultHeight = activity ? 148 : node.sensorCard ? 68 : 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
-  const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 } : { ...plot };
+  const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 }
+    : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight } : { ...plot };
   if (node.axisLabels) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {
@@ -570,6 +571,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     "aria-hidden": true,
     class: "chart-svg",
   });
+  if (node.sensorCard) graph.setAttribute("preserveAspectRatio", "none");
   const start = Date.parse(points[0].time),
     end = Date.parse(points.at(-1).end);
   let low = Math.min(
@@ -676,7 +678,8 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     const widthPerDay = (right - left) / points.length;
     const from = activity ? left + index * widthPerDay : x(point.time);
     const to = activity ? from + widthPerDay : x(point.end);
-    const middle = (from + to) / 2;
+    const middle = node.sensorCard && index === 0 ? from
+      : node.sensorCard && index === points.length - 1 ? to : (from + to) / 2;
     const valid = Number.isFinite(point.value);
     const threshold = valid
       ? node.thresholds?.findLast((band) => point.value >= band.atLeast)
@@ -804,8 +807,9 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   details.append(table);
   const axis = document.createElement("p");
   axis.textContent = text(low, series.unit) + " – " + text(high, series.unit);
-  host.append(graph, axis);
-  if (node.showExtrema && series.extrema) {
+  host.append(graph);
+  if (!node.sensorCard) host.append(axis);
+  if (node.showExtrema && series.extrema && !node.sensorCard) {
     const extrema = document.createElement("p");
     extrema.textContent = ["min", "max"]
       .map((key) => {

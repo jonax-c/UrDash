@@ -836,3 +836,45 @@ live planner share these slots. The capture fixture fixes the clock for
 the reference time and sets its labels, media and weather through test HA
 entities. Native phone controls, general series-to-child mapping and media
 seeking remain outside this preset.
+
+### 004 mobile sensor history dashboard
+
+The explicit “mobile sensor history” brief selects a compact Schema 1 board
+with a dark Home header, a pale gray canvas and white rounded, shadowed
+cards. At 575 × 1280 the greeting spans the canvas, two sensor cards split
+the next row equally, and the room heading and two light rows stack beneath
+it. Keep the history pair side by side at 390 px, with legible labels and
+44 px control targets. Use a dark bottom edge and short decorative home
+indicator. Header symbols are decorative and represent dashboard chrome.
+Do not present synthetic battery or network telemetry from the host phone.
+
+- `sensorGreeting` accepts an optional bounded literal `name`, an approved
+  weather condition binding and an optional numeric `temperatureId`. The
+  HA timezone sets the greeting, 12-hour clock and weekday/date. Show the
+  weather icon and available temperature; a missing temperature uses the
+  reference's degree-only mark with an unavailable accessible label. A
+  literal name is shared with the revision. It does not come from the viewer.
+- An area chart with `sensorCard: {readingId, icon, digits}` uses a current
+  reading and a Recorder history for the same approved sensor. Icons are
+  `thermometer` or `humidity`; `digits` accepts 0–2, default 0. Render the
+  current value and unit, then Min/Max with each actual occurrence time in
+  the HA timezone. Use orange for the temperature trace and blue for the
+  humidity trace. Give each an independent fade to the baseline and retain
+  all gaps and the keyboard-accessible data table. For missing data use a
+  placeholder and never attribute an occurrence time to an aggregate.
+- A light row shows a native switch tile and a full-width amber or gray
+  track. Power takes precedence in the summary (`Off` beats a retained
+  brightness). A dimmable light has a native horizontal range connected to
+  its own brightness action. It can turn the light on when moved above
+  zero, using HA's existing brightness operation. A pure on/off light has
+  a gray resting track and toggles through its native switch. Preview
+  simulates controls without device calls. An unavailable light keeps a
+  disabled placeholder and missing values must never look like measured 0%.
+
+Use `temperature=`, `humidity=`, `weather=`, `weather_temperature=`,
+`dimmer=` and `sconce=` with explicitly approved role-specific entity IDs,
+plus optional `name="..."` and `room="..."` literals (room defaults to
+“Living Room”). Select compatible live bindings and use separate rolling
+24-hour Recorder state histories. Keep this grouped board together through
+the deterministic composer and live planner. Unsupported roles show
+placeholders, without redirecting a control to another device.

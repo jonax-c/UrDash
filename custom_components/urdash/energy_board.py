@@ -174,6 +174,10 @@ def validate_list(node, path, bindings):
 
 
 def extra_bindings(node):
+    if card := node.get("sensorCard"):
+        yield card["readingId"]
+    if temperature := node.get("temperatureId"):
+        yield temperature
     if forecast := node.get("forecastId"):
         yield forecast
     if caption := node.get("switchTile", {}).get("captionBindingId"):

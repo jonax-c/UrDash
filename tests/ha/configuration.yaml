@@ -12,6 +12,10 @@ frontend:
 person:
 config:
 input_boolean:
+  history_dimmer:
+    initial: true
+  history_sconce:
+    initial: false
   sculpted_wifi:
     initial: true
   sculpted_alarm:
@@ -91,6 +95,11 @@ input_boolean:
     name: Fixture playing
     initial: true
 input_number:
+  history_level:
+    min: 0
+    max: 255
+    step: 1
+    initial: 26
   sculpted_level:
     min: 0
     max: 255
@@ -258,6 +267,31 @@ template:
         unit_of_measurement: "°C"
         state: "{{ 22.5 }}"
   - light:
+      - name: Living room light switch
+        unique_id: urdash_mobile_history_dimmer
+        state: "{{ is_state('input_boolean.history_dimmer', 'on') }}"
+        level: "{{ states('input_number.history_level') | int(0) }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.history_dimmer}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.history_dimmer}
+        set_level:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.history_dimmer}
+          - action: input_number.set_value
+            target: {entity_id: input_number.history_level}
+            data: {value: "{{ brightness }}"}
+      - name: Living room sconce switch
+        unique_id: urdash_mobile_history_sconce
+        state: "{{ is_state('input_boolean.history_sconce', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.history_sconce}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.history_sconce}
       - name: Sculpted dimmer
         unique_id: urdash_sculpted_lamp
         state: "{{ is_state('input_boolean.sculpted_lamp', 'on') }}"
@@ -319,6 +353,11 @@ template:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.heating}
   - weather:
+      - name: Mobile history sky
+        unique_id: urdash_mobile_history_sky
+        condition_template: "{{ 'partlycloudy' }}"
+        temperature_template: "{{ 22 }}"
+        humidity_template: "{{ 80 }}"
       - name: Sculpted weather
         unique_id: urdash_sculpted_weather
         condition_template: "{{ 'rainy' }}"

@@ -24,6 +24,7 @@ GROUP_IDS = (
     "widgetBoard",
     "sculptedBoard",
     "sculptedForecastView",
+    "sensorHistoryBoard",
     "energy_status",
     "weather_readouts",
     "status_tiles",
@@ -105,7 +106,7 @@ def validate_tile(node, path, bindings, binding):
             "Unknown switch icon",
         )
         require(
-            style.get("variant") in (None, "lamp", "habit", "sculpted"),
+            style.get("variant") in (None, "lamp", "habit", "sculpted", "history"),
             at + ".variant",
             "Unknown tile variant",
         )

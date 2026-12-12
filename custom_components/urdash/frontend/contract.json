@@ -33,7 +33,8 @@
     "boardAvatar": [],
     "widgetHeading": ["label", "icon", "aside"],
     "sculptedHeader": [],
-    "sculptedWeather": ["label", "bindingId", "display"]
+    "sculptedWeather": ["label", "bindingId", "display"],
+    "sensorGreeting": []
   },
   "operations": {
     "set_power": ["power", "boolean"],

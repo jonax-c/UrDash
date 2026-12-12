@@ -10,6 +10,7 @@ import {
 import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-board.js";
 import { applyLayout } from "./layout.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
+import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
 export function el(tag, text) {
@@ -99,6 +100,7 @@ export class Dashboard {
       this.host.toggleAttribute("data-energy-board", doc.theme.energyBoard === true);
       this.host.toggleAttribute("data-widget-board", doc.theme.widgetBoard === true);
       this.host.toggleAttribute("data-sculpted-board", doc.theme.sculptedBoard === true);
+      this.host.toggleAttribute("data-sensor-history", doc.theme.sensorHistoryBoard === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -162,6 +164,8 @@ export class Dashboard {
       shell.append(clock);
     }
     shell.append(nav, content);
+    if (this.doc.theme.sensorHistoryBoard)
+      shell.append(sensorPageChrome(nav, this.locale, this.timeZone, (dispose) => this.charts.push(dispose)));
     if (this.doc.theme.sculptedCredit) {
       const credit = el("p", this.doc.theme.sculptedCredit);
       credit.className = "sculpted-credit";
@@ -257,6 +261,9 @@ export class Dashboard {
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
     }
+    if (node.type === "sensorGreeting")
+      return sensorGreeting(node, this.locale, this.timeZone, (id) => this.values[id],
+        (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
     if (node.type === "sculptedHeader")
       return sculptedHeader(this.locale, this.timeZone, (dispose) => this.charts.push(dispose));
     if (node.type === "sculptedWeather") {
@@ -374,12 +381,24 @@ export class Dashboard {
       tile.className = "tile";
       if (node.axisLabels) tile.classList.add("board-history");
       if (node.widgetChart) tile.dataset.widgetChart = node.widgetChart.display;
-      tile.append(styleLabel(el("h3", node.label), node.typography), graph);
+      const heading = styleLabel(el("h3", node.label), node.typography);
+      tile.append(heading);
+      let showExtrema;
+      if (node.sensorCard) {
+        tile.classList.add("sensor-history-card");
+        graph.className = "sensor-history-chart";
+        showExtrema = sensorCard(tile, heading, node.sensorCard, this.locale, this.timeZone,
+          (id) => this.values[id], (id, update) => this.bind(id, update));
+        showExtrema({});
+      }
+      tile.append(graph);
       const revision = this.revision;
       let open = true;
       let refresh, series, width;
-      const render = (resizeOnly = false) =>
+      const render = (resizeOnly = false) => {
+        if (showExtrema && !resizeOnly) showExtrema(series);
         drawChart(graph, node, series, node.axisLabels ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly });
+      };
       const annotationObserver = node.annotations?.length
         ? new ResizeObserver(([entry]) => {
             const next = Math.round(entry.contentRect.width);
@@ -520,6 +539,7 @@ export class Dashboard {
     out.className = "reading-value";
     card.append(styleLabel(el("strong", node.label), node.typography), out);
     if (node.sculptedTemperature) card.dataset.sculptedTemperature = "";
+    if (node.historyLevel) card.dataset.historyLevel = "";
     if (node.sculptedLevel) {
       card.dataset.sculptedLevel = node.sculptedLevel;
       if (node.sculptedLevel === "speaker") card.append(bundledTileIcon("speaker"));
@@ -593,6 +613,12 @@ export class Dashboard {
         if (ready) value = `${displayed}%`;
         card.toggleAttribute("data-level-available", ready);
       }
+      if (node.historyLevel) {
+        const normalized = ready ? Math.max(0, Math.min(100, displayed)) : 0;
+        card.style.setProperty("--history-level", normalized + "%");
+        card.toggleAttribute("data-level-edit", sliderValue !== null);
+        card.toggleAttribute("data-level-available", ready);
+      }
       if (ready && sliderValue !== null && !dragging) {
         const status = this.preview
           ? "Simulated"
@@ -604,7 +630,7 @@ export class Dashboard {
       out.textContent = node.sculptedLevel && ready ? `${displayed}%`
         : pending && !slider ? "Sending…" : value;
       if (!input) return;
-      if (node.sculptedLevel) input.setAttribute("aria-valuetext", value);
+      if (node.sculptedLevel || node.historyLevel) input.setAttribute("aria-valuetext", value);
       input.disabled =
         !ready || (pending && !slider) || limits?.enabled === false;
       if (ready && !dragging) {
@@ -1005,6 +1031,13 @@ export class Dashboard {
       label.className = "widget-metric-label";
       caption.className = "widget-metric-value";
       button.append(label, caption);
+    } else if (style.variant === "history") {
+      const icon = el("span"), text = el("span");
+      icon.className = "history-light-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.append(bundledTileIcon(style.icon));
+      text.append(el("strong", node.label), caption);
+      button.append(icon, text);
     } else {
       button.append(bundledTileIcon(style.icon), caption);
       if (style.variant === "lamp") button.append(el("span", node.label));
@@ -1022,7 +1055,8 @@ export class Dashboard {
       const liveCaption = this.values[style.captionBindingId];
       const state = checked ? (style.onText ?? "On") : (style.offText ?? "Off");
       const label = liveCaption?.status === "ready" && Number.isFinite(liveCaption.value)
-        ? formatTileValue(liveCaption, this.locale, { unit: style.captionUnit })
+        && (style.variant !== "history" || checked && simulated === null)
+        ? formatTileValue(liveCaption, this.locale, { unit: style.captionUnit, compactUnit: style.variant === "history" })
         : state;
       if (refreshRing) {
         const shown = liveCaption?.status === "ready" && liveCaption.parts;

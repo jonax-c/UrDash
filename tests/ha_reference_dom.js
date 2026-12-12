@@ -47,7 +47,7 @@ const layouts = {
     dock: true,
     tabletDock: true,
   },
-  "004": { columns: 1, tabletColumns: 1, first: ["time", ".layer .chart-area", '[type="range"]'] },
+  "004": { first: [".sensor-greeting time", ".sensor-history-card .chart-area", '[data-history-level] input'] },
   "005": {
     first: [
       ".layer-with-backdrop",
@@ -129,7 +129,7 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    if (["001", "002", "003"].includes(fixture.case)) {
+    if (["001", "002", "003", "004"].includes(fixture.case)) {
       assert.equal(info.columns, "");
       assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
       assert.equal(host.dataset.profile, type);
@@ -394,24 +394,72 @@ for (const fixture of report.cases) {
   }
   if (fixture.case === "004") {
     assert.equal(snapshot.document.views.length, 1);
-    assert.equal(host.querySelectorAll('[role="switch"]').length, 2);
-    const paired = [...host.querySelectorAll(".layer")].filter((card) =>
-      card.querySelector(".chart-area"),
-    );
-    assert.equal(paired.length, 2);
-    const pair = paired[0].parentElement;
-    assert.equal(paired[1].parentElement, pair);
-    assert.match(pair.style.gridTemplateColumns, /^repeat\(2,/);
-    for (const card of paired) {
-      assert.ok(card.querySelector(".tile strong"));
-      assert.match(card.textContent, /Minimum/);
-      assert.equal(card.querySelectorAll(".chart-area").length, 2);
-      const line = card.querySelector(".chart-line");
-      assert.match(line.getAttribute("d"), / L/);
-      assert.match(line.style.stroke, /^(#|rgb)/);
+    assert.equal(host.querySelector(".sensor-page-nav button").textContent, "Home");
+    assert.equal(host.querySelector(".sensor-page-edge").getAttribute("aria-hidden"), "true");
+    const hero = host.querySelector(".sensor-greeting");
+    assert.equal(hero.querySelector("strong").textContent, "Jeremy");
+    assert.match(hero.querySelector("time").textContent, /^(0[1-9]|1[0-2]):[0-5]\d\s?[AP]M/);
+    assert.equal(hero.querySelector('[role="img"]').getAttribute("aria-label").toLowerCase(), "partly cloudy");
+    const cards = [...host.querySelectorAll("[data-appearance=sensorHistoryPair] .sensor-history-card")];
+    assert.deepEqual(cards.map((card) => card.querySelector("h3").textContent), ["Backyard", "Humidity"]);
+    assert.deepEqual(cards.map((card) => card.querySelector(".sensor-card-current").textContent), ["72.1°F", "88%"]);
+    const expectedExtrema = [
+      ["63.1 °F", "4:10 AM", "82.2 °F", "12:43 PM"],
+      ["58 %", "11:29 AM", "94 %", "8:23 PM"],
+    ];
+    for (const [index, card] of cards.entries()) {
+      assert.deepEqual([...card.querySelectorAll(".sensor-card-extrema dd")].map((dd) =>
+        dd.textContent.replace(/\s+/g, " ")), expectedExtrema[index]);
+      assert.equal(card.querySelectorAll(".sensor-card-extrema time[datetime]").length, 2);
+      assert.ok(card.querySelectorAll(".chart-area").length >= 2);
+      assert.match(card.querySelector(".chart-line").getAttribute("d"), / C/);
       assert.match(card.querySelector(".chart-area").style.fill, /^url\(#chart-paint-/);
+      assert.equal(card.querySelector(".chart-svg").getAttribute("preserveAspectRatio"), "none");
+      assert.match(card.querySelector("details tbody").textContent, /Missing/);
     }
-    assert.notEqual(paired[0].querySelector(".chart-line").style.stroke, paired[1].querySelector(".chart-line").style.stroke);
+    assert.notEqual(cards[0].querySelector(".chart-line").style.stroke, cards[1].querySelector(".chart-line").style.stroke);
+    assert.match(styles, /\[data-appearance="sensorHistoryPair"\] \{\s*grid-template-columns: repeat\(2,/);
+    assert.equal(host.querySelector("[data-appearance=sensorHistoryLights] h3").textContent, "Living Room");
+    const [dimmer, sconce] = host.querySelectorAll('[role="switch"]');
+    const level = host.querySelector("[data-history-level] input");
+    assert.equal(dimmer.textContent, "Living room light switch10%");
+    assert.equal(sconce.textContent, "Living room sconce switchOff");
+    assert.equal(sconce.getAttribute("aria-checked"), "false");
+    assert.equal(level.value, "10");
+    assert.equal(level.parentElement.style.getPropertyValue("--history-level"), "10%");
+    await dimmer.onclick();
+    assert.match(calls.at(-1)[1], /_power$/);
+    update(fixture.updates[0]);
+    assert.equal(level.value, "18");
+    update(fixture.updates[1]);
+    assert.equal(dimmer.getAttribute("aria-checked"), "false");
+    assert.match(dimmer.textContent, /Off$/);
+    assert.equal(sconce.getAttribute("aria-checked"), "false");
+    level.focus();
+    level.value = "21";
+    level.oninput();
+    await level.onchange();
+    assert.match(calls.at(-1)[1], /_brightness$/);
+    assert.equal(calls.at(-1)[2], 21);
+    assert.equal(level.parentElement.style.getPropertyValue("--history-level"), "21%");
+    update(fixture.updates.at(-2));
+    assert.deepEqual(cards.map((card) => card.querySelector(".sensor-card-current").textContent), ["73.2°F", "88%"]);
+    update(fixture.updates.at(-1));
+    assert.equal(cards[0].querySelector(".sensor-card-current").textContent, "72.1°F");
+    const preview = document.createElement("section");
+    const simulated = [];
+    const previewBoard = new Dashboard(preview, contract, () => assert.fail("Preview invoked HA"),
+      (message) => simulated.push(message), true, "en",
+      async (_revision, key) => fixture.series[key], "Asia/Taipei");
+    previewBoard.event(structuredClone(fixture.snapshot));
+    await wait();
+    const previewLevel = preview.querySelector("[data-history-level] input");
+    previewLevel.value = "28";
+    previewLevel.oninput();
+    await previewLevel.onchange();
+    assert.match(previewLevel.getAttribute("aria-valuetext"), /28.*Simulated/);
+    assert.match(simulated[0], /Simulated.*brightness/);
+    previewBoard.dispose();
   }
   if (fixture.case === "005") {
     assert.ok(host.querySelector('linearGradient[gradientUnits="userSpaceOnUse"]'));

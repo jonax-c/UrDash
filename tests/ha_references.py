@@ -687,118 +687,111 @@ async def verify_references(
     )
 
     humidity, temperature = "sensor.ref_humidity", "sensor.ref_temperature"
-    # Recorder uses a rolling 24-hour window. Keep samples near each bucket's
-    # center so the current reading stays adjacent to the final historical one.
-    anchor = datetime.now(UTC)
-    changes = []
+    sky = "weather.mobile_history_sky"
+    dimmer, sconce = "light.living_room_light_switch", "light.living_room_sconce_switch"
+    anchor = datetime.now(ZoneInfo("Asia/Taipei"))
+
+    def occurrence(hour, minute):
+        stamp = anchor.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        return stamp if stamp < anchor else stamp - timedelta(days=1)
+
     histories = (
         (
-            humidity,
-            "Hall humidity",
-            "%",
-            [
-                42,
-                45,
-                47,
-                43,
-                41,
-                37,
-                39,
-                42,
-                45,
-                49,
-                51,
-                55,
-                58,
-                61,
-                57,
-                54,
-                49,
-                47,
-                50,
-                53,
-                55,
-            ],
-            tuple(offset for offset in range(22, 0, -1) if offset != 12),
-            52,
+            temperature,
+            "Backyard",
+            "°F",
+            72.1,
+            (63.1, occurrence(4, 10)),
+            (82.2, occurrence(12, 43)),
+            13,
         ),
         (
-            temperature,
-            "Hall temperature",
-            "°C",
-            [
-                23,
-                24,
-                23,
-                22,
-                21,
-                20,
-                18,
-                17,
-                18,
-                20,
-                21,
-                22,
-                23,
-                22,
-                21,
-                20,
-                19,
-                18,
-                19,
-                21,
-                22,
-            ],
-            tuple(offset for offset in range(22, 0, -1) if offset != 9),
-            20,
+            humidity,
+            "Humidity",
+            "%",
+            88,
+            (58, occurrence(11, 29)),
+            (94, occurrence(20, 23)),
+            11,
         ),
     )
-    extrema = {}
-    for entity, label, unit, readings, offsets, current in histories:
-        recorded = [anchor - timedelta(hours=offset, minutes=30) for offset in offsets]
-        for value, stamp in zip(readings, recorded, strict=True):
+    changes = []
+    for entity, label, unit, current, low, high, gap in histories:
+        samples = []
+        for offset in range(23, 0, -1):
+            stamp = anchor - timedelta(hours=offset, minutes=30)
+            if offset == gap or any(
+                abs(stamp - point[1]) < timedelta(minutes=45) for point in (low, high)
+            ):
+                continue
+            value = (
+                round(80 - 0.62 * (23 - offset), 1)
+                if entity == temperature
+                else 61 + (23 - offset)
+            )
+            samples.append((value, stamp))
+        recorded = sorted([*samples, low, high], key=lambda sample: sample[1])
+        for value, _ in recorded:
             await qa.state(entity, value, label, unit)
-            extrema[entity, value] = stamp
         await qa.state(entity, current, label, unit)
-        changes.append((entity, readings, recorded, current))
+        changes.append(
+            (
+                entity,
+                [value for value, _ in recorded],
+                [stamp for _, stamp in recorded],
+                current,
+            )
+        )
     async with asyncio.timeout(10):
         while not await asyncio.to_thread(backdate_fixture_states, database, changes):
             await asyncio.sleep(0.15)
-    await qa.service("light", "turn_off", RELAY)
     await qa.create(
         "004",
-        "Clock and greeting, filled sparkline history for each sensor and wide light controls. Use an independent area gradient.",
-        [humidity, temperature, LAMP, RELAY],
+        'Mobile sensor history. name="Jeremy" room="Living Room" '
+        f"temperature={temperature} humidity={humidity} weather={sky} dimmer={dimmer} sconce={sconce}",
+        [humidity, temperature, sky, dimmer, sconce],
     )
-    for entity, unit, extreme, field, stamp in (
-        (humidity, "%", 61, "max", extrema[humidity, 61]),
-        (temperature, "°C", 17, "min", extrema[temperature, 17]),
-    ):
+    qa.evidence["captureAt"] = "2026-08-31T08:51:00+08:00"
+    qa.evidence["captureHeight"] = 1280
+    for entity, _, unit, current, low, high, _ in histories:
+        assert qa.snapshot["values"][qa.binding(entity)]["value"] == current
         result = await qa.history(
             qa.binding(entity, "history"),
-            lambda result, field=field, extreme=extreme: (
-                result["extrema"].get(field, {}).get("value") == extreme
+            lambda result, low=low, high=high: (
+                result["extrema"].get("min", {}).get("value") == low[0]
+                and result["extrema"].get("max", {}).get("value") == high[0]
             ),
         )
         assert result["unit"] == unit
-        values_by_bucket = [point["value"] for point in result["points"]]
-        assert sum(value is not None for value in values_by_bucket) == 22
-        first = next(
-            index for index, value in enumerate(values_by_bucket) if value is not None
-        )
-        last = max(
-            index for index, value in enumerate(values_by_bucket) if value is not None
-        )
-        assert None in values_by_bucket[first:last]
-        assert datetime.fromisoformat(result["extrema"][field]["time"]) == stamp
-    await qa.invoke(LAMP, "set_brightness", 10)
-    changes = await qa.update(qa.binding(LAMP, field="brightness"), 10)
-    assert qa.snapshot["values"][qa.binding(RELAY, field="power")]["value"] is False
-    assert qa.binding(RELAY, field="power") not in changes
+        for key, (_, stamp) in (("min", low), ("max", high)):
+            assert datetime.fromisoformat(result["extrema"][key]["time"]) == stamp
+        present = [
+            i for i, point in enumerate(result["points"]) if point["value"] is not None
+        ]
+        assert len(present) >= 18
+        assert len(present) < present[-1] - present[0] + 1
+    assert qa.snapshot["values"][qa.binding(sconce, field="power")]["value"] is False
+    await qa.invoke(dimmer, "set_brightness", 18)
+    await qa.update(qa.binding(dimmer, field="brightness"), 18)
+    await qa.invoke(dimmer, "set_power", False)
+    await qa.update(qa.binding(dimmer, field="power"), False)
+    await qa.invoke(dimmer, "set_brightness", 10)
+    updates = await qa.update(qa.binding(dimmer, field="brightness"), 10)
+    assert qa.binding(sconce, field="power") not in updates
+    await qa.invoke(sconce, "set_power", True)
+    updates = await qa.update(qa.binding(sconce, field="power"), True)
+    assert qa.binding(dimmer, field="brightness") not in updates
+    await qa.invoke(sconce, "set_power", False)
+    await qa.update(qa.binding(sconce, field="power"), False)
+    for current in (73.2, 72.1):
+        await qa.state(temperature, current, "Backyard", "°F")
+        updated = await qa.update(qa.binding(temperature), current)
+        assert qa.binding(humidity) not in updated
     cases.append(
         await qa.finish(
-            "Two true Recorder histories with different units, gaps and occurrence times",
-            "One lamp 10%, adjacent relay stays off",
+            "Backyard 72.1°F and humidity 88% from independent live bindings",
+            "Two true Recorder histories with reference extrema, occurrence times and gaps",
+            "Brightness resumes at 10% from off without changing the adjacent sconce",
         )
     )
 

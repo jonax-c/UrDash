@@ -425,3 +425,9 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 監督者並排確認 18143 版面已對齊。18144 的 Overview 保留原有尺寸和排版，重拍時請核對近白卡面、較淡底色與柔陰影、淺灰 `Tuesday` 與黑粗 `April 20`、淺灰 `07.30` 及鈴和紙飛機、藍色 Wi-Fi 與其他淺灰圖示、白色 `35%`／喇叭，以及細線天氣圖示。
 
 尾網 `http://100.83.197.1:18144/urdash` 選 **Reference 003**。發布路徑 `/urdash/c36bf982e2654410a28185210ec1d21d`，預覽與發布均為 revision `61d73dd017024a00a793921d4867bd1c`。尾網轉送至 `127.0.0.1:18144`，以 `tests/m3_capture.py --case 003` 擷取 720×1280、390 與 768 px 的 Overview／Forecast 預覽和發布，共 12 張。回傳至 `.cache/reference-003-tone-captures/`。**待並排複驗。** [八案證據](../.cache/reference-003-tone-evidence/evidence.json) · [擷取索引](../.cache/reference-003-tone-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-003-tone-login.json)
+
+## 004 整頁 18145 擷取交接
+
+對照 [575×1280 原圖](reference-examples/004-mobile-sensor-history.jpg)。擷取時鐘固定為 `Monday, August 31` 的 `08:51 AM`，問候使用 `Jeremy`。HA 資料為 Backyard `72.1°F`（`63.1°F / 4:10 AM`、`82.2°F / 12:43 PM`）、Humidity `88%`（`58% / 11:29 AM`、`94% / 8:23 PM`）。兩張卡各用自己的 Recorder 曲線及極值。Living Room 的主燈是 `10%`，旁邊的壁燈是 `Off`。圖表保留真實缺值，曲線會隨資料改變。已知差距為內建天氣與燈具圖示、字體替代及裝置狀態列；Home 帶僅顯示儀表板時鐘，無手機電量與訊號圖示。
+
+尾網 `http://100.83.197.1:18145/urdash` 選 **Reference 004**。發布路徑 `/urdash/7ee8ec1ed07d45a9a04fcbe0183281be`，兩種模式共用 revision `9dd7b0c36c844b7cbb6100d62c5c43a0`。轉送到 `127.0.0.1:18145`，以 `tests/m3_capture.py --case 004` 擷取 575×1280 和 390 px 的 Home 預覽、發布共四張，回傳到 `.cache/reference-004-mobile-captures/`。並排核對卡片邊界、數字與時間層級、漸層及亮度軌道。發布可用鍵盤或拖動調光並核對壁燈狀態，預覽應顯示 Simulated。**待並排驗證。** [八案證據](../.cache/reference-004-mobile-evidence/evidence.json) · [擷取索引](../.cache/reference-004-mobile-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-004-mobile-login.json)

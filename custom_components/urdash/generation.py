@@ -15,6 +15,7 @@ from .contract import CONTRACT, Problem, validate
 from .energy_board import energy_board
 from .reference_tiles import assemble, assignments
 from .sculpted_board import sculpted_board
+from .sensor_history_board import sensor_history_board
 from .spatial import arrange_floor_plan
 from .ui_details import apply_details
 
@@ -481,6 +482,8 @@ def fixture_document(project, catalog):
     arrange_floor_plan(doc, brief, project, catalog)
     if doc["views"][0]["root"]["type"] != "floorPlan":
         add_shortcuts(views, brief)
+    if sensor_history_board(doc, project["brief"], catalog, diagnostics):
+        return doc, diagnostics
     if sculpted_board(doc, project["brief"], diagnostics):
         return doc, diagnostics
     energy_board(doc, brief, diagnostics)

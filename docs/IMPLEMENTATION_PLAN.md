@@ -458,3 +458,11 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 監督者確認 003 版面已對齊，並指出底色、陰影與圖示偏深。色調修正版調亮底與卡面、柔化浮起及凹陷陰影，星期、時間與指定圖示採淺灰，啟用 Wi-Fi 保留藍色。時鐘顯示 `07.30` 樣式，日期保留黑粗字。滑桿數值及喇叭改白，天氣圖示縮至 1.4 SVG 單位的描邊。
 
 `make check` 退出 0，Python 71/71、DOM 27/27，lint、建置、封包和八案 HA 整合通過。001、002、004–008 的 DOM 版面摘要和 18143 相同。18123 已更新至 PID `6835`，九個既有專案的草稿與發布指向相符，OpenAI provider 啟用。18144 尾網擷取 HA PID `6792`，HTTP 與預覽／發布快照已查驗。**色調待監督者重拍確認。** M3 延後清單維持。[測試紀錄](../.cache/reference-003-tone-check.log) · [部署紀錄](../.cache/reference-003-tone-deploy.log) · [18144 重拍交接](M3_VISUAL_EVIDENCE.md#003-色調修正與-18144-重拍交接)
+
+### 004 行動感測歷史與燈光整頁
+
+依 [004 元件契約](urdash-v3-spec.md#004-mobile-sensor-history-dashboard) 完成可生成的 575×1280 深色 Home 頂欄、問候與時鐘、雙欄感測卡和 Living Room 燈光列。生成器以 `Mobile sensor history` 加明確核准角色產生整頁。Backyard 與 Humidity 各自顯示即時值、單位、Recorder 極值、發生時間和漸層曲線。兩盞燈保有獨立的原生開關，調光列依電源與亮度回報顯示；預覽操作保持模擬。
+
+`make check` 退出 0，Python 74/74、DOM 27/27、lint、建置、封包與八案 HA 整合通過。實測 72.1°F→73.2°F→72.1°F 與獨立 88% 濕度、四個參考極值時間、缺值斷線、亮度從 Off 調至 10% 時鄰燈維持 Off，以及後續單獨切換鄰燈。001–003、005–008 的 DOM 摘要與 18144 相同。18123 已部署至 PID `7443`，九個既有專案的草稿及發布版本指向相符，OpenAI provider 啟用。[測試紀錄](../.cache/reference-004-mobile-final-check.log) · [部署紀錄](../.cache/reference-004-mobile-deploy.log)
+
+18145 獨立擷取 HA PID `7428`，HTTP、CSS／JS 封包和預覽、發布 WebSocket 快照均核對。**004 待監督者 575×1280 並排判定。** M3 延後清單維持。[18145 重拍交接](M3_VISUAL_EVIDENCE.md#004-整頁-18145-擷取交接)
