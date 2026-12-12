@@ -535,3 +535,15 @@ python tests/m3_capture.py .cache/reference-008-utilities-evidence/evidence.json
   --login-file .cache/reference-008-utilities-login.json --case 008 \
   --output .cache/reference-008-utilities-captures
 ~~~
+
+## 008 修正版 18158 重拍交接
+
+監督者確認 18157 的版面已對齊。請並排複驗 LUFTFEUCHTE 的深紅漸層、Notschalter fixture 的綠色開啟狀態、HEIZÖL-TANK 單行標題，以及 FRANK／NICOLE 放大人像與下方名字。開關文字顯示 HA 實際回報的 AN。實測擷取高度與四處細節的視覺判定仍待重拍。[原圖](reference-examples/008-heating-and-utilities.jpg)
+
+18158 只監聽尾網，PID 29158。HTTP 與 WebSocket 均已驗證，預覽及發布共用 revision `62531b389e7040aabf48d9fa7091a073`，兩者都讀到 Notschalter 開啟。請經監督者的 `127.0.0.1:18158` 轉送，擷取 1280×889、768 與 390 px 的預覽和發布，共六張。[預覽](http://100.83.197.1:18158/urdash) · [發布版](http://100.83.197.1:18158/urdash/7ec9cedd08e542c2ad5896106fb366c4) · [證據](../.cache/reference-008-followup-evidence/evidence.json) · [擷取索引](../.cache/reference-008-followup-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-008-followup-login.json)
+
+~~~sh
+python tests/m3_capture.py .cache/reference-008-followup-evidence/evidence.json \
+  --login-file .cache/reference-008-followup-login.json --case 008 \
+  --output .cache/reference-008-followup-captures
+~~~

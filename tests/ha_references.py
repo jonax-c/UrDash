@@ -1220,10 +1220,10 @@ async def verify_references(
         assert qa.binding(LAMP, field="power") not in changes
     emergency_key = qa.binding(emergency, field="power")
     qa.evidence["emergencyBinding"] = emergency_key
-    await qa.invoke(emergency, "set_power", True)
-    await qa.update(emergency_key, True)
-    await qa.invoke(emergency, "set_power", False)
-    await qa.update(emergency_key, False)
+    assert qa.snapshot["values"][emergency_key]["value"] is True
+    for mode in (False, True):
+        await qa.invoke(emergency, "set_power", mode)
+        await qa.update(emergency_key, mode)
     await qa.invoke(vacuum, "start_vacuum", None, error="confirmation_required")
     command = {
         **qa.context,

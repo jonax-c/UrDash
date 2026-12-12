@@ -1082,7 +1082,8 @@ Home and End. Home and Übersichten show utility summaries. Flur, HWR,
 Garage and Werkstatt show their explicitly assigned devices when
 available. The clock, date and greeting follow the configured time
 zone. Up to two named residents can have approved home/away readings
-and bundled avatar artwork. The device battery and resident readings
+and bundled avatar artwork. Display the live presence above each
+portrait and the resident name below. The device battery and resident readings
 become unavailable when their bindings are revoked.
 
 The board reuses the live card fields, meters and approved actions.
@@ -1099,7 +1100,8 @@ central heating. `oil_percent` drives both fills on a 0–100% range.
 `oil_liters`, `oil_level`, `oil_tank1` through `oil_tank3`,
 `oil_price`, `oil_year` and `oil_normal` provide separate readings.
 There is no inferred conversion from individual tank levels to volume.
-`humidity` and `warm` feed the climate card. `power`, `heating_energy`
+The oil section places its single-line heading beside the status badge.
+`humidity` and `warm` feed the deep red climate card. `power`, `heating_energy`
 and `light_energy` feed energy. The six battery roles are
 `battery_burner`, `battery_pump`, `battery_circuit`,
 `battery_hot_water`, `battery_water` and `battery_thermostat`.

@@ -773,7 +773,23 @@ for (const fixture of report.cases) {
     assert.match(heating.textContent, /Heizöl-Tank.*2\.182 Liter.*547 mm.*532.*559.*550.*123\.3.*593/);
     assert.match(heating.textContent, /Luftfeuchte64 %.*Klima.*warm.*Energie.*2 W.*93\.16 kWh.*0\.81 kWh/);
     assert.match(heating.textContent, /Jahresverbrauch 202634\.008 m³.*Tagesverbrauch18 L.*25\.1 °C/);
-    assert.match(host.querySelector('[data-appearance="utilitiesResidents"]').textContent, /FrankZuhause.*NicoleUnterwegs/);
+    const residents = host.querySelector('[data-appearance="utilitiesResidents"]');
+    assert.match(residents.textContent, /FrankZuhause.*NicoleUnterwegs/);
+    const stylesheet = document.createElement("style");
+    stylesheet.textContent = styles;
+    document.head.append(stylesheet);
+    const climate = heating.querySelector('[data-appearance="utilitiesClimate"]');
+    assert.match(env.getComputedStyle(climate).background, /linear-gradient.*#461b22/);
+    const oilHeading = heating.querySelector('[data-appearance="utilitiesOil"] > h3');
+    assert.equal(env.getComputedStyle(oilHeading).whiteSpace, "nowrap");
+    for (const resident of residents.children) {
+      const avatar = resident.querySelector(".dark-card-icon");
+      const name = resident.querySelector(".dark-card-title");
+      assert.ok(Number(env.getComputedStyle(avatar).gridRow) < Number(env.getComputedStyle(name).gridRow));
+      assert.equal(env.getComputedStyle(avatar.querySelector("svg")).width, "49px");
+      assert.ok(avatar.querySelectorAll("path[fill]").length > 1);
+    }
+    stylesheet.remove();
     assert.equal(heating.querySelectorAll('[data-battery-status="normal"]').length, 6);
     const battery = heating.querySelector('[data-utility-card="battery"] .dark-card-reading');
     assert.match(battery.textContent, /NORMAL.*86 %/);
@@ -787,19 +803,21 @@ for (const fixture of report.cases) {
     assert.equal(battery.textContent, "—");
     assert.equal(battery.hasAttribute("data-battery-status"), false);
     const emergency = heating.querySelector('[aria-label="Notschalter"]');
-    assert.equal(emergency.getAttribute("aria-checked"), "false");
-    assert.match(emergency.querySelector(".utility-switch-state").textContent, /AUS/);
+    assert.equal(emergency.getAttribute("aria-checked"), "true");
+    assert.equal(emergency.querySelector(".utility-switch-state").textContent, "AN");
     assert.equal(host.dataset.colorScheme, "dark");
     assert.equal(emergency.dataset.darkTone, "green");
     assert.deepEqual([...heating.querySelectorAll('[role="switch"]')].map((item) => item.getAttribute("aria-label")),
       ["Pumpe", "Licht", "Stromkreis", "Notschalter"]);
-    const on = fixture.updates.find(
-      (event) => event.values[fixture.emergencyBinding]?.value === true,
-    );
-    assert.ok(on);
-    update(on);
-    assert.equal(emergency.getAttribute("aria-checked"), "true");
-    assert.match(emergency.querySelector(".utility-switch-state").textContent, /AN/);
+    for (const [checked, label] of [[false, "AUS"], [true, "AN"]]) {
+      const change = fixture.updates.find(
+        (event) => event.values[fixture.emergencyBinding]?.value === checked,
+      );
+      assert.ok(change);
+      update(change);
+      assert.equal(emergency.getAttribute("aria-checked"), String(checked));
+      assert.equal(emergency.querySelector(".utility-switch-state").textContent, label);
+    }
     const tabs = snapshot.document.views[0].root.children.find((node) => node.type === "tabs");
     const equipment = tabs.panels.find((panel) => panel.id === "heating").root.children
       .find((node) => node.appearance === "utilitiesEquipment");

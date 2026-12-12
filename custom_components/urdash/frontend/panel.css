@@ -3948,18 +3948,26 @@ summary.wide-volume-summary::-webkit-details-marker {
 [data-utility-card="badge"] .dark-card-line { color: inherit; }
 [data-appearance="utilitiesStatus"] [data-utility-card] { gap: 3px; font-size: 14px; }
 [data-appearance="utilitiesStatus"] [data-utility-card] .dark-card-icon { order: 1; margin-inline-start: 4px; }
-[data-utility-card="resident"] { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
-[data-utility-card="resident"] .dark-card-icon {
-  width: 53px;
-  height: 53px;
-  border-radius: 9px;
-  background: #47677b;
-  color: #d5ecf1;
+[data-utilities-board] [data-utility-card="resident"] {
+  display: grid;
+  justify-items: center;
+  justify-self: start;
+  gap: 5px;
 }
-[data-utility-card="resident"][data-dark-tone="rose"] .dark-card-icon { background: #854e68; color: #ffd7eb; }
-[data-utility-card="resident"] .dark-card-icon svg { width: 31px; height: 31px; }
-[data-utility-card="resident"] .dark-card-body { display: flex; flex-direction: column-reverse; }
-[data-utility-card="resident"] .dark-card-line { font-size: 11px; text-transform: uppercase; }
+[data-utility-card="resident"] .dark-card-icon {
+  grid-row: 2;
+  width: 58px;
+  height: 58px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #d1dac1, #a7c4b8);
+}
+[data-utility-card="resident"][data-dark-tone="rose"] .dark-card-icon {
+  background: linear-gradient(145deg, #ea8baa, #da6490);
+}
+[data-utility-card="resident"] .dark-card-icon svg { width: 49px; height: 49px; }
+[data-utility-card="resident"] .dark-card-body { display: contents; }
+[data-utility-card="resident"] .dark-card-title { grid-row: 3; }
+[data-utility-card="resident"] .dark-card-line { grid-row: 1; font-size: 11px; text-transform: uppercase; }
 
 [data-appearance="utilitiesCentral"] {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -4014,6 +4022,14 @@ summary.wide-volume-summary::-webkit-details-marker {
   border-top: 1px solid #57829636;
   padding-top: 10px;
 }
+[data-utilities-board] [data-appearance="utilitiesOil"] > h3 {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: start;
+  font-size: clamp(13px, 1.2cqw, 16px);
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+[data-appearance="utilitiesOil"] > [data-utility-card="badge"] { grid-area: 1 / 2; }
 [data-appearance="utilitiesOil"] .tile,
 [data-appearance="utilitiesWaterGauge"] .tile {
   position: relative;
@@ -4073,9 +4089,12 @@ summary.wide-volume-summary::-webkit-details-marker {
   grid-template-columns: minmax(0, 1fr);
   align-content: space-between;
   padding: 20px 21px;
-  background: radial-gradient(ellipse at 6% 0%, #8737358a, transparent 85%), linear-gradient(135deg, #3c2026, #231a21 85%);
-  border-color: #bd756159;
-  box-shadow: inset 0 3px 6px #ee808157, 0 3px 10px #101a2e86;
+}
+:is([data-appearance="utilitiesMatrix"], [data-appearance="utilitiesSummary"]) > [data-appearance="utilitiesClimate"] {
+  background: radial-gradient(ellipse at 10% 0%, #782b32a6, transparent 82%),
+    linear-gradient(145deg, #461b22, #261216 83%);
+  border-color: #b8566266;
+  box-shadow: inset 0 3px 6px #e9707666, 0 3px 10px #101a2e86;
 }
 [data-appearance="utilitiesClimate"] > :first-child { justify-content: space-between; text-align: end; }
 [data-appearance="utilitiesClimate"] > :first-child .dark-card-icon {

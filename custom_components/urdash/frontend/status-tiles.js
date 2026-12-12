@@ -12,8 +12,6 @@ const outlines = {
   flame: "M16 3c3 9-3 10 1 15 2-1 4-4 4-7 4 3 6 7 5 11a10 10 0 0 1-20-1c0-5 3-9 7-12-1 4 0 5 1 6 2-3 3-7 2-12Z",
   outlet: "M16 4a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm-5 10v3m10-3v3m-6 6h2",
   waterCheck: "M21 13 16 5l-7 11a7 7 0 0 0 7 11m3-6 3 3 7-8",
-  residentShort: "M8 15c0-6 3-10 8-10 6 0 9 4 9 10v3c0 6-4 10-9 10s-8-4-8-10Zm0-2c5-1 9-4 11-7 1 4 3 6 6 7m-13 4h.2m8-.2h.2m-6 5q2 2 5 0",
-  residentLong: "M6 27V14a10 11 0 0 1 20 0v13m-17-8v-5c3 0 7-3 9-6 1 3 3 5 5 6v5a7 8 0 0 1-14 0Zm4-2h.1m6 0h.1m-5 5q2 2 4 0",
   faucet: "M4 27h24M9 27V11a5 5 0 0 1 10 0v4h6m-2 1v3m-9-1h-4",
   shower: "M7 17h18L22 9h-3V6a3 3 0 0 0-3-3M8 21l-1 3m6-3-1 3m7-3 1 3m5-3 1 3M8 28l-1 1m18-1 1 1",
   guestBed: "M4 22v-4l4-4h16l4 4v4ZM8 14l2-5h12l2 5M5 22v3m22-3v3M9 19h3m8 0h3",
@@ -109,6 +107,23 @@ const solids = {
   shield: outlines.shield,
 };
 
+const portraits = {
+  residentShort: [
+    ["#435e68", "M5 31c1-5 5-7 11-7s10 2 11 7Z"],
+    ["#9c9f9a", "M6 17C3 11 6 3 13 2c8-2 14 2 14 9l-2 10H7Z"],
+    ["#efbe9c", "M8 13c5 0 10-3 12-6 1 3 2 5 5 6v6c-1 6-5 10-9 10s-8-4-8-10Z"],
+    ["#deddd2", "M6 14C5 6 8 3 13 2c6-1 11 1 13 6-3-2-6-2-8-1-3 4-7 6-12 7Z"],
+    ["#4b3533", "M11 16a1.2 1.3 0 1 0 2.4 0 1.2 1.3 0 1 0-2.4 0Zm8 0a1.2 1.3 0 1 0 2.4 0 1.2 1.3 0 1 0-2.4 0Zm-6 6q3 2 6 0-3 5-6 0Z"],
+  ],
+  residentLong: [
+    ["#795078", "M5 31c1-5 5-7 11-7s10 2 11 7Z"],
+    ["#a96936", "M4 26c3-4 0-11 3-18 2-5 6-7 10-7 7 0 10 6 10 13 0 5-1 8 2 12-6 3-10 2-13 0-4 2-8 3-12 0Z"],
+    ["#f1c09d", "M8 14c5-1 9-4 11-8 1 4 3 6 5 8v5c-1 6-4 9-8 9s-8-3-8-9Z"],
+    ["#dcab66", "M5 17C4 7 9 2 16 1c6 0 10 3 11 9-3-4-5-5-8-5-3 5-7 8-14 12Z"],
+    ["#4b3533", "M11 16a1.2 1.3 0 1 0 2.4 0 1.2 1.3 0 1 0-2.4 0Zm8 0a1.2 1.3 0 1 0 2.4 0 1.2 1.3 0 1 0-2.4 0Zm-6 6q3 2 6 0-3 5-6 0Z"],
+  ],
+};
+
 export function bundledTileIcon(name) {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 32 32");
@@ -127,6 +142,14 @@ export function bundledTileIcon(name) {
     fill.setAttribute("class", "tile-icon-solid");
     fill.setAttribute("fill-rule", "evenodd");
     svg.append(fill);
+  }
+  if (Object.hasOwn(portraits, name)) {
+    for (const [color, shape] of portraits[name]) {
+      const layer = document.createElementNS(SVG, "path");
+      layer.setAttribute("d", shape);
+      layer.setAttribute("fill", color);
+      svg.append(layer);
+    }
   }
   return svg;
 }

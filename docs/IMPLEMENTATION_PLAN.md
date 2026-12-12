@@ -532,3 +532,9 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 `make check` 退出 0，Python 84/84、DOM 27/27、lint、封包與八案 HA 整合通過。008 回歸涵蓋油位 36% → 60% → 36%、電池低電量與缺值、分頁鍵盤焦點、泵與燈的獨立指令、急停 AUS、預覽隔離及吸塵器確認。18123 已部署，PID 27009。九個已有專案的草稿及發布指向相符，OpenAI provider 仍啟用。**008 的視覺判定待監督者並排。M3 維持未簽收，實機和效能驗收仍在延後清單。** [測試紀錄](../.cache/reference-008-utilities-final-check.log) · [部署紀錄](../.cache/reference-008-utilities-deploy.log) · [重拍交接](M3_VISUAL_EVIDENCE.md#008-整頁-18157-擷取交接) · [M3 實機與效能驗收](#m3-實機與效能驗收)
 
 001–007 的 DOM 版面摘要與 18156 逐案相同。18157 獨立擷取 HA PID 27008，已核對預覽、發布、封包資源和六張擷取索引。
+
+#### 008 並排回饋
+
+監督者確認 18157 的版面對齊。修正版將 LUFTFEUCHTE 恢復為深紅警示底，HEIZÖL-TANK 的標題與狀態徽章共用一列。FRANK／NICOLE 的即時在家狀態位於放大的人像上方，名字移到人像下方。Notschalter 的開啟狀態只設在擷取 fixture，勾選狀態與 AN 標籤由 HA 即時值決定，兩種狀態均保留綠色卡面。
+
+`make check` 退出 0，Python 84/84、DOM 27/27，八案 HA 整合通過。001–007 的 DOM 版面摘要與 18157 逐案相同。18123 更新至 PID 29192，OpenAI provider 啟用，九個既有專案的草稿與發布指向相符。18158 獨立擷取 HA PID 29158，已驗證預覽、發布與急停開啟狀態。**四處細節待並排複驗，M3 延後清單保留。** [重拍交接](M3_VISUAL_EVIDENCE.md#008-修正版-18158-重拍交接) · [測試紀錄](../.cache/reference-008-followup-check.log) · [部署紀錄](../.cache/reference-008-followup-deploy.log)
