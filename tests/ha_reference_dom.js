@@ -304,7 +304,12 @@ for (const fixture of report.cases) {
     assert.deepEqual([...part("Board").children].map((el) => el.dataset.appearance ?? "header"), [
       "header", "sculptedUpper", "sculptedLower",
     ]);
-    assert.ok(part("Board").querySelector("time[datetime]"));
+    const clock = part("Board").querySelector("time[datetime]");
+    const expectedClock = new Intl.DateTimeFormat("en", {
+      hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Taipei",
+    }).format(new Date(clock.dateTime));
+    assert.equal(clock.textContent, expectedClock.replace(":", "."));
+    assert.equal(clock.getAttribute("aria-label"), expectedClock);
     assert.equal(part("Board").querySelectorAll(".sculpted-dots i").length, 4);
     assert.match(part("Media").textContent, /Number one for me.*Maher Zain/);
     assert.ok(host.querySelector('[data-variant="sculpted"][aria-label="Wi-Fi"][aria-checked=true]'));
@@ -366,6 +371,12 @@ for (const fixture of report.cases) {
     assert.ok(simulated[0].includes("Simulated · Brightness"));
     previewBoard.dispose();
     assert.match(styles, /\[data-sculpted-level\]:focus-within \{/);
+    assert.match(styles, /\[data-sculpted-board\] \{[^}]*--sculpted-surface: #ebeeee;[^}]*--sculpted-card:/);
+    assert.match(styles, /\.sculpted-header > div:last-child > :first-child \{\s*color: var\(--sculpted-icon\)/);
+    assert.match(styles, /\[aria-checked="true"\] svg\[data-icon="wifi"\] \{\s*color: #2185a8/);
+    assert.match(styles, /\.sculpted-weather-part\[data-display="icon"\] \.tile-icon-outline \{\s*stroke-width: 1\.4/);
+    assert.match(styles, /\[data-sculpted-level="percent"\] \.reading-value \{[^}]*color: #fff;/);
+    assert.match(styles, /\[data-sculpted-level="speaker"\] > svg \{[^}]*color: #fff;/);
   }
   if (fixture.case === "006") {
     const [photo, status, fan] = host.querySelector(".dashboard-content").children;

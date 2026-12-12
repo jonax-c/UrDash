@@ -1584,10 +1584,12 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
 
 [data-sculpted-board] {
   --sculpted-unit: min(1px, .138889cqw);
-  --sculpted-surface: #dfe4e4;
+  --sculpted-surface: #ebeeee;
+  --sculpted-card: linear-gradient(145deg, #fafcfc, #f3f5f5 70%, #edf0f1);
   --sculpted-muted: #4a5356;
-  --sculpted-raised: -5px -5px 10px #f7fafa, 5px 6px 11px #bbc4ca;
-  --sculpted-inset: inset 4px 4px 7px #c3cacf, inset -4px -4px 7px #f8fcfc;
+  --sculpted-icon: #939b9f;
+  --sculpted-raised: -5px -5px 12px #fffc, 5px 6px 14px #8c9ba342;
+  --sculpted-inset: inset 3px 3px 8px #9ba8b340, inset -3px -3px 8px #ffffffe6;
   min-height: calc(1280 * var(--sculpted-unit));
   background: var(--sculpted-surface);
   color: #131719;
@@ -1628,7 +1630,7 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
 }
 .sculpted-header > div:first-child {
   gap: calc(28 * var(--sculpted-unit));
-  color: var(--sculpted-muted);
+  color: var(--sculpted-icon);
 }
 .sculpted-header time {
   font-size: clamp(12px, 3cqw, 22px);
@@ -1638,7 +1640,7 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   display: flex;
   align-items: center;
   gap: calc(12 * var(--sculpted-unit));
-  border-inline-start: 1px solid #9ca4a8;
+  border-inline-start: 1px solid #c2c8ca;
   padding-inline-start: calc(55 * var(--sculpted-unit));
 }
 .sculpted-status svg {
@@ -1654,7 +1656,7 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   justify-content: center;
   gap: clamp(4px, 1.4cqw, 10px);
   border-radius: 999px;
-  background: linear-gradient(145deg, #e8ecec, #dce0e2);
+  background: var(--sculpted-card);
   box-shadow: var(--sculpted-raised);
 }
 .sculpted-dots i {
@@ -1675,8 +1677,8 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   font-weight: 700;
 }
 .sculpted-header > div:last-child > :first-child {
-  color: var(--sculpted-muted);
-  border-inline-end: 2px solid #abb2b8;
+  color: var(--sculpted-icon);
+  border-inline-end: 2px solid #c4c9cc;
 }
 .sculpted-header > div:last-child > :last-child {
   text-align: end;
@@ -1699,9 +1701,9 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
 [data-appearance="sculptedMedia"],
 [data-appearance="sculptedConditions"] > *,
 .sculpted-weather-part[data-display="outlook"] {
-  background: linear-gradient(145deg, #e1e7e7, #dce2e3 70%, #d5dde0);
+  background: var(--sculpted-card);
   box-shadow: var(--sculpted-raised);
-  border: 1px solid #eff4f4;
+  border: 1px solid #f8fafa;
   border-radius: calc(33 * var(--sculpted-unit));
 }
 [data-appearance="sculptedQuick"] {
@@ -1717,22 +1719,22 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   width: max(44px, calc(73 * var(--sculpted-unit)));
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 1px solid #edf2f3;
-  background: linear-gradient(150deg, #f0f4f4, #dce2e5 68%);
-  box-shadow: -4px -4px 9px #f9fdfd, 4px 5px 8px #b9c2c9;
-  color: var(--sculpted-muted);
+  border: 1px solid #f8fafa;
+  background: var(--sculpted-card);
+  box-shadow: -4px -4px 10px #fffc, 4px 5px 11px #8c9ba33b;
+  color: var(--sculpted-icon);
   opacity: 1;
 }
 [data-sculpted-board] :is([data-dock-icon], [data-appearance="sculptedQuick"] > button) svg {
   width: clamp(21px, 5.5cqw, 39px);
   height: auto;
 }
-[data-sculpted-board] :is([data-dock-icon], [data-appearance="sculptedQuick"] > button):disabled {
-  color: #596266;
-}
-[data-sculpted-board] .dashboard-switch-tile[data-variant="sculpted"][aria-checked="true"] {
-  color: #176585;
+[data-sculpted-board] .dashboard-switch-tile[data-variant="sculpted"][aria-checked="true"],
+[data-sculpted-board] [data-dock-icon][aria-pressed="true"] {
   box-shadow: var(--sculpted-inset);
+}
+[data-sculpted-board] .dashboard-switch-tile[data-variant="sculpted"][aria-checked="true"] svg[data-icon="wifi"] {
+  color: #2185a8;
 }
 [data-appearance="sculptedMedia"] {
   display: grid;
@@ -1781,11 +1783,11 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   clip-path: inset(50%);
 }
 [data-appearance="sculptedMedia"] .meter-track {
-  background: #d4dbde;
+  background: #e5e9ea;
   min-height: 0;
   height: max(7px, calc(15 * var(--sculpted-unit)));
-  border: 2px solid #f0f5f5;
-  box-shadow: var(--sculpted-inset), 0 4px 5px #b8c0c5;
+  border: 2px solid #f8fafa;
+  box-shadow: var(--sculpted-inset), 0 3px 7px #8c9ba342;
 }
 [data-appearance="sculptedMedia"] .meter-track > i {
   background: linear-gradient(#f7c847, #e7ae21);
@@ -1833,11 +1835,11 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   min-width: 0;
   text-align: center;
   margin: 0;
-  color: var(--sculpted-muted);
+  color: var(--sculpted-icon);
 }
 [data-appearance="sculptedConditions"] > [data-sculpted-temperature] {
   display: grid;
-  border: 1px solid #eff4f4;
+  border: 1px solid #f8fafa;
   color: #121719;
   align-content: center;
   font-weight: 750;
@@ -1848,6 +1850,9 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
 .sculpted-weather-part svg {
   width: clamp(24px, 7.6cqw, 54px);
   height: auto;
+}
+.sculpted-weather-part[data-display="icon"] .tile-icon-outline {
+  stroke-width: 1.4;
 }
 .sculpted-weather-part[data-display="outlook"] {
   display: grid;
@@ -1916,12 +1921,12 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   font-size: clamp(15px, 3.7cqw, 26px);
   font-weight: 700;
   text-align: center;
-  color: #263131;
+  color: #fff;
 }
 [data-sculpted-level="speaker"] > svg {
   width: clamp(22px, 5cqw, 36px);
   height: auto;
-  color: #263131;
+  color: #fff;
 }
 [data-sculpted-level]:focus-within {
   outline: 2px solid #1a546d;
@@ -1937,15 +1942,12 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   justify-content: space-evenly;
   gap: 0;
   margin: calc(102 * var(--sculpted-unit)) 0 0;
-  background: linear-gradient(150deg, #e5ebea, #dce2e4);
-  border: 1px solid #edf2f3;
+  background: var(--sculpted-card);
+  border: 1px solid #f8fafa;
   border-radius: calc(27 * var(--sculpted-unit));
   box-shadow: var(--sculpted-raised);
   min-height: calc(108 * var(--sculpted-unit));
   padding: calc(10 * var(--sculpted-unit)) 3px;
-}
-[data-sculpted-board] [data-dock-icon][aria-pressed="true"] {
-  color: #141719;
 }
 .sculpted-credit {
   grid-area: credit;

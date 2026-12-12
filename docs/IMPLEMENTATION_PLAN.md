@@ -452,3 +452,9 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 `make check` 退出 0，Python 71/71、DOM 27/27、lint、建置、封包與八案 HA 整合通過。003 包含真實 HA 暫停／播放、上一首／下一首、唯讀進度更新、溫度更新、明日預報缺值、亮度與音量獨立、Wi-Fi 及預覽隔離。001、002 與 004–008 的 DOM 版面摘要逐案與 18142 相同。封包更新至 18123 PID `6405`，九個既有專案的草稿及發布指向相符，OpenAI provider 啟用。[測試紀錄](../.cache/reference-003-sculpted-final-check.log) · [部署紀錄](../.cache/reference-003-sculpted-deploy.log)
 
 獨立擷取 HA 在 18143，PID `6354`。HTTP 載入、CSS／JS 封包與雙模式 WebSocket snapshot 通過。**1:1 判定待監督者並排複拍。** M3 延後清單維持。[18143 擷取交接](M3_VISUAL_EVIDENCE.md#003-整頁-18143-擷取交接)
+
+#### 18143 並排複查與 18144 色調修正
+
+監督者確認 003 版面已對齊，並指出底色、陰影與圖示偏深。色調修正版調亮底與卡面、柔化浮起及凹陷陰影，星期、時間與指定圖示採淺灰，啟用 Wi-Fi 保留藍色。時鐘顯示 `07.30` 樣式，日期保留黑粗字。滑桿數值及喇叭改白，天氣圖示縮至 1.4 SVG 單位的描邊。
+
+`make check` 退出 0，Python 71/71、DOM 27/27，lint、建置、封包和八案 HA 整合通過。001、002、004–008 的 DOM 版面摘要和 18143 相同。18123 已更新至 PID `6835`，九個既有專案的草稿與發布指向相符，OpenAI provider 啟用。18144 尾網擷取 HA PID `6792`，HTTP 與預覽／發布快照已查驗。**色調待監督者重拍確認。** M3 延後清單維持。[測試紀錄](../.cache/reference-003-tone-check.log) · [部署紀錄](../.cache/reference-003-tone-deploy.log) · [18144 重拍交接](M3_VISUAL_EVIDENCE.md#003-色調修正與-18144-重拍交接)

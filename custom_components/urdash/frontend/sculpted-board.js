@@ -43,7 +43,11 @@ export function sculptedHeader(locale, timeZone, dispose) {
   const update = () => {
     const now = new Date();
     clock.dateTime = now.toISOString();
-    clock.textContent = timeFormat.format(now);
+    clock.textContent = timeFormat.formatToParts(now)
+      .filter(({ type }) => type === "hour" || type === "minute")
+      .map(({ value }) => value)
+      .join(".");
+    clock.setAttribute("aria-label", timeFormat.format(now));
     day.textContent = dayFormat.format(now);
     date.textContent = dateFormat.format(now);
   };
