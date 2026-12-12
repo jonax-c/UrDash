@@ -1134,44 +1134,90 @@ async def verify_references(
         )
     )
 
-    oil, annual, daily, water = [
-        "sensor.ref_" + name for name in ("oil", "annual", "daily", "water_level")
-    ]
-    for entity, value, label, unit in (
-        (oil, 36, "Oil level", "%"),
-        (annual, 130, "Annual gas", "m³"),
-        (daily, 14, "Daily water", "L"),
-        (water, 64, "Water level", "%"),
+    slots = {}
+    for role, value, label, unit in (
+        ("supply", 33.2, "Vorlauf", "°C"),
+        ("return_temp", 30.7, "Rücklauf", "°C"),
+        ("hot_water", 39.9, "Warmwasser", "°C"),
+        ("oil_percent", 36, "Ölfüllstand", "%"),
+        ("oil_liters", 2182, "Ölvolumen", "L"),
+        ("oil_level", 547, "Tankniveau", "mm"),
+        ("oil_tank1", 532, "Tank 1", "mm"),
+        ("oil_tank2", 559, "Tank 2", "mm"),
+        ("oil_tank3", 550, "Tank 3", "mm"),
+        ("oil_price", 123.3, "Heizölpreis", "ct/l"),
+        ("oil_year", 593, "Heizölverbrauch", "L"),
+        ("humidity", 64, "Luftfeuchte", "%"),
+        ("power", 2, "Momentanleistung", "W"),
+        ("heating_energy", 93.16, "Heizung", "kWh"),
+        ("light_energy", 0.81, "Licht", "kWh"),
+        ("battery_burner", 86, "Brenner Batterie", "%"),
+        ("battery_pump", 72, "Pumpenstand Batterie", "%"),
+        ("battery_circuit", 85, "Heizkreis Batterie", "%"),
+        ("battery_hot_water", 89, "Warmwasser Batterie", "%"),
+        ("battery_water", 84, "Wassersensor Batterie", "%"),
+        ("battery_thermostat", 94, "Thermostat Batterie", "%"),
+        ("water_percent", 64, "Wasserfüllstand", "%"),
+        ("water_year", 34008, "Jahresverbrauch", "m³"),
+        ("water_day", 18, "Tagesverbrauch", "L"),
+        ("water_temp", 25.1, "Kaltwasser", "°C"),
+        ("ignitions", 0, "Zündungen", None),
+        ("device_battery", 88, "Geräteakku", "%"),
     ):
+        slots[role] = entity = "sensor.ref_util_" + role
         await qa.state(entity, value, label, unit)
-    batteries = ["sensor.ref_heater_battery", "sensor.ref_thermostat_battery"]
-    await qa.state(batteries[0], 86, "Heater battery", "%")
-    await qa.state(batteries[1], 72, "Thermostat battery", "%")
+    for role, value, label in (
+        ("heating_active", "off", "Zentralheizung"),
+        ("oil_normal", "on", "Ölstand"),
+        ("warm", "on", "Tankraum"),
+        ("burner", "off", "Brenner"),
+        ("water_sensor", "off", "Wassersensor"),
+        ("resident_one", "on", "Frank"),
+        ("resident_two", "off", "Nicole"),
+    ):
+        slots[role] = entity = "binary_sensor.ref_util_" + role
+        await qa.state(entity, value, label)
+
     vacuum = "vacuum.fixture_vacuum"
     emergency = "light.fixture_emergency_switch"
+    pump = "input_boolean.utilities_pump"
+    slots.update(
+        pump=pump,
+        light=LAMP,
+        circuit="input_boolean.utilities_circuit",
+        emergency=emergency,
+        vacuum=vacuum,
+        hall_light=RELAY,
+    )
+    await qa.service("light", "turn_off", LAMP)
     await qa.create(
         "008",
-        "Clock rail, oil tank and bar, liquid meter, annual and daily utility readings, AUS switch labels, controls on the same page. Use a wave liquid surface.",
-        [
-            oil,
-            annual,
-            daily,
-            water,
-            LAMP,
-            vacuum,
-            emergency,
-            "climate.fixture_thermostat",
-            *batteries,
-        ],
+        'Heating and utilities board. meter_year=2026 resident_one_name="Frank" resident_two_name="Nicole" '
+        + " ".join(f"{role}={entity}" for role, entity in slots.items()),
+        list(slots.values()),
     )
-    key = qa.binding(oil)
-    assert qa.snapshot["values"][key]["value"] == 36
-    await qa.state(oil, 60, "Oil level", "%")
-    await qa.update(key, 60)
-    assert qa.snapshot["values"][qa.binding(annual)]["unit"] == "m³"
-    assert qa.snapshot["values"][qa.binding(daily)]["unit"] == "L"
-    await qa.invoke(LAMP, "set_power", False)
-    await qa.update(qa.binding(LAMP, field="power"), False)
+    qa.evidence["captureAt"] = datetime(
+        2026, 5, 30, 7, 56, tzinfo=ZoneInfo("Asia/Taipei")
+    ).isoformat()
+    qa.evidence["captureHeight"] = 889
+    oil = slots["oil_percent"]
+    for level in (60, 36):
+        await qa.state(oil, level, "Ölfüllstand", "%")
+        await qa.update(qa.binding(oil), level)
+    annual = qa.snapshot["values"][qa.binding(slots["water_year"])]
+    daily = qa.snapshot["values"][qa.binding(slots["water_day"])]
+    assert (annual["value"], annual["unit"]) == (34008, "m³")
+    assert (daily["value"], daily["unit"]) == (18, "L")
+    qa.evidence["oilBinding"] = qa.binding(oil)
+    qa.evidence["batteryBinding"] = qa.binding(slots["battery_burner"])
+    qa.evidence["pumpBinding"] = qa.binding(pump, field="active")
+    for mode in (True, False):
+        await qa.invoke(LAMP, "set_power", mode)
+        changes = await qa.update(qa.binding(LAMP, field="power"), mode)
+        assert qa.evidence["pumpBinding"] not in changes
+        await qa.invoke(pump, "set_switch_power", mode)
+        changes = await qa.update(qa.evidence["pumpBinding"], mode)
+        assert qa.binding(LAMP, field="power") not in changes
     emergency_key = qa.binding(emergency, field="power")
     qa.evidence["emergencyBinding"] = emergency_key
     await qa.invoke(emergency, "set_power", True)
@@ -1226,8 +1272,9 @@ async def verify_references(
     await qa.invoke(vacuum, "dock_vacuum", None)
     cases.append(
         await qa.finish(
-            "Oil 36→60 both fills",
-            "Separate m³/L and equipment off status",
+            "German clock rail, three independently bound heating temperatures and six battery rows",
+            "Oil 36→60→36 updates both fills, separate 34.008 m³ and 18 L water readings",
+            "Light and pump commands update their own targets, emergency has independent off state",
             "Confirmation required, failure, single-use and successful vacuum",
         )
     )

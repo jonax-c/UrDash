@@ -12,6 +12,7 @@ import { applyLayout } from "./layout.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
 import { darkCard, darkOverviewToolbar, decorateDarkGroup } from "./dark-board.js";
+import { utilitiesChrome, utilitiesRail } from "./utilities-board.js";
 import { kioskHeader, kioskDetails } from "./kiosk-board.js";
 import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
@@ -107,6 +108,7 @@ export class Dashboard {
       this.host.toggleAttribute("data-wide-weather", doc.theme.wideWeatherBoard === true);
       this.host.toggleAttribute("data-room-ev-kiosk", doc.theme.roomEVKiosk === true);
       this.host.toggleAttribute("data-dark-home-overview", doc.theme.darkHomeOverview === true);
+      this.host.toggleAttribute("data-utilities-board", doc.theme.utilitiesBoard === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -243,6 +245,9 @@ export class Dashboard {
       container.append(...node.children.map((child) => this.node(child, node.appearance)));
       if (wideBlockIcons[node.appearance]) container.prepend(wideIcon(wideBlockIcons[node.appearance]));
       if (node.appearance === "darkGroup") decorateDarkGroup(container);
+      if (node.appearance === "utilitiesBoard") {
+        utilitiesChrome(container, this.timeZone, (dispose) => this.charts.push(dispose));
+      }
       if (node.appearance === "sculptedTransport") {
         const play = container.querySelector('[data-control-icon="play"]');
         const pause = container.querySelector('[data-control-icon="pause"]');
@@ -271,11 +276,15 @@ export class Dashboard {
     }
     if (node.type === "darkCard") {
       const toggle = node.bindingId && node.actionId;
-      const card = toggle ? this.switchTile({ ...node, switchTile: { icon: node.icon } })
+      const equipment = node.utilityCard?.style === "equipment";
+      const card = toggle ? this.switchTile({ ...node, switchTile: {
+        icon: node.icon,
+        ...(equipment ? { onText: "AN", offText: "AUS" } : {}),
+      } })
         : el(node.actionId ? "button" : "article");
       if (toggle) {
         const caption = card.querySelector("span");
-        caption.className = "dark-card-visually-hidden";
+        caption.className = equipment ? "utility-switch-state" : "dark-card-visually-hidden";
         card.replaceChildren(caption);
       } else if (node.actionId) {
         card.type = "button";
@@ -608,6 +617,11 @@ export class Dashboard {
       if (node.sculptedLevel === "speaker") card.append(bundledTileIcon("speaker"));
     }
     const showFraction = node.type === "meter" ? meter(card, node) : null;
+    if (showFraction && parentAppearance === "utilitiesWaterGauge") {
+      const drop = bundledTileIcon("water");
+      drop.classList.add("utilities-water-drop");
+      card.append(drop);
+    }
     const stateArt = node.stateStyle && el("span");
     let currentAsset;
     if (stateArt) {
@@ -990,11 +1004,13 @@ export class Dashboard {
     const container = el("section"),
       nav = el("div");
     const spatial = node.type === "floorPlan";
+    const utilities = node.appearance === "utilitiesTabs";
     container.className = spatial ? "floor-plan" : "tile";
     if (node.appearance) container.dataset.appearance = node.appearance;
     nav.setAttribute("role", "tablist");
     nav.setAttribute("aria-label", node.label);
-    container.append(node.appearance === "darkOverviewTabs" ? darkOverviewToolbar(nav) : nav);
+    container.append(node.appearance === "darkOverviewTabs" ? darkOverviewToolbar(nav)
+      : utilities ? utilitiesRail(nav) : nav);
     if (spatial) {
       nav.className = "floor-map";
       const asset = this.doc.assets?.[node.backdrop?.assetId];
@@ -1047,7 +1063,7 @@ export class Dashboard {
       if (focus) buttons[index].focus();
     };
     node.panels.forEach((panel, index) => {
-      const button = el("button", panel.icon ? undefined : panel.label),
+      const button = el("button", panel.icon && !utilities ? undefined : panel.label),
         body = el("div");
       if (panel.icon) {
         button.setAttribute("aria-label", panel.label);
@@ -1074,7 +1090,7 @@ export class Dashboard {
         const next = {
           ArrowLeft: (index + count - 1) % count,
           ArrowRight: (index + 1) % count,
-          ...(spatial ? {
+          ...(spatial || utilities ? {
             ArrowUp: (index + count - 1) % count,
             ArrowDown: (index + 1) % count,
           } : {}),

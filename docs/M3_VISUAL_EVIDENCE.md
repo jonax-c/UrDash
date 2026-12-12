@@ -521,3 +521,17 @@ python tests/m3_capture.py .cache/reference-007-followup-evidence/evidence.json 
   --login-file .cache/reference-007-followup-login.json --case 007 \
   --output .cache/reference-007-followup-captures
 ~~~
+
+## 008 整頁 18157 擷取交接
+
+並排核對左側約五分之一寬的時鐘導覽欄、上方橫跨兩欄的中央暖氣和油槽、第三欄紅棕濕度與能源卡、最右電池與水表、下方三欄兩列的設備卡。確認德文標籤、三個溫度 33.2／30.7／39.9 °C、油量 2.182 L 與 36% 雙填色、三槽 532／559／550 mm、64% 濕度、六列電池、年用水 34.008 m³、每日 18 L，以及急停的綠底和 AUS 狀態。[1280×889 原圖](reference-examples/008-heating-and-utilities.jpg)
+
+擷取固定在測試 HA 時區的 2026-05-30 07:56。每日使用時仍走即時時鐘。兩個人頭採 UrDash 向量圖示，狀態列顯示 HA 綁定的裝置電量，系統訊號圖示留在外層。瀏覽器字體、圖示輪廓、光暈和實際畫布高度待並排量測。
+
+18157 只監聽尾網，PID 27008。預覽及發布已透過 HTTP 和 WebSocket 查驗，共用 revision `7e01eec483bf4160bb663e3ce14b60eb`。使用監督者的 `127.0.0.1:18157` 轉送。Heizung 的 1280×889、768 與 390 px 各有兩種模式，共六張。[預覽](http://100.83.197.1:18157/urdash) · [發布版](http://100.83.197.1:18157/urdash/b2776d6b32454cf1836c6a4316a437e5) · [證據](../.cache/reference-008-utilities-evidence/evidence.json) · [擷取索引](../.cache/reference-008-utilities-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-008-utilities-login.json)
+
+~~~sh
+python tests/m3_capture.py .cache/reference-008-utilities-evidence/evidence.json \
+  --login-file .cache/reference-008-utilities-login.json --case 008 \
+  --output .cache/reference-008-utilities-captures
+~~~

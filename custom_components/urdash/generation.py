@@ -20,6 +20,7 @@ from .sculpted_board import sculpted_board
 from .sensor_history_board import sensor_history_board
 from .spatial import arrange_floor_plan
 from .ui_details import apply_details
+from .utilities_board import utilities_board
 from .wide_weather_board import wide_weather_board
 
 
@@ -467,6 +468,8 @@ def fixture_document(project, catalog):
         "bindings": bindings,
         "actions": actions,
     }
+    if utilities_board(doc, project["brief"], catalog):
+        return doc, diagnostics
     arrange(views, brief, doc["theme"], bindings, actions)
     assemble(
         views[0]["root"],

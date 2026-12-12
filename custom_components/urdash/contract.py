@@ -228,6 +228,7 @@ def validate(doc, catalog):
             "wideWeatherBoard",
             "roomEVKiosk",
             "darkHomeOverview",
+            "utilitiesBoard",
             "sculptedCredit",
         ),
     )
@@ -274,6 +275,11 @@ def validate(doc, catalog):
     require(
         type(theme.get("darkHomeOverview", False)) is bool,
         "$.theme.darkHomeOverview",
+        "Expected Boolean",
+    )
+    require(
+        type(theme.get("utilitiesBoard", False)) is bool,
+        "$.theme.utilitiesBoard",
         "Expected Boolean",
     )
     if "sculptedCredit" in theme:
@@ -483,6 +489,8 @@ def validate(doc, catalog):
     from .sensor_history_board import APPEARANCES as SENSOR_APPEARANCES
     from .sensor_history_board import validate_sensor_history
     from .ui_details import FIELDS, validate_details
+    from .utilities_board import GRID_APPEARANCES as UTILITY_APPEARANCES
+    from .utilities_board import ICONS as UTILITY_ICONS
     from .wide_weather_board import GRID_APPEARANCES as WIDE_APPEARANCES
     from .wide_weather_board import validate_wide_board
 
@@ -533,6 +541,7 @@ def validate(doc, catalog):
                     "actionId",
                     "bindingId",
                     "headingId",
+                    "utilityCard",
                 ),
                 "value": (
                     "energyReading",
@@ -591,6 +600,7 @@ def validate(doc, catalog):
                         *WIDE_APPEARANCES,
                         *KIOSK_APPEARANCES,
                         *DARK_APPEARANCES,
+                        *UTILITY_APPEARANCES,
                     )
                     if kind == "grid"
                     else ("energyTopology",)
@@ -715,7 +725,12 @@ def validate(doc, catalog):
             validate_icon(node, path, doc["bindings"], assets)
         elif kind in ("tabs", "floorPlan"):
             spatial = kind == "floorPlan"
-            dark = node.get("appearance") == "darkOverviewTabs"
+            appearance = node.get("appearance")
+            tab_icons = (
+                DARK_ICONS
+                if appearance == "darkOverviewTabs"
+                else (UTILITY_ICONS if appearance == "utilitiesTabs" else ())
+            )
             limit = c["maxFloorRooms"] if spatial else 16
             require(
                 string(node["label"]),
@@ -738,12 +753,10 @@ def validate(doc, catalog):
                     ("id", "label", "root", "region")
                     if spatial
                     else ("id", "label", "root"),
-                    ("icon",) if dark else (),
+                    ("icon",) if tab_icons else (),
                 )
                 if "icon" in panel:
-                    require(
-                        panel["icon"] in DARK_ICONS, p + ".icon", "Unknown tab icon"
-                    )
+                    require(panel["icon"] in tab_icons, p + ".icon", "Unknown tab icon")
                 require(
                     identifier(panel["id"]) and panel["id"] not in ids,
                     p + ".id",
@@ -765,7 +778,7 @@ def validate(doc, catalog):
                 )
                 require(
                     node.get("appearance")
-                    in (None, *TAB_APPEARANCES, "darkOverviewTabs"),
+                    in (None, *TAB_APPEARANCES, "darkOverviewTabs", "utilitiesTabs"),
                     path + ".appearance",
                     "Unknown tab appearance",
                 )

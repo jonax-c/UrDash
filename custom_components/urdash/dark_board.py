@@ -51,10 +51,24 @@ def validate_dark(node, path, bindings, actions):
         )
     if node["type"] != "darkCard":
         return
+    from .utilities_board import ICONS as UTILITY_ICONS
+
+    utility = node.get("utilityCard")
+    if "utilityCard" in node:
+        at = path + ".utilityCard"
+        record(utility, at, ("style",), ("eyebrow",))
+        require(
+            utility["style"]
+            in ("reading", "badge", "stat", "battery", "resident", "equipment")
+            and node.get("display", "card") == "card",
+            at,
+            "Unknown utilities card presentation",
+        )
     require(
         node.get("display", "card") in ("card", "badge", "greeting")
-        and node.get("icon") in (None, *ICONS)
-        and node.get("tone", "neutral") in TONES,
+        and node.get("icon") in (None, *ICONS, *(UTILITY_ICONS if utility else ()))
+        and node.get("tone", "neutral")
+        in (*TONES, *(("green", "rose") if utility else ())),
         path,
         "Unknown dark card presentation",
     )
@@ -65,6 +79,12 @@ def validate_dark(node, path, bindings, actions):
         )
 
     require(short(node["label"]), path + ".label", "Expected a short card label")
+    if utility and "eyebrow" in utility:
+        require(
+            short(utility["eyebrow"]),
+            path + ".utilityCard.eyebrow",
+            "Expected a short secondary label",
+        )
     rows = node["rows"]
     require(
         isinstance(rows, list) and len(rows) <= 3,
@@ -93,6 +113,7 @@ def validate_dark(node, path, bindings, actions):
                     "suffix",
                     "on",
                     "off",
+                    "locale",
                 ),
             )
             if "text" in part:
@@ -124,8 +145,20 @@ def validate_dark(node, path, bindings, actions):
                 )
                 and all(
                     short(part[field])
-                    for field in ("unit", "prefix", "suffix", "on", "off")
+                    for field in ("prefix", "suffix", "on", "off")
                     if field in part
+                )
+                and (
+                    "locale" not in part
+                    or utility
+                    and kind == "number"
+                    and part["locale"] == "de-DE"
+                )
+                and (
+                    "unit" not in part
+                    or short(part["unit"])
+                    or utility
+                    and part["unit"] == ""
                 )
                 and (kind == "boolean" or not ({"on", "off"} & part.keys()))
                 and (kind == "number" or "unit" not in part),

@@ -165,6 +165,12 @@ input_boolean:
     name: Fixture heating
   emergency_switch:
     name: Fixture emergency switch state
+  utilities_pump:
+    name: Pumpe
+    initial: false
+  utilities_circuit:
+    name: Stromkreis
+    initial: true
   playing:
     name: Fixture playing
     initial: true

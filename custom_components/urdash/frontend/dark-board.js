@@ -56,6 +56,8 @@ export function darkCard(card, node, locale, timeZone, read, bind, dispose) {
   card.className = "dark-overview-card";
   card.dataset.darkDisplay = node.display ?? "card";
   card.dataset.darkTone = node.tone ?? "neutral";
+  const utility = node.utilityCard;
+  if (utility) card.dataset.utilityCard = utility.style;
   if (node.icon) {
     const icon = element("span", "dark-card-icon");
     icon.append(bundledTileIcon(node.icon));
@@ -63,6 +65,7 @@ export function darkCard(card, node, locale, timeZone, read, bind, dispose) {
   }
   const body = element("span", "dark-card-body");
   const heading = element(node.display === "greeting" ? "h2" : "span", "dark-card-title", node.label);
+  if (utility?.eyebrow) body.append(element("span", "utilities-eyebrow", utility.eyebrow));
   body.append(heading);
   if (node.headingId) {
     const update = () => {
@@ -83,7 +86,9 @@ export function darkCard(card, node, locale, timeZone, read, bind, dispose) {
     const timer = setInterval(update, 60000);
     dispose(() => clearInterval(timer));
   }
-  for (const row of node.rows) {
+  const rows = utility?.style === "equipment" && card.getAttribute("role") === "switch"
+    ? node.rows.slice(0, -1) : node.rows;
+  for (const row of rows) {
     const line = element("span", "dark-card-line");
     for (const part of row) {
       if ("text" in part) {
@@ -95,6 +100,25 @@ export function darkCard(card, node, locale, timeZone, read, bind, dispose) {
         const data = read(part.bindingId);
         if (data?.status !== "ready") {
           output.textContent = "—";
+          if (utility?.style === "battery") {
+            delete output.dataset.batteryStatus;
+          }
+          return;
+        }
+        if (utility?.style === "battery" && typeof data.value === "number" && data.unit === "%") {
+          const low = data.value < 20;
+          output.textContent = low ? "NIEDRIG" : "NORMAL";
+          output.dataset.batteryStatus = low ? "low" : "normal";
+          output.append(element("span", "dark-card-visually-hidden", " · " + data.value + " %"));
+          return;
+        }
+        if (utility && typeof data.value === "number") {
+          const number = formatTileValue(data, part.locale || "en-US", { digits: part.digits, unit: "" });
+          const unit = part.unit ?? data.unit;
+          output.textContent = (part.prefix ?? "") + number;
+          if (unit)
+            output.append(element("small", "utilities-unit", (part.compact ? "" : " ") + unit));
+          if (part.suffix) output.append(part.suffix);
           return;
         }
         const value = typeof data.value === "number"

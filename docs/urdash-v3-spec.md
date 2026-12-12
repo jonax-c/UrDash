@@ -1062,3 +1062,61 @@ and an optional `<room>_note` or `<room>_lights`. Room IDs are `living`,
 set `name="..."`, `price_title="..."` and `price_peak=...`. The price
 defaults are 0.70 for regular pricing and 2.20 for peak. Both generators
 keep approved bindings with the selected layout.
+
+### 008 heating and utilities
+
+“Heating and utilities board” composes one German utilities view from
+explicit `role=entity_id` assignments. Both generators can select the
+whole `utilitiesBoard` slot. The desktop canvas targets 1280 × 889.
+A narrow status strip shows local German date and time and an optional
+approved device battery reading. Below it, a fifth-width clock and
+navigation rail precedes four equal content columns. The default
+Heizung tab uses two columns for central heating and oil storage, the
+next column for humidity and energy, and the last for batteries and
+water. Six equipment cards fill a three-column, two-row area below
+the first three columns. Tablet uses two content columns and phone
+uses one, with the rail above the content at both widths.
+
+The rail uses native labelled tabs with visible focus, arrow keys,
+Home and End. Home and Übersichten show utility summaries. Flur, HWR,
+Garage and Werkstatt show their explicitly assigned devices when
+available. The clock, date and greeting follow the configured time
+zone. Up to two named residents can have approved home/away readings
+and bundled avatar artwork. The device battery and resident readings
+become unavailable when their bindings are revoked.
+
+The board reuses the live card fields, meters and approved actions.
+Utilities cards support reading, badge, statistic, battery, resident
+and equipment styles. An optional short eyebrow groups equipment and
+provides secondary text. A battery percentage uses a green NORMAL
+status from 20% upward and a low status below 20%, with the percentage
+available to assistive technology. Numeric fields may use German
+grouping or the dot-decimal display in the reference. A missing input
+shows a dash and keeps its position without selecting another entity.
+
+Roles `supply`, `return_temp`, `hot_water` and `heating_active` feed
+central heating. `oil_percent` drives both fills on a 0–100% range.
+`oil_liters`, `oil_level`, `oil_tank1` through `oil_tank3`,
+`oil_price`, `oil_year` and `oil_normal` provide separate readings.
+There is no inferred conversion from individual tank levels to volume.
+`humidity` and `warm` feed the climate card. `power`, `heating_energy`
+and `light_energy` feed energy. The six battery roles are
+`battery_burner`, `battery_pump`, `battery_circuit`,
+`battery_hot_water`, `battery_water` and `battery_thermostat`.
+`water_percent` drives the circular fill, while `water_year`,
+`water_day` and `water_temp` are independent readings. The circular
+fill uses a shallow wave and only the explicit percentage controls it.
+`meter_year` is an optional four-digit display label and defaults to
+an undated annual label.
+
+`burner`, `ignitions`, `pump`, `light`, `circuit`, `emergency`
+and `water_sensor` supply the equipment cards. Compatible, approved
+pump, light, circuit and emergency switch controls use native Boolean
+switch semantics, AN/AUS state text and preview simulation. Emergency
+keeps its green card surface even when its state is AUS. Read-only
+sensors never gain a command. `hall_light`, `garage_light`,
+`workshop_light` and `vacuum` are optional tab devices. Vacuum start
+retains the existing confirmation requirement. The rail accepts
+`resident_one`, `resident_two`, `resident_one_name="…"`,
+`resident_two_name="…"` and `device_battery`. Graphics use bundled
+vector symbols and CSS gradients.

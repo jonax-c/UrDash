@@ -66,8 +66,7 @@ const layouts = {
   },
   "007": { first: [".chart-bar", ".dark-hour-label", '[data-appearance="darkRooms"]', '[data-appearance="darkOverviewTabs"]'] },
   "008": {
-    first: ["time", '[data-shape="tank"]', '[data-shape="liquidCircle"]'],
-    dock: true,
+    first: [".utilities-clock", ".utilities-status-clock", '[data-shape="tank"]', '[data-shape="liquidCircle"]'],
   },
 };
 function expected(host, selectors) {
@@ -125,7 +124,7 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    if (["001", "002", "003", "004", "005", "006", "007"].includes(fixture.case)) {
+    if (["001", "002", "003", "004", "005", "006", "007", "008"].includes(fixture.case)) {
       assert.equal(info.columns, "");
       assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
       assert.equal(host.dataset.profile, type);
@@ -139,10 +138,11 @@ for (const fixture of report.cases) {
           : { phone: "dock", tablet: rule.tabletDock ? "dock" : "bar", desktop: "rail" }[type],
       );
     if (fixture.case === "008") {
-      const clock = host.querySelector(".dashboard-shell > time.dashboard-clock");
-      assert.ok(clock);
-      assert.equal(host.querySelectorAll("time.dashboard-clock").length, 1);
-      assert.ok(host.querySelector('[aria-label="Fixture emergency switch"]'));
+      assert.ok(host.hasAttribute("data-utilities-board"));
+      assert.equal(host.querySelectorAll("time.utilities-clock").length, 1);
+      assert.equal(host.querySelector('[role="tab"][aria-selected="true"]').textContent, "Heizung");
+      assert.match(styles, /utilitiesMatrix"\] \{\s*grid-template-columns: repeat\(4,/);
+      assert.match(styles, /data-profile="phone"\].*utilitiesMatrix.*grid-template-columns: minmax\(0, 1fr\)/);
     }
     if (fixture.case === "005") {
       const frame = host.querySelector('[data-appearance="wideFrame"]');
@@ -761,40 +761,71 @@ for (const fixture of report.cases) {
     previewBoard.dispose();
   }
   if (fixture.case === "008") {
-    assert.match(host.querySelector(".meter-liquid-wave path").getAttribute("d"), /^M0,/);
-    update(fixture.updates[0]);
-    assert.deepEqual(
-      [
-        ...host.querySelectorAll(
-          '.meter-track[data-shape="tank"],.meter-track[data-shape="bar"]',
-        ),
-      ].map((element) => element.style.getPropertyValue("--fraction")),
-      ["60%", "60%"],
-    );
-    assert.match(host.textContent, /86 %/);
-    assert.match(host.textContent, /72 %/);
-    assert.match(host.textContent, /130 m³/);
-    assert.match(host.textContent, /14 L/);
-    const emergency = host.querySelector('[aria-label="Fixture emergency switch"]');
-    assert.equal(emergency.checked, false);
-    assert.match(emergency.parentElement.textContent, /AUS/);
+    const heatingTab = host.querySelector('[role="tab"][aria-label="Heizung"]');
+    const heating = host.querySelector('[role="tabpanel"]:not([hidden])');
+    const oilFills = () => [...heating.querySelectorAll('.meter-track[data-shape="tank"],.meter-track[data-shape="bar"]')]
+      .map((element) => element.style.getPropertyValue("--fraction"));
+    assert.match(heating.querySelector(".meter-liquid-wave path").getAttribute("d"), /^M0,/);
+    assert.deepEqual(oilFills(), ["36%", "36%"]);
+    update(fixture.updates.find((event) => event.values[fixture.oilBinding]?.value === 60));
+    assert.deepEqual(oilFills(), ["60%", "60%"]);
+    assert.match(heating.textContent, /Vorlauf33\.2 °C.*Rücklauf30\.7 °C.*Warmwasser39\.9 °C/);
+    assert.match(heating.textContent, /Heizöl-Tank.*2\.182 Liter.*547 mm.*532.*559.*550.*123\.3.*593/);
+    assert.match(heating.textContent, /Luftfeuchte64 %.*Klima.*warm.*Energie.*2 W.*93\.16 kWh.*0\.81 kWh/);
+    assert.match(heating.textContent, /Jahresverbrauch 202634\.008 m³.*Tagesverbrauch18 L.*25\.1 °C/);
+    assert.match(host.querySelector('[data-appearance="utilitiesResidents"]').textContent, /FrankZuhause.*NicoleUnterwegs/);
+    assert.equal(heating.querySelectorAll('[data-battery-status="normal"]').length, 6);
+    const battery = heating.querySelector('[data-utility-card="battery"] .dark-card-reading');
+    assert.match(battery.textContent, /NORMAL.*86 %/);
+    update({ kind: "update", revisionId: snapshot.revisionId, values: {
+      [fixture.batteryBinding]: { status: "ready", value: 12, unit: "%" },
+    } });
+    assert.equal(battery.dataset.batteryStatus, "low");
+    update({ kind: "update", revisionId: snapshot.revisionId, values: {
+      [fixture.batteryBinding]: { status: "unavailable" },
+    } });
+    assert.equal(battery.textContent, "—");
+    assert.equal(battery.hasAttribute("data-battery-status"), false);
+    const emergency = heating.querySelector('[aria-label="Notschalter"]');
+    assert.equal(emergency.getAttribute("aria-checked"), "false");
+    assert.match(emergency.querySelector(".utility-switch-state").textContent, /AUS/);
     assert.equal(host.dataset.colorScheme, "dark");
-    assert.equal(emergency.parentElement.style.background, "#1a4b3b");
-    const sections = [...host.querySelector(".dashboard-content").children];
-    assert.deepEqual(sections.map((section) => section.querySelector("h3").textContent), [
-      "Heating",
-      "Oil storage",
-      "Battery",
-      "Utilities",
-      "Equipment",
-    ]);
+    assert.equal(emergency.dataset.darkTone, "green");
+    assert.deepEqual([...heating.querySelectorAll('[role="switch"]')].map((item) => item.getAttribute("aria-label")),
+      ["Pumpe", "Licht", "Stromkreis", "Notschalter"]);
     const on = fixture.updates.find(
       (event) => event.values[fixture.emergencyBinding]?.value === true,
     );
     assert.ok(on);
     update(on);
-    assert.equal(emergency.checked, true);
-    assert.match(emergency.parentElement.textContent, /AN/);
+    assert.equal(emergency.getAttribute("aria-checked"), "true");
+    assert.match(emergency.querySelector(".utility-switch-state").textContent, /AN/);
+    const tabs = snapshot.document.views[0].root.children.find((node) => node.type === "tabs");
+    const equipment = tabs.panels.find((panel) => panel.id === "heating").root.children
+      .find((node) => node.appearance === "utilitiesEquipment");
+    const pumpAction = equipment.children.find((node) => node.bindingId === fixture.pumpBinding).actionId;
+    await heating.querySelector('[aria-label="Pumpe"]').onclick();
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, pumpAction, true]);
+    heatingTab.focus();
+    heatingTab.onkeydown(new env.KeyboardEvent("keydown", { key: "ArrowUp" }));
+    assert.equal(document.activeElement.textContent, "HWR");
+    assert.ok(heating.hidden);
+    const vacuumStart = host.querySelector('[role="tabpanel"]:not([hidden]) button[data-utility-card]');
+    await vacuumStart.onclick();
+    const vacuumStartAction = tabs.panels.find((panel) => panel.id === "utility").root.children
+      .find((node) => node.label === "Reinigung starten").actionId;
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, vacuumStartAction, null, "confirm"]);
+    const preview = document.createElement("section");
+    const announcements = [];
+    const previewBoard = new Dashboard(preview, contract, () => assert.fail("Preview sent a device action"),
+      (message) => announcements.push(message), true, "en", undefined, "Asia/Taipei");
+    previewBoard.event(structuredClone(fixture.snapshot));
+    const pump = preview.querySelector('[aria-label="Pumpe"]');
+    await pump.onclick();
+    assert.equal(pump.getAttribute("aria-checked"), "true");
+    assert.match(pump.querySelector(".utility-switch-state").textContent, /AN · Simulated/);
+    assert.match(announcements.at(-1), /Simulated · Pumpe.*true/);
+    previewBoard.dispose();
   }
   dashboard.dispose();
   host.remove();
