@@ -1034,6 +1034,8 @@ export class Dashboard {
     } else if (style.variant === "history") {
       const icon = el("span"), text = el("span");
       icon.className = "history-light-icon";
+      text.className = "history-light-text";
+      caption.className = "history-light-caption";
       icon.setAttribute("aria-hidden", "true");
       icon.append(bundledTileIcon(style.icon));
       text.append(el("strong", node.label), caption);

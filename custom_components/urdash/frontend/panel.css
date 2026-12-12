@@ -2134,6 +2134,21 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   height: auto;
   color: #e3ad25;
 }
+.sensor-greeting-icon {
+  position: relative;
+}
+.sensor-greeting-icon:has(> svg[data-icon="historySun"] + svg[data-icon="cloud"]) {
+  inline-size: calc(42 * var(--history-unit));
+}
+.sensor-greeting-icon > svg[data-icon="historySun"] + svg[data-icon="cloud"] {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 73%;
+  color: #bbcbd4;
+}
+.sensor-greeting-icon > svg[data-icon="historySun"] + svg[data-icon="cloud"] .tile-icon-outline {
+  fill: #f5fafc;
+}
 .sensor-greeting-degrees {
   font-size: max(13px, calc(19 * var(--history-unit)));
 }
@@ -2272,15 +2287,23 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   font-size: max(14px, calc(20 * var(--history-unit)));
   line-height: 1.18;
 }
-[data-appearance="sensorHistoryLight"] > button[data-variant="history"] :is(strong, [id^="tile-caption"]) {
+[data-appearance="sensorHistoryLight"] button[data-variant="history"] :is(.history-light-text, .history-light-caption) {
+  color: var(--history-ink);
+  line-height: inherit;
+  text-align: start;
+}
+[data-appearance="sensorHistoryLight"] button[data-variant="history"] .history-light-text {
+  font-size: inherit;
+}
+[data-appearance="sensorHistoryLight"] :is(.history-light-text > strong, .history-light-caption) {
   display: block;
   white-space: normal;
 }
-[data-appearance="sensorHistoryLight"] > button[data-variant="history"] [id^="tile-caption"] {
+[data-appearance="sensorHistoryLight"] .history-light-caption {
   margin-top: calc(3 * var(--history-unit));
   font-size: max(12px, calc(18 * var(--history-unit)));
 }
-.history-light-icon {
+[data-appearance="sensorHistoryLight"] button[data-variant="history"] .history-light-icon {
   position: relative;
   display: grid;
   flex-shrink: 0;
@@ -2305,7 +2328,7 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
   background: currentColor;
   box-shadow: 0 2px #e8e8e8;
 }
-[data-variant="history"][aria-checked="true"] .history-light-icon {
+[data-appearance="sensorHistoryLight"] button[data-variant="history"][aria-checked="true"] .history-light-icon {
   color: #ec854d;
   background: #ffe8dc;
 }

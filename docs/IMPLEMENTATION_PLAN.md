@@ -466,3 +466,9 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 `make check` 退出 0，Python 74/74、DOM 27/27、lint、建置、封包與八案 HA 整合通過。實測 72.1°F→73.2°F→72.1°F 與獨立 88% 濕度、四個參考極值時間、缺值斷線、亮度從 Off 調至 10% 時鄰燈維持 Off，以及後續單獨切換鄰燈。001–003、005–008 的 DOM 摘要與 18144 相同。18123 已部署至 PID `7443`，九個既有專案的草稿及發布版本指向相符，OpenAI provider 啟用。[測試紀錄](../.cache/reference-004-mobile-final-check.log) · [部署紀錄](../.cache/reference-004-mobile-deploy.log)
 
 18145 獨立擷取 HA PID `7428`，HTTP、CSS／JS 封包和預覽、發布 WebSocket 快照均核對。**004 待監督者 575×1280 並排判定。** M3 延後清單維持。[18145 重拍交接](M3_VISUAL_EVIDENCE.md#004-整頁-18145-擷取交接)
+
+#### 18145 並排複查與 18146 修正
+
+監督者確認上半部構圖已對齊，接受活時鐘相差一分鐘及省略手機系統列。燈具名稱和狀態原本受共用白字樣式影響，改為圖示右側黑字，575 px 時名稱 20 px、狀態 18 px。004 擷取 fixture 使用每小時兩筆 Recorder 讀值，驗得兩條歷史各 24 個連續小時桶及原有四組極值時間。平滑曲線和橘／藍漸層延伸到卡底，獨立 DOM 回歸仍驗真缺值會斷開。問候卡多雲時繪製黃色太陽與淡色雲。
+
+`make check` 退出 0，Python 74/74、DOM 27/27，lint、建置、封包與八案 HA 整合通過。001–003、005–008 的 DOM 摘要與 18145 逐案一致。18123 已部署至 PID `8044`，九個既有專案的草稿及發布指向相符，OpenAI provider 啟用。18146 擷取 HA PID `8025`，HTTP、封包資源與預覽／發布快照已查驗。**修正版待並排重拍。** M3 延後清單維持。[測試紀錄](../.cache/reference-004-followup-final-check.log) · [部署紀錄](../.cache/reference-004-followup-final-deploy.log) · [18146 重拍交接](M3_VISUAL_EVIDENCE.md#004-修正版-18146-重拍交接)

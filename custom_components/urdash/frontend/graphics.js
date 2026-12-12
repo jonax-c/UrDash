@@ -631,7 +631,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     if (!run.length) return;
     const [first] = run,
       last = run.at(-1);
-    const path = chartPath(run, node.interpolation === "smooth", node.widgetChart?.display === "focus");
+    const path = chartPath(run, node.interpolation === "smooth", node.widgetChart?.display === "focus" || Boolean(node.sensorCard));
     if (node.shape === "area") {
       const fill = svg("path", {
         d: `${path} L${last[0]},${baseline} L${first[0]},${baseline} Z`,

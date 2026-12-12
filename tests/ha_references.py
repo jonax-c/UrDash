@@ -703,7 +703,7 @@ async def verify_references(
             72.1,
             (63.1, occurrence(4, 10)),
             (82.2, occurrence(12, 43)),
-            13,
+            (72.5, 80.5, 77.5, 72.4, 72.0, 66.0, 66.3, 72.0),
         ),
         (
             humidity,
@@ -712,24 +712,21 @@ async def verify_references(
             88,
             (58, occurrence(11, 29)),
             (94, occurrence(20, 23)),
-            11,
+            (73, 61, 66, 73, 87, 89, 89, 87),
         ),
     )
     changes = []
-    for entity, label, unit, current, low, high, gap in histories:
+    for entity, label, unit, current, low, high, shape in histories:
+        # Two samples per hour keep the capture's rolling buckets populated.
+        # Separately timestamped extrema retain their exact occurrence times.
         samples = []
-        for offset in range(23, 0, -1):
-            stamp = anchor - timedelta(hours=offset, minutes=30)
-            if offset == gap or any(
-                abs(stamp - point[1]) < timedelta(minutes=45) for point in (low, high)
-            ):
-                continue
-            value = (
-                round(80 - 0.62 * (23 - offset), 1)
-                if entity == temperature
-                else 61 + (23 - offset)
-            )
-            samples.append((value, stamp))
+        for index in range(48):
+            stamp = anchor - timedelta(minutes=1435 - index * 30)
+            segment, fraction = divmod(index * (len(shape) - 1), 48)
+            start, end = shape[segment : segment + 2]
+            value = start + (end - start) * fraction / 48
+            # Distinguish repeats on plateaus so HA records each sample.
+            samples.append((round(value, 2) + (index + 1) / 10000, stamp))
         recorded = sorted([*samples, low, high], key=lambda sample: sample[1])
         for value, _ in recorded:
             await qa.state(entity, value, label, unit)
@@ -765,11 +762,8 @@ async def verify_references(
         assert result["unit"] == unit
         for key, (_, stamp) in (("min", low), ("max", high)):
             assert datetime.fromisoformat(result["extrema"][key]["time"]) == stamp
-        present = [
-            i for i, point in enumerate(result["points"]) if point["value"] is not None
-        ]
-        assert len(present) >= 18
-        assert len(present) < present[-1] - present[0] + 1
+        assert len(result["points"]) == 24
+        assert all(point["value"] is not None for point in result["points"])
     assert qa.snapshot["values"][qa.binding(sconce, field="power")]["value"] is False
     await qa.invoke(dimmer, "set_brightness", 18)
     await qa.update(qa.binding(dimmer, field="brightness"), 18)
@@ -790,7 +784,7 @@ async def verify_references(
     cases.append(
         await qa.finish(
             "Backyard 72.1°F and humidity 88% from independent live bindings",
-            "Two true Recorder histories with reference extrema, occurrence times and gaps",
+            "Two 24-bucket continuous Recorder histories with exact reference extrema and occurrence times",
             "Brightness resumes at 10% from off without changing the adjacent sconce",
         )
     )

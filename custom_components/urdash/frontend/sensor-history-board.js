@@ -42,6 +42,7 @@ export function sensorGreeting(node, locale, timeZone, read, bind, dispose) {
   const conditions = document.createElement("div");
   const icon = document.createElement("span");
   const degrees = document.createElement("span");
+  icon.className = "sensor-greeting-icon";
   conditions.className = "sensor-greeting-weather";
   degrees.className = "sensor-greeting-degrees";
   const label = document.createElement("span");
@@ -72,9 +73,15 @@ export function sensorGreeting(node, locale, timeZone, read, bind, dispose) {
     if (condition?.status === "ready") {
       icon.setAttribute("role", "img");
       icon.setAttribute("aria-label", weather.label);
-      const variant = ["sunny", "partlycloudy", "clear-night"].includes(condition.value) ? "sunCloud"
-        : ["rainy", "pouring", "lightning-rainy"].includes(condition.value) ? "rainCloud" : "cloud";
-      icon.append(bundledTileIcon(variant));
+      if (condition.value === "partlycloudy") {
+        icon.append(bundledTileIcon("historySun"), bundledTileIcon("cloud"));
+      } else if (condition.value === "clear-night") {
+        icon.textContent = weather.glyph;
+      } else {
+        const variant = condition.value === "sunny" ? "historySun"
+          : ["rainy", "pouring", "lightning-rainy"].includes(condition.value) ? "rainCloud" : "cloud";
+        icon.append(bundledTileIcon(variant));
+      }
     } else {
       icon.removeAttribute("role");
       icon.removeAttribute("aria-label");

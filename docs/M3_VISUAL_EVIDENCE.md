@@ -431,3 +431,9 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 對照 [575×1280 原圖](reference-examples/004-mobile-sensor-history.jpg)。擷取時鐘固定為 `Monday, August 31` 的 `08:51 AM`，問候使用 `Jeremy`。HA 資料為 Backyard `72.1°F`（`63.1°F / 4:10 AM`、`82.2°F / 12:43 PM`）、Humidity `88%`（`58% / 11:29 AM`、`94% / 8:23 PM`）。兩張卡各用自己的 Recorder 曲線及極值。Living Room 的主燈是 `10%`，旁邊的壁燈是 `Off`。圖表保留真實缺值，曲線會隨資料改變。已知差距為內建天氣與燈具圖示、字體替代及裝置狀態列；Home 帶僅顯示儀表板時鐘，無手機電量與訊號圖示。
 
 尾網 `http://100.83.197.1:18145/urdash` 選 **Reference 004**。發布路徑 `/urdash/7ee8ec1ed07d45a9a04fcbe0183281be`，兩種模式共用 revision `9dd7b0c36c844b7cbb6100d62c5c43a0`。轉送到 `127.0.0.1:18145`，以 `tests/m3_capture.py --case 004` 擷取 575×1280 和 390 px 的 Home 預覽、發布共四張，回傳到 `.cache/reference-004-mobile-captures/`。並排核對卡片邊界、數字與時間層級、漸層及亮度軌道。發布可用鍵盤或拖動調光並核對壁燈狀態，預覽應顯示 Simulated。**待並排驗證。** [八案證據](../.cache/reference-004-mobile-evidence/evidence.json) · [擷取索引](../.cache/reference-004-mobile-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-004-mobile-login.json)
+
+## 004 修正版 18146 重拍交接
+
+監督者並排確認 18145 上半部構圖已對齊。18146 請核對 Living Room 兩列右側的黑字 `Living room light switch / 10%` 與 `Living room sconce switch / Off`、Backyard 橘色及 Humidity 藍色連續平滑面積曲線，以及問候卡的黃色太陽與淡色雲。兩條 Recorder 歷史各有 24 個連續小時桶，保留四組極值及其發生時間。頂欄維持活時鐘，手機系統列差距已接受。
+
+尾網 `http://100.83.197.1:18146/urdash` 選 **Reference 004**。發布路徑 `/urdash/63bb9f3099184ba3942b0e4317e28452`，預覽與發布均為 revision `1b2e7d45b0624f3bb1690c35efe2ab00`。轉送至 `127.0.0.1:18146`，以 `tests/m3_capture.py --case 004` 擷取 575×1280 和 390 px 的 Home 預覽與發布共四張，回傳至 `.cache/reference-004-followup-final-captures/`。**待並排複驗。** [八案證據](../.cache/reference-004-followup-final-evidence/evidence.json) · [擷取索引](../.cache/reference-004-followup-final-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-004-followup-final-login.json)

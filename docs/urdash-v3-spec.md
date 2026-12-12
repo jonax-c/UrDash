@@ -851,7 +851,8 @@ Do not present synthetic battery or network telemetry from the host phone.
 - `sensorGreeting` accepts an optional bounded literal `name`, an approved
   weather condition binding and an optional numeric `temperatureId`. The
   HA timezone sets the greeting, 12-hour clock and weekday/date. Show the
-  weather icon and available temperature; a missing temperature uses the
+  weather icon and available temperature. Partly cloudy layers a yellow sun
+  behind a pale cloud. A missing temperature uses the
   reference's degree-only mark with an unavailable accessible label. A
   literal name is shared with the revision. It does not come from the viewer.
 - An area chart with `sensorCard: {readingId, icon, digits}` uses a current
@@ -862,8 +863,9 @@ Do not present synthetic battery or network telemetry from the host phone.
   humidity trace. Give each an independent fade to the baseline and retain
   all gaps and the keyboard-accessible data table. For missing data use a
   placeholder and never attribute an occurrence time to an aggregate.
-- A light row shows a native switch tile and a full-width amber or gray
-  track. Power takes precedence in the summary (`Off` beats a retained
+- A light row shows a native switch tile with dark, start-aligned name
+  and state beside its icon and a full-width amber or gray track.
+  Power takes precedence in the summary (`Off` beats a retained
   brightness). A dimmable light has a native horizontal range connected to
   its own brightness action. It can turn the light on when moved above
   zero, using HA's existing brightness operation. A pure on/off light has

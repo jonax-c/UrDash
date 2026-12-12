@@ -399,7 +399,9 @@ for (const fixture of report.cases) {
     const hero = host.querySelector(".sensor-greeting");
     assert.equal(hero.querySelector("strong").textContent, "Jeremy");
     assert.match(hero.querySelector("time").textContent, /^(0[1-9]|1[0-2]):[0-5]\d\s?[AP]M/);
-    assert.equal(hero.querySelector('[role="img"]').getAttribute("aria-label").toLowerCase(), "partly cloudy");
+    const artwork = hero.querySelector('[role="img"]');
+    assert.equal(artwork.getAttribute("aria-label").toLowerCase(), "partly cloudy");
+    assert.deepEqual([...artwork.querySelectorAll("svg")].map((icon) => icon.dataset.icon), ["historySun", "cloud"]);
     const cards = [...host.querySelectorAll("[data-appearance=sensorHistoryPair] .sensor-history-card")];
     assert.deepEqual(cards.map((card) => card.querySelector("h3").textContent), ["Backyard", "Humidity"]);
     assert.deepEqual(cards.map((card) => card.querySelector(".sensor-card-current").textContent), ["72.1°F", "88%"]);
@@ -411,11 +413,19 @@ for (const fixture of report.cases) {
       assert.deepEqual([...card.querySelectorAll(".sensor-card-extrema dd")].map((dd) =>
         dd.textContent.replace(/\s+/g, " ")), expectedExtrema[index]);
       assert.equal(card.querySelectorAll(".sensor-card-extrema time[datetime]").length, 2);
-      assert.ok(card.querySelectorAll(".chart-area").length >= 2);
-      assert.match(card.querySelector(".chart-line").getAttribute("d"), / C/);
+      assert.equal(card.querySelectorAll(".chart-area").length, 1);
+      const line = card.querySelector(".chart-line");
+      assert.match(line.getAttribute("d"), /^M0,[\d.]+ C.* 320,[\d.]+$/);
+      assert.equal(card.querySelector("stop").getAttribute("stop-color"), ["#E98550", "#46A5D9"][index]);
       assert.match(card.querySelector(".chart-area").style.fill, /^url\(#chart-paint-/);
       assert.equal(card.querySelector(".chart-svg").getAttribute("preserveAspectRatio"), "none");
-      assert.match(card.querySelector("details tbody").textContent, /Missing/);
+      const node = snapshot.document.views[0].root.children[1].children[index];
+      const gapped = structuredClone(fixture.series[node.bindingId]);
+      gapped.points[12].value = null;
+      const missing = document.createElement("div");
+      drawChart(missing, node, gapped, "en");
+      assert.equal(missing.querySelectorAll(".chart-area").length, 2);
+      assert.match(missing.querySelector("details tbody").textContent, /Missing/);
     }
     assert.notEqual(cards[0].querySelector(".chart-line").style.stroke, cards[1].querySelector(".chart-line").style.stroke);
     assert.match(styles, /\[data-appearance="sensorHistoryPair"\] \{\s*grid-template-columns: repeat\(2,/);
@@ -424,6 +434,19 @@ for (const fixture of report.cases) {
     const level = host.querySelector("[data-history-level] input");
     assert.equal(dimmer.textContent, "Living room light switch10%");
     assert.equal(sconce.textContent, "Living room sconce switchOff");
+    const panelStyles = document.createElement("style");
+    panelStyles.textContent = styles;
+    document.head.append(panelStyles);
+    for (const row of [dimmer, sconce]) {
+      for (const selector of [".history-light-text", ".history-light-caption"]) {
+        const textStyle = env.getComputedStyle(row.querySelector(selector));
+        assert.match(textStyle.color, /^(#151921|rgb\(21, 25, 33\))$/);
+        assert.equal(textStyle.textAlign, "start");
+      }
+    }
+    assert.match(env.getComputedStyle(dimmer.querySelector(".history-light-icon")).color, /^(#ec854d|rgb\(236, 133, 77\))$/);
+    assert.match(env.getComputedStyle(sconce.querySelector(".history-light-icon")).color, /^(#66696b|rgb\(102, 105, 107\))$/);
+    panelStyles.remove();
     assert.equal(sconce.getAttribute("aria-checked"), "false");
     assert.equal(level.value, "10");
     assert.equal(level.parentElement.style.getPropertyValue("--history-level"), "10%");
