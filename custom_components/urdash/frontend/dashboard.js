@@ -11,6 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
+import { kioskHeader, kioskDetails } from "./kiosk-board.js";
 import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
@@ -103,6 +104,7 @@ export class Dashboard {
       this.host.toggleAttribute("data-sculpted-board", doc.theme.sculptedBoard === true);
       this.host.toggleAttribute("data-sensor-history", doc.theme.sensorHistoryBoard === true);
       this.host.toggleAttribute("data-wide-weather", doc.theme.wideWeatherBoard === true);
+      this.host.toggleAttribute("data-room-ev-kiosk", doc.theme.roomEVKiosk === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -264,6 +266,9 @@ export class Dashboard {
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
     }
+    if (node.type === "kioskHeader")
+      return kioskHeader(node, this.timeZone, (id) => this.values[id], (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
+    if (node.type === "kioskGlyph") return bundledTileIcon(node.icon);
     if (node.type === "wideWeather") {
       const revision = this.revision;
       return wideWeather(node, this.locale, this.timeZone, (id) => this.values[id], (id, update) => this.bind(id, update),
@@ -498,7 +503,7 @@ export class Dashboard {
       if (node.disabledReason) {
         const disabled = el("div");
         button.disabled = true;
-        if (node.controlIcon) {
+        if (node.controlIcon || parentAppearance?.startsWith("kiosk")) {
           button.title = node.disabledReason;
           return button;
         }
@@ -542,12 +547,13 @@ export class Dashboard {
     if (node.readout) return this.readout(node);
     if (node.switchTile) return this.switchTile(node);
     const card = el(
-      node.type === "value" || node.type === "meter" ? "div" : "label",
+      node.type === "value" || node.type === "meter" || node.kioskSteps ? "div" : "label",
     );
     card.className = "tile";
     const out = el("span");
     out.className = "reading-value";
     card.append(styleLabel(el("strong", node.label), node.typography), out);
+    if (node.kioskNumber?.icon) card.prepend(bundledTileIcon(node.kioskNumber.icon));
     if (node.sculptedTemperature) card.dataset.sculptedTemperature = "";
     if (node.historyLevel) card.dataset.historyLevel = "";
     if (node.sculptedLevel) {
@@ -566,6 +572,19 @@ export class Dashboard {
     const slider = node.type === "slider";
     const volume = parentAppearance === "wideMediaControls" && wideVolumeControl(card, slider);
     const compactHumidity = parentAppearance === "wideBathroom";
+    const steps = node.kioskSteps ? [el("button", "+"), el("button", "−")] : null;
+    let stepTimeout, stepDisposed = false;
+    if (steps) {
+      card.classList.add("kiosk-stepper");
+      for (const [index, button] of steps.entries()) {
+        button.type = "button";
+        button.setAttribute("aria-label", node.label + (index ? " verringern" : " erhöhen"));
+      }
+      this.charts.push(() => {
+        stepDisposed = true;
+        clearTimeout(stepTimeout);
+      });
+    }
     let input,
       dragging = false,
       pending = false,
@@ -616,6 +635,11 @@ export class Dashboard {
           : 0;
         showFraction(Math.max(0, Math.min(1, fraction)));
       }
+      if (node.kioskNumber) value = ready && Number.isFinite(displayed)
+        ? formatTileValue(data, "de-DE", { digits: node.kioskNumber.digits ?? 0, compactUnit: node.kioskNumber.compact }) : "—";
+      if (parentAppearance === "kioskEquipmentReadout" && ready && typeof displayed === "boolean")
+        value = displayed ? "Ein" : "Aus";
+      if (steps && ready) value = String(displayed);
       if (node.sculptedTemperature && ready)
         value = formatTileValue(data, this.locale, { digits: 0, unit: "°", compactUnit: true });
       if (node.sculptedLevel) {
@@ -650,10 +674,16 @@ export class Dashboard {
         volume.output.textContent = text;
         volume.action.setAttribute("aria-label", text === "—" ? "Volume unavailable" : "Volume " + text);
       }
+      if (steps) out.dataset.live = String(ready && sliderValue === null);
       if (!input) return;
       if (node.sculptedLevel || node.historyLevel) input.setAttribute("aria-valuetext", value);
       input.disabled =
         !ready || (pending && !slider) || limits?.enabled === false;
+      if (steps) {
+        const blocked = input.disabled || pending || (!this.preview && sliderValue !== null);
+        steps[0].setAttribute("aria-disabled", String(blocked || displayed >= Number(input.max)));
+        steps[1].setAttribute("aria-disabled", String(blocked || displayed <= Number(input.min)));
+      }
       if (ready && !dragging) {
         if (node.type === "switch") input.checked = data.value;
         else input.value = displayed;
@@ -747,11 +777,31 @@ export class Dashboard {
         } finally {
           pending = false;
           update();
+          if (steps && !stepDisposed && !this.preview && sliderValue !== null) {
+            clearTimeout(stepTimeout);
+            stepTimeout = setTimeout(() => {
+              sliderValue = null;
+              update();
+            }, 3000);
+          }
         }
       };
       card.append(input);
+      if (steps) {
+        input.hidden = true;
+        for (const [index, button] of steps.entries()) {
+          button.onclick = () => {
+            if (button.getAttribute("aria-disabled") === "true") return;
+            const next = Number(input.value) + (index ? -1 : 1) * Number(input.step);
+            input.value = Math.max(Number(input.min), Math.min(Number(input.max), Number(next.toPrecision(12))));
+            void input.onchange();
+          };
+        }
+        card.append(...steps);
+      }
     }
     this.bind(node.bindingId, () => {
+      if (steps) clearTimeout(stepTimeout);
       if (!dragging || this.values[node.bindingId]?.status !== "ready")
         sliderValue = null;
       update();
@@ -766,6 +816,7 @@ export class Dashboard {
     const button = el("button", "Open details");
     button.setAttribute("aria-label", `Open ${node.label} details`);
     tile.append(el("h3", node.label), state, button);
+    const renderKioskDetails = node.kioskDetails && kioskDetails(tile, state, button, node.kioskDetails, this.timeZone);
     let open = false;
     let disposed = false;
     let pending = false;
@@ -779,7 +830,8 @@ export class Dashboard {
       button.disabled = !ready() || pending;
       state.textContent = ready() ? reading.value : "Unavailable";
       if (!ready()) close();
-      if (ready() && reading.startsAt) {
+      if (renderKioskDetails) renderKioskDetails(ready() ? reading : null);
+      else if (ready() && reading.startsAt) {
         const date = new Date(reading.startsAt);
         if (!Number.isNaN(date.valueOf())) {
           const time = new Intl.DateTimeFormat(this.locale, {
@@ -810,7 +862,7 @@ export class Dashboard {
         if (!disposed) update();
       }
     };
-    this.bind(node.bindingId, update);
+    if (node.bindingId) this.bind(node.bindingId, update);
     this.detailClosers.set(tile, close);
     this.charts.push(() => {
       disposed = true;
@@ -875,6 +927,7 @@ export class Dashboard {
       nav = el("div");
     const spatial = node.type === "floorPlan";
     container.className = spatial ? "floor-plan" : "tile";
+    if (node.appearance) container.dataset.appearance = node.appearance;
     nav.setAttribute("role", "tablist");
     nav.setAttribute("aria-label", node.label);
     container.append(nav);
@@ -968,7 +1021,8 @@ export class Dashboard {
       nav.append(button);
       container.append(body);
     });
-    activate(Math.min(this.selectedTabs.get(node.id) ?? 0, panels.length - 1));
+    const initial = Math.max(0, node.panels.findIndex((panel) => panel.id === node.initialPanel));
+    activate(Math.min(this.selectedTabs.get(node.id) ?? initial, panels.length - 1));
     return container;
   }
   readout(node) {
@@ -1060,6 +1114,8 @@ export class Dashboard {
       art.className = "wide-lamp-visual";
       art.setAttribute("aria-hidden", "true");
       button.append(wideIcon(style.icon === "bulb" ? "bulbOutline" : style.icon), kicker, label, caption, art);
+    } else if (style.variant === "kiosk" || style.variant === "kioskPower") {
+      button.append(bundledTileIcon(style.icon), el("strong", node.label), caption);
     } else if (style.variant === "history") {
       const icon = el("span"), text = el("span");
       icon.className = "history-light-icon";

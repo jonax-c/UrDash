@@ -1,6 +1,15 @@
 const SVG = "http://www.w3.org/2000/svg";
 
 const outlines = {
+  tv: "M4 8h24v18H4ZM12 30h8m-4-4v4M11 2l5 6 5-6",
+  robot: "M2 18a14 10 0 1 1 28 0 14 10 0 1 1-28 0Zm10 0a4 3 0 1 1 8 0 4 3 0 1 1-8 0Z",
+  fan: "M7 13a9 9 0 0 1 18 0v4a9 9 0 0 1-18 0Zm4 0a5 5 0 0 1 10 0v4a5 5 0 0 1-10 0Zm1 12v5h8v-5",
+  camera: "M3 8h19l7 5-10 6H3Zm6 11v6m0 0 8 3",
+  calendar: "M4 7h24v22H4ZM4 13h24M9 3v8m14-8v8",
+  broom: "m25 3-9 13m-4-2 7 5-5 9-11-8Zm-7 8 9 7",
+  moon: "M27 20A12 12 0 0 1 12 5a12 12 0 1 0 15 15Z",
+  power: "M16 3v11m-7-7a11 11 0 1 0 14 0",
+
   dumbbell: "M2 12v8m4-10v12m20-12v12m4-10v8M6 16h20",
   laptop: "M5 23V8a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v15M3 24h26M8 22h16",
   refresh: "M28 11A13 13 0 0 0 3 15m1 6a13 13 0 0 0 25-4m-7-7h6V4M4 28v-7h7",

@@ -176,7 +176,14 @@ def validate_list(node, path, bindings):
 def extra_bindings(node):
     if card := node.get("sensorCard"):
         yield card["readingId"]
-    for key in ("temperatureId", "humidityId", "hourlyId", "dailyId"):
+    for key in (
+        "temperatureId",
+        "humidityId",
+        "hourlyId",
+        "dailyId",
+        "residentOneId",
+        "residentTwoId",
+    ):
         if ref := node.get(key):
             yield ref
     if forecast := node.get("forecastId"):

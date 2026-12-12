@@ -57,12 +57,17 @@ def project_view(hass, records, pid, user, preview):
                     or key == "temperatureId"
                     and value in values
                 }
-            if node["type"] == "sensorGreeting":
+            if node["type"] in ("kioskHeader", "sensorGreeting") or node.get(
+                "kioskDetails"
+            ):
                 return {
                     key: value
                     for key, value in node.items()
                     if key != "bindingId"
-                    and (key != "temperatureId" or value in values)
+                    and (
+                        key not in ("temperatureId", "residentOneId", "residentTwoId")
+                        or value in values
+                    )
                 }
             if node["type"] == "widgetHeading":
                 return {
@@ -71,7 +76,15 @@ def project_view(hass, records, pid, user, preview):
                 }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
-        for key in ("temperatureId", "humidityId", "hourlyId", "dailyId", "forecastId"):
+        for key in (
+            "temperatureId",
+            "humidityId",
+            "hourlyId",
+            "dailyId",
+            "forecastId",
+            "residentOneId",
+            "residentTwoId",
+        ):
             if result.get(key) not in values:
                 result.pop(key, None)
         if "actionId" in node and node["actionId"] not in actions:
@@ -85,6 +98,7 @@ def project_view(hass, records, pid, user, preview):
                 return {"type": "text", "id": node["id"], "text": "Unavailable"}
             if "switchTile" not in node:
                 result["type"] = "value"
+                result.pop("kioskSteps", None)
             del result["actionId"]
         if (tile := result.get("switchTile")) and tile.get(
             "captionBindingId"

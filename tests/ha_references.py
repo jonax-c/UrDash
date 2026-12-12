@@ -41,7 +41,15 @@ WIDE_PHOTOS = {
     "Kitchen photo": "005-kitchen.png",
     "Bedroom photo": "005-bedroom.png",
 }
-PHOTO_FILES = {**APPROVED_PHOTOS, **WIDE_PHOTOS}
+KIOSK_PHOTOS = {
+    "Kiosk TV": "006-tv.png",
+    "Kiosk vacuum": "006-vacuum.png",
+    "Kiosk cars": "006-ev.png",
+    "Kiosk bulb": "006-bulb.png",
+    "Kiosk fan": "006-fan.png",
+    "Kiosk camera": "006-camera.png",
+}
+PHOTO_FILES = {**APPROVED_PHOTOS, **WIDE_PHOTOS, **KIOSK_PHOTOS}
 
 
 class Reference:
@@ -882,35 +890,122 @@ async def verify_references(
     )
 
     kitchen, bedroom, charge = "fan.kitchen_fan", "fan.bedroom_fan", "sensor.ev_charge"
+    roles = {
+        "weather": "weather.kiosk_sky",
+        "resident1": "input_boolean.kiosk_resident1",
+        "resident2": "input_boolean.kiosk_resident2",
+        "light1": "input_boolean.kiosk_lamp1",
+        "ambient": "input_boolean.kiosk_ambient",
+        "window": "binary_sensor.kitchen_window",
+        "balcony": "binary_sensor.bedroom_window",
+        "player": "media_player.sculpted_player",
+        "vacuum": "vacuum.fixture_vacuum",
+        "charge": charge,
+        "entry": "binary_sensor.kiosk_entry",
+        "night": "input_boolean.kiosk_night",
+        "guest": "input_boolean.kiosk_guest",
+        "camera": "camera.kiosk",
+        "calendar": "calendar.kiosk",
+        "bath": "input_boolean.kiosk_bath",
+        "other_light": "input_boolean.kiosk_other_light",
+        "fan1": kitchen,
+        "fan2": bedroom,
+        **{
+            "place_" + role: "input_boolean.kiosk_" + role
+            for role in ("sleep", "children", "wc", "hall", "storage", "kitchen")
+        },
+    }
+    for role, amount, unit in (
+        ("outside", 24.8, "°C"),
+        ("room_temp", 26.18, "°C"),
+        ("room_lights", 4, None),
+        ("room_power", 4, None),
+        ("room_music", 0, None),
+        ("other_temp", 26.7, "°C"),
+        ("living_temp", 26.18, "°C"),
+        ("bath_temp", 25.6, "°C"),
+        ("wallbox", 5.10, "kW"),
+        ("remaining", 9, "min"),
+        ("secondary_charge", 78.6, "%"),
+    ):
+        roles[role] = "sensor.ref_kiosk_" + role
+        await qa.state(roles[role], amount, role, unit)
+    await qa.state(roles["entry"], "off", "Eingangstür")
+    await qa.post(
+        "/api/states/calendar.kiosk",
+        json={
+            "state": "off",
+            "attributes": {
+                "friendly_name": "Kalender",
+                "message": "Kalender anzeigen",
+                "start_time": "2026-09-01T00:00:00+08:00",
+                "all_day": True,
+            },
+        },
+    )
     await qa.service("input_boolean", "turn_on", "input_boolean.fan_available")
+    await qa.service(
+        "input_number", "set_value", "input_number.kitchen_speed", value=10
+    )
     await qa.service("input_number", "set_value", "input_number.ev_charge", value=61)
+    photos = {
+        "room_photo": "Room photo",
+        "media_photo": "Kiosk TV",
+        "vacuum_photo": "Kiosk vacuum",
+        "ev_photo": "Kiosk cars",
+        "lamp_photo": "Kiosk bulb",
+        "fan_photo": "Kiosk fan",
+        "camera_photo": "Kiosk camera",
+    }
     await qa.create(
         "006",
-        "Room photo, shortcut pills, EV charge bar, calendar and camera, tabbed fan controls.",
-        [kitchen, bedroom, charge, "calendar.kiosk", "camera.kiosk", RELAY],
-        ["Room photo"],
+        "Room and EV kiosk with weather, Wallbox and German room controls. charge_time=21:11 "
+        + " ".join(f"{role}={entity}" for role, entity in roles.items())
+        + " "
+        + " ".join(f'{role}="{label}"' for role, label in photos.items()),
+        list(roles.values()),
+        list(photos.values()),
     )
-    await qa.invoke(kitchen, "set_speed", 42)
-    changes = await qa.update(qa.binding(kitchen, field="speed"), 42)
-    assert qa.binding(bedroom, field="speed") not in changes
+    qa.evidence["captureAt"] = "2026-09-01T21:02:42+08:00"
+    qa.evidence["captureHeight"] = 800
+    for fan, other, requested, original in (
+        (kitchen, bedroom, 42, 10),
+        (bedroom, kitchen, 32, 30),
+    ):
+        for speed in (requested, original):
+            await qa.invoke(fan, "set_speed", speed)
+            changes = await qa.update(qa.binding(fan, field="speed"), speed)
+            assert qa.binding(other, field="speed") not in changes
+    lamp, bath = roles["other_light"], roles["bath"]
+    for desired in (True, False):
+        await qa.invoke(lamp, "set_switch_power", desired)
+        changes = await qa.update(qa.binding(lamp, field="active"), desired)
+        assert qa.binding(bath, field="active") not in changes
+    for desired in (True, False):
+        sleeping = roles["place_sleep"]
+        await qa.invoke(sleeping, "set_switch_power", desired)
+        changes = await qa.update(qa.binding(sleeping, field="active"), desired)
+        assert qa.binding(lamp, field="active") not in changes
     await qa.service("input_number", "set_value", "input_number.ev_charge", value=76)
     await qa.update(qa.binding(charge), 76)
-    camera = qa.binding("camera.kiosk", field="camera_state")
-    assert await owner.request(
-        "urdash/dashboard/details", **qa.context, preview=False, bindingId=camera
-    ) == {"entityId": "camera.kiosk"}
-    await viewer.request(
-        "urdash/dashboard/details",
-        **qa.context,
-        preview=False,
-        bindingId=camera,
-        error="not_found",
-    )
+    for role, field in (("camera", "camera_state"), ("calendar", "calendar_event")):
+        ref = qa.binding(roles[role], field=field)
+        assert await owner.request(
+            "urdash/dashboard/details", **qa.context, preview=False, bindingId=ref
+        ) == {"entityId": roles[role]}
+        await viewer.request(
+            "urdash/dashboard/details",
+            **qa.context,
+            preview=False,
+            bindingId=ref,
+            error="not_found",
+        )
     cases.append(
         await qa.finish(
-            "Fan targets independent",
-            "EV 76%",
-            "Authorized camera details and forbidden viewer",
+            "Two separately updated fan targets and isolated room-light action",
+            "Live Wallbox 61% → 76% and independent German room readings",
+            "Authorized camera and calendar details, both forbidden for restricted viewer",
+            "Seven revision-scoped still images available to preview and publication",
         )
     )
 

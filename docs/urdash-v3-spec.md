@@ -927,3 +927,55 @@ approved image labels. `name="..."` sets a literal greeting. The optional
 `intro=true` includes the reference's layout annotation. Both generators
 retain the complete layout and its approved dependencies. Photos are served
 through the existing authenticated asset endpoint.
+
+### 006 room and EV kiosk dashboard
+
+“Room and EV kiosk” selects a single Schema 1 dashboard view. At 1280 × 800
+use a pale canvas, a full-width German clock and status strip, and three
+columns of comparable width with 32 px outer margins and gutters. The
+left column is a tall approved room photo with a top status strip and
+bottom pill shortcuts. The middle column contains paired media/vacuum
+cards, Wallbox, access and mode pills, paired camera/calendar cards, and
+a short utilities strip. The right column contains room-light tabs
+above equipment tabs and controls. In narrow profiles place columns in
+reading order and maintain 44 px touch targets. Raised white cards taper
+into a pale gray lower edge.
+
+- `kioskHeader` optionally references current condition, outdoor
+  temperature, and up to two approved presence Booleans. Its German live
+  local clock shows seconds and a weekday/date. Resident glyphs display
+  the presence indicator when the source is available.
+- A project-approved still can be assigned to each room or product card.
+  The room photo uses its focal point. The TV, vacuum, two-EV art, bulb,
+  fan and camera can use an approved image or a built-in outline.
+  Static device artwork does not imply a live camera or device connection.
+- Wallbox uses approved charge, charging power, optional remaining
+  minutes, a second charge reading and a clock label. The green fill
+  follows its own charge reading and distinguishes unavailable data.
+- Native tabs keep lights and equipment tied to each selected target.
+  `kioskSteps: true` on an authorized fan-speed slider presents −/+.
+  The “Andere” room chips toggle their separately approved lights when bound.
+  Each speed press uses the advertised step and bounds. A published control
+  awaits live state before another press, with a timeout fallback.
+  An in-flight action retains its original fan when tabs change.
+  Preview simulates without device calls.
+- Camera and calendar open the existing authorized native details and
+  use its visibility and revocation rules. The calendar shows the
+  month/day of the next event when available. Unsupported controls
+  are disabled with a reason.
+
+Both generators retain the board in one view. Use explicit `role=entity_id`
+assignments for `weather`, `outside`, `resident1`, `resident2`, `room_temp`,
+`room_lights`, `room_power`, `room_music`, `light1`, `ambient`, `window`,
+`balcony`, `player`, `vacuum`, `charge`, `wallbox`, `remaining`, `secondary_charge`,
+`entry`, `night`, `camera`, `calendar`, `guest`, `bath`, `other_light`,
+`other_temp`, `fan1`, `fan2`, and optional `vent`. Approved still-image
+labels use `room_photo="..."`, `media_photo="..."`, `vacuum_photo="..."`,
+`ev_photo="..."`, `lamp_photo="..."`, `fan_photo="..."` and `camera_photo="..."`.
+The individual lighting tabs can read optional `living_temp` and `bath_temp`
+bindings. The six room chips use `place_sleep`, `place_children`, `place_wc`,
+`place_hall`, `place_storage` and `place_kitchen` respectively. The optional
+literal `charge_time=HH:MM` annotates Wallbox. German number formatting uses
+`kioskNumber` with `digits` (0–2, default 0), `compact` (default false)
+and an optional bulb, bolt or music glyph beside the reading.
+Missing or incompatible bindings do not fall back to another device.

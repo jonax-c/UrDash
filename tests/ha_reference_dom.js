@@ -59,13 +59,10 @@ const layouts = {
   },
   "006": {
     first: [
-      '[data-shape="bar"]',
-      ".project-image",
-      '[data-shape="pill"]',
-      'button[aria-label^="Open"]',
-      '[role="tablist"]',
+      ".kiosk-clock", '[data-appearance="kioskRoomPhoto"] .layer-backdrop',
+      '[data-shape="bar"]', '[data-kiosk-details="calendar"]',
+      '[data-kiosk-details="camera"]', '[data-appearance="kioskEquipment"] .kiosk-stepper',
     ],
-    last: ['[role="switch"]'],
   },
   "007": { first: [".chart-bar"] },
   "008": {
@@ -128,7 +125,7 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    if (["001", "002", "003", "004", "005"].includes(fixture.case)) {
+    if (["001", "002", "003", "004", "005", "006"].includes(fixture.case)) {
       assert.equal(info.columns, "");
       assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
       assert.equal(host.dataset.profile, type);
@@ -156,10 +153,14 @@ for (const fixture of report.cases) {
       assert.match(styles, /\[data-profile="phone"\] \.wide-forecasts,[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     }
     if (fixture.case === "006") {
-      const photo = host.querySelector(".dashboard-content").firstElementChild;
-      assert.ok(photo.classList.contains("project-image"));
-      assert.equal(photo.style.aspectRatio, type === "desktop" ? "0.75 / 1" : "1 / 1");
-      assert.equal(photo.style.maxHeight, "none");
+      assert.ok(host.hasAttribute("data-room-ev-kiosk"));
+      assert.deepEqual(
+        [...host.querySelector('[data-appearance="kioskColumns"]').children].map((node) => node.dataset.appearance),
+        ["kioskRoomPhoto", "kioskCenter", "kioskRight"],
+      );
+      assert.match(styles, /kioskColumns"\] \{\s*grid-template-columns: repeat\(3,/);
+      assert.match(styles, /data-room-ev-kiosk\] \[data-appearance\^="kiosk"\] button \{[^}]*aspect-ratio: auto/);
+      assert.match(styles, /data-profile="phone"\] \[data-appearance="kioskColumns"\] \{ grid-template-columns: minmax\(0, 1fr\)/);
     }
     const markup = [host.innerHTML];
     if (rule.last) {
@@ -367,18 +368,90 @@ for (const fixture of report.cases) {
     assert.match(styles, /\[data-sculpted-level="speaker"\] > svg \{[^}]*color: #fff;/);
   }
   if (fixture.case === "006") {
-    const [photo, status, fan] = host.querySelector(".dashboard-content").children;
-    assert.ok(photo.classList.contains("project-image"));
-    assert.match(status.textContent, /Room status/);
-    assert.ok(fan.querySelector('[role="tablist"]'));
-    const [first, last] = host.querySelectorAll('[role="tab"]');
-    first.focus();
-    first.onkeydown(new env.KeyboardEvent("keydown", { key: "End" }));
-    assert.equal(document.activeElement, last);
-    assert.equal(last.tabIndex, 0);
-    assert.equal(first.tabIndex, -1);
-    last.onkeydown(new env.KeyboardEvent("keydown", { key: "Home" }));
-    assert.equal(document.activeElement, first);
+    assert.equal(snapshot.document.views.length, 1);
+    assert.match(host.querySelector(".kiosk-clock").textContent, /\d{2}:\d{2}\d{2}/);
+    assert.match(host.querySelector(".kiosk-header-weather").textContent, /24,8 °C.*Klare Nacht/);
+    assert.equal(host.querySelectorAll('[data-presence="home"]').length, 2);
+    assert.match(host.querySelector('[data-appearance="kioskRoomStats"]').textContent, /26,18 °C/);
+    assert.match(host.querySelector('[data-appearance="kioskEV"]').textContent, /5,10 kW.*Fiat.*21:11.*9 min.*78,6%/);
+    assert.equal(host.querySelector(".kiosk-calendar-day").textContent, "1");
+    assert.equal(host.querySelector(".kiosk-calendar-month").textContent, "September");
+
+    const lights = host.querySelector('[data-appearance="kioskLights"]');
+    const equipment = host.querySelector('[data-appearance="kioskEquipment"]');
+    assert.equal(lights.querySelector('[aria-selected="true"]').textContent, "Andere");
+    assert.equal(equipment.querySelector('[aria-selected="true"]').textContent, "Dyson Cool");
+    const [cool, pure] = equipment.querySelectorAll('[role="tab"]');
+    const panel = (tab) => equipment.querySelector("#" + tab.getAttribute("aria-controls"));
+    const step = (tab) => panel(tab).querySelector(".kiosk-stepper button");
+    const readout = (tab) => panel(tab).querySelector(".kiosk-stepper .reading-value");
+    const nodes = new Map();
+    const collect = (node) => {
+      nodes.set(node.id, node);
+      node.children?.forEach(collect);
+      node.panels?.forEach(({ root }) => collect(root));
+    };
+    collect(snapshot.document.views[0].root);
+    const coolControl = nodes.get("kiosk_equipment_fan1_speed");
+    const pureControl = nodes.get("kiosk_equipment_fan2_speed");
+    const apply = (values) => dashboard.event({ kind: "update", revisionId: snapshot.revisionId, values });
+    assert.equal(readout(cool).textContent, "10");
+    step(cool).focus();
+    step(cool).click();
+    await wait();
+    assert.equal(document.activeElement, step(cool));
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, coolControl.actionId, 11]);
+    assert.equal(step(cool).getAttribute("aria-disabled"), "true");
+    cool.focus();
+    cool.onkeydown(new env.KeyboardEvent("keydown", { key: "ArrowRight" }));
+    assert.equal(document.activeElement, pure);
+    assert.ok(panel(cool).hidden);
+    assert.equal(readout(pure).textContent, "30");
+    step(pure).click();
+    await wait();
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, pureControl.actionId, 31]);
+    apply({ [coolControl.bindingId]: { status: "ready", value: 11, unit: "%" } });
+    assert.equal(step(pure).getAttribute("aria-disabled"), "true");
+    assert.equal(readout(cool).textContent, "11");
+    apply({ [pureControl.bindingId]: { status: "unavailable" } });
+    assert.equal(readout(pure).textContent, "Unavailable");
+    assert.equal(step(pure).getAttribute("aria-disabled"), "true");
+
+    const charge = nodes.get("kiosk_charge").bindingId;
+    for (const update of fixture.updates) if (update.values[charge]) dashboard.event(update);
+    assert.match(host.querySelector('[data-appearance="kioskEV"] > .tile').textContent, /76%/);
+
+    const messages = [], preview = document.createElement("section");
+    document.body.append(preview);
+    const previewBoard = new Dashboard(
+      preview, contract, () => assert.fail("Preview called a device"),
+      (message) => messages.push(message), true, "de-DE", undefined, "Asia/Taipei",
+    );
+    previewBoard.event(structuredClone(fixture.snapshot));
+    const plus = preview.querySelector(".kiosk-stepper button");
+    plus.click();
+    await wait();
+    assert.match(plus.parentElement.querySelector(".reading-value").textContent, /11.*Simulated/);
+    plus.click();
+    await wait();
+    assert.match(plus.parentElement.querySelector(".reading-value").textContent, /12.*Simulated/);
+    assert.match(messages.at(-1), /Simulated.*12/);
+    previewBoard.dispose();
+
+    const camera = host.querySelector('[aria-label="Kamera anzeigen"]');
+    const cameraBinding = nodes.get("kiosk_camera").bindingId;
+    const native = [];
+    dashboard.requestDetails = async (revision, binding) => {
+      assert.equal(revision, snapshot.revisionId);
+      assert.equal(binding, cameraBinding);
+      return { entityId: "camera.kiosk" };
+    };
+    dashboard.nativeDetails = (entity) => native.push(entity);
+    await camera.onclick();
+    assert.deepEqual(native, ["camera.kiosk"]);
+    apply({ [cameraBinding]: { status: "unavailable" } });
+    assert.equal(camera.disabled, true);
+    assert.deepEqual(native, ["camera.kiosk", null]);
   }
   if (fixture.case === "004") {
     assert.equal(snapshot.document.views.length, 1);

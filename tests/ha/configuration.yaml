@@ -12,6 +12,34 @@ frontend:
 person:
 config:
 input_boolean:
+  kiosk_sleep:
+    initial: false
+  kiosk_children:
+    initial: false
+  kiosk_wc:
+    initial: false
+  kiosk_hall:
+    initial: false
+  kiosk_storage:
+    initial: false
+  kiosk_kitchen:
+    initial: false
+  kiosk_resident1:
+    initial: true
+  kiosk_resident2:
+    initial: true
+  kiosk_lamp1:
+    initial: true
+  kiosk_ambient:
+    initial: false
+  kiosk_bath:
+    initial: false
+  kiosk_other_light:
+    initial: false
+  kiosk_guest:
+    initial: false
+  kiosk_night:
+    initial: false
   wide_hallway:
     initial: false
   wide_garden:
@@ -382,6 +410,11 @@ template:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.heating}
   - weather:
+      - name: Kiosk sky
+        unique_id: urdash_kiosk_sky
+        condition_template: "{{ 'clear-night' }}"
+        temperature_template: "{{ 24.8 }}"
+        humidity_template: "{{ 56 }}"
       - name: Wide weather outlook
         unique_id: urdash_wide_weather
         condition_template: "{{ 'partlycloudy' }}"

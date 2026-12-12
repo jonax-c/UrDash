@@ -461,3 +461,21 @@ python tests/m3_capture.py .cache/reference-005-18149-evidence/evidence.json \
   --login-file .cache/reference-005-18149-login.json --case 005 \
   --output .cache/reference-005-18149-captures
 ~~~
+
+監督者後續確認 005 並排通過。本輪擷取僅安排 006。
+
+## 006 整頁 18151 擷取交接
+
+以 [1280×800 原圖](reference-examples/006-room-and-ev-kiosk.jpg) 並排比較。左欄有房照、狀態列和捷徑。中欄有 Multimedia／Rocky、Wallbox、門狀態及模式、Kamera／Kalender 和底部快捷列。右欄有燈具及設備分頁。測試時鐘固定於 2026-09-01 21:02:42，畫面使用德文標籤、十進位逗號、24,8 °C、26,18 °C、26,7 °C、5,10 kW、76% 與 78,6%。
+
+房照沿用核准照片，另有六張新生成的透明裝置圖，由 fixture 透過私有圖片 API 上傳且只供驗收。已知差異包括房照構圖、人物以向量圖示表示、車款和家電輪廓，以及部分捷徑使用短文字。實拍需複查三欄比例、灰白漸層、圖形大小、字距與陰影。
+
+尾網登入後選 **Reference 006**。已透過 HTTP／WebSocket 查驗兩種模式共用 revision aa4da54a5e03473ea1a2fb8de52e66e7。正式並排判定待六張實拍。[UrDash 預覽](http://100.83.197.1:18151/urdash) · [發布版](http://100.83.197.1:18151/urdash/1f9355336c8f4553a7ed4c831cf26fcd) · [證據](../.cache/reference-006-kiosk-18151-evidence/evidence.json) · [六張擷取清單](../.cache/reference-006-kiosk-18151-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-006-kiosk-18151-login.json)
+
+轉送尾網至監督者的 127.0.0.1:18151 後擷取 1280×800、768 和 390 px 的預覽與發布。
+
+~~~sh
+python tests/m3_capture.py .cache/reference-006-kiosk-18151-evidence/evidence.json \
+  --login-file .cache/reference-006-kiosk-18151-login.json --case 006 \
+  --output .cache/reference-006-kiosk-18151-captures
+~~~

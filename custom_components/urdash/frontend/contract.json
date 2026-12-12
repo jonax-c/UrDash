@@ -36,7 +36,9 @@
     "sculptedWeather": ["label", "bindingId", "display"],
     "sensorGreeting": [],
     "wideWeather": [],
-    "wideRoom": ["label", "icon"]
+    "wideRoom": ["label", "icon"],
+    "kioskHeader": [],
+    "kioskGlyph": ["icon"]
   },
   "operations": {
     "set_power": ["power", "boolean"],

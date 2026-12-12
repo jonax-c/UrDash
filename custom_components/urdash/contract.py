@@ -226,6 +226,7 @@ def validate(doc, catalog):
             "sculptedBoard",
             "sensorHistoryBoard",
             "wideWeatherBoard",
+            "roomEVKiosk",
             "sculptedCredit",
         ),
     )
@@ -262,6 +263,11 @@ def validate(doc, catalog):
     require(
         type(theme.get("wideWeatherBoard", False)) is bool,
         "$.theme.wideWeatherBoard",
+        "Expected Boolean",
+    )
+    require(
+        type(theme.get("roomEVKiosk", False)) is bool,
+        "$.theme.roomEVKiosk",
         "Expected Boolean",
     )
     if "sculptedCredit" in theme:
@@ -449,6 +455,8 @@ def validate(doc, catalog):
         validate_widget_metric,
     )
     from .energy_board import APPEARANCES, ICONS, validate_list, validate_number_style
+    from .kiosk_board import APPEARANCES as KIOSK_APPEARANCES
+    from .kiosk_board import TAB_APPEARANCES, validate_kiosk
     from .reference_tiles import FIELDS as TILE_FIELDS
     from .reference_tiles import validate_environment, validate_tile
     from .sculpted_board import APPEARANCES as SCULPTED_APPEARANCES
@@ -503,13 +511,22 @@ def validate(doc, catalog):
                     "door",
                     "widgetMetric",
                     "sculptedTemperature",
+                    "kioskNumber",
                 ),
-                "slider": ("sculptedLevel", "historyLevel"),
+                "slider": ("sculptedLevel", "historyLevel", "kioskSteps"),
                 "sensorGreeting": ("name", "bindingId", "temperatureId"),
                 "wideWeather": ("bindingId", "temperatureId", "hourlyId", "dailyId"),
                 "wideRoom": ("temperatureId", "humidityId"),
                 "sculptedWeather": ("forecastId",),
-                "meter": ("widgetMetric",),
+                "meter": ("widgetMetric", "kioskNumber"),
+                "details": ("kioskDetails",),
+                "tabs": ("initialPanel", "appearance"),
+                "kioskHeader": (
+                    "bindingId",
+                    "temperatureId",
+                    "residentOneId",
+                    "residentTwoId",
+                ),
                 "widgetHeading": ("bindingId",),
                 "clock": ("banner",),
                 "overviewList": ("locale",),
@@ -542,6 +559,7 @@ def validate(doc, catalog):
                         *SCULPTED_APPEARANCES,
                         *SENSOR_APPEARANCES,
                         *WIDE_APPEARANCES,
+                        *KIOSK_APPEARANCES,
                     )
                     if kind == "grid"
                     else ("energyTopology",)
@@ -558,6 +576,7 @@ def validate(doc, catalog):
         validate_sculpted(node, path, doc["bindings"], doc["actions"])
         validate_sensor_history(node, path, doc["bindings"])
         validate_wide_board(node, path, doc["bindings"])
+        validate_kiosk(node, path, doc["bindings"])
         for flag in ("banner", "axisLabels", "door"):
             require(
                 flag not in node or type(node[flag]) is bool,
@@ -699,6 +718,18 @@ def validate(doc, catalog):
                         floor_region(panel["region"], regions, p + ".region")
                     )
                 visit(panel["root"], p + ".root", depth + 1)
+            if not spatial:
+                initial = node.get("initialPanel")
+                require(
+                    initial is None or isinstance(initial, str) and initial in ids,
+                    path + ".initialPanel",
+                    "Unknown initial tab",
+                )
+                require(
+                    node.get("appearance") in (None, *TAB_APPEARANCES),
+                    path + ".appearance",
+                    "Unknown tab appearance",
+                )
         elif kind == "overviewList":
             require(string(node["label"]), path + ".label", "Expected list label")
             validate_list(node, path, doc["bindings"])
@@ -711,6 +742,8 @@ def validate(doc, catalog):
             "sensorGreeting",
             "wideWeather",
             "wideRoom",
+            "kioskHeader",
+            "kioskGlyph",
         ):
             pass
         elif kind == "flow":

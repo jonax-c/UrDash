@@ -18,7 +18,7 @@ from zipfile import ZipFile
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiohttp.test_utils import TestServer
 from ha_m4 import prepare_m4, verify_m4_restart
-from ha_references import APPROVED_PHOTOS, WIDE_PHOTOS, verify_references
+from ha_references import APPROVED_PHOTOS, KIOSK_PHOTOS, WIDE_PHOTOS, verify_references
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1198,6 +1198,9 @@ if __name__ == "__main__":
         help="Use the generated private 005 kitchen and bedroom PNGs",
     )
     parser.add_argument(
+        "--kiosk-photos", type=Path, help="Use generated private 006 product stills"
+    )
+    parser.add_argument(
         "--evidence-dir", type=Path, help="Write evidence to a separate directory"
     )
     args = parser.parse_args()
@@ -1215,6 +1218,7 @@ if __name__ == "__main__":
             for directory, entries in (
                 (args.approved_photos, APPROVED_PHOTOS),
                 (args.wide_photos, WIDE_PHOTOS),
+                (args.kiosk_photos, KIOSK_PHOTOS),
             )
             if directory is not None
             for label, filename in entries.items()
