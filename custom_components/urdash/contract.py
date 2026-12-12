@@ -480,6 +480,8 @@ def validate(doc, catalog):
     from .dark_board import ICONS as DARK_ICONS
     from .dark_board import validate_dark
     from .energy_board import APPEARANCES, ICONS, validate_list, validate_number_style
+    from .icon_catalog import ICON_NODE_TYPES
+    from .icon_catalog import ICONS as BUNDLED_ICONS
     from .kiosk_board import APPEARANCES as KIOSK_APPEARANCES
     from .kiosk_board import TAB_APPEARANCES, validate_kiosk
     from .reference_tiles import FIELDS as TILE_FIELDS
@@ -583,11 +585,19 @@ def validate(doc, catalog):
                 *extra,
                 *FIELDS.get(kind, ()),
                 *TILE_FIELDS.get(kind, ()),
+                *(("bundledIcon",) if kind in ICON_NODE_TYPES else ()),
                 *PRESENTATION,
                 "responsive",
             ),
         )
         validate_presentation(node, path)
+        if "bundledIcon" in node:
+            icon = node["bundledIcon"]
+            require(
+                isinstance(icon, str) and icon in BUNDLED_ICONS,
+                path + ".bundledIcon",
+                "Use a registered bundled icon ID",
+            )
         if kind in ("grid", "flow") and "appearance" in node:
             require(
                 node["appearance"]

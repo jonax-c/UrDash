@@ -216,6 +216,13 @@ export class Dashboard {
   }
   node(node, parentAppearance) {
     const element = this.createNode(node, parentAppearance);
+    const icons = this.contract.bundledIcons ?? {};
+    if (node.bundledIcon && Object.hasOwn(icons, node.bundledIcon)) {
+      const icon = bundledTileIcon(node.bundledIcon, icons[node.bundledIcon]);
+      icon.classList.add("bundled-node-icon");
+      const label = element.firstElementChild;
+      (label?.matches("strong, h3") ? label : element).prepend(icon);
+    }
     if (
       ["grid", "stack", "layer"].includes(node.type) ||
       node.placement ||
@@ -383,6 +390,8 @@ export class Dashboard {
           : { timeStyle: "short" }),
         timeZone: this.timeZone,
       });
+      const clockText = document.createTextNode("");
+      time.append(clockText);
       const hours = new Intl.DateTimeFormat("en-GB", {
         hour: "2-digit",
         hourCycle: "h23",
@@ -393,13 +402,13 @@ export class Dashboard {
         time.dateTime = now.toISOString();
         if (node.display === "greeting") {
           const hour = Number(hours.format(now));
-          time.textContent =
+          clockText.textContent =
             hour < 12
               ? "Good morning"
               : hour < 18
                 ? "Good afternoon"
                 : "Good evening";
-        } else time.textContent = format.format(now);
+        } else clockText.textContent = format.format(now);
       };
       update();
       const clock = setInterval(update, 15000);

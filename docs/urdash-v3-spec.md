@@ -141,6 +141,22 @@ switch can keep a green surface while its bound label reads “AUS” and its th
 Validate binding types, ranges, threshold ordering, references, and resource limits before
 rendering. Apply unavailable or denied states before evaluating any visual rule.
 
+### Bundled SVG icons
+
+A generated `text`, `clock`, `value`, `meter`, `switch`, `slider`, `select`, `chart`,
+`details`, or `button` node can use an optional `bundledIcon` ID from the shared icon
+catalog. The default is absent. The renderer places the built-in SVG next to the
+existing text label and hides the decorative SVG from assistive technology. Icons use
+the current text color, while the catalog’s layered portraits keep their own colors.
+An icon choice grants no entity access or operation. Reject unknown IDs, remote URLs,
+and provider-supplied SVG as icon selections.
+
+When asked for bundled icons, the deterministic generator suggests them for supported
+readings and controls using the entity domain, device class, field, and device label.
+The live generator can select any catalog ID for a compatible planned card. It sends
+only node IDs and icon IDs in its icon selections, preserving bindings and actions.
+Existing reference dashboard presets keep their custom icon placements by default.
+
 ### Generated vector icons
 
 The agent can draw original icons in the requested visual style. For example, a request for

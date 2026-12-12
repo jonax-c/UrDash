@@ -16,6 +16,7 @@ from .contract import (
 from .derived import binding_type
 from .energy_board import extra_bindings
 from .generation import fixture_document
+from .icon_catalog import ICON_NODE_TYPES, ICON_REQUEST, ICONS
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
@@ -357,6 +358,18 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         for member in iter_nodes(slots[slot])
         if member["type"] in FIELDS
     }
+    icon_selections = {}
+    for selection in proposal.get("iconSelections", []):
+        target, icon = selection["target"], selection["icon"]
+        require(
+            target in primary_view
+            and slots[target]["type"] in ICON_NODE_TYPES
+            and target not in icon_selections
+            and icon in ICONS,
+            "$.iconSelections",
+            "Choose one registered icon per compatible planned card",
+        )
+        icon_selections[target] = icon
     for selection in proposal.get("uiDetails", []):
         target, preset = selection["target"], selection["preset"]
         require(
@@ -414,6 +427,8 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         children = []
         for slot in order:
             item = {**deepcopy(slots[slot]), **appearances.get(slot, {})}
+            if slot in icon_selections:
+                item["bundledIcon"] = icon_selections[slot]
             if item.get("shape") != slots[slot].get("shape"):
                 for field in FIELDS.get(item["type"], ()):
                     item.pop(field, None)
@@ -851,6 +866,26 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "Use uiOverrides for exact options that differ from presets. Each override targets a planned node and one uiFields key. "
             "Encode the field value as compact JSON text, then it will be validated. Paint values are #RRGGBB. "
             "Use empty arrays for unused details or overrides. Never change bindings for a visual detail."
+        )
+    icon_targets = {
+        key: slots[key].get("bundledIcon")
+        for view in plan["views"]
+        for key in view["readings"] + view["controls"]
+        if slots[key]["type"] in ICON_NODE_TYPES
+    }
+    if icon_targets and ICON_REQUEST.search(context["brief"]):
+        schema = object_schema(
+            **schema["properties"],
+            iconSelections=array(object_schema(target=TEXT, icon=TEXT)),
+        )
+        detail_context.update(
+            iconTargets=icon_targets,
+            bundledIcons={name: info["usage"] for name, info in ICONS.items()},
+        )
+        visual_prompt += (
+            " Use iconSelections for requested bundled icons. Each entry targets one exact "
+            "iconTargets ID and selects one exact bundledIcons ID. A non-null iconTargets value "
+            "suggests an icon for that card. Return an empty array if no changes are needed."
         )
     doc, _ = await step(
         "urdash_layout",

@@ -124,19 +124,20 @@ const portraits = {
   ],
 };
 
-export function bundledTileIcon(name) {
+export function bundledTileIcon(name, definition) {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 32 32");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
   svg.dataset.icon = name;
   const path = document.createElementNS(SVG, "path");
-  if (outlines[name]) {
-    path.setAttribute("d", outlines[name]);
+  const outline = Object.hasOwn(outlines, name) ? outlines[name] : definition?.outline;
+  if (outline) {
+    path.setAttribute("d", outline);
     path.setAttribute("class", "tile-icon-outline");
     svg.append(path);
   }
-  if (solids[name]) {
+  if (Object.hasOwn(solids, name)) {
     const fill = document.createElementNS(SVG, "path");
     fill.setAttribute("d", solids[name]);
     fill.setAttribute("class", "tile-icon-solid");

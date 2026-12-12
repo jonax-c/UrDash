@@ -14,6 +14,7 @@ from .composition import (
 from .contract import CONTRACT, Problem, validate
 from .dark_board import dark_board
 from .energy_board import energy_board
+from .icon_catalog import ICON_REQUEST, add_bundled_icons
 from .kiosk_board import kiosk_board
 from .reference_tiles import assemble, assignments
 from .sculpted_board import sculpted_board
@@ -502,6 +503,8 @@ def fixture_document(project, catalog):
     widget_board(doc, brief, diagnostics)
     if not (doc["theme"].get("energyBoard") or doc["theme"].get("widgetBoard")):
         apply_details(views, brief, bindings)
+        if ICON_REQUEST.search(brief):
+            add_bundled_icons(doc, catalog)
     return doc, diagnostics
 
 

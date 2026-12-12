@@ -654,6 +654,13 @@ button[data-shape="round"] {
   font-variant-numeric: tabular-nums;
   margin-bottom: 0.4rem;
 }
+.bundled-node-icon {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  margin-inline-end: .4em;
+  vertical-align: -.24em;
+}
 .tile-icon-outline {
   fill: none;
   stroke: currentColor;

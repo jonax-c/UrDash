@@ -220,6 +220,11 @@ def catalog(hass, user, scope=None):
                 if isinstance(attrs.get("unit_of_measurement"), str)
                 else {}
             ),
+            **(
+                {"deviceClass": attrs["device_class"]}
+                if isinstance(attrs.get("device_class"), str)
+                else {}
+            ),
             "fields": fields,
             "operations": list(controls),
             "controls": {
