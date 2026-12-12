@@ -449,3 +449,15 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 監督者判定 18147 其餘區塊已對齊，指定五處修正。18148 請核對透明問候列、說明第一行止於 `fills`、Bathroom 的小字百分號貼齊 `51%`、播放列右側喇叭與 `40%`，以及逐時曲線的綠色圓點。拍攝預設閉合的音量控制。可在擷取後用 Enter、Space 或點擊展開、用方向鍵調整並按 Escape 收合，便於核對操作。
 
 尾網 `http://100.83.197.1:18148/urdash` 選 **Reference 005**。發布路徑 `/urdash/121508d8de2a4ba2a567422cf499cecd`，預覽與發布均為 revision `490b6c8c1b674f288251c4c75e185800`。轉送到 `127.0.0.1:18148`，以 `tests/m3_capture.py --case 005` 重拍 1280×1280、768 與 390 px 的 Home 預覽和發布，共六張，回傳至 `.cache/reference-005-followup-captures/`。**待並排複驗。** [八案證據](../.cache/reference-005-followup-evidence/evidence.json) · [擷取索引](../.cache/reference-005-followup-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-005-followup-login.json)
+
+## 005 修正版 18149 重拍交接
+
+使用已提交的 005 細修版，四張 fixture 照片與 18148 相同。從尾網 UrDash 選 **Reference 005**。預覽與發布共用 revision 2dda1b45bd4d4853b0b59a267b030d62，已透過 HTTP 和 WebSocket 複查。[UrDash](http://100.83.197.1:18149/urdash) · [005 發布版](http://100.83.197.1:18149/urdash/e0e8d6bd08af456a94150ef209cb9786)
+
+轉送至監督者的 127.0.0.1:18149 後擷取 1280×1280、768 與 390 px 的預覽及發布，共六張。五處視覺細修仍待並排核對。[八案證據](../.cache/reference-005-18149-evidence/evidence.json) · [六張擷取索引](../.cache/reference-005-18149-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-005-18149-login.json)
+
+~~~sh
+python tests/m3_capture.py .cache/reference-005-18149-evidence/evidence.json \
+  --login-file .cache/reference-005-18149-login.json --case 005 \
+  --output .cache/reference-005-18149-captures
+~~~

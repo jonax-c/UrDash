@@ -486,3 +486,7 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 監督者確認其餘區塊已對齊。005 本輪修正問候列透明度、說明的兩行斷點、Bathroom 小字百分號、播放列的喇叭與收合式音量，以及逐時曲線的等寬高綠色起點。音量保留原生操作與預覽隔離。
 
 `make check` 退出 0，Python 76/76、DOM 27/27，lint、建置、封包與八案 HA 整合通過。001–004、006–008 的 DOM 版面摘要與 18147 逐案一致。18123 已部署到 PID `12514`，九個既有專案的草稿與發布指向相符，OpenAI provider 啟用。18148 擷取 HA PID `12367`，HTTP、雙模式快照與四張原測試照片已查驗。**待並排複驗五處。** M3 延後清單維持。[測試紀錄](../.cache/reference-005-followup-final-check.log) · [部署紀錄](../.cache/reference-005-followup-deploy.log) · [18148 重拍交接](M3_VISUAL_EVIDENCE.md#005-修正版-18148-重拍交接)
+
+#### 005 修正版 18149 擷取複查
+
+從 bb73792 建立獨立副本重跑 make check，退出 0。Python 76/76、DOM 27/27、lint、封包及八案 HA 整合通過。八案的 DOM 版面摘要均與 18148 一致。18123 的 43 個已安裝檔案和此版本封包逐檔相符，API 複查既有九個專案、OpenAI provider 啟用與 get_services 成功。18149 已備妥六張重拍所需資料，005 的 1:1 判定仍待監督者並排複驗。M3 延後清單維持。[檢查紀錄](../.cache/reference-005-18149-check.log) · [重拍交接](M3_VISUAL_EVIDENCE.md#005-修正版-18149-重拍交接)
