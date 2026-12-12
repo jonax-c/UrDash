@@ -604,30 +604,85 @@ async def verify_references(
         )
     )
 
-    await qa.service("input_boolean", "turn_on", "input_boolean.playing")
-    await qa.service(
-        "input_number", "set_value", "input_number.player_volume", value=0.6
+    player, lamp, weather, temperature = (
+        "media_player.sculpted_player",
+        "light.sculpted_dimmer",
+        "weather.sculpted_weather",
+        "sensor.ref_sculpted_temperature",
     )
+    wifi = "input_boolean.sculpted_wifi"
+    await qa.state(temperature, 24, "Sculpted outdoor temperature", "°C")
     await qa.create(
         "003",
-        "Weather and media panels, vertical sliders with inset shadows, bottom dock, round shortcuts and a phone-system shortcut.",
-        [WEATHER, MEDIA, LAMP],
+        "Sculpted mobile controls. "
+        f"weather={weather} temperature={temperature} player={player} level={lamp} "
+        f"wifi={wifi} alarm=input_boolean.sculpted_alarm "
+        'notifications=input_boolean.sculpted_notifications credit="instagram.com/ygzuxrs"',
+        [
+            weather,
+            temperature,
+            player,
+            lamp,
+            wifi,
+            "input_boolean.sculpted_alarm",
+            "input_boolean.sculpted_notifications",
+        ],
     )
-    for period in ("hourly", "daily"):
-        await qa.history(
-            qa.binding(WEATHER, "forecast", "condition", period),
-            lambda series: series["status"] == "ready",
-        )
-    await qa.invoke(MEDIA, "pause_media", None)
-    await qa.update(qa.binding(MEDIA, field="state"), "paused")
-    await qa.invoke(MEDIA, "set_volume", 35)
-    changes = await qa.update(qa.binding(MEDIA, field="volume"), 35)
-    assert qa.binding(LAMP, field="brightness") not in changes
+    qa.evidence["captureAt"] = "2027-04-20T07:30:00+08:00"
+    qa.evidence["captureHeight"] = 1280
+    daily = qa.binding(weather, "forecast", "condition", "daily")
+    await qa.history(
+        daily, lambda series: series["points"][1]["condition"] == "lightning-rainy"
+    )
+    await qa.service("input_boolean", "turn_off", "input_boolean.sculpted_tomorrow")
+    qa.evidence["missingTomorrow"] = await qa.history(
+        daily, lambda series: series["points"][1]["condition"] is None
+    )
+    await qa.service("input_boolean", "turn_on", "input_boolean.sculpted_tomorrow")
+    await qa.history(
+        daily, lambda series: series["points"][1]["condition"] == "lightning-rainy"
+    )
+    assert qa.snapshot["values"]["sculpted_media_progress"]["value"] == 112 / 240 * 100
+    state = qa.binding(player, field="state")
+    await qa.invoke(player, "pause_media", None)
+    await qa.update(state, "paused")
+    await qa.invoke(player, "set_volume", 35)
+    changes = await qa.update(qa.binding(player, field="volume"), 35)
+    assert qa.binding(lamp, field="brightness") not in changes
+    await qa.invoke(player, "next_track", None)
+    await qa.update(qa.binding(player, field="media_title"), "Track two")
+    await qa.invoke(player, "previous_track", None)
+    await qa.update(qa.binding(player, field="media_title"), "Number one for me")
+    await qa.service(
+        "input_number", "set_value", "input_number.sculpted_position", value=144
+    )
+    await qa.update("sculpted_media_progress", 60)
+    await qa.service(
+        "input_number", "set_value", "input_number.sculpted_position", value=112
+    )
+    await qa.update("sculpted_media_progress", 112 / 240 * 100)
+    await qa.invoke(lamp, "set_brightness", 45)
+    changes = await qa.update(qa.binding(lamp, field="brightness"), 45)
+    assert qa.binding(player, field="volume") not in changes
+    await qa.invoke(lamp, "set_brightness", 35)
+    await qa.update(qa.binding(lamp, field="brightness"), 35)
+    for enabled in (False, True):
+        await qa.invoke(wifi, "set_switch_power", enabled)
+        await qa.update(qa.binding(wifi, field="active"), enabled)
+    await qa.state(temperature, 25, "Sculpted outdoor temperature", "°C")
+    await qa.update(qa.binding(temperature), 25)
+    await qa.state(temperature, 24, "Sculpted outdoor temperature", "°C")
+    await qa.update(qa.binding(temperature), 24)
+    await qa.invoke(player, "set_volume", 69)
+    await qa.update(qa.binding(player, field="volume"), 69)
+    await qa.invoke(player, "play_media", None)
+    await qa.update(state, "playing")
     cases.append(
         await qa.finish(
-            "Media paused and volume 35%",
-            "Adjacent lamp level unchanged",
-            "Vertical control and dock",
+            "Reference clock and recessed controls with approved fixture states",
+            "Pause/play and previous/next track, read-only live progress and volume",
+            "Brightness and volume operation isolated, approved Wi-Fi switch",
+            "Live temperature and daily forecast including tomorrow's missing record",
         )
     )
 

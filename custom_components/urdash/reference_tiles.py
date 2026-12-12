@@ -22,6 +22,8 @@ CAPTIONS = {"dog": "Dog minutes", "graduation": "Study minutes"}
 GROUP_IDS = (
     "energyBoard",
     "widgetBoard",
+    "sculptedBoard",
+    "sculptedForecastView",
     "energy_status",
     "weather_readouts",
     "status_tiles",
@@ -93,12 +95,17 @@ def validate_tile(node, path, bindings, binding):
             ("onText", "offText", "captionBindingId", "captionUnit", "variant"),
         )
         require(
-            style["icon"] in (*tuple(key for key, *_ in SWITCHES), "bulb", "water"),
+            (
+                style["icon"] in ("wifi", "bluetooth", "alarm", "notifications")
+                if style.get("variant") == "sculpted"
+                else style["icon"]
+                in (*tuple(key for key, *_ in SWITCHES), "bulb", "water")
+            ),
             at + ".icon",
             "Unknown switch icon",
         )
         require(
-            style.get("variant") in (None, "lamp", "habit"),
+            style.get("variant") in (None, "lamp", "habit", "sculpted"),
             at + ".variant",
             "Unknown tile variant",
         )

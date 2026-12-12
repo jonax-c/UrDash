@@ -9,6 +9,7 @@ import {
 } from "./graphics.js";
 import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-board.js";
 import { applyLayout } from "./layout.js";
+import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
 export function el(tag, text) {
@@ -97,6 +98,7 @@ export class Dashboard {
       );
       this.host.toggleAttribute("data-energy-board", doc.theme.energyBoard === true);
       this.host.toggleAttribute("data-widget-board", doc.theme.widgetBoard === true);
+      this.host.toggleAttribute("data-sculpted-board", doc.theme.sculptedBoard === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -128,7 +130,8 @@ export class Dashboard {
     this.bound = new Map();
     const nav = el("nav");
     nav.setAttribute("aria-label", "Dashboard views");
-    for (const view of this.doc.views) {
+    if (this.doc.theme.sculptedBoard) this.sculptedDock(nav);
+    else for (const view of this.doc.views) {
       const button = el("button", view.title);
       button.setAttribute("aria-pressed", String(view.id === this.view));
       button.onclick = () => this.showView(view.id);
@@ -159,9 +162,35 @@ export class Dashboard {
       shell.append(clock);
     }
     shell.append(nav, content);
+    if (this.doc.theme.sculptedCredit) {
+      const credit = el("p", this.doc.theme.sculptedCredit);
+      credit.className = "sculpted-credit";
+      shell.append(credit);
+    }
     this.shell = shell;
     this.host.replaceChildren(el("h2", this.doc.title), shell);
     this.resize(this.host.clientWidth);
+  }
+  sculptedDock(nav) {
+    for (const [icon, label, viewId] of [
+      ["telephone", "Phone", null], ["mail", "Mail", null],
+      ["profile", "Overview", "overview"], ["messages", "Forecast", "forecast"],
+      ["settings", "System settings", null],
+    ]) {
+      const button = el("button");
+      button.type = "button";
+      button.dataset.dockIcon = icon;
+      button.setAttribute("aria-label", label);
+      button.append(bundledTileIcon(icon));
+      if (this.doc.views.some(({ id }) => id === viewId)) {
+        button.setAttribute("aria-pressed", String(viewId === this.view));
+        button.onclick = () => this.showView(viewId);
+      } else {
+        button.disabled = true;
+        button.title = viewId ? "No approved forecast" : "No Home Assistant operation";
+      }
+      nav.append(button);
+    }
   }
   resize(width) {
     this.width = width;
@@ -202,6 +231,22 @@ export class Dashboard {
         container.append(background);
       }
       container.append(...node.children.map((child) => this.node(child)));
+      if (node.appearance === "sculptedTransport") {
+        const play = container.querySelector('[data-control-icon="play"]');
+        const pause = container.querySelector('[data-control-icon="pause"]');
+        const update = () => {
+          const data = this.values[node.bindingId];
+          const playing = data?.status === "ready" && data.value === "playing";
+          const show = playing ? pause : play, hide = playing ? play : pause;
+          if (!show || !hide) return;
+          const focused = document.activeElement === hide;
+          show.hidden = false;
+          hide.hidden = true;
+          if (focused) show.focus();
+        };
+        if (node.bindingId) this.bind(node.bindingId, update);
+        update();
+      }
       return container;
     }
     if (node.type === "text") {
@@ -211,6 +256,14 @@ export class Dashboard {
       );
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
+    }
+    if (node.type === "sculptedHeader")
+      return sculptedHeader(this.locale, this.timeZone, (dispose) => this.charts.push(dispose));
+    if (node.type === "sculptedWeather") {
+      const revision = this.revision;
+      return sculptedWeather(node, (update) => this.bind(node.bindingId, update),
+        () => this.values[node.bindingId], (id) => this.fetchHistory(revision, id),
+        this.timeZone, (dispose) => this.charts.push(dispose));
     }
     if (node.type === "widgetHeading") {
       const row = el("div"), aside = el("span");
@@ -406,11 +459,20 @@ export class Dashboard {
       return preview;
     }
     if (node.type === "button") {
-      const button = el("button", node.label);
+      const button = el("button", node.controlIcon ? undefined : node.label);
+      if (node.controlIcon) {
+        button.dataset.controlIcon = node.controlIcon;
+        button.setAttribute("aria-label", node.label);
+        button.append(bundledTileIcon(node.controlIcon));
+      }
       if (node.shape) button.dataset.shape = node.shape;
       if (node.disabledReason) {
         const disabled = el("div");
         button.disabled = true;
+        if (node.controlIcon) {
+          button.title = node.disabledReason;
+          return button;
+        }
         disabled.append(button, el("p", node.disabledReason));
         return disabled;
       }
@@ -457,6 +519,11 @@ export class Dashboard {
     const out = el("span");
     out.className = "reading-value";
     card.append(styleLabel(el("strong", node.label), node.typography), out);
+    if (node.sculptedTemperature) card.dataset.sculptedTemperature = "";
+    if (node.sculptedLevel) {
+      card.dataset.sculptedLevel = node.sculptedLevel;
+      if (node.sculptedLevel === "speaker") card.append(bundledTileIcon("speaker"));
+    }
     const showFraction = node.type === "meter" ? meter(card, node) : null;
     const stateArt = node.stateStyle && el("span");
     let currentAsset;
@@ -517,6 +584,15 @@ export class Dashboard {
           : 0;
         showFraction(Math.max(0, Math.min(1, fraction)));
       }
+      if (node.sculptedTemperature && ready)
+        value = formatTileValue(data, this.locale, { digits: 0, unit: "°", compactUnit: true });
+      if (node.sculptedLevel) {
+        const min = Number(input?.min ?? 0), max = Number(input?.max ?? 100);
+        const fill = ready ? Math.max(0, Math.min(1, (displayed - min) / (max - min))) : 0;
+        card.style.setProperty("--sculpted-level", String(fill));
+        if (ready) value = `${displayed}%`;
+        card.toggleAttribute("data-level-available", ready);
+      }
       if (ready && sliderValue !== null && !dragging) {
         const status = this.preview
           ? "Simulated"
@@ -525,8 +601,10 @@ export class Dashboard {
             : "Waiting for live state…";
         value += ` · ${status}`;
       }
-      out.textContent = pending && !slider ? "Sending…" : value;
+      out.textContent = node.sculptedLevel && ready ? `${displayed}%`
+        : pending && !slider ? "Sending…" : value;
       if (!input) return;
+      if (node.sculptedLevel) input.setAttribute("aria-valuetext", value);
       input.disabled =
         !ready || (pending && !slider) || limits?.enabled === false;
       if (ready && !dragging) {

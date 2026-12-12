@@ -153,6 +153,7 @@ def capture(args, report, entries):
             )
             expect(stage).to_have_attribute("data-profile", wanted)
             expect(stage.get_by_text("Loading history…", exact=True)).to_have_count(0)
+            expect(stage.get_by_text("Loading forecast…", exact=True)).to_have_count(0)
             expect(stage.locator(".project-image[aria-busy=true]")).to_have_count(0)
             # Locator screenshots cannot exceed the visible area of a scrolling HA panel.
             panel.evaluate("(node) => node.scrollTop = 0")

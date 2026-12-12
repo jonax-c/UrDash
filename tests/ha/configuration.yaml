@@ -12,6 +12,20 @@ frontend:
 person:
 config:
 input_boolean:
+  sculpted_wifi:
+    initial: true
+  sculpted_alarm:
+    initial: false
+  sculpted_notifications:
+    initial: false
+  sculpted_playing:
+    initial: true
+  sculpted_alternate_track:
+    initial: false
+  sculpted_lamp:
+    initial: true
+  sculpted_tomorrow:
+    initial: true
   widget_water_logged:
     name: Widget water logged
     initial: false
@@ -77,6 +91,26 @@ input_boolean:
     name: Fixture playing
     initial: true
 input_number:
+  sculpted_level:
+    min: 0
+    max: 255
+    step: 1
+    initial: 89
+  sculpted_volume:
+    min: 0
+    max: 1
+    step: 0.01
+    initial: 0.69
+  sculpted_position:
+    min: 0
+    max: 240
+    step: 1
+    initial: 112
+  sculpted_duration:
+    min: 0
+    max: 240
+    step: 1
+    initial: 240
   lamp_level:
     name: Fixture brightness
     min: 0
@@ -197,6 +231,14 @@ template:
           target: {entity_id: input_number.bedroom_speed}
           data: {value: "{{ percentage }}"}
   - sensor:
+      - name: Sculpted metadata
+        unique_id: urdash_sculpted_metadata
+        state: "{{ 'playing' if is_state('input_boolean.sculpted_playing', 'on') else 'paused' }}"
+        attributes:
+          media_title: "{{ 'Track two' if is_state('input_boolean.sculpted_alternate_track', 'on') else 'Number one for me' }}"
+          media_artist: "{{ 'Maher Zain' }}"
+          media_duration: "{{ states('input_number.sculpted_duration') | int(0) }}"
+          media_position: "{{ states('input_number.sculpted_position') | int(0) }}"
       - name: Ref widget water
         unique_id: urdash_fixture_widget_water
         state: "{{ 6 if is_state('input_boolean.widget_water_logged', 'on') else 5 }}"
@@ -216,6 +258,22 @@ template:
         unit_of_measurement: "°C"
         state: "{{ 22.5 }}"
   - light:
+      - name: Sculpted dimmer
+        unique_id: urdash_sculpted_lamp
+        state: "{{ is_state('input_boolean.sculpted_lamp', 'on') }}"
+        level: "{{ states('input_number.sculpted_level') | int(0) }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target: {entity_id: input_boolean.sculpted_lamp}
+        turn_off:
+          action: input_boolean.turn_off
+          target: {entity_id: input_boolean.sculpted_lamp}
+        set_level:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.sculpted_lamp}
+          - action: input_number.set_value
+            target: {entity_id: input_number.sculpted_level}
+            data: {value: "{{ brightness }}"}
       - name: Kitchen lamp
         unique_id: urdash_fixture_lamp
         state: "{{ is_state('input_boolean.lamp', 'on') }}"
@@ -261,6 +319,16 @@ template:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.heating}
   - weather:
+      - name: Sculpted weather
+        unique_id: urdash_sculpted_weather
+        condition_template: "{{ 'rainy' }}"
+        temperature_template: "{{ 24 }}"
+        humidity_template: "{{ 62 }}"
+        forecast_daily_template: >-
+          {% set today = dict(datetime=today_at().isoformat(), temperature=24, templow=18, condition='rainy') %}
+          {% set tomorrow = dict(datetime=(today_at() + timedelta(days=1)).isoformat(), temperature=26, templow=18, condition='lightning-rainy') %}
+          {% set later = dict(datetime=(today_at() + timedelta(days=2)).isoformat(), temperature=27, templow=20, condition='sunny') %}
+          {{ [today, tomorrow, later] if is_state('input_boolean.sculpted_tomorrow', 'on') else [today, later] }}
       - name: Fixture weather
         unique_id: urdash_fixture_weather
         condition_template: "{{ 'rainy' }}"
@@ -333,4 +401,28 @@ media_player:
       volume_set:
         action: input_number.set_value
         target: {entity_id: input_number.player_volume}
+        data: {value: "{{ volume_level }}"}
+  - platform: universal
+    name: Sculpted player
+    children: [sensor.sculpted_metadata]
+    active_child_template: "{{ 'sensor.sculpted_metadata' }}"
+    state_template: "{{ states('sensor.sculpted_metadata') }}"
+    attributes:
+      volume_level: input_number.sculpted_volume
+    commands:
+      media_pause:
+        action: input_boolean.turn_off
+        target: {entity_id: input_boolean.sculpted_playing}
+      media_play:
+        action: input_boolean.turn_on
+        target: {entity_id: input_boolean.sculpted_playing}
+      media_next_track:
+        action: input_boolean.turn_on
+        target: {entity_id: input_boolean.sculpted_alternate_track}
+      media_previous_track:
+        action: input_boolean.turn_off
+        target: {entity_id: input_boolean.sculpted_alternate_track}
+      volume_set:
+        action: input_number.set_value
+        target: {entity_id: input_number.sculpted_volume}
         data: {value: "{{ volume_level }}"}

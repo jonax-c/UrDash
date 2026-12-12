@@ -786,3 +786,51 @@ Presence, network, power and control meaning comes from their typed approved
 sources. Unavailable bindings retain placeholders, and redaction removes
 unapproved auxiliary references. Preview and published snapshots resolve the
 same chart and measurement scope with existing permission checks.
+
+### 003 sculpted controls dashboard
+
+“Sculpted mobile controls” selects a Schema 1 board with a pale gray-green
+canvas, paired raised and recessed shadows, muted gray artwork, blue active
+Wi-Fi and amber levels and playback. At 720 × 1280 use a centered content
+area of roughly 560 px. The time and status strip and split weekday/date row
+sit above two offset square cards for quick controls and playback. Below,
+the condition and temperature squares and short outlook stack to the left
+of two recessed levels. The five-icon dock and an optional plain-text
+credit follow the content. Use proportional spacing at smaller widths
+with at least 44 px interactive areas. All glyphs are bundled line or solid
+vectors.
+
+- A `sculptedHeader` displays 24-hour time, weekday and month/day in the HA
+  timezone. Its four colored dots, bell and paper-plane are decorative.
+- A `sculptedQuick` grid pairs native Boolean switch tiles with Wi-Fi,
+  Bluetooth, alarm and bell icons. Only explicitly assigned, approved HA
+  controls are operable. An unavailable icon is disabled with an
+  explanation. Phone and mail in the dock are likewise disabled. The center
+  dock icon returns to the board and the message icon can open the approved
+  forecast view. Unsupported system settings remain disabled.
+- The playback card uses the selected player's title, artist and
+  position/duration. Its amber progress is an observed percentage from the
+  two readings, without seeking or extrapolation. Use an unavailable track
+  for a missing or invalid ratio. `sculptedTransport` shows previous and
+  next around the central play/pause button. Center artwork and operation
+  reflect player state and each action must be supported and approved.
+- The weather area shows a labeled outline icon for the current condition
+  and a compact degree reading. The short outlook displays the current
+  condition and the daily forecast record whose date is tomorrow in HA's
+  timezone. Missing or revoked forecasts show an unavailable label. It
+  uses the same authenticated forecast read as the forecast chart.
+- A vertical slider can specify `sculptedLevel: "percent" | "speaker"`.
+  The amber fill follows the bound value or simulated value, with a visible
+  percent or speaker glyph. The same native range retains its label,
+  keyboard handling, pointer/touch and focus indication. Only its approved
+  action can write the bound device. Preview announces Simulated and issues
+  no device command.
+
+Use `role=entity_id` to select `weather`, `temperature` (numeric sensor),
+`player`, `level` (dimmable light) and optional `wifi`, `bluetooth`,
+`alarm` and `notifications` (HA Boolean entities). Omitted, incompatible or
+unapproved assignments leave placeholders. The deterministic composer and
+live planner share these slots. The capture fixture fixes the clock for
+the reference time and sets its labels, media and weather through test HA
+entities. Native phone controls, general series-to-child mapping and media
+seeking remain outside this preset.

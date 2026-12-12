@@ -174,6 +174,8 @@ def validate_list(node, path, bindings):
 
 
 def extra_bindings(node):
+    if forecast := node.get("forecastId"):
+        yield forecast
     if caption := node.get("switchTile", {}).get("captionBindingId"):
         yield caption
     for item in node.get("items", ()):

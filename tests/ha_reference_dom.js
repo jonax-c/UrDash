@@ -36,11 +36,14 @@ const layouts = {
   },
   "003": {
     first: [
-      ".dashboard-icon",
-      '[data-shape="round"]',
-      '[aria-orientation="vertical"]',
+      ".sculpted-header",
+      '[data-appearance="sculptedTransport"]',
+      '[data-sculpted-temperature]',
+      '[data-sculpted-level="percent"]',
+      '[data-sculpted-level="speaker"]',
+      '[data-dock-icon="profile"]',
     ],
-    last: [".chart-line"],
+    last: [".chart-bar"],
     dock: true,
     tabletDock: true,
   },
@@ -126,7 +129,7 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    if (["001", "002"].includes(fixture.case)) {
+    if (["001", "002", "003"].includes(fixture.case)) {
       assert.equal(info.columns, "");
       assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
       assert.equal(host.dataset.profile, type);
@@ -136,7 +139,8 @@ for (const fixture of report.cases) {
     if (rule.dock)
       assert.equal(
         info.navigation,
-        { phone: "dock", tablet: rule.tabletDock ? "dock" : "bar", desktop: "rail" }[type],
+        fixture.case === "003" ? "dock"
+          : { phone: "dock", tablet: rule.tabletDock ? "dock" : "bar", desktop: "rail" }[type],
       );
     if (fixture.case === "008") {
       const clock = host.querySelector(".dashboard-shell > time.dashboard-clock");
@@ -296,39 +300,72 @@ for (const fixture of report.cases) {
     previewBoard.dispose();
   }
   if (fixture.case === "003") {
-    assert.equal(host.querySelectorAll(".dashboard-content > .grid input[aria-orientation=vertical]").length, 2);
-    const [weather, media] = host.querySelector(".dashboard-content").children;
-    assert.ok(weather.querySelector(".dashboard-icon"));
-    assert.match(media.querySelector("button").textContent, /Pause media/);
-    assert.equal(media.querySelectorAll(".state-art svg path").length, 1);
+    const part = (name) => host.querySelector(`[data-appearance="sculpted${name}"]`);
+    assert.deepEqual([...part("Board").children].map((el) => el.dataset.appearance ?? "header"), [
+      "header", "sculptedUpper", "sculptedLower",
+    ]);
+    assert.ok(part("Board").querySelector("time[datetime]"));
+    assert.equal(part("Board").querySelectorAll(".sculpted-dots i").length, 4);
+    assert.match(part("Media").textContent, /Number one for me.*Maher Zain/);
+    assert.ok(host.querySelector('[data-variant="sculpted"][aria-label="Wi-Fi"][aria-checked=true]'));
+    assert.ok(host.querySelector('[data-control-icon="bluetooth"]:disabled'));
+    assert.equal(host.querySelector('[data-sculpted-temperature] .reading-value').textContent, "24°");
+    const outlook = part("Weather").querySelector('[data-display="outlook"]');
+    assert.match(outlook.textContent, /a little rain.*Tomorrow’s thunderstorm/);
+    assert.equal(part("Conditions").querySelector('[role="img"]').getAttribute("aria-label"), "a little rain");
+    const [brightness, volume] = part("Levels").querySelectorAll('input[aria-orientation="vertical"]');
+    assert.deepEqual([brightness.value, volume.value], ["35", "69"]);
+    assert.equal(volume.parentElement.querySelector("[data-icon=speaker]").getAttribute("aria-hidden"), "true");
+    assert.equal(brightness.parentElement.style.getPropertyValue("--sculpted-level"), "0.35");
+    const transport = part("Transport");
+    const pause = transport.querySelector('[data-control-icon="pause"]');
+    const play = transport.querySelector('[data-control-icon="play"]');
+    assert.equal(play.hidden, true);
+    assert.equal(pause.hidden, false);
+    pause.focus();
+    await pause.onclick();
+    const pauseAction = Object.entries(snapshot.controls).find(([id]) => id.endsWith("_pause_media"));
+    assert.equal(calls.at(-1)[1], pauseAction[0]);
     update(fixture.updates[0]);
-    assert.equal(media.querySelectorAll(".state-art svg rect").length, 2);
-    assert.equal(media.querySelector(".state-art svg path"), null);
+    assert.equal(pause.hidden, true);
+    assert.equal(document.activeElement, play);
     update(fixture.updates[1]);
-    assert.match(host.textContent, /No Home Assistant operation/);
-    assert.ok(
-      [...host.querySelectorAll("button")].find(
-        (button) => button.textContent === "Phone controls",
-      )?.disabled,
-    );
-    const slider = [
-      ...host.querySelectorAll('input[aria-orientation="vertical"]'),
-    ].find((node) => /volume/i.test(node.getAttribute("aria-label")));
-    assert.ok(slider);
-    slider.focus();
-    const baseline = Number(slider.value);
-    slider.dispatchEvent(new env.KeyboardEvent("keydown", { key: "ArrowUp", cancelable: true }));
+    assert.equal(brightness.value, "35");
+    assert.equal(volume.value, "35");
+    volume.focus();
+    volume.dispatchEvent(new env.KeyboardEvent("keydown", { key: "ArrowUp", cancelable: true }));
     await wait();
-    assert.equal(calls.at(-1)[2], baseline + 1);
-    assert.equal(Number(slider.value), baseline + 1);
-    assert.equal(document.activeElement, slider);
+    assert.equal(calls.at(-1)[2], 36);
+    assert.equal(volume.value, "36");
     dashboard.resize(390);
-    assert.equal(document.activeElement, slider);
+    assert.equal(document.activeElement, volume);
+    assert.equal(volume.parentElement.style.getPropertyValue("--sculpted-level"), "0.36");
     const nav = host.querySelector('nav[aria-label="Dashboard views"]');
-    assert.ok(
-      nav.compareDocumentPosition(slider) &
-        env.Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    assert.equal(nav.querySelectorAll("button").length, 5);
+    assert.equal(nav.querySelectorAll("button:disabled").length, 3);
+    assert.ok(nav.querySelector('[data-dock-icon="telephone"]').title);
+    nav.querySelector('[data-dock-icon="messages"]').onclick();
+    await wait();
+    assert.ok(part("ForecastView").querySelector(".chart-bar"));
+    host.querySelector('[data-dock-icon="profile"]').onclick();
+    assert.equal(document.activeElement.dataset.dockIcon, "profile");
+    const preview = document.createElement("section");
+    const simulated = [];
+    const previewBoard = new Dashboard(preview, contract, () => assert.fail("Preview invoked HA"),
+      (message) => simulated.push(message), true, "en", async () => fixture.missingTomorrow, "Asia/Taipei");
+    previewBoard.event(structuredClone(fixture.snapshot));
+    await wait();
+    assert.match(preview.querySelector('[data-display="outlook"]').textContent, /Tomorrow’s forecast unavailable/);
+    const simulatedLevel = preview.querySelector('[aria-label="Brightness"]');
+    simulatedLevel.onpointerdown({ preventDefault() {} });
+    simulatedLevel.value = "48";
+    simulatedLevel.oninput();
+    simulatedLevel.onpointerup();
+    await simulatedLevel.onchange();
+    assert.match(simulatedLevel.getAttribute("aria-valuetext"), /48%.*Simulated/);
+    assert.ok(simulated[0].includes("Simulated · Brightness"));
+    previewBoard.dispose();
+    assert.match(styles, /\[data-sculpted-level\]:focus-within \{/);
   }
   if (fixture.case === "006") {
     const [photo, status, fan] = host.querySelector(".dashboard-content").children;

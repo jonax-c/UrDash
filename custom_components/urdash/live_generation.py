@@ -17,6 +17,7 @@ from .derived import binding_type
 from .energy_board import extra_bindings
 from .generation import fixture_document
 from .reference_tiles import GROUP_IDS, assignments, requested
+from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
 
 TEXT = {"type": "string"}
@@ -375,6 +376,11 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             fields[field] = json.loads(change["value"])
         except (ValueError, RecursionError):
             require(False, at, "Expected a JSON presentation value")
+    sculpted_views = (
+        {view["root"]["id"]: view for view in source["views"]}
+        if source["theme"].get("sculptedBoard")
+        else {}
+    )
     for group in sorted(plan["views"], key=lambda view: view["priority"]):
         key = group["id"]
         layout = layouts[key]
@@ -386,6 +392,12 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             "$.views.order",
             "Include each planned reading and control once",
         )
+        if sculpted_views:
+            require(
+                len(order) == 1 and order[0] in sculpted_views,
+                "$.views.order",
+                "Use one sculpted slot in each view",
+            )
         columns = layout["columns"]
         require(
             columns["phone"] == 1 and (len(order) == 1 or columns["tablet"] > 1),
@@ -462,10 +474,12 @@ def build_document(source, plan, proposal, slots, catalog, brief):
                     actions[action_id] = source["actions"][action_id]
         views.append(
             {
-                "id": key,
-                "title": group["title"],
+                "id": sculpted_views[order[0]]["id"] if sculpted_views else key,
+                "title": sculpted_views[order[0]]["title"]
+                if sculpted_views
+                else group["title"],
                 "root": children[0]
-                if order in (["energyBoard"], ["widgetBoard"])
+                if order in (["energyBoard"], ["widgetBoard"]) or sculpted_views
                 else {
                     "id": f"layout_{view_key}",
                     "type": "grid",
@@ -482,7 +496,7 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         **source,
         "theme": {**source["theme"], **proposal["theme"]},
         "views": views,
-        "defaultViewId": views[0]["id"],
+        "defaultViewId": source["defaultViewId"] if sculpted_views else views[0]["id"],
         "bindings": bindings,
         "actions": actions,
     }
@@ -674,7 +688,9 @@ async def generate(provider, project, catalog, request, on_repair=None):
         for view in source["views"]
         for node in (
             [view["root"]]
-            if source["theme"].get("energyBoard") or source["theme"].get("widgetBoard")
+            if view["root"]["id"] in SCULPTED_SLOTS
+            or source["theme"].get("energyBoard")
+            or source["theme"].get("widgetBoard")
             else (view["root"].get("children") or [view["root"]])
         )
         if "bindingId" in node
@@ -730,6 +746,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
     if (
         source["theme"].get("energyBoard")
         or source["theme"].get("widgetBoard")
+        or source["theme"].get("sculptedBoard")
         or any(requested(brief, assignments(brief)))
     ):
         context["unavailableTileSlots"] = warnings
@@ -739,7 +756,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
         "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
-        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard or widgetBoard as the sole slot in its view when present.",
+        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard and sculptedForecastView each as the sole slot in its own view when present.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),

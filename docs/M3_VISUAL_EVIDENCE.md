@@ -411,3 +411,11 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 監督者在 18141 並排判定整體非常接近原圖。18142 將 Habits 環線減半、底環調淡，Activity 數值與標籤改靠左、分隔線移到內容 48% 處。Focus 使用有界平滑曲線與較大的空心外觀末點，保留實際資料與缺值。比較 1024×1280 的這三處，並確認 390 px 的 Activity 兩組標籤與細環仍清楚。
 
 尾網 `http://100.83.197.1:18142/urdash` 選 **Reference 002**。發布路徑 `/urdash/ec2e6c9a9fb540fc858f4e02c3dc6b13`，預覽與發布 revision 均為 `67c8ae2995d845f689e0445f02778191`。HA PID `5523` 僅監聽尾網。轉送至 `127.0.0.1:18142`，以 `tests/m3_capture.py --case 002` 擷取 1024×1280 與 390 px 的預覽／發布共四張，回傳至 `.cache/reference-002-refinement-captures/`。**三處待並排複驗。** [八案證據](../.cache/reference-002-refinement-evidence/evidence.json) · [四張擷取索引](../.cache/reference-002-refinement-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-002-refinement-login.json)
+
+## 003 整頁 18143 擷取交接
+
+對照 [720×1280 原圖](reference-examples/003-sculpted-mobile-controls.jpg)，001、002 與 004–008 維持各自版面。003 以灰綠底、上方時鐘和兩段日期、浮雕方格、琥珀播放進度及雙滑桿、底部五圖示組成。擷取固定在 `Tuesday / April 20` 的 `07:30`，HA 測試資料提供 `Number one for me`、`Maher Zain`、`24°`、`a little rain`、`Tomorrow’s thunderstorm`、左側亮度 `35%` 及右側音量 `69%`。明日預報取 HA 目前日期的資料，與固定時鐘獨立。手機、郵件及系統設定圖示有停用說明。
+
+尾網 `http://100.83.197.1:18143/urdash` 選 **Reference 003**。發布路徑 `/urdash/19b7111a3b2e4a038a12c37189717e23`，兩種模式為 revision `0a92e10a86144c848d4934d1b5b4e562`。轉送至 `127.0.0.1:18143`，以 `tests/m3_capture.py --case 003` 擷取 720×1280、390 與 768 px 的 Overview／Forecast 預覽和發布，共 12 張。回傳至 `.cache/reference-003-sculpted-captures/`。[八案證據](../.cache/reference-003-sculpted-evidence/evidence.json) · [擷取索引](../.cache/reference-003-sculpted-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-003-sculpted-login.json)
+
+先比較 Overview 原寬的卡片邊界、陰影、圖示大小和日期位置，再檢查窄版。已知差距為內建向量和字體輪廓，以及琥珀滑桿上使用較深的數字及喇叭以提高對比。監督者可在發布版用方向鍵及滑動操作兩直向控制，確認只有該實體更新。預覽應顯示 Simulated 而無裝置指令。**尚無瀏覽器並排圖。**

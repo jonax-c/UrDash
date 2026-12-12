@@ -7,7 +7,7 @@ from homeassistant.components.weather import async_get_forecasts_service
 from homeassistant.components.weather.const import DATA_COMPONENT, WeatherEntityFeature
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.util.dt import parse_datetime
+from homeassistant.util.dt import parse_datetime, utcnow
 
 from .devices import number
 from .vector_contract import CONDITIONS
@@ -94,6 +94,7 @@ async def read_forecast(hass, binding, context):
         "status": "ready" if points else "unavailable",
         "points": points,
         "timeZone": hass.config.time_zone,
+        "observedAt": utcnow().isoformat(),
         "unit": state.attributes.get(
             "temperature_unit", str(hass.config.units.temperature_unit)
         ),

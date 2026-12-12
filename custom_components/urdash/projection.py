@@ -56,7 +56,15 @@ def project_view(hass, records, pid, user, preview):
                 }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
+        if result.get("forecastId") not in values:
+            result.pop("forecastId", None)
         if "actionId" in node and node["actionId"] not in actions:
+            if node.get("controlIcon"):
+                result.pop("actionId")
+                result["disabledReason"] = (
+                    "No approved Home Assistant operation is available."
+                )
+                return result
             if "bindingId" not in node:
                 return {"type": "text", "id": node["id"], "text": "Unavailable"}
             if "switchTile" not in node:

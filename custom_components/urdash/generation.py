@@ -14,6 +14,7 @@ from .composition import (
 from .contract import CONTRACT, Problem, validate
 from .energy_board import energy_board
 from .reference_tiles import assemble, assignments
+from .sculpted_board import sculpted_board
 from .spatial import arrange_floor_plan
 from .ui_details import apply_details
 
@@ -238,7 +239,9 @@ def fixture_document(project, catalog):
                         **style,
                     }
                 )
-        if "forecast" in brief or "weather" in brief:
+        if any(
+            cue in brief for cue in ("forecast", "weather", "sculpted mobile controls")
+        ):
             for period in cap.get("forecastPeriods", []):
                 key = f"forecast_{entity_key}_{period}"
                 bindings[key] = {
@@ -478,6 +481,8 @@ def fixture_document(project, catalog):
     arrange_floor_plan(doc, brief, project, catalog)
     if doc["views"][0]["root"]["type"] != "floorPlan":
         add_shortcuts(views, brief)
+    if sculpted_board(doc, project["brief"], diagnostics):
+        return doc, diagnostics
     energy_board(doc, brief, diagnostics)
     widget_board(doc, brief, diagnostics)
     if not (doc["theme"].get("energyBoard") or doc["theme"].get("widgetBoard")):

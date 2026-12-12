@@ -223,6 +223,8 @@ def validate(doc, catalog):
             "navigationClock",
             "energyBoard",
             "widgetBoard",
+            "sculptedBoard",
+            "sculptedCredit",
         ),
     )
     require(
@@ -245,6 +247,18 @@ def validate(doc, catalog):
         "$.theme.widgetBoard",
         "Expected Boolean",
     )
+    require(
+        type(theme.get("sculptedBoard", False)) is bool,
+        "$.theme.sculptedBoard",
+        "Expected Boolean",
+    )
+    if "sculptedCredit" in theme:
+        credit = theme["sculptedCredit"]
+        require(
+            string(credit) and credit.isprintable() and len(credit) <= 80,
+            "$.theme.sculptedCredit",
+            "Expected short plain text",
+        )
     if "navigation" in theme:
         navigation = theme["navigation"]
         record(navigation, "$.theme.navigation", (), PROFILES)
@@ -425,6 +439,8 @@ def validate(doc, catalog):
     from .energy_board import APPEARANCES, ICONS, validate_list, validate_number_style
     from .reference_tiles import FIELDS as TILE_FIELDS
     from .reference_tiles import validate_environment, validate_tile
+    from .sculpted_board import APPEARANCES as SCULPTED_APPEARANCES
+    from .sculpted_board import validate_sculpted
     from .ui_details import FIELDS, validate_details
 
     def visit(node, path, depth, parent_columns=None):
@@ -458,15 +474,22 @@ def validate(doc, catalog):
         if kind == "button":
             required, extra = (
                 ("label",),
-                ("viewId", "actionId", "shape", "disabledReason"),
+                ("viewId", "actionId", "shape", "disabledReason", "controlIcon"),
             )
         extra = (
             *extra,
             *{
-                "grid": ("appearance",),
+                "grid": ("appearance", "bindingId"),
                 "flow": ("appearance",),
                 "chart": ("axisLabels", "widgetChart"),
-                "value": ("energyReading", "door", "widgetMetric"),
+                "value": (
+                    "energyReading",
+                    "door",
+                    "widgetMetric",
+                    "sculptedTemperature",
+                ),
+                "slider": ("sculptedLevel",),
+                "sculptedWeather": ("forecastId",),
                 "meter": ("widgetMetric",),
                 "widgetHeading": ("bindingId",),
                 "clock": ("banner",),
@@ -494,13 +517,20 @@ def validate(doc, catalog):
             require(
                 node["appearance"]
                 in (
-                    (*APPEARANCES["grid"], *WIDGET_APPEARANCES)
+                    (*APPEARANCES["grid"], *WIDGET_APPEARANCES, *SCULPTED_APPEARANCES)
                     if kind == "grid"
                     else ("energyTopology",)
                 ),
                 path + ".appearance",
                 "Unknown appearance",
             )
+        if kind == "grid" and "bindingId" in node:
+            require(
+                node.get("appearance") == "sculptedTransport",
+                path + ".bindingId",
+                "A binding on a grid requires sculpted transport",
+            )
+        validate_sculpted(node, path, doc["bindings"], doc["actions"])
         for flag in ("banner", "axisLabels", "door"):
             require(
                 flag not in node or type(node[flag]) is bool,
@@ -647,7 +677,7 @@ def validate(doc, catalog):
             validate_list(node, path, doc["bindings"])
         elif kind == "widgetHeading":
             validate_heading(node, path, doc["bindings"])
-        elif kind == "boardAvatar":
+        elif kind in ("boardAvatar", "sculptedHeader", "sculptedWeather"):
             pass
         elif kind == "flow":
             validate_flow(node, path, doc["bindings"])

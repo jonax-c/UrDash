@@ -284,6 +284,11 @@ def reading(hass, entity, field):
     elif field in NUMERIC_ATTRIBUTES:
         attr, unit = NUMERIC_ATTRIBUTES[field]
         value = number(attrs.get(attr))
+        if value is not None and (
+            (field == "media_duration" and value <= 0)
+            or (field == "media_position" and value < 0)
+        ):
+            value = None
         if field == "speed" and value is None and state.state == "off":
             value = 0
         if unit is None:

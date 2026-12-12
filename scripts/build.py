@@ -30,6 +30,7 @@ def build():
             "frontend/graphics.js",
             "frontend/layout.js",
             "frontend/status-tiles.js",
+            "frontend/sculpted-board.js",
             "frontend/energy-board.js",
             "frontend/editor.js",
             "frontend/lovelace.js",

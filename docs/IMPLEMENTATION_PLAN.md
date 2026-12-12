@@ -444,3 +444,11 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 監督者判定整體非常接近原圖，指定三處修正。Habits 的共用環線寬為 2.5 SVG 單位（原為 5），底環改淡。Activity 的兩組數值與標籤靠左，分隔線移至內容寬 48%，後一組留出內距。Focus 以連續切線繪製 Recorder 走勢，每段維持在兩端值之間，缺值斷開；末點使用較大的鼠尾草綠外框和卡面色中心。
 
 `make check` 退出 0，Python 68/68、DOM 27/27、lint、建置、封包與八案 HA 整合通過。回歸檢查涵蓋細環、靠左排版、Focus 切線連續且不超過端點、末點定位與缺值。001 與 003–008 的原寬、390 px 及既有的 768 px DOM 摘要與上一版逐案相同。18123 已更新至 PID `5465`，九個既有草稿與發布指向相符，OpenAI provider 啟用。18142 的預覽與發布經 HTTP／WebSocket 查驗，**待四張並排複拍**。M3 延後清單維持。[測試紀錄](../.cache/reference-002-refinement-check.log) · [部署紀錄](../.cache/reference-002-refinement-deploy.log) · [18142 重拍交接](M3_VISUAL_EVIDENCE.md#002-並排細修與-18142-重拍交接)
+
+### 003 浮雕手機控制整頁
+
+依 [003 元件契約](urdash-v3-spec.md#003-sculpted-controls-dashboard) 完成可生成的 720×1280 版面。時鐘與日期列、快捷方格、播放卡、氣溫與明日預報、雙直向滑桿及五圖示 dock 均使用原生元件及內建向量。生成器以 `Sculpted mobile controls` 並按明確核准的角色分配能力。即時播放依裝置回報資料，音量與亮度各自送到其綁定實體。原圖的手機、郵件與系統設定圖示以停用方式呈現，避免暗示能操作手機。
+
+`make check` 退出 0，Python 71/71、DOM 27/27、lint、建置、封包與八案 HA 整合通過。003 包含真實 HA 暫停／播放、上一首／下一首、唯讀進度更新、溫度更新、明日預報缺值、亮度與音量獨立、Wi-Fi 及預覽隔離。001、002 與 004–008 的 DOM 版面摘要逐案與 18142 相同。封包更新至 18123 PID `6405`，九個既有專案的草稿及發布指向相符，OpenAI provider 啟用。[測試紀錄](../.cache/reference-003-sculpted-final-check.log) · [部署紀錄](../.cache/reference-003-sculpted-deploy.log)
+
+獨立擷取 HA 在 18143，PID `6354`。HTTP 載入、CSS／JS 封包與雙模式 WebSocket snapshot 通過。**1:1 判定待監督者並排複拍。** M3 延後清單維持。[18143 擷取交接](M3_VISUAL_EVIDENCE.md#003-整頁-18143-擷取交接)
