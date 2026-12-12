@@ -336,7 +336,9 @@ export function meter(host, node) {
       track.append(segment);
     }
     return (fraction) => {
-      const count = Math.floor(fraction * node.segments);
+      const count = style?.thresholds
+        ? style.thresholds.filter((threshold) => threshold <= fraction).length
+        : Math.floor(fraction * node.segments);
       Array.from(track.children).forEach((segment, index) => {
         segment.dataset.filled = String(index < count);
       });
@@ -516,7 +518,8 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const previousGraph = options.resizeOnly && host.querySelector(".chart-svg");
   if (options.resizeOnly && !previousGraph) return;
   if (!previousGraph) host.replaceChildren();
-  const emptyTracks = node.barTrack && series.status === "ready" && points.length;
+  const activity = node.widgetChart?.display === "activity";
+  const emptyTracks = node.barTrack && (series.status === "ready" || activity) && points.length;
   if (!measured.length && !emptyTracks) {
     const status = document.createElement("p");
     status.textContent =
@@ -527,9 +530,9 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     host.append(status);
     return;
   }
-  const width = 320, defaultHeight = 112;
+  const width = 320, defaultHeight = activity ? 148 : 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
-  const bounds = { ...plot };
+  const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 } : { ...plot };
   if (node.axisLabels) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {
@@ -540,7 +543,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     if (side === "above") bounds.top = Math.max(bounds.top, clearance);
     if (side === "below") roomBelow = Math.max(roomBelow, clearance);
   }
-  bounds.bottom = Math.max(bounds.top + 52, Math.min(plot.bottom, defaultHeight - roomBelow));
+  bounds.bottom = Math.max(bounds.top + 52, Math.min(bounds.bottom, defaultHeight - roomBelow));
   const height = Math.max(defaultHeight, bounds.bottom + roomBelow);
   const { left, right, top: plotTop, bottom } = bounds;
   const graph = svg("svg", {
@@ -565,6 +568,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     low = Math.min(0, low);
     high = Math.max(0, high);
   }
+  if (activity) high = Math.max(high, node.widgetChart.ceiling ?? 100);
   const x = (time) =>
     left + ((right - left) * (Date.parse(time) - start)) / ((end - start) || 1);
   const y = (value) => bottom - ((bottom - plotTop) * (value - low)) / (high - low || 1);
@@ -648,10 +652,12 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const body = document.createElement("tbody");
   const samples = [];
   const weatherByPoint = new Map();
+  const dayFormat = activity && new Intl.DateTimeFormat("en", { weekday: "short", timeZone: series.timeZone });
   for (const [index, point] of points.entries()) {
-    const from = x(point.time),
-      to = x(point.end),
-      middle = (from + to) / 2;
+    const widthPerDay = (right - left) / points.length;
+    const from = activity ? left + index * widthPerDay : x(point.time);
+    const to = activity ? from + widthPerDay : x(point.end);
+    const middle = (from + to) / 2;
     const valid = Number.isFinite(point.value);
     const threshold = valid
       ? node.thresholds?.findLast((band) => point.value >= band.atLeast)
@@ -696,6 +702,11 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
             fill: threshold.color,
           }),
         );
+    }
+    if (dayFormat) {
+      const day = svg("text", { x: middle, y: bottom + 21, "text-anchor": "middle", class: "widget-day" });
+      day.textContent = dayFormat.format(new Date(point.time))[0];
+      graph.append(day);
     }
     const row = document.createElement("tr");
     const stamp = document.createElement("td"),

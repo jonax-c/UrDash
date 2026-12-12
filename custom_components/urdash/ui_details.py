@@ -214,6 +214,12 @@ def validate_details(node, path, binding):
             gap=bounded(0, 12),
             active=PAINT,
             inactive=PAINT,
+            thresholds=lambda items: (
+                isinstance(items, list)
+                and len(items) == count
+                and all(finite(item) and 0 < item <= 1 for item in items)
+                and items == sorted(set(items))
+            ),
             heights=lambda items: (
                 isinstance(items, list)
                 and len(items) == count

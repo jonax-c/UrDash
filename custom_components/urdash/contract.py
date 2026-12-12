@@ -222,6 +222,7 @@ def validate(doc, catalog):
             "navigation",
             "navigationClock",
             "energyBoard",
+            "widgetBoard",
         ),
     )
     require(
@@ -237,6 +238,11 @@ def validate(doc, catalog):
     require(
         type(theme.get("energyBoard", False)) is bool,
         "$.theme.energyBoard",
+        "Expected Boolean",
+    )
+    require(
+        type(theme.get("widgetBoard", False)) is bool,
+        "$.theme.widgetBoard",
         "Expected Boolean",
     )
     if "navigation" in theme:
@@ -318,7 +324,8 @@ def validate(doc, catalog):
                         "History requires a numeric sensor",
                     )
                     require(
-                        item["window"] in ("rolling", "localDay", "localWeek"),
+                        item["window"]
+                        in ("rolling", "localDay", "localWeek", "previousCalendarWeek"),
                         path + ".window",
                         "Unsupported history window",
                     )
@@ -339,7 +346,7 @@ def validate(doc, catalog):
                         path + ".mode",
                         "Unknown Recorder source",
                     )
-                    if item["window"] == "localWeek":
+                    if item["window"] in ("localWeek", "previousCalendarWeek"):
                         require(
                             mode == "statistics" and minutes == 1440 and hours == 168,
                             path,
@@ -409,6 +416,12 @@ def validate(doc, catalog):
                 "Unknown gap token",
             )
 
+    from .activity_widgets import APPEARANCES as WIDGET_APPEARANCES
+    from .activity_widgets import (
+        validate_heading,
+        validate_widget_chart,
+        validate_widget_metric,
+    )
     from .energy_board import APPEARANCES, ICONS, validate_list, validate_number_style
     from .reference_tiles import FIELDS as TILE_FIELDS
     from .reference_tiles import validate_environment, validate_tile
@@ -452,8 +465,10 @@ def validate(doc, catalog):
             *{
                 "grid": ("appearance",),
                 "flow": ("appearance",),
-                "chart": ("axisLabels",),
-                "value": ("energyReading", "door"),
+                "chart": ("axisLabels", "widgetChart"),
+                "value": ("energyReading", "door", "widgetMetric"),
+                "meter": ("widgetMetric",),
+                "widgetHeading": ("bindingId",),
                 "clock": ("banner",),
                 "overviewList": ("locale",),
             }.get(kind, ()),
@@ -477,7 +492,12 @@ def validate(doc, catalog):
         validate_presentation(node, path)
         if kind in ("grid", "flow") and "appearance" in node:
             require(
-                node["appearance"] in APPEARANCES.get(kind, ("energyTopology",)),
+                node["appearance"]
+                in (
+                    (*APPEARANCES["grid"], *WIDGET_APPEARANCES)
+                    if kind == "grid"
+                    else ("energyTopology",)
+                ),
                 path + ".appearance",
                 "Unknown appearance",
             )
@@ -625,6 +645,8 @@ def validate(doc, catalog):
         elif kind == "overviewList":
             require(string(node["label"]), path + ".label", "Expected list label")
             validate_list(node, path, doc["bindings"])
+        elif kind == "widgetHeading":
+            validate_heading(node, path, doc["bindings"])
         elif kind == "boardAvatar":
             pass
         elif kind == "flow":
@@ -695,6 +717,14 @@ def validate(doc, catalog):
                 )
             validate_details(node, path, binding)
             validate_tile(node, path, doc["bindings"], binding)
+            if "widgetMetric" in node:
+                validate_widget_metric(
+                    node["widgetMetric"], path + ".widgetMetric", node, binding
+                )
+            if "widgetChart" in node:
+                validate_widget_chart(
+                    node["widgetChart"], path + ".widgetChart", node["shape"]
+                )
             if "energyReading" in node:
                 at = path + ".energyReading"
                 style = node["energyReading"]

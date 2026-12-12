@@ -465,7 +465,7 @@ def build_document(source, plan, proposal, slots, catalog, brief):
                 "id": key,
                 "title": group["title"],
                 "root": children[0]
-                if order == ["energyBoard"]
+                if order in (["energyBoard"], ["widgetBoard"])
                 else {
                     "id": f"layout_{view_key}",
                     "type": "grid",
@@ -674,7 +674,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         for view in source["views"]
         for node in (
             [view["root"]]
-            if source["theme"].get("energyBoard")
+            if source["theme"].get("energyBoard") or source["theme"].get("widgetBoard")
             else (view["root"].get("children") or [view["root"]])
         )
         if "bindingId" in node
@@ -727,7 +727,11 @@ async def generate(provider, project, catalog, request, on_repair=None):
         if prior.get("schemaVersion") == CONTRACT["version"]:
             context["priorViewIds"] = [view["id"] for view in prior["views"]]
     brief = context["brief"].casefold()
-    if source["theme"].get("energyBoard") or any(requested(brief, assignments(brief))):
+    if (
+        source["theme"].get("energyBoard")
+        or source["theme"].get("widgetBoard")
+        or any(requested(brief, assignments(brief)))
+    ):
         context["unavailableTileSlots"] = warnings
     plan, _ = await step(
         "urdash_plan",
@@ -735,7 +739,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
         "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
-        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard as the sole slot in its view when present.",
+        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard or widgetBoard as the sole slot in its view when present.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),

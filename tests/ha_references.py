@@ -504,70 +504,103 @@ async def verify_references(
         )
     )
 
-    activity, focus, water, goal, reading, reading_goal, battery = [
-        "sensor.ref_" + name
-        for name in (
-            "activity",
-            "focus",
-            "water",
-            "water_goal",
-            "reading",
-            "reading_goal",
-            "battery",
-        )
+    metrics = {
+        "activity": (64, "Activity", "%"),
+        "active_days": (4, "Active days", None),
+        "active_goal": (7, "Active goal", None),
+        "average_steps": (8240, "Average steps", None),
+        "battery": (78, "Battery", "%"),
+        "storage": (56, "Storage", "GB"),
+        "cpu": (18, "CPU", "%"),
+        "focus": (72, "Focus", "%"),
+        "water_goal": (7, "Water goal", None),
+        "move": (4, "Move completed", None),
+        "move_goal": (7, "Move goal", None),
+        "read": (6, "Read completed", None),
+        "read_goal": (7, "Read goal", None),
+        "selfcare": (3, "Self Care completed", None),
+        "selfcare_goal": (7, "Self Care goal", None),
+    }
+    slots = {key: "sensor.ref_widget_" + key for key in metrics}
+    slots.update(
+        water="sensor.ref_widget_water",
+        water_toggle="input_boolean.widget_water_logged",
+        online="binary_sensor.widget_online",
+        wifi="binary_sensor.widget_wifi",
+    )
+    for key, (value, label, unit) in metrics.items():
+        await qa.state(slots[key], value, label, unit)
+    for key in ("online", "wifi"):
+        await qa.state(slots[key], "on", key)
+    today = datetime.now(ZoneInfo("Asia/Taipei")).date()
+    monday = today - timedelta(days=today.weekday() + 7)
+    days = [
+        datetime.combine(monday + timedelta(days=i), time(), ZoneInfo("Asia/Taipei"))
+        for i in range(7)
     ]
-    for entity, value, label, unit in (
-        (activity, 5, "Activity", "min"),
-        (focus, 15, "Focus", "min"),
-        (water, 5, "Water completed", None),
-        (goal, 7, "Water goal", None),
-        (reading, 3, "Reading completed", None),
-        (reading_goal, 7, "Reading goal", None),
-        (battery, 60, "Battery", "%"),
-    ):
-        await qa.state(entity, value, label, unit)
-    days = times(7, daily=True)
-    await qa.stats(activity, "min", zip(days, [5, 7, 8, 6, 9, 11, 10], strict=True))
-    await qa.stats(focus, "min", zip(days, [10, 12, 13, 14, 15, 16, 18], strict=True))
+    activity_values = [68, 34, 46, 78, 32, 56, 47]
+    await qa.stats(slots["activity"], "%", zip(days, activity_values, strict=True))
+    focus_hours = times(8, daily=False)
+    focus_values = [30, 43, 56, 46, 67, 78, 69, 90]
+    await qa.stats(slots["focus"], "%", zip(focus_hours, focus_values, strict=True))
     await qa.create(
         "002",
-        "Pale raised cards, activity history with seven daily bars, segmented battery, habit rings, and focus sparkline. Use full-height activity tracks, stepped battery segments, spaced small headings, a smooth trend and an outlined end marker.",
-        [activity, focus, water, goal, reading, reading_goal, battery],
+        "Minimal activity widgets. "
+        + " ".join(f"{role}={entity}" for role, entity in slots.items()),
+        list(slots.values()),
     )
-    water_key = next(
-        key
-        for key, recipe in qa.doc["bindings"].items()
-        if recipe.get("inputs", [None])[0] == qa.binding(water)
-    )
-    assert qa.snapshot["values"][water_key]["parts"] == [5, 7]
-    await qa.state(water, 6, "Water completed")
-    updated = await qa.update(water_key, (6 / 7) * 100)
-    assert updated[water_key]["parts"] == [6, 7]
-    assert len([value for value in updated.values() if "parts" in value]) == 1
-    values = lambda series: [point["value"] for point in series["points"]]
-    before = [5, 7, 8, 6, 9, 11, 10]
+    qa.evidence["captureHeight"] = 1280
+    water = "widget_ratio_water"
+    assert qa.snapshot["values"][water]["parts"] == [5, 7]
+    for checked, completed in ((True, 6), (False, 5)):
+        await qa.invoke(slots["water_toggle"], "set_switch_power", checked)
+        updated = await qa.update(water, completed / 7 * 100)
+        assert updated[water]["parts"] == [completed, 7]
+        assert len([value for value in updated.values() if "parts" in value]) == 1
+        async with session.get(
+            url + "/api/states/" + slots["water_toggle"], headers=headers
+        ) as response:
+            assert response.status == 200 and (await response.json())["state"] == (
+                "on" if checked else "off"
+            )
+    values = lambda series: [point["value"] for point in series.get("points", [])]
     activity_key, focus_key = (
-        qa.binding(activity, "history"),
-        qa.binding(focus, "history"),
+        qa.binding(slots["activity"], "history"),
+        qa.binding(slots["focus"], "history"),
     )
-    await qa.history(activity_key, lambda result: values(result) == before)
-    await qa.stats(activity, "min", [(days[2], 14)])
-    after = [5, 7, 14, 6, 9, 11, 10]
-    stats = await qa.history(activity_key, lambda result: values(result) == after)
-    assert stats["extrema"]["max"] == {"value": 15, "time": None}
-    qa.evidence["beforeFocusGap"] = await qa.history(
-        focus_key, lambda result: values(result) == [10, 12, 13, 14, 15, 16, 18]
+    series = await qa.history(
+        activity_key, lambda result: values(result) == activity_values
     )
-    await owner.request("recorder/clear_statistics", statistic_ids=[focus])
-    await qa.stats(focus, "min", zip(days, [10, 12, None, 14, 15, 16, 18], strict=True))
-    await qa.history(
-        focus_key, lambda result: values(result) == [10, 12, None, 14, 15, 16, 18]
+    assert [
+        datetime.fromisoformat(point["time"])
+        .astimezone(ZoneInfo("Asia/Taipei"))
+        .weekday()
+        for point in series["points"]
+    ] == list(range(7))
+    await qa.stats(slots["activity"], "%", [(days[2], 52)])
+    await qa.history(activity_key, lambda result: values(result)[2:3] == [52])
+    await qa.stats(slots["activity"], "%", [(days[2], activity_values[2])])
+    await qa.history(activity_key, lambda result: values(result) == activity_values)
+    await qa.history(focus_key, lambda result: values(result) == focus_values)
+    await owner.request("recorder/clear_statistics", statistic_ids=[slots["focus"]])
+    with_gap = [*focus_values[:3], None, *focus_values[4:]]
+    await qa.stats(slots["focus"], "%", zip(focus_hours, with_gap, strict=True))
+    qa.evidence["focusGap"] = await qa.history(
+        focus_key, lambda result: values(result) == with_gap
     )
+    await qa.stats(slots["focus"], "%", [(focus_hours[3], focus_values[3])])
+    await qa.history(focus_key, lambda result: values(result) == focus_values)
+    for key, alternate in (("battery", 82), ("cpu", 24), ("focus", 68)):
+        original, label, unit = metrics[key]
+        for value in (alternate, original):
+            await qa.state(slots[key], value, label, unit)
+            await qa.update(qa.binding(slots[key]), value)
     cases.append(
         await qa.finish(
-            "Water 5/7→6/7, reading ring unchanged",
-            "Seven local-day bars, one modified",
-            "Focus gap and unavailable statistics occurrence",
+            "Seven Monday–Sunday Recorder bins and a live single-day change",
+            "Four habit ratios and Water 5/7 → 6/7 → 5/7 through its approved HA switch",
+            "Eight-segment battery, visible System readings and live Focus score",
+            "Focus curve preserves missing buckets",
         )
     )
 

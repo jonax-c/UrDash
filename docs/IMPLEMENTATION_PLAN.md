@@ -428,3 +428,13 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 已修正男女符號、U 形匯流與電池電塔、峰值粉色方標、行事曆日期分組、倒數及荷蘭文日期格式。峰值定位仍依 Recorder 最高值。 `make check` 退出 0，Python 65/65、DOM 27/27、lint、建置與八案 HA 整合通過。獨立環境的 002–008 各寬度 DOM 版面摘要與 18139 逐案相同。[測試紀錄](../.cache/reference-001-style-final-check.log)
 
 封包 SHA-256 `9214cf08cde356cca96c7ea26e52bfe42d61c5625af9bf3c1e21fb78b76c4727`。18123 已部署，PID `3706`，OpenAI provider 啟用，九個既有專案的草稿與發布版本指向相符。18140 擷取 HA PID `3742`，已核對 HTTP、WebSocket 與預覽／發布 revision。001 修正版待四張實拍，M3 延後清單維持。[部署結果](../.cache/reference-001-style-deploy.log) · [18140 重拍交接](M3_VISUAL_EVIDENCE.md#18139-並排差距與-18140-修正版)
+
+### 002 極簡活動小工具整頁
+
+依 [002 元件契約](urdash-v3-spec.md#002-minimal-activity-widget-board) 實作 1024×1280 的開場文字、四卡形狀與比例、凸面漸層、內建圖示與字級。驗週一到週日的 Recorder 資料、八段電池、四個習慣比例、即時 Focus 與核准的 Water 操作。002 已實作並通過自動驗收，待監督者並排實拍。001 與 003–008 各走原有版型。M3 延後清單維持。
+
+以 `Minimal activity widgets` 與核准角色綁定生成開場、浮雕四卡和頁尾。1024 px 上排等寬、下排 Habits 約 62%，390 px 四卡垂直排列。Activity 的七日使用上個完整本地週，System 以 78% 顯示五段啟用，Habits 四環依 5/7、4/7、6/7、3/7 呈現，Focus 使用 72% 與有末端圓點的即時曲線。Water 綁已核准的 Boolean helper，其他習慣維持讀值。
+
+`make check` 退出 0，Python 68/68、DOM 27/27、lint、編譯、封包和 HA 八案整合通過。實測 Water 5/7→6/7→5/7、預覽零裝置呼叫、完整七個日桶、各讀值更新與 Focus 缺值斷線。001 與 003–008 的 DOM 版面摘要和 18140 各寬度的結果相同。[測試紀錄](../.cache/reference-002-widgets-check.log)
+
+封包 SHA-256 `632fe45980276641c88541b31d43e20d6854bf837834c99de020610aa6ea52a9`。18123 已部署至 PID `4906`，九個專案草稿與發布版本指向相符，OpenAI provider 啟用。18141 擷取 HA PID `4942`。已核對預覽與發布版本、頁面和 renderer。**002 1:1 視覺判定待監督者的四張實拍。** [部署結果](../.cache/reference-002-widgets-deploy.log) · [擷取交接](M3_VISUAL_EVIDENCE.md#002-整頁-18141-重拍交接)

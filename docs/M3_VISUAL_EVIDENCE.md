@@ -397,3 +397,11 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 - 粉色方形標記在實際最高柱上方顯示 `2`，資料表保留 `0,41 kWh`。行事曆縮短行距，使用 `25 jan`／`26 jan` 日期欄及跨日分隔線，同日後續事件沿用該欄。
 
 18140 的 **Reference 001** 在 `http://100.83.197.1:18140/urdash`，發布路徑 `/urdash/2a492095389d411493ae6b6a34e4adfc`，草稿與發布均為 revision `6a29b47ceeb54213ae15deb38dfe8779`。擷取端轉送至 `127.0.0.1:18140`，以 `tests/m3_capture.py --case 001` 重拍 1280×720 與 390 px 預覽／發布共四張，回傳到 `.cache/reference-001-style-captures/`。**修正版待並排複驗。** [八案證據](../.cache/reference-001-style-evidence/evidence.json) · [四張擷取索引](../.cache/reference-001-style-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-001-style-login.json)
+
+## 002 整頁 18141 重拍交接
+
+使用 `http://100.83.197.1:18141/urdash`，選 **Reference 002**。發布版路徑 `/urdash/28938eca918c4655a15c41a191856e85`，兩種模式共用 revision `af3265df87644746a363591e09aa5e2d`。[八案資料](../.cache/reference-002-widgets-evidence/evidence.json) · [四張擷取索引](../.cache/reference-002-widgets-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-002-widgets-login.json)
+
+轉送至 `127.0.0.1:18141` 後，以 `tests/m3_capture.py --case 002` 擷取 1024×1280 及 390 px 的預覽／發布共四張。回傳至 `.cache/reference-002-widgets-captures/`。原寬對照 [002 原圖](reference-examples/002-minimal-activity-widgets.jpg) 的開場文字、卡面內外陰影、兩排欄寬、活動柱與五亮三暗電池、四環位置和 Focus 最後一點。發布以 Enter 或 Space 切換 Water，確認 5/7→6/7，再恢復 5/7。預覽確認顯示 Simulated，圓環維持已綁定的即時讀值。
+
+已知差異為原創向量輪廓、瀏覽器字體替代，以及由測試 Recorder 數列算出的柱高和曲線形狀。實際字級、位置、圓角與陰影差距等並排圖確認。**002 待實拍，M3 延後清單保留。**

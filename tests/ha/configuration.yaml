@@ -12,6 +12,9 @@ frontend:
 person:
 config:
 input_boolean:
+  widget_water_logged:
+    name: Widget water logged
+    initial: false
   energy_presence_one:
     initial: true
   energy_presence_two:
@@ -194,6 +197,9 @@ template:
           target: {entity_id: input_number.bedroom_speed}
           data: {value: "{{ percentage }}"}
   - sensor:
+      - name: Ref widget water
+        unique_id: urdash_fixture_widget_water
+        state: "{{ 6 if is_state('input_boolean.widget_water_logged', 'on') else 5 }}"
       - name: Net grid power
         unique_id: urdash_fixture_grid_power
         device_class: power

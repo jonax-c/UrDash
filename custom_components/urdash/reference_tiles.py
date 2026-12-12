@@ -19,7 +19,13 @@ SWITCHES = (
     ("ev", "EV connected", "EV Connected"),
 )
 CAPTIONS = {"dog": "Dog minutes", "graduation": "Study minutes"}
-GROUP_IDS = ("energyBoard", "energy_status", "weather_readouts", "status_tiles")
+GROUP_IDS = (
+    "energyBoard",
+    "widgetBoard",
+    "energy_status",
+    "weather_readouts",
+    "status_tiles",
+)
 FIELDS = {
     "layer": ("appearance",),
     "value": ("readout",),
@@ -87,12 +93,12 @@ def validate_tile(node, path, bindings, binding):
             ("onText", "offText", "captionBindingId", "captionUnit", "variant"),
         )
         require(
-            style["icon"] in (*tuple(key for key, *_ in SWITCHES), "bulb"),
+            style["icon"] in (*tuple(key for key, *_ in SWITCHES), "bulb", "water"),
             at + ".icon",
             "Unknown switch icon",
         )
         require(
-            style.get("variant") in (None, "lamp"),
+            style.get("variant") in (None, "lamp", "habit"),
             at + ".variant",
             "Unknown tile variant",
         )
@@ -119,6 +125,14 @@ def validate_tile(node, path, bindings, binding):
                 and binding_type(caption) == "number",
                 at + ".captionBindingId",
                 "Caption needs a live number",
+            )
+        if style.get("variant") == "habit":
+            require(
+                "captionBindingId" in style
+                and bindings[style["captionBindingId"]]["source"] == "derived"
+                and bindings[style["captionBindingId"]]["operation"] == "percentage",
+                at + ".captionBindingId",
+                "A habit uses a live completion ratio",
             )
         require(
             "captionUnit" not in style or "captionBindingId" in style,

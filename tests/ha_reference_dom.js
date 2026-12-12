@@ -126,7 +126,7 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    if (fixture.case === "001") {
+    if (["001", "002"].includes(fixture.case)) {
       assert.equal(info.columns, "");
       assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
       assert.equal(host.dataset.profile, type);
@@ -233,32 +233,46 @@ for (const fixture of report.cases) {
   }
   if (fixture.case === "002") {
     assert.equal(snapshot.document.views.length, 1);
-    const widgets = [...host.querySelectorAll(".dashboard-content > .layer")];
-    assert.equal(widgets.length, 4);
-    assert.ok(widgets[0].querySelector(".chart-bar"));
-    assert.ok(widgets[1].querySelector('[data-shape="segments"]'));
-    assert.equal(widgets[2].querySelectorAll(".meter-ring-fill").length, 2);
-    assert.ok(widgets[3].querySelector(".chart-line"));
-    assert.equal(host.querySelectorAll(".chart-bar").length, 7);
-    assert.equal(widgets[0].querySelectorAll(".chart-bar-track").length, 7);
-    assert.ok(widgets[1].querySelector('[data-stepped="true"]'));
-    assert.ok(widgets[2].querySelector(".detail-heading"));
-    assert.ok(widgets[3].querySelector('.chart-marker[data-endpoint="end"]'));
-    assert.ok([...widgets[3].querySelectorAll(".chart-line")].some((line) =>
-      line.getAttribute("d").includes(" C"),
-    ));
-    const before = document.createElement("div");
-    drawChart(before, { shape: "sparkline" }, fixture.beforeFocusGap, "en");
-    assert.equal(before.querySelectorAll(".chart-line").length, 1);
-    assert.ok(host.querySelectorAll(".chart-line").length > 1);
-    assert.match(host.textContent, /Missing/);
-    const series = host.querySelector("summary");
-    series.focus();
-    assert.equal(document.activeElement, series);
-    assert.match(host.textContent, /5\/7/);
-    update(fixture.updates[0]);
-    assert.match(host.textContent, /6\/7/);
-    assert.match(host.textContent, /3\/7/);
+    const board = host.querySelector('[data-appearance="widgetBoard"]');
+    const byName = (name) => board.querySelector(`[data-appearance=${name}]`);
+    const reads = (parent) => [...parent.querySelectorAll(".widget-metric-value")].map((el) => el.textContent);
+    assert.equal(byName("widgetHero").querySelector("h2").textContent, "Same Style. More to Love.");
+    assert.match(styles, /grid-template-columns: minmax\(0, 544fr\) minmax\(0, 322fr\)/);
+    const [activity, system, habits, focus] = ["widgetActivityCard", "widgetSystemCard", "widgetHabitsCard", "widgetFocusCard"].map(byName);
+    assert.deepEqual([...activity.querySelectorAll(".widget-day")].map((el) => el.textContent), ["M", "T", "W", "T", "F", "S", "S"]);
+    assert.equal(activity.querySelectorAll(".chart-bar-track").length, 7);
+    assert.equal(activity.querySelectorAll(".chart-bar").length, 7);
+    assert.deepEqual(reads(activity), ["4 / 7", "8,240"]);
+    assert.equal(system.querySelectorAll('[data-shape="segments"] i').length, 8);
+    assert.equal(system.querySelectorAll('[data-filled="true"]').length, 5);
+    assert.equal(system.querySelector(".widget-heading[data-online=true] span").textContent, "ONLINE");
+    assert.deepEqual(reads(system), ["78%", "GOOD", "56 GB", "18%"]);
+    assert.equal(habits.querySelectorAll(".meter-ring-fill").length, 4);
+    assert.deepEqual(reads(habits), ["5/7", "4/7", "6/7", "3/7"]);
+    assert.equal(habits.querySelector('[role="switch"]').getAttribute("aria-label"), "WATER");
+    assert.deepEqual(reads(focus), ["72%"]);
+    assert.ok(focus.querySelector('.chart-marker[data-endpoint="end"]'));
+    assert.match(focus.querySelector(".chart-line").getAttribute("d"), / C/);
+    const gap = document.createElement("div");
+    drawChart(gap, { shape: "sparkline", interpolation: "smooth" }, fixture.focusGap, "en");
+    assert.equal(gap.querySelectorAll(".chart-line").length, 2);
+    assert.match(gap.textContent, /Missing/);
+    for (const event of fixture.updates.slice(0, 1)) update(event);
+    assert.deepEqual(reads(habits), ["6/7", "4/7", "6/7", "3/7"]);
+    for (const event of fixture.updates.slice(1)) update(event);
+    assert.deepEqual(reads(habits), ["5/7", "4/7", "6/7", "3/7"]);
+    const previewHost = document.createElement("section");
+    const previews = [];
+    const previewBoard = new Dashboard(previewHost, contract, (...args) => previews.push(args), () => {}, true, "en");
+    previewBoard.event(structuredClone(fixture.snapshot));
+    const waterButton = previewHost.querySelector('[role="switch"][aria-label="WATER"]');
+    await waterButton.onclick();
+    assert.equal(waterButton.getAttribute("aria-checked"), "true");
+    assert.equal(waterButton.querySelector(".widget-metric-value").textContent, "5/7 · Simulated");
+    assert.deepEqual(previews, []);
+    await waterButton.onclick();
+    assert.equal(waterButton.getAttribute("aria-checked"), "false");
+    previewBoard.dispose();
   }
   if (fixture.case === "003") {
     assert.equal(host.querySelectorAll(".dashboard-content > .grid input[aria-orientation=vertical]").length, 2);

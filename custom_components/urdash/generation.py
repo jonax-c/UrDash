@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 
+from .activity_widgets import widget_board
 from .composition import (
     add_habits,
     add_shortcuts,
@@ -478,7 +479,8 @@ def fixture_document(project, catalog):
     if doc["views"][0]["root"]["type"] != "floorPlan":
         add_shortcuts(views, brief)
     energy_board(doc, brief, diagnostics)
-    if not doc["theme"].get("energyBoard"):
+    widget_board(doc, brief, diagnostics)
+    if not (doc["theme"].get("energyBoard") or doc["theme"].get("widgetBoard")):
         apply_details(views, brief, bindings)
     return doc, diagnostics
 

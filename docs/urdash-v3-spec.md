@@ -734,3 +734,49 @@ Acceptance at 1280 × 720 measures the full frame, banner, both rows, at-rest
 icon proportions, labels, chart and topology. Verify preview simulation,
 published single-light action, independent vertex readings, contacts, and date
 handling. Keep 390 px usable and run the existing seven comparison cases.
+
+### 002 minimal activity widget board
+
+The explicit “minimal activity widgets” brief selects an opt-in Schema 1 board
+with the reference's pale gray canvas, sage-green art, rounded raised surfaces,
+measured type hierarchy, opening title and closing caption. At 1024 × 1280
+the upper pair has equal widths, the lower pair gives Habits approximately
+62% of its row, and the cards align to the same outer margins. At narrow widths
+stack the four cards in reading order. Opening copy and the static footer are
+presentation text in the preset. The four card bodies remain live.
+
+- **Activity** uses seven fixed Monday-to-Sunday slots. A seven-bin
+  `previousCalendarWeek` history query uses the last completed local
+  Monday-to-Monday interval with daily Recorder statistics, including DST.
+  Draw missing bins as empty tracks and use a declared positive scale maximum
+  (100 by default). Weekday labels come from the timestamps in the HA zone.
+  Active days uses a numeric completed count and goal, and average steps uses
+  an approved numeric sensor.
+- **System** reads online and Wi-Fi status from approved Booleans and uses
+  numeric battery %, storage and CPU readings. Existing stepped segments can
+  declare one strictly ascending activation threshold per segment (fractions
+  0–1), preserving default equal thresholds when omitted. The preset uses
+  eight capsule segments, and shows five active at the fixture's 78%. It
+  does not change the displayed battery value.
+- **Habits** shows Water, Move, Read and Self Care in that order. Each ring
+  uses approved completed and goal bindings with the existing live ratio
+  recipe. The caption preserves numerator and denominator. The four center
+  icons are bundled line or vector artwork. An explicitly approved
+  `water_toggle` Boolean action can make Water a native switch with visible
+  keyboard focus and state. Real readings update the ring after the device
+  responds. Preview shows Simulated and sends no device command.
+- **Focus** shows a large live percent, On Track when at least 70%, and an
+  alternate caption below the target. The bounded smooth trend and its outlined
+  final dot read Recorder values, keep missing intervals, and retain data
+  tables. The bottom rule and caption are presentation elements.
+
+The generator assembles this board as one scoped layout slot, also used by the
+live planner. Brief role assignments use `role=entity_id`. The roles are
+`activity`, `active_days`, `active_goal`, `average_steps`, `battery`,
+`online`, `wifi`, `storage`, `cpu`, `focus`, `water`, `water_goal`,
+`move`, `move_goal`, `read`, `read_goal`, `selfcare`, `selfcare_goal`
+and optional `water_toggle`. History uses the activity and focus entities.
+Presence, network, power and control meaning comes from their typed approved
+sources. Unavailable bindings retain placeholders, and redaction removes
+unapproved auxiliary references. Preview and published snapshots resolve the
+same chart and measurement scope with existing permission checks.

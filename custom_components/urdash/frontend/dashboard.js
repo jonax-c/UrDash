@@ -96,6 +96,7 @@ export class Dashboard {
         doc.theme.accentColor || "#195e64",
       );
       this.host.toggleAttribute("data-energy-board", doc.theme.energyBoard === true);
+      this.host.toggleAttribute("data-widget-board", doc.theme.widgetBoard === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -211,6 +212,21 @@ export class Dashboard {
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
     }
+    if (node.type === "widgetHeading") {
+      const row = el("div"), aside = el("span");
+      row.className = "widget-heading";
+      row.append(bundledTileIcon(node.icon), el("h3", node.label), aside);
+      if (node.bindingId) {
+        const update = () => {
+          const data = this.values[node.bindingId];
+          row.dataset.online = data?.status === "ready" && data.value ? "true" : "false";
+          aside.textContent = data?.status === "ready" ? (data.value ? node.aside : "OFFLINE") : "—";
+        };
+        this.bind(node.bindingId, update);
+        update();
+      } else aside.textContent = node.aside;
+      return row;
+    }
     if (node.type === "boardAvatar") {
       const avatar = el("span");
       avatar.className = "board-avatar";
@@ -304,6 +320,7 @@ export class Dashboard {
         graph = el("div");
       tile.className = "tile";
       if (node.axisLabels) tile.classList.add("board-history");
+      if (node.widgetChart) tile.dataset.widgetChart = node.widgetChart.display;
       tile.append(styleLabel(el("h3", node.label), node.typography), graph);
       const revision = this.revision;
       let open = true;
@@ -414,6 +431,7 @@ export class Dashboard {
       }
       return button;
     }
+    if (node.widgetMetric) return this.widgetMetric(node);
     if (node.energyReading || node.door) {
       const card = el("div"), value = el("span"), label = el("span", node.label);
       card.className = node.door ? "board-door" : "board-metric";
@@ -845,19 +863,74 @@ export class Dashboard {
     update();
     return card;
   }
+  habitArt(host, icon) {
+    const art = el("span");
+    art.className = "widget-ring-art";
+    host.append(art);
+    const refresh = meter(art, { shape: "ring", fill: "#58756F", track: "#CDD7D6" });
+    art.append(bundledTileIcon(icon));
+    return refresh;
+  }
+  widgetMetric(node) {
+    const card = el("div"), amount = el("span"), label = el("span", node.label);
+    const style = node.widgetMetric;
+    card.dataset.widgetMetric = style.display;
+    amount.className = "widget-metric-value";
+    label.className = "widget-metric-label";
+    const ring = style.display === "habit";
+    if (!ring && style.icon) card.append(bundledTileIcon(style.icon));
+    const fraction = ring
+      ? this.habitArt(card, style.icon)
+      : node.type === "meter"
+        ? meter(card, { ...node, fill: "#506C66", track: "#CBD4D2" })
+        : null;
+    if (ring) card.append(label, amount);
+    else card.append(amount, label);
+    const update = () => {
+      const data = this.values[node.bindingId];
+      const ready = data?.status === "ready";
+      if (fraction)
+        fraction(ready ? Math.max(0, Math.min(data.value / 100, 1)) : 0);
+      if (style.display === "focus")
+        label.textContent = ready && data.value >= 70 ? node.label : ready ? "KEEP GOING" : "—";
+      if (!ready) amount.textContent = "—";
+      else if (data.parts)
+        amount.textContent = data.parts.join(ring ? "/" : " / ");
+      else if (typeof data.value === "boolean")
+        amount.textContent = data.value ? (style.positiveText ?? "ON") : (style.negativeText ?? "OFF");
+      else {
+        const formatted = new Intl.NumberFormat(this.locale).format(data.value);
+        amount.replaceChildren(document.createTextNode(formatted));
+        if (data.unit)
+          amount.append(el("small", data.unit === "%" ? "%" : " " + data.unit));
+      }
+    };
+    this.bind(node.bindingId, update);
+    update();
+    return card;
+  }
   switchTile(node) {
     const style = node.switchTile;
     const button = el("button");
     button.type = "button";
     button.className = "dashboard-switch-tile";
-    if (style.variant === "lamp") button.dataset.variant = "lamp";
+    if (style.variant) button.dataset.variant = style.variant;
     button.setAttribute("role", "switch");
     button.setAttribute("aria-label", node.label);
     const caption = el("span");
     caption.id = "tile-caption-" + node.id;
     button.setAttribute("aria-describedby", caption.id);
-    button.append(bundledTileIcon(style.icon), caption);
-    if (style.variant === "lamp") button.append(el("span", node.label));
+    const habit = style.variant === "habit";
+    const refreshRing = habit ? this.habitArt(button, style.icon) : null;
+    if (habit) {
+      const label = el("span", node.label);
+      label.className = "widget-metric-label";
+      caption.className = "widget-metric-value";
+      button.append(label, caption);
+    } else {
+      button.append(bundledTileIcon(style.icon), caption);
+      if (style.variant === "lamp") button.append(el("span", node.label));
+    }
     let pending = false;
     let simulated = null;
     const update = () => {
@@ -873,7 +946,12 @@ export class Dashboard {
       const label = liveCaption?.status === "ready" && Number.isFinite(liveCaption.value)
         ? formatTileValue(liveCaption, this.locale, { unit: style.captionUnit })
         : state;
-      caption.textContent = !ready ? "Unavailable" : simulated === null ? label : `${label} · Simulated`;
+      if (refreshRing) {
+        const shown = liveCaption?.status === "ready" && liveCaption.parts;
+        refreshRing(shown ? Math.max(0, Math.min(liveCaption.value / 100, 1)) : 0);
+        const amount = shown ? liveCaption.parts.join("/") : "—";
+        caption.textContent = simulated === null ? amount : `${amount} · Simulated`;
+      } else caption.textContent = !ready ? "Unavailable" : simulated === null ? label : `${label} · Simulated`;
       button.toggleAttribute("data-simulated", simulated !== null);
     };
     this.bind(node.bindingId, () => {

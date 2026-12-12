@@ -15,8 +15,10 @@ AGGREGATIONS = ("mean", "min", "max", "last")
 
 def intervals(query, now, zone):
     now = now.astimezone(UTC)
-    if query["window"] == "localWeek":
+    if query["window"] in ("localWeek", "previousCalendarWeek"):
         today = now.astimezone(zone).date()
+        if query["window"] == "previousCalendarWeek":
+            today -= timedelta(days=today.weekday())
         return tuple(
             datetime.combine(day, time(), zone).astimezone(UTC)
             for day in (today - timedelta(days=7), today)

@@ -39,7 +39,9 @@ def plan(report):
                                 else {}
                             ),
                             **(
-                                {"height": 720}
+                                {"height": case["captureHeight"]}
+                                if "captureHeight" in case and width == widths[0]
+                                else {"height": 720}
                                 if "captureAt" in case and width == 1280
                                 else {}
                             ),

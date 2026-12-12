@@ -49,6 +49,11 @@ def project_view(hass, records, pid, user, preview):
 
     def redact(node):
         if "bindingId" in node and node["bindingId"] not in values:
+            if node["type"] == "widgetHeading":
+                return {
+                    **{key: value for key, value in node.items() if key != "bindingId"},
+                    "aside": "—",
+                }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
         if "actionId" in node and node["actionId"] not in actions:
