@@ -42,6 +42,15 @@ export function calendarDays(from, to, timeZone) {
   return (localDay(to, timeZone) - localDay(from, timeZone)) / 86400000;
 }
 
+export function bannerDate(date, timeZone) {
+  const parts = new Intl.DateTimeFormat(locale, {
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone,
+  }).formatToParts(date);
+  const { weekday, day, month, year } = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const capital = (word) => word[0].toLocaleUpperCase(locale) + word.slice(1);
+  return `${capital(weekday)}, ${day} ${capital(month)} ${year}`;
+}
+
 export function overviewList(node, get, timeZone, now) {
   const list = el("ul");
   const lang = node.locale ?? "en";
@@ -56,6 +65,7 @@ export function overviewList(node, get, timeZone, now) {
       entries.sort((a, b) => (Number.isFinite(start(a)) ? start(a) : Infinity)
         - (Number.isFinite(start(b)) ? start(b) : Infinity));
     list.replaceChildren();
+    let previousDay;
     for (const item of entries) {
       const row = el("li");
       const date = start(item);
@@ -63,7 +73,7 @@ export function overviewList(node, get, timeZone, now) {
       if (node.display === "calendar" && !ready) continue;
       if (node.display === "presence") {
         const status = item.state?.status !== "ready" ? "—" : item.state.value ? "Thuis" : "Afwezig";
-        row.append(el("span", status), bundledTileIcon("home"));
+        row.append(el("span", status), bundledTileIcon(item.icon ?? "home"));
       } else if (node.display === "countdown") {
         const days = ready ? calendarDays(now(), new Date(date), timeZone) : -1;
         const count = days < 0 ? "—" : days === 0 ? "Vandaag" : `over ${days} ${days === 1 ? "dag" : "dagen"}`;
@@ -74,6 +84,10 @@ export function overviewList(node, get, timeZone, now) {
         const title = el("span", item.state.value);
         const stamp = el("time", fmtDate.format(date));
         stamp.dateTime = item.state.startsAt;
+        const day = localDay(date, timeZone);
+        if (day === previousDay) stamp.className = "board-a11y";
+        else if (previousDay !== undefined) row.dataset.newDay = "";
+        previousDay = day;
         if (!item.state.allDay) title.prepend(el("strong", fmtTime.format(date) + " "));
         row.append(stamp, title);
       }
@@ -82,6 +96,36 @@ export function overviewList(node, get, timeZone, now) {
     if (!list.children.length) list.append(el("li", "—"));
   };
   return { list, update };
+}
+
+function topologyPath(edge, from, to) {
+  const steps = edge.route ? [...edge.route, to] : [
+    { ...to, controls: edge.curve ? [edge.curve] : [] },
+  ];
+  const xy = ({ x, y }) => `${x} ${y}`;
+  const segments = steps.map((point, index) => ({
+    start: index === 0 ? from : steps[index - 1],
+    end: point,
+    controls: point.controls ?? [],
+  }));
+  const drawing = segments.map(({ end, controls }) =>
+    [controls.length === 2 ? "C" : controls.length === 1 ? "Q" : "L", ...controls.map(xy), xy(end)].join(" "),
+  );
+  const position = (progress) => {
+    const distance = progress * segments.length;
+    const index = Math.min(segments.length - 1, Math.floor(distance));
+    const { start, controls, end } = segments[index];
+    const fraction = distance - index;
+    let points = [start, ...controls, end];
+    while (points.length > 1) {
+      points = points.slice(1).map((point, i) => ({
+        x: points[i].x + (point.x - points[i].x) * fraction,
+        y: points[i].y + (point.y - points[i].y) * fraction,
+      }));
+    }
+    return points[0];
+  };
+  return { data: [`M ${xy(from)}`, ...drawing].join(" "), position };
 }
 
 export function energyTopology(node, bind, get) {
@@ -94,8 +138,8 @@ export function energyTopology(node, bind, get) {
   const points = new Map(node.vertices.map((vertex) => [vertex.id, vertex]));
   for (const edge of node.connections) {
     const source = points.get(edge.from), target = points.get(edge.to);
-    const { x, y } = edge.curve ?? target;
-    const curve = svg("path", { d: `M${source.x} ${source.y} Q${x} ${y} ${target.x} ${target.y}`,
+    const path = topologyPath(edge, source, target);
+    const curve = svg("path", { d: path.data, "data-from": edge.from,
       class: "topology-connection", stroke: source.color ?? "#ad82c7" });
     const dot = svg("circle", { r: 3, fill: source.color ?? "#ad82c7", class: "topology-direction" });
     const caption = el("li");
@@ -104,15 +148,14 @@ export function energyTopology(node, bind, get) {
     const refresh = () => {
       const reading = get(edge.bindingId);
       const value = reading?.status === "ready" && Number.isFinite(reading.value) ? reading.value : null;
-      const reversed = value !== null && (value < 0) === (edge.positiveDirection === "forward");
-      const progress = reversed ? 0.25 : 0.75;
-      const rest = 1 - progress;
-      dot.setAttribute("cx", rest * rest * source.x + 2 * rest * progress * x + progress * progress * target.x);
-      dot.setAttribute("cy", rest * rest * source.y + 2 * rest * progress * y + progress * progress * target.y);
+      const reversed = value && (value < 0) === (edge.positiveDirection === "forward");
+      const position = path.position(reversed ? 0.25 : 0.75);
+      dot.setAttribute("cx", position.x);
+      dot.setAttribute("cy", position.y);
       dot.style.display = value ? "" : "none";
       curve.dataset.state = value === null ? "unknown" : value === 0 ? "idle" : "flowing";
       const [from, to] = reversed ? [target, source] : [source, target];
-      caption.textContent = `${from.label} → ${to.label} · ${energyValue(reading, {}, true)}`;
+      caption.textContent = `${from.label} ${value ? "→" : "/"} ${to.label} · ${energyValue(reading, {}, true)}`;
     };
     if (edge.bindingId) bind(edge.bindingId, refresh);
     refresh();

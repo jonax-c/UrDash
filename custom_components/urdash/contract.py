@@ -56,7 +56,7 @@ def iter_nodes(root):
 
 
 def validate_flow(node, path, bindings):
-    from .energy_board import validate_vertices
+    from .energy_board import validate_route, validate_vertices
 
     require(string(node["label"]), path + ".label", "Expected flow label")
     width, height = node["width"], node["height"]
@@ -102,7 +102,7 @@ def validate_flow(node, path, bindings):
             connection,
             key,
             ("from", "to", "bindingId", "positiveDirection"),
-            ("curve",),
+            ("curve", "route"),
         )
         source, target = connection["from"], connection["to"]
         require(
@@ -128,6 +128,14 @@ def validate_flow(node, path, bindings):
             key + ".bindingId",
             "Expected signed numeric reading",
         )
+        if "route" in connection:
+            require(
+                node.get("appearance") == "energyTopology"
+                and "curve" not in connection,
+                key + ".route",
+                "Use routed segments on an energy topology",
+            )
+            validate_route(connection["route"], key + ".route", width, height)
         if curve := connection.get("curve"):
             record(curve, key + ".curve", ("x", "y"))
             x, y = curve["x"], curve["y"]

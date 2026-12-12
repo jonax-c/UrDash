@@ -7,7 +7,7 @@ import {
   resolveWeather,
   styleLabel,
 } from "./graphics.js";
-import { energyTopology, energyValue, overviewList } from "./energy-board.js";
+import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-board.js";
 import { applyLayout } from "./layout.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
@@ -233,12 +233,11 @@ export class Dashboard {
       const hourFormat = new Intl.DateTimeFormat("nl-NL", {
         hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: this.timeZone,
       });
-      const dateFormat = new Intl.DateTimeFormat("nl-NL", { dateStyle: "full", timeZone: this.timeZone });
       const update = () => {
         const now = new Date();
         time.dateTime = now.toISOString();
         time.textContent = hourFormat.format(now);
-        date.textContent = dateFormat.format(now);
+        date.textContent = bannerDate(now, this.timeZone);
       };
       update();
       const timer = setInterval(update, 15000);

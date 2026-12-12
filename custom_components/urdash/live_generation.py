@@ -789,7 +789,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
                 **FIELDS,
                 "rules": {
                     "gridlines": "horizontal and/or vertical objects: ticks 2–8, pattern solid/dashed/dotted, color, width 0.5–3",
-                    "annotations": "up to four rules: select max/min/first/last/index/all, index 0–511, position above/below/left/right, offset 0–16, size 8–14, content value/icon/both, stack horizontal/vertical, unit none/series/degrees, fill, color; icon for forecast only",
+                    "annotations": "up to four rules: select max/min/first/last/index/all, index 0–511, position above/below/left/right, offset 0–16, size 8–14, content value/icon/both, stack horizontal/vertical, unit none/series/degrees, fill, color, squareTag single letter/digit on a filled value badge; icon for forecast only",
                     "interpolation": "linear or smooth",
                     "markers": "start and/or end objects: radius 1–6, fill, outline, width 0–3",
                     "typography": "letterSpacing 0–0.24 in em, casing natural/uppercase/lowercase",

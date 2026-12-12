@@ -703,10 +703,18 @@ reported and render without invented readings or actions.
   display. Conversions are limited to compatible W/kW units. Readings maintain
   their own units and missing states. Render circular vertices and signed curves;
   never infer a vertex reading from incident edges or send unauthorized data.
+  Energy connections can declare up to eight ordered absolute route points,
+  with optional cubic control points per segment, followed by a line to the
+  target. Route colors and readouts remain independent. The reference preset
+  uses a shared horizontal bus with dropping curves and a horizontal battery
+  branch. The peak badge may show a short, fixed square tag selected by the
+  chart rule. Its bar, axis and data table continue to show the measured value.
 - A calendar list consumes the next event of each explicitly approved calendar.
   Sort visible entries by start time, then document order; show local dates,
   times and event titles. Calendar details without a valid start remain
-  unavailable. A banner countdown and the list can reuse the same binding.
+  unavailable. Format dates in a compact left column, group same-day entries
+  visually and separate date groups with a rule. A banner countdown and the
+  list can reuse the same binding.
 - Six compact bulb switches reuse the Boolean action contract, native focus and
   preview isolation. Three door icons use approved Boolean contact readings and
   never acquire a device action. Distinguish open, closed, read-only and

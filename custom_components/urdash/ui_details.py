@@ -89,6 +89,9 @@ def validate_chart(node, path, source):
                 item,
                 ("select",),
                 select=choice("max", "min", "first", "last", "index", "all"),
+                squareTag=lambda value: (
+                    isinstance(value, str) and len(value) == 1 and value.isalnum()
+                ),
                 index=bounded(0, 511, integer=True),
                 position=choice("above", "below", "left", "right"),
                 offset=bounded(0, 16),
@@ -98,6 +101,13 @@ def validate_chart(node, path, source):
                 unit=choice("none", "series", "degrees"),
                 fill=PAINT,
                 color=PAINT,
+            )
+            require(
+                "squareTag" not in rule
+                or rule.get("content", "value") == "value"
+                and "fill" in rule,
+                item,
+                "Square tag requires a filled value label",
             )
             require(
                 ("index" in rule) == (rule["select"] == "index"),

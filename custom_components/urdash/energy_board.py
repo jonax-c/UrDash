@@ -2,7 +2,7 @@
 
 import re
 
-from .contract import COLOR, iter_nodes, record, require
+from .contract import COLOR, finite, iter_nodes, record, require
 from .derived import binding_type
 from .reference_tiles import grid
 
@@ -64,6 +64,35 @@ def validate_number_style(style, path):
     )
 
 
+def validate_route(steps, path, width, height):
+    def point(value, at, optional=()):
+        record(value, at, ("x", "y"), optional)
+        x, y = value["x"], value["y"]
+        require(
+            finite(x) and finite(y) and 0 <= x <= width and 0 <= y <= height,
+            at,
+            "Route point outside the flow viewport",
+        )
+
+    require(
+        isinstance(steps, list) and 1 <= len(steps) <= 8,
+        path,
+        "Use one to eight route points",
+    )
+    for index, step in enumerate(steps):
+        at = f"{path}[{index}]"
+        point(step, at, ("controls",))
+        if "controls" in step:
+            controls = step["controls"]
+            require(
+                isinstance(controls, list) and len(controls) == 2,
+                at,
+                "A cubic step uses two controls",
+            )
+            for coordinate, control in enumerate(controls):
+                point(control, f"{at}.controls[{coordinate}]")
+
+
 def validate_vertices(vertex, path, bindings):
     if "icon" in vertex:
         require(vertex["icon"] in ICONS, path + ".icon", "Unknown energy icon")
@@ -115,7 +144,15 @@ def validate_list(node, path, bindings):
     )
     for index, entry in enumerate(entries):
         at = f"{path}.items[{index}]"
-        record(entry, at, ("bindingId", "label"))
+        record(
+            entry, at, ("bindingId", "label"), ("icon",) if kind == "presence" else ()
+        )
+        if "icon" in entry:
+            require(
+                entry["icon"] in ("male", "female"),
+                at + ".icon",
+                "Unknown presence symbol",
+            )
         ref = entry["bindingId"]
         binding = bindings.get(ref) if isinstance(ref, str) else None
         require(
@@ -192,9 +229,15 @@ def energy_board(doc, brief, diagnostics):
 
     def list_node(key, tag, layout, roles):
         items = []
-        for role, label, field in roles:
+        for role, label, field, *symbols in roles:
             if ref := reference(role, field=field):
-                items.append({"label": label, "bindingId": ref})
+                items.append(
+                    {
+                        "label": label,
+                        "bindingId": ref,
+                        **({"icon": symbols[0]} if symbols else {}),
+                    }
+                )
         return {
             "id": key,
             "type": "overviewList",
@@ -269,7 +312,10 @@ def energy_board(doc, brief, diagnostics):
                 "board_presence",
                 "Aanwezigheid",
                 "presence",
-                [("home1", "Thuis", "active"), ("home2", "Afwezig", "active")],
+                [
+                    ("home1", "Thuis", "active", "male"),
+                    ("home2", "Afwezig", "active", "female"),
+                ],
             ),
             list_node(
                 "board_countdown",
@@ -281,7 +327,7 @@ def energy_board(doc, brief, diagnostics):
                         ("gft", "GFT"),
                         ("pmd", "PMD"),
                         ("rest", "Huisvuil"),
-                        ("paper", "Papier & karton"),
+                        ("paper", "Papier & Karton"),
                     )
                 ],
             ),
@@ -297,12 +343,32 @@ def energy_board(doc, brief, diagnostics):
 
     vertices, connections = [], []
     coords = [
-        ("solar", "Zon", "solar", 32, 39, "#B77ABA"),
-        ("grid", "Net", "grid", 120, 39, "#9292EC"),
-        ("car", "EV", "ev", 208, 39, "#CB639C"),
-        ("battery", "Batterij", "battery", 32, 160, "#CB639C"),
-        ("house", "Thuis", "home", 208, 160, "#9292EC"),
+        ("solar", "Zon", "solar", 39, 36, "#B77ABA"),
+        ("grid", "Net", "grid", 125, 36, "#9292EC"),
+        ("car", "EV", "ev", 210, 36, "#CB639C"),
+        ("battery", "Batterij", "grid", 39, 155, "#CB639C"),
+        ("house", "Thuis", "home", 210, 155, "#9292EC"),
     ]
+    # The descending branches bend inward into one horizontal bus at the lower nodes.
+    routes = {
+        "solar": [
+            {"x": 39, "y": 83},
+            {
+                "x": 106,
+                "y": 155,
+                "controls": [{"x": 39, "y": 126}, {"x": 62, "y": 155}],
+            },
+        ],
+        "grid": [
+            {"x": 125, "y": 97},
+            {
+                "x": 106,
+                "y": 155,
+                "controls": [{"x": 125, "y": 143}, {"x": 117, "y": 155}],
+            },
+        ],
+        "battery": [{"x": 106, "y": 155}],
+    }
     for role, label, icon, x, y, color in coords:
         ref = reference(role, numeric=True)
         vertices.append(
@@ -327,16 +393,11 @@ def energy_board(doc, brief, diagnostics):
             }
         )
         if ref and role != "house":
-            curve = (
-                {"x": 121, "y": 156}
-                if role in ("grid", "solar")
-                else {"x": x, "y": 153}
-            )
             connections.append(
                 {
                     "from": role,
                     "to": "house",
-                    "curve": curve,
+                    **({"route": routes[role]} if role in routes else {}),
                     "bindingId": ref,
                     "positiveDirection": "forward",
                 }
@@ -357,7 +418,13 @@ def energy_board(doc, brief, diagnostics):
                 "horizontal": {"ticks": 4, "pattern": "dotted", "color": "#AFB6D8"}
             },
             "annotations": [
-                {"select": "max", "size": 11, "fill": "#AD467F", "color": "#FFFFFF"}
+                {
+                    "select": "max",
+                    "size": 9,
+                    "fill": "#B84A88",
+                    "color": "#FFFFFF",
+                    "squareTag": "2",
+                }
             ],
         }
 

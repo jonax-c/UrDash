@@ -387,3 +387,13 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 轉送至監督者的 `127.0.0.1:18139` 後，以更新的 `tests/m3_capture.py --case 001` 擷取 1280×720 預覽／發布及 390 px 預覽／發布。桌面圖高由擷取腳本驗證，擷取期間瀏覽器測試時鐘固定在 fixture 當日 13:59。回傳 PNG 與索引至 `.cache/reference-001-board-captures/`。拿桌面圖和 [001 原圖](reference-examples/001-energy-and-lighting.jpg) 等尺寸並排，核對橫幅與深色框留白、上下列邊界、圖示比例、字級、柱狀圖標線、拓撲圓點與右下分隔線。再在發布版切換一盞燈，確認只有該燈變化，恢復初值後檢查預覽的 `Simulated`。
 
 已知差異為原創頭像與向量輪廓、fixture 的日期與事件、即時 Recorder 時窗的標籤，以及依已核准訊號繪製的拓撲曲線。卡片幾何、顏色與字體層級的實際差距等並排圖確認。**整頁 1:1 尚待實拍，M3 延後清單維持。**
+
+### 18139 並排差距與 18140 修正版
+
+監督者回傳四張 18139 PNG，桌面均為 1280×721，窄版均為 390×1353。逐張對照原圖可見橫幅房屋符號、斜向能源支線、大號數字峰值標記，以及行事曆較疏且較大的文字。[1280 發布](../.cache/001-replica-captures/001-published-1280-1.png) · [1280 預覽](../.cache/001-replica-captures/001-preview-1280-1.png) · [390 發布](../.cache/001-replica-captures/001-published-390-1.png) · [390 預覽](../.cache/001-replica-captures/001-preview-390-1.png)
+
+- 橫幅 Thuis／Afwezig 分別用 ♂／♀，Huisvuil 和 Papier & Karton 顯示 13／28 天。日期用荷蘭文大寫星期與月份，星期後加逗號。
+- 太陽能葉子及電網各自下降，兩個弧形轉角向內接到共用水平匯流點。左下電池改用電塔，水平接同一條匯流線，家庭節點在右下。支線與節點讀值仍由各自核准的量測提供。
+- 粉色方形標記在實際最高柱上方顯示 `2`，資料表保留 `0,41 kWh`。行事曆縮短行距，使用 `25 jan`／`26 jan` 日期欄及跨日分隔線，同日後續事件沿用該欄。
+
+18140 的 **Reference 001** 在 `http://100.83.197.1:18140/urdash`，發布路徑 `/urdash/2a492095389d411493ae6b6a34e4adfc`，草稿與發布均為 revision `6a29b47ceeb54213ae15deb38dfe8779`。擷取端轉送至 `127.0.0.1:18140`，以 `tests/m3_capture.py --case 001` 重拍 1280×720 與 390 px 預覽／發布共四張，回傳到 `.cache/reference-001-style-captures/`。**修正版待並排複驗。** [八案證據](../.cache/reference-001-style-evidence/evidence.json) · [四張擷取索引](../.cache/reference-001-style-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-001-style-login.json)

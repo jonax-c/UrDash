@@ -443,13 +443,13 @@ function annotation(graph, sample, rule, occupied, text, assets, width, height) 
   const { point, x, y, weather } = sample;
   const content = rule.content ?? "value";
   const icon = content !== "value" && weather;
-  const label = content !== "icon" && text(point.value, rule.unit);
+  const label = content !== "icon" && (rule.squareTag ?? text(point.value, rule.unit));
   if (!icon && !label) return;
   const { size, padding, gap, offset } = rule;
   const labelWidth = label ? Array.from(label).length * size * 0.62 : 0;
   const sideBySide = icon && label && rule.stack === "horizontal";
-  const w = 2 * padding + (sideBySide ? labelWidth + size + gap : Math.max(labelWidth, icon ? size : 0));
   const h = 2 * padding + size + (icon && label && !sideBySide ? size + gap : 0);
+  const w = rule.squareTag ? h : 2 * padding + (sideBySide ? labelWidth + size + gap : Math.max(labelWidth, icon ? size : 0));
   const position = rule.position ?? "above";
   const clamp = (n, max) => Math.min(max, Math.max(0, n));
   const left = clamp(
@@ -468,7 +468,7 @@ function annotation(graph, sample, rule, occupied, text, assets, width, height) 
     class: "chart-annotation", "data-index": sample.index,
     transform: `translate(${left} ${top})`,
   });
-  if (rule.fill) badge.append(svg("rect", { width: w, height: h, rx: 3, fill: rule.fill }));
+  if (rule.fill) badge.append(svg("rect", { width: w, height: h, rx: rule.squareTag ? 0 : 3, fill: rule.fill }));
   const foreground = rule.color ?? "currentColor";
   if (icon) {
     if (assets[weather.assetId]) {

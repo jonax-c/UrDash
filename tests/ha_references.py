@@ -389,16 +389,20 @@ async def verify_references(
     today = datetime.now(ZoneInfo("Asia/Taipei")).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
+    first_agenda_day = today.replace(month=1, day=25)
+    if first_agenda_day < today:
+        first_agenda_day = first_agenda_day.replace(year=today.year + 1)
+    agenda_offset = (first_agenda_day - today).days
     appointments = {
         "gft": (6, 7, "GFT"),
         "pmd": (13, 7, "PMD"),
-        "rest": (12, 7, "Huisvuil"),
-        "paper": (10, 7, "Papier & karton"),
-        "event1": (0, 15, "Boodschappen"),
-        "event2": (1, 8, "School"),
-        "event3": (1, 18, "Eten met familie"),
-        "event4": (2, 9, "Afspraak"),
-        "event5": (3, 13, "Bezoek"),
+        "rest": (13, 7, "Huisvuil"),
+        "paper": (28, 7, "Papier & Karton"),
+        "event1": (agenda_offset + 0, 15, "Boodschappen"),
+        "event2": (agenda_offset + 0, 8, "School"),
+        "event3": (agenda_offset + 0, 18, "Eten met familie"),
+        "event4": (agenda_offset + 1, 9, "Afspraak"),
+        "event5": (agenda_offset + 1, 13, "Bezoek"),
     }
 
     async def event(role, message):

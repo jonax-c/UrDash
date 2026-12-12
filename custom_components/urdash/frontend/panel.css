@@ -979,6 +979,9 @@ button.dashboard-switch-tile[data-variant="lamp"] > span:first-of-type,
   display: block;
   color: #fffafa;
 }
+[data-profile="desktop"] .energy-topology {
+  height: 196px;
+}
 .topology-node > circle {
   fill: var(--board-frame);
   stroke-width: 1.4;
@@ -997,21 +1000,30 @@ button.dashboard-switch-tile[data-variant="lamp"] > span:first-of-type,
   stroke-dasharray: 3 4;
 }
 .board-calendar {
-  padding: 15px 12px;
+  padding: 17px 12px;
   color: #efedf9;
-  font-size: 10px;
+  font-size: 8px;
+  line-height: 1.25;
 }
 .board-calendar li {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
   gap: 6px;
   align-items: baseline;
-  padding: 5px 0;
-  border-bottom: 1px solid #ada7cb44;
+  padding: 2px 0;
+  position: relative;
   overflow-wrap: anywhere;
 }
-.board-calendar li:last-child {
-  border-bottom: 0;
+.board-calendar li > span {
+  grid-column: 2;
+}
+.board-calendar li[data-new-day] {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid #ada7cb68;
+}
+[data-profile="phone"] .board-calendar {
+  font-size: 10px;
 }
 .board-calendar time,
 .board-calendar strong {

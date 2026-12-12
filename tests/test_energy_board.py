@@ -103,6 +103,12 @@ class EnergyBoardTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(public[-1]["readings"][0]["bindingId"])
         self.assertIsNotNone(public[1]["readings"][0]["bindingId"])
         self.assertEqual(member(snapshot["document"], "board_calendar")["items"], [])
+        connection = topology["connections"][0]
+        original = connection["route"][1]["controls"][0]["x"]
+        connection["route"][1]["controls"][0]["x"] = -1
+        with self.assertRaisesRegex(Problem, "Route point outside"):
+            validate(doc, CATALOG)
+        connection["route"][1]["controls"][0]["x"] = original
         house["readings"][0]["unit"] = "kWh"
         with self.assertRaisesRegex(Problem, "Use W or kW"):
             validate(doc, CATALOG)

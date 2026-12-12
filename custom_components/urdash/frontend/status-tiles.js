@@ -1,6 +1,9 @@
 const SVG = "http://www.w3.org/2000/svg";
 
 const outlines = {
+  male: "M19.5 12.5 28 4m-9 0h9v9M22 19a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z",
+  female: "M16 19v12m-6-5h12m3-16a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z",
+
   door: "M6 28h21M10 28V4h14v24m-5-10h1",
   import: "M3 16 16 5l13 11M7 15v12h17V15m-11 5 4-4-4-4m4 4H9",
   export: "M3 16 16 5l13 11M7 15v12h17V15m-7 1-4 4 4 4m-4-4h9",
