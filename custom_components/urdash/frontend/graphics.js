@@ -530,6 +530,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const width = 320, defaultHeight = 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
   const bounds = { ...plot };
+  if (node.axisLabels) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {
     const stacked = rule.content === "both" && rule.stack !== "horizontal";
@@ -575,6 +576,23 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   gridlines(graph, bounds, node.gridlines);
   const format = new Intl.NumberFormat(locale);
   const text = (value, unit) => `${format.format(value)} ${unit}`.trim();
+  if (node.axisLabels) {
+    const ticks = node.gridlines?.horizontal?.ticks ?? 4;
+    const dateFormat = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: series.timeZone });
+    for (let i = 0; i < ticks; i++) {
+      const level = low + ((high - low) * i) / (ticks - 1);
+      const label = svg("text", { x: left - 7, y: y(level) + 4, "text-anchor": "end", class: "chart-axis-label" });
+      label.textContent = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(level);
+      graph.append(label);
+    }
+    for (let i = 0; i < 5; i++) {
+      const stamp = start + Math.round(((end - start) * i) / 4);
+      const label = svg("text", { x: left + ((right - left) * i) / 4, y: bottom + 13,
+        "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle", class: "chart-axis-label" });
+      label.textContent = dateFormat.format(stamp);
+      graph.append(label);
+    }
+  }
   const labelText = (value, unitMode) => {
     const unit = series.unit || "";
     if (unitMode === "degrees" && /^[°][CF]$/u.test(unit))

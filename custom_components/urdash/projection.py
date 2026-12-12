@@ -84,6 +84,32 @@ def project_view(hass, records, pid, user, preview):
                     ):
                         safe["label"] = "Unavailable room"
                 result["panels"].append(safe)
+        if node["type"] == "overviewList":
+            result["items"] = [
+                item for item in node["items"] if item["bindingId"] in values
+            ]
+        if "vertices" in node:
+            result["vertices"] = [
+                {
+                    **vertex,
+                    **(
+                        {
+                            "readings": [
+                                {
+                                    **reading,
+                                    "bindingId": reading["bindingId"]
+                                    if reading["bindingId"] in values
+                                    else None,
+                                }
+                                for reading in vertex["readings"]
+                            ]
+                        }
+                        if "readings" in vertex
+                        else {}
+                    ),
+                }
+                for vertex in node["vertices"]
+            ]
         if "connections" in node:
             result["connections"] = [
                 {

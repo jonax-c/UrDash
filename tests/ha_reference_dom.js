@@ -18,6 +18,7 @@ const contract = JSON.parse(
     ),
   ),
 );
+const styles = await readFile(new URL("../custom_components/urdash/frontend/panel.css", import.meta.url), "utf8");
 const env = new Window({
   settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true },
 });
@@ -125,7 +126,13 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    assert.match(info.columns, new RegExp(`repeat\\(${columns},`));
+    if (fixture.case === "001") {
+      assert.equal(info.columns, "");
+      assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
+      assert.equal(host.dataset.profile, type);
+    } else {
+      assert.match(info.columns, new RegExp(`repeat\\(${columns},`));
+    }
     if (rule.dock)
       assert.equal(
         info.navigation,
@@ -181,23 +188,32 @@ for (const fixture of report.cases) {
   dashboard.showView(snapshot.document.views[0].id);
   await wait();
   if (fixture.case === "001") {
-    assert.equal(host.querySelectorAll(".chart-bar").length >= 24, true);
-    assert.ok(host.querySelector('line[data-axis="horizontal"][stroke-linecap="round"]'));
-    assert.equal(host.querySelectorAll(".chart-annotation").length, 2);
+    const root = host.querySelector('[data-appearance="energyBoard"]');
+    assert.equal(root.children.length, 6);
+    assert.ok(root.querySelector(".board-clock time"));
+    assert.match(root.querySelector(".board-presence").textContent, /ThuisAfwezig/);
+    assert.match(root.querySelector(".board-countdown").textContent, /GFT.*over 6 dagen/);
+    assert.equal(host.querySelectorAll(".chart-bar").length >= 20, true);
+    assert.equal(host.querySelectorAll(".chart-axis-label").length, 9);
+    assert.equal(host.querySelectorAll(".chart-annotation").length, 1);
     const readings = host.querySelector(".environment-readouts");
     assert.equal(readings.querySelector("h3").textContent, "Welkom");
-    assert.match(readings.querySelector(".grid").style.gridTemplateColumns, /^repeat\(3,/);
     assert.deepEqual([...readings.querySelectorAll(".environment-value")].map((out) => out.textContent), ["0°C", "52,0%", "20,7 °C"]);
-    const switches = [...host.querySelectorAll(".dashboard-switch-tile")];
+    const switches = [...host.querySelectorAll(".dashboard-switch-tile:not([data-variant])")];
     assert.deepEqual(switches.map((tile) => tile.querySelector("svg").dataset.icon), ["cake", "dog", "graduation", "shield", "washer", "ev"]);
     assert.deepEqual(switches.map((tile) => tile.getAttribute("aria-checked")), ["true", "false", "false", "true", "false", "false"]);
-    assert.deepEqual(switches.map((tile) => tile.textContent), ["Feest", "52 Minuten", "32 Minuten", "Uitgeschakeld", "Uit", "EV Connected"]);
-    assert.match(switches[0].parentElement.style.gridTemplateColumns, /^repeat\(3,/);
-    assert.match(host.textContent, /Grid → Home/);
+    assert.equal(root.querySelectorAll("[data-variant=lamp]").length, 6);
+    assert.equal(root.querySelector('[aria-label=Studio]').getAttribute("aria-checked"), "true");
+    assert.equal(root.querySelectorAll(".board-door[data-state=closed]").length, 3);
+    assert.equal(root.querySelectorAll(".board-calendar li").length, 5);
+    const value = (key) => root.querySelector(`[data-vertex=${key}] .topology-reading`).textContent;
+    assert.deepEqual(["solar", "grid", "car", "battery", "house"].map(value), ["0 kW", "1 kW", "0 kW", "+0,5 kW", "0,6 kW"]);
     update(fixture.updates[0]);
-    assert.match(host.textContent, /Home → Grid/);
+    assert.equal(value("grid"), "-0,7 kW");
+    assert.equal(value("house"), "0,6 kW");
     update(fixture.updates[1]);
-    assert.match(host.textContent, /Idle/);
+    assert.equal(value("grid"), "0 kW");
+    assert.match(root.querySelector('[data-appearance=energyPeaks]').textContent, /9.400,0 W.*616,0 W/);
   }
   if (fixture.case === "002") {
     assert.equal(snapshot.document.views.length, 1);

@@ -319,19 +319,38 @@ async def verify_references(
     cases = []
 
     power = "sensor.net_grid_power"
-    await qa.service("input_number", "set_value", "input_number.grid_power", value=90)
-    await asyncio.sleep(0.1)
-    hours = times(12, daily=False)
-    await qa.stats(
-        power,
-        "W",
-        zip(hours, [22, 51, 92, 75, 22, 17, -15, -35, -10, 23, 72, 90], strict=True),
-    )
-    await qa.stats(
-        TEMP,
-        "°C",
-        zip(hours, [18, 18, 19, 20, 20, 21, 21, 22, 23, 23, 22, 22], strict=True),
-    )
+    await qa.service("input_number", "set_value", "input_number.grid_power", value=1000)
+    trace = "sensor.board_usage"
+    await qa.state(trace, 0.2, "Verbruik", "kWh")
+    hours = times(24, daily=False)
+    values = [
+        0.13,
+        0.12,
+        0.11,
+        0.12,
+        0.19,
+        0.28,
+        0.22,
+        0.14,
+        0.16,
+        0.41,
+        0.30,
+        0.24,
+        0.20,
+        0.18,
+        0.19,
+        0.21,
+        0.26,
+        0.27,
+        0.25,
+        0.22,
+        0.19,
+        0.18,
+        0.16,
+        0.17,
+    ]
+    await qa.stats(trace, "kWh", zip(hours, values, strict=True))
+
     readings = {
         "outdoor": ("sensor.reference_outdoor", 0, "Outdoor temperature", "°C"),
         "humidity": ("sensor.reference_humidity", 52, "Indoor humidity", "%"),
@@ -343,6 +362,16 @@ async def verify_references(
             "Study minutes",
             "min",
         ),
+        "import_kwh": ("sensor.board_import", 20.55, "Afname", "kWh"),
+        "export_kwh": ("sensor.board_export", 0.02, "Teruglevering", "kWh"),
+        "solar_kwh": ("sensor.board_solar_energy", 2.35, "Zon", "kWh"),
+        "ev_kwh": ("sensor.board_ev_energy", 0.01, "Laadpaal", "kWh"),
+        "solar": ("sensor.board_solar", 0, "Zon", "W"),
+        "car": ("sensor.board_ev", 0, "EV", "W"),
+        "battery": ("sensor.board_battery", 500, "Batterij", "W"),
+        "house": ("sensor.board_house", 600, "Thuis", "W"),
+        "peak": ("sensor.board_peak", 9400, "Piekverbruik", "W"),
+        "average": ("sensor.board_average", 616, "Gemiddeld verbruik", "W"),
     }
     for entity, value, label, unit in readings.values():
         await qa.state(entity, value, label, unit)
@@ -350,69 +379,124 @@ async def verify_references(
         name: f"input_boolean.reference_{name}"
         for name in ("cake", "dog", "graduation", "shield", "washer", "ev")
     }
-    slots = {**{key: value[0] for key, value in readings.items()}, **toggles}
+    lamps = {f"light{i}": f"input_boolean.energy_light_{i}" for i in range(1, 7)}
+    doors = {f"door{i}": f"binary_sensor.board_door_{i}" for i in range(1, 4)}
+    for entity, label in zip(
+        doors.values(), ("Voordeur", "Zijdeur", "Terras"), strict=True
+    ):
+        await qa.state(entity, "off", label)
+
+    today = datetime.now(ZoneInfo("Asia/Taipei")).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    appointments = {
+        "gft": (6, 7, "GFT"),
+        "pmd": (13, 7, "PMD"),
+        "rest": (12, 7, "Huisvuil"),
+        "paper": (10, 7, "Papier & karton"),
+        "event1": (0, 15, "Boodschappen"),
+        "event2": (1, 8, "School"),
+        "event3": (1, 18, "Eten met familie"),
+        "event4": (2, 9, "Afspraak"),
+        "event5": (3, 13, "Bezoek"),
+    }
+
+    async def event(role, message):
+        days, hour, _ = appointments[role]
+        await qa.post(
+            "/api/states/calendar.board_" + role,
+            json={
+                "state": "off",
+                "attributes": {
+                    "friendly_name": "Agenda " + role,
+                    "message": message,
+                    "start_time": (
+                        today + timedelta(days=days, hours=hour)
+                    ).isoformat(),
+                },
+            },
+        )
+
+    for role, (_, _, message) in appointments.items():
+        await event(role, message)
+    slots = {
+        **{key: value[0] for key, value in readings.items()},
+        **toggles,
+        **lamps,
+        **doors,
+        **{role: "calendar.board_" + role for role in appointments},
+        "grid": power,
+        "trace": trace,
+        "home1": "input_boolean.energy_presence_one",
+        "home2": "input_boolean.energy_presence_two",
+    }
     await qa.create(
         "001",
-        "Gradient header, temperature, Recorder statistics history bars, lighting on the same page and grid power flow, import is positive. Add dotted gridlines and a highest bar label. Dutch weather readout and status tiles. "
+        "Dutch energy dashboard with a Dutch weather readout and status tiles. Include Recorder history bars. "
         + " ".join(f"{key}={value}" for key, value in slots.items()),
-        [TEMP, LAMP, RELAY, power, *slots.values()],
+        list(slots.values()),
     )
+    qa.evidence["captureAt"] = today.replace(hour=13, minute=59).isoformat()
     key = qa.binding(power)
-    assert qa.snapshot["values"][key]["value"] == 90
-    for watts in (-70, 0):
+    assert qa.snapshot["values"][key]["value"] == 1000
+    for watts in (-700, 0, 1000):
         await qa.service(
             "input_number", "set_value", "input_number.grid_power", value=watts
         )
-        await qa.update(key, watts)
-    await qa.invoke(RELAY, "set_power", False)
-    if qa.snapshot["values"][qa.binding(RELAY, field="power")]["value"]:
-        await qa.update(qa.binding(RELAY, field="power"), False)
-    await qa.invoke(LAMP, "set_brightness", 30)
-    changed = await qa.update(qa.binding(LAMP, field="brightness"), 30)
-    assert qa.binding(RELAY, field="power") not in changed
+        changes = await qa.update(key, watts)
+        assert qa.binding(readings["house"][0]) not in changes
     await qa.history(
-        qa.binding(TEMP, "history"),
+        qa.binding(trace, "history"),
         lambda result: (
-            sum(point["value"] is not None for point in result["points"]) >= 12
+            sum(point["value"] is not None for point in result.get("points", [])) >= 20
         ),
     )
-    await qa.history(
-        qa.binding(power, "history"),
-        lambda result: (
-            sum(point["value"] is not None for point in result["points"]) >= 12
-        ),
-    )
-    for entity, value, label, unit in readings.values():
+    for role in (
+        "outdoor",
+        "humidity",
+        "indoor",
+        "dog_minutes",
+        "graduation_minutes",
+        "battery",
+    ):
+        entity, value, label, unit = readings[role]
         binding = qa.binding(entity)
         assert qa.snapshot["values"][binding]["value"] == value
-        await qa.state(entity, value + 1, label, unit)
-        await qa.update(binding, value + 1)
-        await qa.state(entity, value, label, unit)
-        await qa.update(binding, value)
+        for reading in (value + 1, value):
+            await qa.state(entity, reading, label, unit)
+            await qa.update(binding, reading)
 
-    toggle_bindings = {
-        qa.binding(entity, field="active") for entity in toggles.values()
+    protected = {
+        qa.binding(entity, field="active")
+        for entity in (*toggles.values(), *lamps.values())
     }
-    for name, entity in toggles.items():
+    for name, entity in {**toggles, **lamps}.items():
         binding = qa.binding(entity, field="active")
-        initial = name in ("cake", "shield")
+        initial = name in ("cake", "shield", "light4")
         assert qa.snapshot["values"][binding]["value"] is initial
         for desired in (not initial, initial):
             await qa.invoke(entity, "set_switch_power", desired)
             changes = await qa.update(binding, desired)
-            assert changes.keys() & toggle_bindings == {binding}
+            assert changes.keys() & protected == {binding}
             async with session.get(
                 url + "/api/states/" + entity, headers=headers
             ) as response:
                 assert response.status == 200
                 assert (await response.json())["state"] == ("on" if desired else "off")
+    for state in ("on", "off"):
+        await qa.state(doors["door1"], state, "Voordeur")
+        await qa.update(qa.binding(doors["door1"], field="active"), state == "on")
+    for message in ("Boodschappen gewijzigd", "Boodschappen"):
+        await event("event1", message)
+        await qa.update(
+            qa.binding("calendar.board_event1", field="calendar_event"), message
+        )
     cases.append(
         await qa.finish(
-            "Power import → export → idle",
-            "Target light only",
-            "Recorder bars",
-            "Three live readouts and two numeric captions",
-            "Six live switch tiles, isolated targets and restored states",
+            "Dutch complete energy board with live banner and calendar",
+            "Recorder axis and independent flow readings",
+            "Six status switches and six lamps, isolated targets",
+            "Three door contacts stay read-only",
         )
     )
 

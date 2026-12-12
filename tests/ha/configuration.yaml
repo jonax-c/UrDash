@@ -12,6 +12,22 @@ frontend:
 person:
 config:
 input_boolean:
+  energy_presence_one:
+    initial: true
+  energy_presence_two:
+    initial: false
+  energy_light_1:
+    initial: false
+  energy_light_2:
+    initial: false
+  energy_light_3:
+    initial: false
+  energy_light_4:
+    initial: true
+  energy_light_5:
+    initial: false
+  energy_light_6:
+    initial: false
   reference_cake:
     name: Reference birthday
     initial: true
@@ -286,6 +302,7 @@ recorder:
     entities:
       - sensor.kitchen_temperature
       - sensor.net_grid_power
+      - sensor.board_usage
     entity_globs:
       - sensor.ref_*
 climate:

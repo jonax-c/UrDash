@@ -379,3 +379,11 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 監督者實測預覽第一格（蛋糕）按 Enter，`aria-checked` 由 `true` 轉 `false` 並顯示 `Simulated`，按 Space 恢復 `true`。發布第二格（`52 Minuten`）按 Enter 由 `false` 轉 `true`，按 Space 恢復 `false`。六格基準依序為 `true, false, false, true, false, false`，與原圖啟用狀態一致。預覽零裝置呼叫、發布只更新目標及讀值即時更新，沿用同封包的 DOM 與 HA 整合驗證。[自動化紀錄](../.cache/reference-001-left-final-check.log)
 
 **001 左側兩區視覺與鍵盤驗收通過，無須重拍。** M3 維持未簽收，實機與效能延後項目仍見[驗收清單](IMPLEMENTATION_PLAN.md#m3-實機與效能驗收)。
+
+## 001 整頁 18139 重拍交接
+
+使用 `http://100.83.197.1:18139/urdash` 的 **Reference 001**。發布路徑為 `/urdash/76045d77f3924bd8b41e9c0beacbe0e8`，兩種模式共用 revision `75c5746ba2924bb597184a7986c8b9db`。[八案資料](../.cache/reference-001-board-evidence/evidence.json) · [四張擷取索引](../.cache/reference-001-board-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-001-board-login.json)
+
+轉送至監督者的 `127.0.0.1:18139` 後，以更新的 `tests/m3_capture.py --case 001` 擷取 1280×720 預覽／發布及 390 px 預覽／發布。桌面圖高由擷取腳本驗證，擷取期間瀏覽器測試時鐘固定在 fixture 當日 13:59。回傳 PNG 與索引至 `.cache/reference-001-board-captures/`。拿桌面圖和 [001 原圖](reference-examples/001-energy-and-lighting.jpg) 等尺寸並排，核對橫幅與深色框留白、上下列邊界、圖示比例、字級、柱狀圖標線、拓撲圓點與右下分隔線。再在發布版切換一盞燈，確認只有該燈變化，恢復初值後檢查預覽的 `Simulated`。
+
+已知差異為原創頭像與向量輪廓、fixture 的日期與事件、即時 Recorder 時窗的標籤，以及依已核准訊號繪製的拓撲曲線。卡片幾何、顏色與字體層級的實際差距等並排圖確認。**整頁 1:1 尚待實拍，M3 延後清單維持。**

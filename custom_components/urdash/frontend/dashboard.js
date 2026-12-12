@@ -7,6 +7,7 @@ import {
   resolveWeather,
   styleLabel,
 } from "./graphics.js";
+import { energyTopology, energyValue, overviewList } from "./energy-board.js";
 import { applyLayout } from "./layout.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
@@ -94,6 +95,7 @@ export class Dashboard {
         "--accent",
         doc.theme.accentColor || "#195e64",
       );
+      this.host.toggleAttribute("data-energy-board", doc.theme.energyBoard === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -185,6 +187,7 @@ export class Dashboard {
     if (["grid", "stack", "layer"].includes(node.type)) {
       const container = el("div");
       container.className = node.type;
+      if (node.appearance) container.dataset.appearance = node.appearance;
       if (node.appearance === "environmentReadouts")
         container.classList.add("environment-readouts");
       if (node.backdrop) {
@@ -207,6 +210,41 @@ export class Dashboard {
       );
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
+    }
+    if (node.type === "boardAvatar") {
+      const avatar = el("span");
+      avatar.className = "board-avatar";
+      avatar.append(bundledTileIcon("avatar"));
+      return avatar;
+    }
+    if (node.type === "overviewList") {
+      const { list, update } = overviewList(node, (id) => this.values[id], this.timeZone, () => new Date());
+      for (const item of node.items) this.bind(item.bindingId, update);
+      if (node.display === "countdown") {
+        const timer = setInterval(update, 15000);
+        this.charts.push(() => clearInterval(timer));
+      }
+      update();
+      return list;
+    }
+    if (node.type === "clock" && node.banner) {
+      const wrap = el("div"), time = el("time"), date = el("span");
+      wrap.className = "board-clock";
+      const hourFormat = new Intl.DateTimeFormat("nl-NL", {
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: this.timeZone,
+      });
+      const dateFormat = new Intl.DateTimeFormat("nl-NL", { dateStyle: "full", timeZone: this.timeZone });
+      const update = () => {
+        const now = new Date();
+        time.dateTime = now.toISOString();
+        time.textContent = hourFormat.format(now);
+        date.textContent = dateFormat.format(now);
+      };
+      update();
+      const timer = setInterval(update, 15000);
+      this.charts.push(() => clearInterval(timer));
+      wrap.append(time, date);
+      return wrap;
     }
     if (node.type === "clock") {
       const time = el("time");
@@ -244,6 +282,12 @@ export class Dashboard {
     if (node.type === "tabs" || node.type === "floorPlan") return this.tabs(node);
     if (node.type === "image") return this.image(node);
     if (node.type === "details") return this.details(node);
+    if (node.type === "flow" && node.appearance === "energyTopology") {
+      const tile = el("div");
+      tile.className = "board-topology";
+      tile.append(...energyTopology(node, (id, update) => this.bind(id, update), (id) => this.values[id]));
+      return tile;
+    }
     if (node.type === "flow") {
       const tile = el("section");
       tile.className = "tile";
@@ -260,12 +304,13 @@ export class Dashboard {
       const tile = el("section"),
         graph = el("div");
       tile.className = "tile";
+      if (node.axisLabels) tile.classList.add("board-history");
       tile.append(styleLabel(el("h3", node.label), node.typography), graph);
       const revision = this.revision;
       let open = true;
       let refresh, series, width;
       const render = (resizeOnly = false) =>
-        drawChart(graph, node, series, this.locale, this.doc.assets, { width, resizeOnly });
+        drawChart(graph, node, series, node.axisLabels ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly });
       const annotationObserver = node.annotations?.length
         ? new ResizeObserver(([entry]) => {
             const next = Math.round(entry.contentRect.width);
@@ -369,6 +414,22 @@ export class Dashboard {
         };
       }
       return button;
+    }
+    if (node.energyReading || node.door) {
+      const card = el("div"), value = el("span"), label = el("span", node.label);
+      card.className = node.door ? "board-door" : "board-metric";
+      value.className = node.door ? "board-a11y" : "board-metric-value";
+      card.append(bundledTileIcon(node.door ? "door" : node.energyReading.icon), label, value);
+      const update = () => {
+        const data = this.values[node.bindingId];
+        if (node.door) {
+          card.dataset.state = data?.status !== "ready" ? "unavailable" : data.value ? "open" : "closed";
+          value.textContent = { open: "Open", closed: "Gesloten", unavailable: "Niet beschikbaar" }[card.dataset.state];
+        } else value.textContent = energyValue(data, node.energyReading);
+      };
+      this.bind(node.bindingId, update);
+      update();
+      return card;
     }
     if (node.readout) return this.readout(node);
     if (node.switchTile) return this.switchTile(node);
@@ -790,12 +851,14 @@ export class Dashboard {
     const button = el("button");
     button.type = "button";
     button.className = "dashboard-switch-tile";
+    if (style.variant === "lamp") button.dataset.variant = "lamp";
     button.setAttribute("role", "switch");
     button.setAttribute("aria-label", node.label);
     const caption = el("span");
     caption.id = "tile-caption-" + node.id;
     button.setAttribute("aria-describedby", caption.id);
     button.append(bundledTileIcon(style.icon), caption);
+    if (style.variant === "lamp") button.append(el("span", node.label));
     let pending = false;
     let simulated = null;
     const update = () => {
@@ -812,6 +875,7 @@ export class Dashboard {
         ? formatTileValue(liveCaption, this.locale, { unit: style.captionUnit })
         : state;
       caption.textContent = !ready ? "Unavailable" : simulated === null ? label : `${label} · Simulated`;
+      button.toggleAttribute("data-simulated", simulated !== null);
     };
     this.bind(node.bindingId, () => {
       simulated = null;

@@ -56,6 +56,8 @@ def iter_nodes(root):
 
 
 def validate_flow(node, path, bindings):
+    from .energy_board import validate_vertices
+
     require(string(node["label"]), path + ".label", "Expected flow label")
     width, height = node["width"], node["height"]
     require(
@@ -78,7 +80,8 @@ def validate_flow(node, path, bindings):
     ids = set()
     for index, vertex in enumerate(vertices):
         key = f"{path}.vertices[{index}]"
-        record(vertex, key, ("id", "label", "x", "y"))
+        record(vertex, key, ("id", "label", "x", "y"), ("readings", "color", "icon"))
+        validate_vertices(vertex, key, bindings)
         require(
             identifier(vertex["id"])
             and vertex["id"] not in ids
@@ -204,7 +207,14 @@ def validate(doc, catalog):
         theme,
         "$.theme",
         (),
-        ("accentColor", "colorScheme", "density", "navigation", "navigationClock"),
+        (
+            "accentColor",
+            "colorScheme",
+            "density",
+            "navigation",
+            "navigationClock",
+            "energyBoard",
+        ),
     )
     require(
         theme.get("colorScheme", "light") in ("light", "dark"),
@@ -215,6 +225,11 @@ def validate(doc, catalog):
         type(theme.get("navigationClock", False)) is bool,
         "$.theme.navigationClock",
         "Expected a boolean clock setting",
+    )
+    require(
+        type(theme.get("energyBoard", False)) is bool,
+        "$.theme.energyBoard",
+        "Expected Boolean",
     )
     if "navigation" in theme:
         navigation = theme["navigation"]
@@ -386,6 +401,7 @@ def validate(doc, catalog):
                 "Unknown gap token",
             )
 
+    from .energy_board import APPEARANCES, ICONS, validate_list, validate_number_style
     from .reference_tiles import FIELDS as TILE_FIELDS
     from .reference_tiles import validate_environment, validate_tile
     from .ui_details import FIELDS, validate_details
@@ -423,6 +439,17 @@ def validate(doc, catalog):
                 ("label",),
                 ("viewId", "actionId", "shape", "disabledReason"),
             )
+        extra = (
+            *extra,
+            *{
+                "grid": ("appearance",),
+                "flow": ("appearance",),
+                "chart": ("axisLabels",),
+                "value": ("energyReading", "door"),
+                "clock": ("banner",),
+                "overviewList": ("locale",),
+            }.get(kind, ()),
+        )
         if kind in ("layer", "floorPlan"):
             extra = (*extra, "backdrop")
         if kind in ("value", "meter", "switch", "slider", "select"):
@@ -440,6 +467,18 @@ def validate(doc, catalog):
             ),
         )
         validate_presentation(node, path)
+        if kind in ("grid", "flow") and "appearance" in node:
+            require(
+                node["appearance"] in APPEARANCES.get(kind, ("energyTopology",)),
+                path + ".appearance",
+                "Unknown appearance",
+            )
+        for flag in ("banner", "axisLabels", "door"):
+            require(
+                flag not in node or type(node[flag]) is bool,
+                path + "." + flag,
+                "Expected Boolean",
+            )
         responsive = node.get("responsive", {})
         record(responsive, path + ".responsive", (), PROFILES)
         for profile, props in responsive.items():
@@ -575,6 +614,11 @@ def validate(doc, catalog):
                         floor_region(panel["region"], regions, p + ".region")
                     )
                 visit(panel["root"], p + ".root", depth + 1)
+        elif kind == "overviewList":
+            require(string(node["label"]), path + ".label", "Expected list label")
+            validate_list(node, path, doc["bindings"])
+        elif kind == "boardAvatar":
+            pass
         elif kind == "flow":
             validate_flow(node, path, doc["bindings"])
         else:
@@ -643,6 +687,22 @@ def validate(doc, catalog):
                 )
             validate_details(node, path, binding)
             validate_tile(node, path, doc["bindings"], binding)
+            if "energyReading" in node:
+                at = path + ".energyReading"
+                style = node["energyReading"]
+                record(style, at, ("icon",), ("unit", "digits"))
+                require(
+                    style["icon"] in ICONS and binding_type(binding) == "number",
+                    at,
+                    "Use an energy icon and numeric reading",
+                )
+                validate_number_style(style, at)
+            if node.get("door"):
+                require(
+                    binding["source"] == "entity" and binding["field"] == "active",
+                    path + ".bindingId",
+                    "Expected a contact reading",
+                )
             if kind == "chart":
                 chart_thresholds(node, path)
                 if "variants" in node:

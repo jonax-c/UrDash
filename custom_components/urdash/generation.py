@@ -11,6 +11,7 @@ from .composition import (
     titled_layer,
 )
 from .contract import CONTRACT, Problem, validate
+from .energy_board import energy_board
 from .reference_tiles import assemble, assignments
 from .spatial import arrange_floor_plan
 from .ui_details import apply_details
@@ -476,7 +477,9 @@ def fixture_document(project, catalog):
     arrange_floor_plan(doc, brief, project, catalog)
     if doc["views"][0]["root"]["type"] != "floorPlan":
         add_shortcuts(views, brief)
-    apply_details(views, brief, bindings)
+    energy_board(doc, brief, diagnostics)
+    if not doc["theme"].get("energyBoard"):
+        apply_details(views, brief, bindings)
     return doc, diagnostics
 
 

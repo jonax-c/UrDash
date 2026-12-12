@@ -703,3 +703,435 @@ button.dashboard-switch-tile:focus-visible {
   outline: 3px solid #ffe19a;
   outline-offset: 2px;
 }
+
+/* Compact energy board. The normal dashboard layout retains its own grid. */
+[data-energy-board] {
+  --board-card: #363c55;
+  --board-frame: #2d334b;
+  --board-ink: #f8f7ff;
+  color: var(--board-ink);
+  background: radial-gradient(ellipse at 56% 20%, #a3acc6, #858fab 76%) !important;
+  border-radius: 0 !important;
+  padding: 50px 20px 35px;
+  min-height: 720px;
+  position: relative;
+}
+[data-energy-board] .dashboard-shell {
+  display: block;
+  width: min(1074px, 100%);
+  margin: 0 auto;
+  position: relative;
+}
+[data-energy-board] .dashboard-shell > nav:has(> button:only-child),
+[data-energy-board] > h2,
+.board-a11y,
+.board-history h3,
+.board-history p,
+.board-history details:not([open]):not(:focus-within),
+button.dashboard-switch-tile[data-variant="lamp"] > span:first-of-type,
+[data-appearance="energyReadings"] .board-metric > span:first-of-type {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-energy-board] .dashboard-shell > nav:has(:focus-visible) {
+  clip-path: none;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  z-index: 2;
+}
+[data-appearance="energyBoard"] {
+  grid-template-columns: 373fr 240fr 373fr;
+  column-gap: 14px;
+  row-gap: 18px;
+  padding: 0 28px 26px;
+  background: var(--board-frame);
+  box-shadow: 0 16px 25px #22294098;
+  border-radius: 4px;
+}
+[data-appearance="energyBoard"] > * {
+  min-width: 0;
+}
+[data-appearance="energyBoard"] > :nth-child(2),
+[data-appearance="energyBoard"] > :nth-child(3) {
+  min-height: 230px;
+}
+[data-appearance="energyBoard"] > :nth-child(n+4) {
+  min-height: 225px;
+}
+[data-appearance="energyBanner"] {
+  grid-column: 1 / -1;
+  grid-template-columns: 48px 62px minmax(160px, 1fr) auto;
+  align-items: center;
+  margin: 0 -28px;
+  min-height: 104px;
+  padding: 15px 36px 16px 28px;
+  column-gap: 18px;
+  background: linear-gradient(104deg, #8576d5, #bc4886);
+  border-radius: 3px 3px 22px 22px;
+  box-shadow: 0 6px 10px #20243d90;
+}
+.board-avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  aspect-ratio: 1;
+  background: #fffaf4;
+  color: #8272cb;
+  border-radius: 50%;
+}
+.board-avatar svg {
+  width: 31px;
+}
+.board-clock {
+  display: grid;
+  text-align: right;
+  line-height: 1;
+}
+.board-clock time {
+  font-size: 42px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.board-clock span {
+  font-size: 9px;
+}
+.board-list {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+.board-list li {
+  min-width: 0;
+}
+.board-presence,
+.board-countdown {
+  font-size: 8px;
+  line-height: 1.22;
+}
+.board-presence {
+  display: grid;
+  gap: 11px;
+}
+.board-presence li,
+.board-countdown li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.board-presence li {
+  justify-content: space-between;
+}
+.board-presence svg,
+.board-countdown svg {
+  width: 13px;
+  min-width: 13px;
+}
+.board-countdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 82px));
+  column-gap: 8px;
+  row-gap: 10px;
+  padding-left: 12px;
+  border-left: 1px solid #fff9;
+}
+.board-countdown small,
+.board-countdown strong {
+  display: block;
+  font-size: inherit;
+  font-weight: normal;
+}
+[data-appearance="energyBoard"] .environment-readouts {
+  padding: 17px 23px 19px;
+  background: var(--board-card);
+}
+[data-appearance="energyBoard"] .environment-reading {
+  font-size: 11px;
+  display: grid;
+  justify-items: center;
+  grid-template-rows: 70px auto 2.25em;
+  align-items: center;
+}
+[data-appearance="energyBoard"] .environment-reading svg {
+  width: min(100%, 72px);
+  margin: 0;
+}
+[data-appearance="energyBoard"] .environment-value {
+  margin: 3px 0 5px;
+  font-size: 22px;
+  white-space: nowrap;
+}
+[data-appearance="energyBoard"] .environment-reading > span:last-child {
+  max-width: 9.25em;
+  align-self: start;
+}
+[data-appearance="energyBoard"] .environment-reading:nth-child(2) > span:last-child {
+  max-width: 8.5em;
+}
+[data-appearance="energyBoard"] > .grid:has(> .dashboard-switch-tile) {
+  gap: 10px 13px;
+  align-items: stretch;
+}
+[data-appearance="energyBoard"] > .grid > button.dashboard-switch-tile {
+  aspect-ratio: auto;
+  min-height: 107px;
+}
+[data-appearance="energyBoard"] > .grid > .dashboard-switch-tile svg {
+  width: min(65%, 54px);
+}
+[data-appearance="energyBoard"] > .grid > .dashboard-switch-tile span {
+  font-size: 9px;
+}
+[data-appearance="energyCard"],
+.board-calendar,
+[data-appearance="energyLights"] {
+  background: var(--board-card);
+  border: 1px solid #30364f;
+  border-radius: 7px;
+  box-shadow: 0 0.16rem 0.38rem #23283865;
+}
+[data-appearance="energyCard"] {
+  grid-column: span 2;
+  grid-template-columns: minmax(0, 38fr) minmax(0, 43fr) minmax(0, 19fr);
+  gap: 12px;
+  padding: 17px 14px 14px;
+  align-items: center;
+}
+[data-appearance="energyUsage"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+[data-appearance="energyReadings"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.board-metric {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  font-size: 8.5px;
+  line-height: 1.2;
+  position: relative;
+}
+.board-metric svg {
+  width: 40px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  color: #fffafa;
+  background: linear-gradient(135deg, #8a6ec6, #bd5392);
+  padding: 8px;
+  border-radius: 50%;
+  margin-bottom: 7px;
+}
+.board-metric-value {
+  white-space: nowrap;
+}
+[data-appearance="energyPeaks"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 21px;
+}
+[data-appearance="energyPeaks"] .board-metric svg {
+  height: 52px;
+  width: 55px;
+  padding: 0;
+  color: #ce6bad;
+  background: none;
+  border-radius: 0;
+  margin-bottom: 5px;
+}
+.board-history.tile {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.board-history .chart-svg {
+  min-height: 0;
+  height: auto;
+  display: block;
+  color: #fffaff;
+}
+.board-history .chart-bar {
+  fill: #9c7ede;
+}
+.chart-axis-label {
+  font-size: 11px;
+  fill: currentColor;
+}
+.board-history details:focus-within,
+.board-history details[open] {
+  background: #29304a;
+  padding: 4px;
+  font-size: 10px;
+}
+.board-topology {
+  min-width: 0;
+  position: relative;
+  align-self: center;
+}
+.energy-topology {
+  display: block;
+  color: #fffafa;
+}
+.topology-node > circle {
+  fill: var(--board-frame);
+  stroke-width: 1.4;
+}
+.topology-reading {
+  fill: #fffafa;
+  font-size: 9px;
+}
+.topology-connection {
+  fill: none;
+  stroke-width: 1.2;
+  opacity: 0.82;
+}
+.topology-connection[data-state="unknown"] {
+  opacity: 0.36;
+  stroke-dasharray: 3 4;
+}
+.board-calendar {
+  padding: 15px 12px;
+  color: #efedf9;
+  font-size: 10px;
+}
+.board-calendar li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid #ada7cb44;
+  overflow-wrap: anywhere;
+}
+.board-calendar li:last-child {
+  border-bottom: 0;
+}
+.board-calendar time,
+.board-calendar strong {
+  color: #dedaf0;
+  font-weight: 500;
+}
+[data-appearance="energyLights"] {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 10px;
+  padding: 16px 15px;
+}
+[data-appearance="energyBulbs"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+button.dashboard-switch-tile[data-variant="lamp"] {
+  display: grid;
+  grid-template-columns: 33px minmax(0, 1fr);
+  position: relative;
+  justify-items: start;
+  align-items: center;
+  gap: 5px;
+  aspect-ratio: auto;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #fffaf8;
+}
+button.dashboard-switch-tile[data-variant="lamp"][aria-checked="true"] {
+  color: #e46bad;
+  background: transparent;
+}
+button.dashboard-switch-tile[data-variant="lamp"] svg {
+  display: block;
+  width: 30px;
+}
+button.dashboard-switch-tile[data-variant="lamp"] .tile-icon-solid {
+  display: initial;
+}
+button.dashboard-switch-tile[data-variant="lamp"] span {
+  text-align: left;
+  font-size: 9px;
+}
+button.dashboard-switch-tile[data-variant="lamp"][data-simulated] > span:first-of-type {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  grid-column: 1 / -1;
+  font-size: 8px;
+}
+[data-appearance="energyDoors"] {
+  border-left: 1px solid #cf78b4;
+  grid-template-columns: 1fr;
+  align-items: center;
+}
+.board-door {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  color: #fffaf8;
+  font-size: 9px;
+}
+.board-door svg {
+  width: 29px;
+}
+.board-door[data-state="open"] svg {
+  color: #ef8ac6;
+}
+.board-door[data-state="unavailable"] svg {
+  opacity: 0.46;
+}
+[data-energy-board]:not([data-profile="desktop"]) {
+  min-height: 0;
+  padding: 14px;
+}
+[data-energy-board]:not([data-profile="desktop"]) [data-appearance="energyBoard"] {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 12px 14px;
+  gap: 12px;
+}
+[data-energy-board]:not([data-profile="desktop"]) [data-appearance="energyBoard"] > * {
+  min-height: 0;
+}
+[data-energy-board]:not([data-profile="desktop"]) [data-appearance="energyBanner"] {
+  margin: 0 -12px;
+  column-gap: 8px;
+  padding: 10px;
+  grid-template-columns: 32px minmax(31px, auto) minmax(70px, 1fr) auto;
+}
+[data-profile="phone"] [data-appearance="energyBanner"] .board-avatar {
+  width: 31px;
+}
+[data-profile="phone"] .board-clock time {
+  font-size: 24px;
+}
+[data-profile="phone"] .board-clock span {
+  font-size: 7px;
+}
+[data-profile="phone"] .board-countdown {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding-left: 5px;
+}
+[data-energy-board]:not([data-profile="desktop"]) [data-appearance="energyCard"] {
+  grid-column: 1;
+}
+[data-profile="phone"] [data-appearance="energyCard"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-profile="phone"] [data-appearance="energyUsage"] {
+  grid-column: 1 / -1;
+}
+[data-profile="phone"] [data-appearance="energyBoard"] .environment-readouts {
+  min-height: 172px;
+  padding: 10px;
+}
+[data-profile="phone"] [data-appearance="energyBoard"] .environment-value {
+  font-size: 17px;
+}

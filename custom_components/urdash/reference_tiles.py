@@ -19,7 +19,7 @@ SWITCHES = (
     ("ev", "EV connected", "EV Connected"),
 )
 CAPTIONS = {"dog": "Dog minutes", "graduation": "Study minutes"}
-GROUP_IDS = ("energy_status", "weather_readouts", "status_tiles")
+GROUP_IDS = ("energyBoard", "energy_status", "weather_readouts", "status_tiles")
 FIELDS = {
     "layer": ("appearance",),
     "value": ("readout",),
@@ -84,12 +84,17 @@ def validate_tile(node, path, bindings, binding):
             style,
             at,
             ("icon",),
-            ("onText", "offText", "captionBindingId", "captionUnit"),
+            ("onText", "offText", "captionBindingId", "captionUnit", "variant"),
         )
         require(
-            style["icon"] in tuple(key for key, *_ in SWITCHES),
+            style["icon"] in (*tuple(key for key, *_ in SWITCHES), "bulb"),
             at + ".icon",
             "Unknown switch icon",
+        )
+        require(
+            style.get("variant") in (None, "lamp"),
+            at + ".variant",
+            "Unknown tile variant",
         )
         for field in ("onText", "offText", "captionUnit"):
             if field in style:

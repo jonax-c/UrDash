@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from datetime import UTC, datetime
 from math import ceil
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -32,6 +33,16 @@ def plan(report):
                             "phase": phase,
                             "width": width,
                             "view": view["title"],
+                            **(
+                                {"captureAt": case["captureAt"]}
+                                if "captureAt" in case
+                                else {}
+                            ),
+                            **(
+                                {"height": 720}
+                                if "captureAt" in case and width == 1280
+                                else {}
+                            ),
                             "file": f"{number}-{phase}-{width}-{order}.png",
                         }
                     )
@@ -82,7 +93,14 @@ def capture(args, report, entries):
             timeout=20000
         )
         current = None
+        fixed = None
         for entry in entries:
+            target = entry.get("captureAt")
+            if fixed != target:
+                page.clock.set_fixed_time(
+                    datetime.fromisoformat(target) if target else datetime.now(UTC)
+                )
+                fixed = target
             key = (entry["case"], entry["width"], entry["phase"])
             if key != current:
                 # Leave room for the HA shell. Check and capture the exact dashboard container below.
@@ -117,7 +135,8 @@ def capture(args, report, entries):
             select = stage.get_by_role(
                 "navigation", name="Dashboard views"
             ).get_by_role("button", name=entry["view"], exact=True)
-            select.click()
+            if select.get_attribute("aria-pressed") != "true":
+                select.click()
             expect(select).to_have_attribute("aria-pressed", "true")
             stage.evaluate(
                 "(node, width) => { node.style.width = width + 'px'; node.style.maxWidth = 'none'; }",
@@ -142,6 +161,8 @@ def capture(args, report, entries):
                 page.set_viewport_size({"width": viewport["width"], "height": height})
                 bounds = stage.bounding_box()
             assert round(bounds["width"]) == entry["width"], entry
+            if "height" in entry:
+                assert abs(bounds["height"] - entry["height"]) <= 2, (entry, bounds)
             assert (
                 bounds["y"] >= 0
                 and bounds["y"] + bounds["height"] <= page.viewport_size["height"]

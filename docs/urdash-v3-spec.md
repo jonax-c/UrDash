@@ -668,3 +668,61 @@ without changing their bindings. Ordinary switches and input booleans can use
 does not grant alarm, car, appliance or other domain-specific actions. 001 uses
 disposable boolean helpers and live numeric sensors. Keep the current readout
 and all six controls testable in preview and publication at 1280 px and 390 px.
+
+### 001 full energy dashboard
+
+An explicit “001 energy dashboard” or “Dutch energy dashboard” brief selects
+the compact board preset. The generator uses approved slot assignments from the
+brief and assembles Schema 1 components. Live generation places the assembled
+board as a single layout slot and preserves its bindings. Missing slots are
+reported and render without invented readings or actions.
+
+- The board uses a navy-violet frame, a purple-to-pink banner, and two desktop
+  rows with columns of approximately 37%, 24% and 37% of the usable width.
+  The banner spans all columns. Weather is above the six status tiles.
+  Energy spans the two right columns on top. Calendar and lights/doors occupy
+  those columns beneath. At narrow widths use one readable page column and
+  retain the three-column weather and status tile grids. Existing dashboards
+  opt in through the `energyBoard` theme and named container appearances.
+- The banner has an original bundled avatar vector, typed presence and
+  countdown lists, and a 24-hour clock with a local date. A presence item
+  consumes an authorized Boolean. A countdown item uses an approved
+  `calendar_event` next-event reading. Use the difference between local
+  calendar dates in the dashboard time zone, including across DST. Render today,
+  a future day count, or unavailable for missing or past entries. Recompute as
+  the local day changes. Preview and publication use the clock, never a stored
+  time string. Capture evidence may fix the browser clock to 13:59 on the
+  fixture's test day.
+- A compact energy reading combines a bundled icon, an approved number, locale,
+  precision and optional W/kW conversion. Four kWh readings and two peak/mean
+  readings remain independent. The energy bars use timestamped Recorder data,
+  dotted value guides, value/time labels and an anchored peak annotation.
+- F13 is enabled for this board. A `flow` vertex may declare an icon, hex paint
+  and up to three ordered `readings`, each with an approved numeric binding,
+  short accessible label, optional unit, precision and explicit positive-sign
+  display. Conversions are limited to compatible W/kW units. Readings maintain
+  their own units and missing states. Render circular vertices and signed curves;
+  never infer a vertex reading from incident edges or send unauthorized data.
+- A calendar list consumes the next event of each explicitly approved calendar.
+  Sort visible entries by start time, then document order; show local dates,
+  times and event titles. Calendar details without a valid start remain
+  unavailable. A banner countdown and the list can reuse the same binding.
+- Six compact bulb switches reuse the Boolean action contract, native focus and
+  preview isolation. Three door icons use approved Boolean contact readings and
+  never acquire a device action. Distinguish open, closed, read-only and
+  unavailable. Compact icon-only presentations retain accessible names and
+  states. Narrow layouts retain minimum 44 px interactive targets.
+
+The preset accepts `role=entity_id` in the brief. Meteorology and left tile
+roles follow the prior section. For the rest of the board use `home1`, `home2`,
+`gft`, `pmd`, `rest`, `paper`, `import_kwh`, `export_kwh`, `solar_kwh`,
+`ev_kwh`, `trace`, `solar`, `grid`, `car`, `battery`, `house`, `peak`,
+`average`, `event1`–`event5`, `light1`–`light6` and `door1`–`door3`.
+Slots are explicit and respect normal read/control permissions. A sample
+calendar or address stays inside the isolated fixture. Broader F01 scheduling
+and other unrelated Phase 2 behavior remain in their original scope.
+
+Acceptance at 1280 × 720 measures the full frame, banner, both rows, at-rest
+icon proportions, labels, chart and topology. Verify preview simulation,
+published single-light action, independent vertex readings, contacts, and date
+handling. Keep 390 px usable and run the existing seven comparison cases.

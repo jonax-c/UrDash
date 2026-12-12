@@ -28,7 +28,9 @@
     "tabs": ["label", "panels"],
     "floorPlan": ["label", "panels"],
     "flow": ["label", "width", "height", "vertices", "connections"],
-    "clock": ["label", "display"]
+    "clock": ["label", "display"],
+    "overviewList": ["label", "display", "items"],
+    "boardAvatar": []
   },
   "operations": {
     "set_power": ["power", "boolean"],
