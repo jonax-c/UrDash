@@ -1,6 +1,14 @@
 const SVG = "http://www.w3.org/2000/svg";
 
 const outlines = {
+  faucet: "M4 27h24M9 27V11a5 5 0 0 1 10 0v4h6m-2 1v3m-9-1h-4",
+  shower: "M7 17h18L22 9h-3V6a3 3 0 0 0-3-3M8 21l-1 3m6-3-1 3m7-3 1 3m5-3 1 3M8 28l-1 1m18-1 1 1",
+  guestBed: "M4 22v-4l4-4h16l4 4v4ZM8 14l2-5h12l2 5M5 22v3m22-3v3M9 19h3m8 0h3",
+  coatRack: "M16 4v25M9 29h14M8 8a4 4 0 0 0 8 0m8 0a4 4 0 0 1-8 0",
+  movieClapper: "M4 15h24v13H4Zm0-1L2 8l24-6 2 6Z M8 7l4 4m5-7 4 4m1 12H10",
+  heater: "M4 13h24v13H4Zm5 0v13m5-13v13m5-13v13m5-13v13M8 3l2 3-2 3m8-6 2 3-2 3m8-6 2 3-2 3",
+  personWalk: "M17 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM11 15l5-6h3l4 6 4 1m-10-5-3 9-5 8m7-9 5 4 2 6",
+
   headphones: "M4 20v-4a12 12 0 0 1 24 0v4M4 19h4v9H4Zm20 0h4v9h-4Z",
   bubbles: "M4 11a7 7 0 1 1 14 0 7 7 0 1 1-14 0Zm14 10a6 6 0 1 1 12 0 6 6 0 1 1-12 0ZM8 25a3 3 0 1 1 6 0 3 3 0 1 1-6 0Z",
   lock: "M7 14h18v14H7zm4 0V9a5 5 0 0 1 10 0v5m-5 5v4",

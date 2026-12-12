@@ -12,6 +12,44 @@ frontend:
 person:
 config:
 input_boolean:
+  overview_home:
+    initial: true
+  overview_mode:
+    initial: true
+  overview_guest:
+    initial: false
+  overview_movie:
+    initial: false
+  overview_night:
+    initial: false
+  overview_heating:
+    initial: false
+  overview_washer:
+    initial: false
+  overview_price_mode:
+    initial: false
+  overview_presence:
+    initial: true
+  overview_window:
+    initial: true
+  overview_bedroom_lights:
+    initial: false
+  overview_guest_tv:
+    initial: false
+  overview_light1:
+    initial: true
+  overview_light2:
+    initial: true
+  overview_light3:
+    initial: true
+  overview_light4:
+    initial: true
+  overview_light5:
+    initial: true
+  overview_light6:
+    initial: true
+  overview_light7:
+    initial: true
   kiosk_sleep:
     initial: false
   kiosk_children:
@@ -242,6 +280,10 @@ template:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.vacuum_running}
   - binary_sensor:
+      - name: Overview kitchen window
+        unique_id: urdash_overview_window
+        device_class: window
+        state: "{{ is_state('input_boolean.overview_window', 'on') }}"
       - name: Kitchen window
         unique_id: urdash_fixture_kitchen_window
         device_class: window
@@ -410,6 +452,11 @@ template:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.heating}
   - weather:
+      - name: Overview sky
+        unique_id: urdash_overview_sky
+        condition_template: "{{ 'lightning-rainy' }}"
+        temperature_template: "{{ 22 }}"
+        humidity_template: "{{ 55 }}"
       - name: Kiosk sky
         unique_id: urdash_kiosk_sky
         condition_template: "{{ 'clear-night' }}"
@@ -487,6 +534,13 @@ template:
           target: {entity_id: input_number.shade_position}
           data: {value: "{{ position }}"}
 scene:
+  - name: Overview all lights
+    entities:
+      input_boolean.overview_light1: "on"
+      input_boolean.overview_light6: "on"
+  - name: Overview good night
+    entities:
+      input_boolean.overview_night: "on"
   - name: Good Morning
     id: urdash_wide_good_morning
     entities:

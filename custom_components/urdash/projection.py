@@ -48,6 +48,27 @@ def project_view(hass, records, pid, user, preview):
             }
 
     def redact(node):
+        if node["type"] == "darkCard":
+            card = node.copy()
+            card["rows"] = [
+                [
+                    part
+                    if "text" in part or part["bindingId"] in values
+                    else {"text": "—"}
+                    for part in row
+                ]
+                for row in card["rows"]
+            ]
+            if card.get("headingId") not in values:
+                card.pop("headingId", None)
+            if (
+                card.get("actionId") not in actions
+                or "bindingId" in card
+                and card["bindingId"] not in values
+            ):
+                card.pop("actionId", None)
+                card.pop("bindingId", None)
+            return card
         if "bindingId" in node and node["bindingId"] not in values:
             if node["type"] == "wideWeather":
                 return {

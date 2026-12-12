@@ -1012,3 +1012,44 @@ A fan with speed steps uses one row of four equal-height text pills for
 Oscillation retains its checked state with a white pill in both states.
 The Wallbox art uses most of the card width between the readouts and
 charge bar, keeping the bar and text in their existing positions.
+
+### 007 dark home overview
+
+“Dark home overview” selects one dashboard view with native tabs for
+Home, the six room summaries, Energy, Security and Weather. Home
+contains a greeting and three status badges, an hourly electricity
+chart, Favorites, Status and Rooms. At 1280 × 800 the upper band uses
+roughly one-third for the greeting and two-thirds for the chart. The
+three lower groups use three, five and six columns respectively.
+Use a dark blue and plum glow behind warm translucent cards, subtle
+borders, pale text and compact bundled status icons. At narrower widths
+the cards wrap and the tab names remain accessible. The Home Assistant
+shell provides its own sidebar and global actions.
+
+A `darkCard` has a short label, a bundled icon, an optional visual tone
+(neutral, amber, red, blue or violet) and up to three lines. A line is
+an in-order series of local text and approved live fields. Each field
+can set precision (default is the locale's normal precision), compact
+unit formatting, Boolean wording or a short prefix/suffix. Missing data
+shows a dash and never gets replaced with a different device. A
+`greeting` card uses local time and a literal optional name. A badge
+uses one line. An optional approved Boolean switch or no-input action
+keeps its native role, authorization and preview simulation. The home
+and light counts can use already-supported matching recipes on explicitly
+assigned entities. Kitchen and Security render the state of the same
+selected contact. A dark overview price chart adds local six-hour time
+labels, with optional bounded thresholds for off-peak, regular and high
+tariffs. The daily Recorder query defaults to the local current day;
+`price_previous_day=true` selects the last complete local day. Future
+tariff publication is outside this layout's scope.
+
+Use explicit `role=entity_id` assignments. Header roles are `weather`,
+`outside`, `high`, `low`, `home`, `price` and `lights1` through `lights7`.
+Favorites use `all_lights`, `home_mode`, `guest`, `movie`, `good_night`
+and `night`. Status uses `heating`, `price`, `contact`, `presence` and
+`player`. Bath / Laundry can also read an approved washer switch. Each room reads optional `<room>_temp` and `<room>_humidity`
+and an optional `<room>_note` or `<room>_lights`. Room IDs are `living`,
+`kitchen`, `bedroom`, `hallway`, `bath` and `guest_room`. A generator may
+set `name="..."`, `price_title="..."` and `price_peak=...`. The price
+defaults are 0.70 for regular pricing and 2.20 for peak. Both generators
+keep approved bindings with the selected layout.

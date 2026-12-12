@@ -11,6 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
+import { darkCard } from "./dark-board.js";
 import { kioskHeader, kioskDetails } from "./kiosk-board.js";
 import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
@@ -105,6 +106,7 @@ export class Dashboard {
       this.host.toggleAttribute("data-sensor-history", doc.theme.sensorHistoryBoard === true);
       this.host.toggleAttribute("data-wide-weather", doc.theme.wideWeatherBoard === true);
       this.host.toggleAttribute("data-room-ev-kiosk", doc.theme.roomEVKiosk === true);
+      this.host.toggleAttribute("data-dark-home-overview", doc.theme.darkHomeOverview === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -266,6 +268,31 @@ export class Dashboard {
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
     }
+    if (node.type === "darkCard") {
+      const toggle = node.bindingId && node.actionId;
+      const card = toggle ? this.switchTile({ ...node, switchTile: { icon: node.icon } })
+        : el(node.actionId ? "button" : "article");
+      if (toggle) {
+        const caption = card.querySelector("span");
+        caption.className = "dark-card-visually-hidden";
+        card.replaceChildren(caption);
+      } else if (node.actionId) {
+        card.type = "button";
+        const enabled = this.controls?.[node.actionId]?.enabled;
+        card.disabled = !enabled;
+        card.onclick = async () => {
+          if (card.disabled) return;
+          card.disabled = true;
+          try {
+            await this.send(node, null);
+          } finally {
+            card.disabled = !enabled;
+          }
+        };
+      }
+      return darkCard(card, node, this.locale, this.timeZone, (id) => this.values[id],
+        (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
+    }
     if (node.type === "kioskHeader")
       return kioskHeader(node, this.timeZone, (id) => this.values[id], (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
     if (node.type === "kioskGlyph") return bundledTileIcon(node.icon);
@@ -395,6 +422,7 @@ export class Dashboard {
         graph = el("div");
       tile.className = "tile";
       if (node.axisLabels) tile.classList.add("board-history");
+      if (node.darkHours) tile.classList.add("dark-hourly-chart");
       if (node.widgetChart) tile.dataset.widgetChart = node.widgetChart.display;
       const heading = styleLabel(el("h3", node.label), node.typography);
       tile.append(heading);
@@ -414,7 +442,7 @@ export class Dashboard {
         if (showExtrema && !resizeOnly) showExtrema(series);
         drawChart(graph, node, series, node.axisLabels ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly });
       };
-      const annotationObserver = node.annotations?.length
+      const annotationObserver = node.annotations?.length || node.darkHours
         ? new ResizeObserver(([entry]) => {
             const next = Math.round(entry.contentRect.width);
             if (!open || next <= 0 || width === next) return;
@@ -1018,8 +1046,13 @@ export class Dashboard {
       if (focus) buttons[index].focus();
     };
     node.panels.forEach((panel, index) => {
-      const button = el("button", panel.label),
+      const button = el("button", panel.icon ? undefined : panel.label),
         body = el("div");
+      if (panel.icon) {
+        button.setAttribute("aria-label", panel.label);
+        button.title = panel.label;
+        button.append(bundledTileIcon(panel.icon));
+      }
       const prefix = "urdash-" + node.id + "-" + panel.id;
       button.setAttribute("role", "tab");
       body.setAttribute("role", "tabpanel");

@@ -184,9 +184,14 @@ def extra_bindings(node):
         "residentOneId",
         "residentTwoId",
         "kioskSpeedId",
+        "headingId",
     ):
         if ref := node.get(key):
             yield ref
+    for row in node.get("rows", ()) if node["type"] == "darkCard" else ():
+        for part in row:
+            if ref := part.get("bindingId"):
+                yield ref
     if forecast := node.get("forecastId"):
         yield forecast
     if caption := node.get("switchTile", {}).get("captionBindingId"):

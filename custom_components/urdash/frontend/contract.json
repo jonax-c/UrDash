@@ -38,7 +38,8 @@
     "wideWeather": [],
     "wideRoom": ["label", "icon"],
     "kioskHeader": [],
-    "kioskGlyph": ["icon"]
+    "kioskGlyph": ["icon"],
+    "darkCard": ["label", "rows"]
   },
   "operations": {
     "set_power": ["power", "boolean"],

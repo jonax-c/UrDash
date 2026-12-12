@@ -227,6 +227,7 @@ def validate(doc, catalog):
             "sensorHistoryBoard",
             "wideWeatherBoard",
             "roomEVKiosk",
+            "darkHomeOverview",
             "sculptedCredit",
         ),
     )
@@ -268,6 +269,11 @@ def validate(doc, catalog):
     require(
         type(theme.get("roomEVKiosk", False)) is bool,
         "$.theme.roomEVKiosk",
+        "Expected Boolean",
+    )
+    require(
+        type(theme.get("darkHomeOverview", False)) is bool,
+        "$.theme.darkHomeOverview",
         "Expected Boolean",
     )
     if "sculptedCredit" in theme:
@@ -357,7 +363,13 @@ def validate(doc, catalog):
                     )
                     require(
                         item["window"]
-                        in ("rolling", "localDay", "localWeek", "previousCalendarWeek"),
+                        in (
+                            "rolling",
+                            "localDay",
+                            "localWeek",
+                            "previousCalendarWeek",
+                            "previousLocalDay",
+                        ),
                         path + ".window",
                         "Unsupported history window",
                     )
@@ -390,7 +402,11 @@ def validate(doc, catalog):
                             path + ".bucketMinutes",
                             "Statistics require 5-minute or hourly buckets",
                         )
-                    horizon = 26 * 60 if item["window"] == "localDay" else hours * 60
+                    horizon = (
+                        26 * 60
+                        if item["window"] in ("localDay", "previousLocalDay")
+                        else hours * 60
+                    )
                     require(
                         type(minutes) is int
                         and 1 <= minutes <= 1440
@@ -454,6 +470,9 @@ def validate(doc, catalog):
         validate_widget_chart,
         validate_widget_metric,
     )
+    from .dark_board import APPEARANCES as DARK_APPEARANCES
+    from .dark_board import ICONS as DARK_ICONS
+    from .dark_board import validate_dark
     from .energy_board import APPEARANCES, ICONS, validate_list, validate_number_style
     from .kiosk_board import APPEARANCES as KIOSK_APPEARANCES
     from .kiosk_board import TAB_APPEARANCES, validate_kiosk
@@ -506,7 +525,15 @@ def validate(doc, catalog):
                 "grid": ("appearance", "bindingId"),
                 "button": ("kioskPill", "kioskActionIcon"),
                 "flow": ("appearance",),
-                "chart": ("axisLabels", "widgetChart", "sensorCard"),
+                "chart": ("axisLabels", "widgetChart", "sensorCard", "darkHours"),
+                "darkCard": (
+                    "display",
+                    "icon",
+                    "tone",
+                    "actionId",
+                    "bindingId",
+                    "headingId",
+                ),
                 "value": (
                     "energyReading",
                     "door",
@@ -563,6 +590,7 @@ def validate(doc, catalog):
                         *SENSOR_APPEARANCES,
                         *WIDE_APPEARANCES,
                         *KIOSK_APPEARANCES,
+                        *DARK_APPEARANCES,
                     )
                     if kind == "grid"
                     else ("energyTopology",)
@@ -580,6 +608,7 @@ def validate(doc, catalog):
         validate_sensor_history(node, path, doc["bindings"])
         validate_wide_board(node, path, doc["bindings"])
         validate_kiosk(node, path, doc["bindings"])
+        validate_dark(node, path, doc["bindings"], doc["actions"])
         for flag in ("banner", "axisLabels", "door"):
             require(
                 flag not in node or type(node[flag]) is bool,
@@ -686,6 +715,7 @@ def validate(doc, catalog):
             validate_icon(node, path, doc["bindings"], assets)
         elif kind in ("tabs", "floorPlan"):
             spatial = kind == "floorPlan"
+            dark = node.get("appearance") == "darkOverviewTabs"
             limit = c["maxFloorRooms"] if spatial else 16
             require(
                 string(node["label"]),
@@ -708,7 +738,12 @@ def validate(doc, catalog):
                     ("id", "label", "root", "region")
                     if spatial
                     else ("id", "label", "root"),
+                    ("icon",) if dark else (),
                 )
+                if "icon" in panel:
+                    require(
+                        panel["icon"] in DARK_ICONS, p + ".icon", "Unknown tab icon"
+                    )
                 require(
                     identifier(panel["id"]) and panel["id"] not in ids,
                     p + ".id",
@@ -729,7 +764,8 @@ def validate(doc, catalog):
                     "Unknown initial tab",
                 )
                 require(
-                    node.get("appearance") in (None, *TAB_APPEARANCES),
+                    node.get("appearance")
+                    in (None, *TAB_APPEARANCES, "darkOverviewTabs"),
                     path + ".appearance",
                     "Unknown tab appearance",
                 )
@@ -747,6 +783,7 @@ def validate(doc, catalog):
             "wideRoom",
             "kioskHeader",
             "kioskGlyph",
+            "darkCard",
         ):
             pass
         elif kind == "flow":

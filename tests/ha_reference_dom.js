@@ -64,7 +64,7 @@ const layouts = {
       '[data-kiosk-details="camera"]', '[data-appearance="kioskEquipment"] .kiosk-stepper',
     ],
   },
-  "007": { first: [".chart-bar"] },
+  "007": { first: [".chart-bar", ".dark-hour-label", '[data-appearance="darkRooms"]', '[data-appearance="darkOverviewTabs"]'] },
   "008": {
     first: ["time", '[data-shape="tank"]', '[data-shape="liquidCircle"]'],
     dock: true,
@@ -125,7 +125,7 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    if (["001", "002", "003", "004", "005", "006"].includes(fixture.case)) {
+    if (["001", "002", "003", "004", "005", "006", "007"].includes(fixture.case)) {
       assert.equal(info.columns, "");
       assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
       assert.equal(host.dataset.profile, type);
@@ -695,29 +695,48 @@ for (const fixture of report.cases) {
   }
   if (fixture.case === "007") {
     assert.equal(host.dataset.colorScheme, "dark");
-    const [energy, favorites, status, rooms] = host.querySelector(".dashboard-content").children;
-    assert.match(favorites.textContent, /Favorites/);
-    assert.ok(favorites.querySelector("button"));
-    assert.match(status.textContent, /Status/);
-    assert.match(rooms.textContent, /Rooms/);
-    const chart = snapshot.document.views[0].root.children[0].children[1].children.find(
-      (node) => node.thresholds,
-    );
-    assert.equal(energy.querySelectorAll(".chart-bar").length, 18);
-    const before = document.createElement("div");
+    const [hero, favorites, status, rooms] = host.querySelector('[data-appearance="darkHome"]').children;
+    assert.match(hero.textContent, /Jayday.*lightning-rainy, 22° · H 23° L 15°.*7 on.*1 open/);
+    assert.match(favorites.textContent, /Favorites.*All Lights.*Home Mode.*Guest Mode.*Movie Mode.*Good Night.*Night Mode/);
+    assert.match(status.textContent, /Status.*Paused · Season off.*1.63 NOK\/kWh.*Kitchen window open.*Ex-Factor.*Lauryn Hill/);
+    assert.match(rooms.textContent, /Rooms.*Living Room.*22.3°C · 55.0%.*5 lights on.*Kitchen.*Window open.*Guest Room/);
+    assert.equal(host.querySelectorAll(".chart-bar").length, 24);
+    assert.deepEqual([...host.querySelectorAll(".dark-hour-label")].map((tick) => tick.textContent), ["00", "06", "12", "18"]);
+    const chart = snapshot.document.views[0].root.panels[0].root.children[0].children[1];
+    const before = document.createElement("div"), after = document.createElement("div");
     drawChart(before, chart, fixture.beforeThreshold, "en");
-    const up = host.querySelectorAll(".chart-bar");
-    const down = before.querySelectorAll(".chart-bar");
-    assert.equal(up.length, down.length);
-    const changed = [...up].filter(
-      (bar, i) => bar.style.fill !== down[i].style.fill,
-    );
-    assert.equal(changed.length, 1);
-    const index = [...up].indexOf(changed[0]);
-    assert.ok(
-      Number(changed[0].getAttribute("height")) >
-        Number(down[index].getAttribute("height")),
-    );
+    drawChart(after, chart, fixture.afterThreshold, "en");
+    const original = [...before.querySelectorAll(".chart-bar")];
+    const changed = [...after.querySelectorAll(".chart-bar")];
+    assert.equal(original.length, 24);
+    assert.equal(changed.filter((bar, index) => bar.style.fill !== original[index].style.fill).length, 1);
+    assert.ok(Number(changed[9].getAttribute("height")) > Number(original[9].getAttribute("height")));
+
+    const guest = favorites.querySelector('[aria-label="Guest Mode"]');
+    await guest.onclick();
+    const guestNode = snapshot.document.views[0].root.panels[0].root.children[1].children[1].children[3];
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, guestNode.actionId, true]);
+
+    const closed = fixture.updates.find((event) => event.values.dark_open?.value === 0);
+    update(closed);
+    assert.match(rooms.textContent, /Kitchen.*Window closed/);
+    assert.match(status.textContent, /Security.*Kitchen window closed/);
+    assert.match(rooms.textContent, /Guest Room.*21.6°C · 56.3%/);
+    const [home, living] = host.querySelectorAll('[data-appearance="darkOverviewTabs"] [role="tab"]');
+    home.focus();
+    home.onkeydown(new env.KeyboardEvent("keydown", { key: "ArrowRight" }));
+    assert.equal(document.activeElement, living);
+    assert.equal(living.getAttribute("aria-label"), "Living Room");
+    assert.equal(living.getAttribute("aria-selected"), "true");
+
+    const preview = document.createElement("section");
+    const announcements = [];
+    const previewBoard = new Dashboard(preview, contract, () => assert.fail("Preview sent a device action"),
+      (message) => announcements.push(message), true, "en", async () => fixture.beforeThreshold, "Asia/Taipei");
+    previewBoard.event(structuredClone(fixture.snapshot));
+    await preview.querySelector('[aria-label="Guest Mode"]').onclick();
+    assert.match(announcements.at(-1), /Simulated · Guest Mode.*true/);
+    previewBoard.dispose();
   }
   if (fixture.case === "008") {
     assert.match(host.querySelector(".meter-liquid-wave path").getAttribute("d"), /^M0,/);

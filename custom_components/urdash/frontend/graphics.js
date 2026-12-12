@@ -549,10 +549,12 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     host.append(status);
     return;
   }
-  const width = 320, defaultHeight = activity ? 148 : node.sensorCard ? 68 : 112;
+  const width = node.darkHours ? Math.max(230, options.width || host.clientWidth || 640) : 320;
+  const defaultHeight = activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
   const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 }
-    : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight } : { ...plot };
+    : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight }
+      : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 } : { ...plot };
   if (node.axisLabels) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {
@@ -571,7 +573,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     "aria-hidden": true,
     class: "chart-svg",
   });
-  if (node.sensorCard) graph.setAttribute("preserveAspectRatio", "none");
+  if (node.sensorCard || node.darkHours) graph.setAttribute("preserveAspectRatio", "none");
   const start = Date.parse(points[0].time),
     end = Date.parse(points.at(-1).end);
   let low = Math.min(
@@ -615,6 +617,20 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
       const label = svg("text", { x: left + ((right - left) * i) / 4, y: bottom + 13,
         "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle", class: "chart-axis-label" });
       label.textContent = dateFormat.format(stamp);
+      graph.append(label);
+    }
+  }
+  if (node.darkHours) {
+    const local = new Intl.DateTimeFormat("en", {
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: series.timeZone,
+    });
+    const shown = new Set();
+    for (const point of points) {
+      const hour = local.format(new Date(point.time));
+      if (!/^(00|06|12|18):00$/.test(hour) || shown.has(hour)) continue;
+      shown.add(hour);
+      const label = svg("text", { x: x(point.time), y: bottom + 15, class: "chart-axis-label dark-hour-label" });
+      label.textContent = hour.slice(0, 2);
       graph.append(label);
     }
   }
@@ -706,7 +722,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
       const bar = svg("rect", {
         x: track ? middle - share(track.fillWidth ?? 0.56) / 2 : from + 1,
         y: Math.min(top, base),
-        width: track ? share(track.fillWidth ?? 0.56) : Math.max(1, bucket - 2),
+        width: track ? share(track.fillWidth ?? 0.56) : Math.max(1, bucket * (node.darkHours ? .74 : 1) - 2),
         height: Math.max(1, Math.abs(base - top)),
         rx: track ? track.fillRadius ?? 3 : 2,
         class: "chart-bar",

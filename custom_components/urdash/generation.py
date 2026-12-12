@@ -12,6 +12,7 @@ from .composition import (
     titled_layer,
 )
 from .contract import CONTRACT, Problem, validate
+from .dark_board import dark_board
 from .energy_board import energy_board
 from .kiosk_board import kiosk_board
 from .reference_tiles import assemble, assignments
@@ -484,6 +485,8 @@ def fixture_document(project, catalog):
     arrange_floor_plan(doc, brief, project, catalog)
     if doc["views"][0]["root"]["type"] != "floorPlan":
         add_shortcuts(views, brief)
+    if dark_board(doc, project["brief"], diagnostics):
+        return doc, diagnostics
     if kiosk_board(doc, project["brief"], project, diagnostics):
         return doc, diagnostics
     if wide_weather_board(doc, project["brief"], catalog, project, diagnostics):

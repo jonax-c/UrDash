@@ -27,6 +27,7 @@ GROUP_IDS = (
     "sensorHistoryBoard",
     "wideWeatherBoard",
     "roomEVKiosk",
+    "darkHomeOverview",
     "energy_status",
     "weather_readouts",
     "status_tiles",

@@ -216,13 +216,15 @@ def plan_slots(plan, slots):
             "$.views",
             "Duplicate slot in a view",
         )
-    placed = [key for view in plan["views"] for key in view["readings"]]
+    placed = [
+        key for view in plan["views"] for key in view["readings"] + view["controls"]
+    ]
     for key in GROUP_IDS:
         if key in slots:
             require(
                 placed.count(key) == 1,
-                "$.views.readings",
-                "Include each requested readout or status group once",
+                "$.views",
+                "Include each requested layout or status group once",
             )
     require(len(plan["unresolved"]) <= 16, "$.unresolved", "Too many warnings")
     require(
@@ -382,6 +384,7 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         or source["theme"].get("sensorHistoryBoard")
         or source["theme"].get("wideWeatherBoard")
         or source["theme"].get("roomEVKiosk")
+        or source["theme"].get("darkHomeOverview")
         else {}
     )
     for group in sorted(plan["views"], key=lambda view: view["priority"]):
@@ -697,6 +700,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
                 "sensorHistoryBoard",
                 "wideWeatherBoard",
                 "roomEVKiosk",
+                "darkHomeOverview",
             )
             or source["theme"].get("energyBoard")
             or source["theme"].get("widgetBoard")
@@ -732,7 +736,9 @@ async def generate(provider, project, catalog, request, on_repair=None):
             summary["contents"] = [
                 member["label"]
                 for member in iter_nodes(node)
-                if "readout" in member or "switchTile" in member
+                if "readout" in member
+                or "switchTile" in member
+                or member["type"] == "darkCard"
             ]
         if binding:
             summary.update(
@@ -759,6 +765,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         or source["theme"].get("sensorHistoryBoard")
         or source["theme"].get("wideWeatherBoard")
         or source["theme"].get("roomEVKiosk")
+        or source["theme"].get("darkHomeOverview")
         or any(requested(brief, assignments(brief)))
     ):
         context["unavailableTileSlots"] = warnings
@@ -768,7 +775,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
         "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
-        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView, sensorHistoryBoard, wideWeatherBoard and roomEVKiosk each as the sole slot in its own view when present.",
+        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView, sensorHistoryBoard, wideWeatherBoard and roomEVKiosk each as the sole slot in its own view when present. Keep darkHomeOverview as the only control slot in its view.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),

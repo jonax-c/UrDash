@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from .contract import CONTRACT
 from .devices import number
 
-WINDOWS = ("rolling", "localDay")
+WINDOWS = ("rolling", "localDay", "previousLocalDay")
 AGGREGATIONS = ("mean", "min", "max", "last")
 
 
@@ -23,8 +23,10 @@ def intervals(query, now, zone):
             datetime.combine(day, time(), zone).astimezone(UTC)
             for day in (today - timedelta(days=7), today)
         )
-    if query["window"] == "localDay":
+    if query["window"] in ("localDay", "previousLocalDay"):
         today = now.astimezone(zone).date()
+        if query["window"] == "previousLocalDay":
+            today -= timedelta(days=1)
         start = datetime.combine(today, time(), zone).astimezone(UTC)
         stop = datetime.combine(today + timedelta(days=1), time(), zone).astimezone(UTC)
         return start, stop

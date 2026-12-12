@@ -1014,36 +1014,122 @@ async def verify_references(
         )
     )
 
-    price = "sensor.ref_price"
-    await qa.state(price, 3, "Electricity price", "€/kWh")
-    hours = times(18, daily=False)
-    prices = [3, 3, 4, 5, 4, 6, 8, 9, 7, 4, 3, 2, 2, 3, 2, 5, 10, 4]
-    await qa.stats(price, "€/kWh", zip(hours, prices, strict=True))
-    await qa.service("input_boolean", "turn_off", "input_boolean.kitchen_window")
+    envelope = ZoneInfo("Asia/Taipei")
+    archive = datetime.now(envelope).date() - timedelta(days=1)
+    slots = {
+        "weather": "weather.overview_sky",
+        "home": "input_boolean.overview_home",
+        "all_lights": "scene.overview_all_lights",
+        "good_night": "scene.overview_good_night",
+        "home_mode": "input_boolean.overview_mode",
+        "guest": "input_boolean.overview_guest",
+        "movie": "input_boolean.overview_movie",
+        "night": "input_boolean.overview_night",
+        "heating": "input_boolean.overview_heating",
+        "washer": "input_boolean.overview_washer",
+        "price_mode": "input_boolean.overview_price_mode",
+        "presence": "input_boolean.overview_presence",
+        "contact": "binary_sensor.overview_kitchen_window",
+        "player": "media_player.overview_music",
+        "bedroom_note": "input_boolean.overview_bedroom_lights",
+        "guest_room_note": "input_boolean.overview_guest_tv",
+        **{f"lights{i}": f"input_boolean.overview_light{i}" for i in range(1, 8)},
+    }
+    for role, amount, unit in (
+        ("outside", 22, "°C"),
+        ("high", 23, "°C"),
+        ("low", 15, "°C"),
+        ("price", 1.63, "NOK/kWh"),
+        ("living_lights", 5, None),
+        ("hallway_lights", 2, None),
+        ("living_temp", 22.3, "°C"),
+        ("living_humidity", 55.0, "%"),
+        ("kitchen_temp", 22.8, "°C"),
+        ("kitchen_humidity", 49.2, "%"),
+        ("bedroom_temp", 21.5, "°C"),
+        ("bedroom_humidity", 54.7, "%"),
+        ("hallway_temp", 22.3, "°C"),
+        ("hallway_humidity", 54.2, "%"),
+        ("bath_temp", 24.3, "°C"),
+        ("bath_humidity", 46.7, "%"),
+        ("guest_room_temp", 21.6, "°C"),
+        ("guest_room_humidity", 56.3, "%"),
+    ):
+        slots[role] = "sensor.ref_dark_" + role
+        await qa.state(slots[role], amount, role, unit)
+    await qa.post(
+        "/api/states/media_player.overview_music",
+        json={
+            "state": "playing",
+            "attributes": {
+                "friendly_name": "Bathroom speaker",
+                "media_title": "Ex-Factor",
+                "media_artist": "Lauryn Hill",
+            },
+        },
+    )
+    price = slots["price"]
+    hours = [datetime.combine(archive, time(hour), envelope) for hour in range(24)]
+    prices = [
+        1.35,
+        1.05,
+        0.83,
+        0.76,
+        0.85,
+        1.05,
+        1.8,
+        2.33,
+        2.62,
+        1.47,
+        0.85,
+        0.55,
+        0.45,
+        0.52,
+        0.55,
+        0.62,
+        0.9,
+        1.31,
+        1.6,
+        1.83,
+        1.84,
+        1.76,
+        1.45,
+        1.35,
+    ]
+    await qa.stats(price, "NOK/kWh", zip(hours, prices, strict=True))
     await qa.create(
         "007",
-        "Dark overview and translucent panels, Recorder statistics history and price bars threshold 6 and open window count for security.",
-        [
-            price,
-            "binary_sensor.kitchen_window",
-            "binary_sensor.bedroom_window",
-            "scene.fixture_relay_on",
-        ],
+        'Dark home overview. name="Jayday" price_previous_day=true price_title="Today\'s Electricity" '
+        + " ".join(f"{role}={entity}" for role, entity in slots.items()),
+        list(slots.values()),
     )
+    qa.evidence["captureAt"] = datetime.combine(archive, time(15), envelope).isoformat()
+    qa.evidence["captureHeight"] = 800
     price_key = qa.binding(price, "history")
-    before = await qa.history(
-        price_key, lambda result: values(result)[-4:] == [2, 5, 10, 4]
+    qa.evidence["beforeThreshold"] = await qa.history(
+        price_key, lambda result: values(result) == prices
     )
-    qa.evidence["beforeThreshold"] = before
-    await qa.stats(price, "€/kWh", [(hours[-3], 7)])
-    await qa.history(price_key, lambda result: values(result)[-4:] == [2, 7, 10, 4])
-    await qa.service("input_boolean", "turn_on", "input_boolean.kitchen_window")
-    changes = await qa.update("open_contacts", 1)
-    assert qa.binding("binary_sensor.bedroom_window", field="active") not in changes
+    await qa.stats(price, "NOK/kWh", [(hours[9], 2.24)])
+    changed = prices.copy()
+    changed[9] = 2.24
+    qa.evidence["afterThreshold"] = await qa.history(
+        price_key, lambda result: values(result) == changed
+    )
+    await qa.stats(price, "NOK/kWh", [(hours[9], prices[9])])
+    await qa.history(price_key, lambda result: values(result) == prices)
+    away = qa.binding(slots["guest_room_temp"])
+    for operation, opened in (("turn_off", False), ("turn_on", True)):
+        await qa.service("input_boolean", operation, "input_boolean.overview_window")
+        changes = await qa.update(qa.binding(slots["contact"], field="active"), opened)
+        assert away not in changes and changes["dark_open"]["value"] == int(opened)
+    for mode in (True, False):
+        await qa.invoke(slots["guest"], "set_switch_power", mode)
+        await qa.update(qa.binding(slots["guest"], field="active"), mode)
     cases.append(
         await qa.finish(
-            "Hourly price 5→7 across 6",
-            "Kitchen open and summary updates, bedroom unchanged",
+            "24 archived local-day hourly points; 1.47 → 2.24 changes one bar and peak color",
+            "Kitchen tile and Security follow the same contact; other rooms retain readings",
+            "Guest Mode writes to its own fixture and live music and climate remain scoped",
         )
     )
 

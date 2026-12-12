@@ -510,3 +510,11 @@ make check 退出 0，Python 79/79、DOM 27/27、lint、封包及八案 HA 整�
 18123 已部署同一封包，PID 15641。部署前後九個既有專案的草稿／發布指向均相符，OpenAI provider 啟用且 get_services 成功。[部署紀錄](../.cache/reference-006-followup-18153-deploy.log)
 
 監督者判定 006 並排通過。依回饋再修 Kalender 標籤與操作鈕、以及 Dyson Cool 底部純文字膠囊。make check 退出 0，Python 79/79、DOM 27/27、lint、封包及八案整合通過。七個其他案例的 DOM 摘要與 18153 相同。18154 擷取 HA PID 16050，18123 更新至 PID 16119，九個專案的草稿及發布指向相符，OpenAI provider 仍啟用。M3 延後清單保留。[重拍交接](M3_VISUAL_EVIDENCE.md#006-並排通過與-18154-末兩處細修) · [測試紀錄](../.cache/reference-006-calendar-fan-check.log)
+
+### 007 深色住宅概覽
+
+依 [007 元件契約](urdash-v3-spec.md#007-dark-home-overview) 加入可生成的問候、徽章、Favorites／Status／Rooms、原生圖示分頁及分級電價柱。fixture 使用前一完整本機日的 24 個 Recorder 時段。測試涵蓋單柱越過門檻、廚房卡與 Security 同步且其他房間讀值獨立、Guest Mode 發布指令與預覽隔離、live 生成保留整組版面及跨夏令時間的本機日區間。
+
+make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整合全過。001–006、008 的 DOM 摘要與 18154 一致。18155 擷取 HA PID 16629，四張擷取索引及雙模式快照已核對。**007 的 1:1 判定待監督者重拍，M3 延後清單維持。** [測試紀錄](../.cache/reference-007-overview-final-check.log) · [擷取交接](M3_VISUAL_EVIDENCE.md#007-整頁-18155-擷取交接)
+
+18123 已部署同一 007 封包，PID 16675。部署前後九個既有專案的草稿與發布指向相符，OpenAI provider 啟用且 get_services 成功。[部署紀錄](../.cache/reference-007-overview-deploy.log)

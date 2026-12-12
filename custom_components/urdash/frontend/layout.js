@@ -39,7 +39,7 @@ export function applyLayout(element, node, device) {
         .join(", ") ?? "",
   });
   if (node.type === "grid") {
-    element.style.gridTemplateColumns = (/^(energy|widget|sculpted|sensorHistory|wide|kiosk)/.test(props.appearance ?? "")) ? "" : `repeat(${props.columns},minmax(0,1fr))`;
+    element.style.gridTemplateColumns = (/^(energy|widget|sculpted|sensorHistory|wide|kiosk|dark)/.test(props.appearance ?? "")) ? "" : `repeat(${props.columns},minmax(0,1fr))`;
   } else if (node.type === "stack") {
     element.style.flexDirection =
       props.direction === "horizontal" ? "row" : "column";

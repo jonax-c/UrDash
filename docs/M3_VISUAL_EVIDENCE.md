@@ -495,3 +495,17 @@ python tests/m3_capture.py .cache/reference-006-followup-18153-evidence/evidence
 ## 006 並排通過與 18154 末兩處細修
 
 監督者確認 006 修正版並排通過，並指出 Kalender 標籤與 Oszillation 燈泡兩處小差。18154 已將 Kalender 標籤固定左上、SEP／1 固定右上，Kalender anzeigen 在下方跨欄。風扇底列採四顆等高純文字膠囊。六張重拍索引可供對照。[預覽](http://100.83.197.1:18154/urdash) · [發布版](http://100.83.197.1:18154/urdash/fc9c87afd1fe48a9a8f96de8819fa24d) · [證據](../.cache/reference-006-calendar-fan-evidence/evidence.json) · [擷取索引](../.cache/reference-006-calendar-fan-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-006-calendar-fan-login.json)
+
+## 007 整頁 18155 擷取交接
+
+用 [1280×800 原圖](reference-examples/007-dark-home-overview.jpg) 對照深藍到梅紫的暈光、棕黑半透明卡片、左上問候與三個徽章、右上 24 個逐時電價柱，以及 Favorites／Status／Rooms 的三／五／六欄。擷取時鐘固定在完整 Recorder 資料當天 15:00。請核對 Jayday、22°、23°／15°、七盞燈、開窗提示、1.63 NOK/kWh、Ex-Factor 與六個房間的讀值。手機版查看分頁的鍵盤操作與換欄結果。
+
+圖示使用隨整合提供的向量圖示，色暈用 CSS 重建。原圖左側和頂列右側的 Home Assistant 全域操作由外層 HA 介面提供，UrDash 擷取只含專案導覽。字距、色暈及圖示剪影待監督者並排判定。
+
+尾網 18155 登入後選 **Reference 007**。預覽與發布共用 revision a3f7fcaf4d37464db83e795334ab7d17，HTTP 和 WebSocket 已查驗。預計 1280×800、390 px 預覽與發布各一張，共四張。請經監督者的 127.0.0.1:18155 轉送擷取。[預覽](http://100.83.197.1:18155/urdash) · [發布版](http://100.83.197.1:18155/urdash/cc5cc457a71243fa94edbc1ba61cfdcc) · [證據](../.cache/reference-007-overview-evidence/evidence.json) · [四張擷取索引](../.cache/reference-007-overview-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-007-overview-login.json)
+
+~~~sh
+python tests/m3_capture.py .cache/reference-007-overview-evidence/evidence.json \
+  --login-file .cache/reference-007-overview-login.json --case 007 \
+  --output .cache/reference-007-overview-captures
+~~~
