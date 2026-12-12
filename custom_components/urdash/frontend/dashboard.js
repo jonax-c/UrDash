@@ -554,7 +554,7 @@ export class Dashboard {
       return card;
     }
     if (node.readout) return this.readout(node);
-    if (node.switchTile) return this.switchTile(node);
+    if (node.switchTile) return this.switchTile(node, parentAppearance);
     const card = el(
       node.type === "value" || node.type === "meter" || node.kioskSteps ? "div" : "label",
     );
@@ -1123,7 +1123,7 @@ export class Dashboard {
     update();
     return card;
   }
-  switchTile(node) {
+  switchTile(node, parentAppearance) {
     const style = node.switchTile;
     const button = el("button");
     button.type = "button";
@@ -1150,7 +1150,8 @@ export class Dashboard {
       art.setAttribute("aria-hidden", "true");
       button.append(wideIcon(style.icon === "bulb" ? "bulbOutline" : style.icon), kicker, label, caption, art);
     } else if (style.variant?.startsWith("kiosk")) {
-      button.append(bundledTileIcon(style.icon), el("strong", node.label), caption);
+      if (parentAppearance !== "kioskEquipmentActions") button.append(bundledTileIcon(style.icon));
+      button.append(el("strong", node.label), caption);
     } else if (style.variant === "history") {
       const icon = el("span"), text = el("span");
       icon.className = "history-light-icon";

@@ -377,6 +377,14 @@ for (const fixture of report.cases) {
     assert.match(styles, /kioskEV"\] > :is\(figure, svg\) \{[^}]*height: calc\(100% \+ 36px\)/);
     assert.equal(host.querySelector(".kiosk-calendar-day").textContent, "1");
     assert.equal(host.querySelector(".kiosk-calendar-month").textContent, "SEP");
+    const calendar = host.querySelector('[data-kiosk-details="calendar"]');
+    assert.deepEqual([...calendar.children].map((element) => element.localName), ["h3", "p", "button"]);
+    assert.equal(calendar.querySelector("h3").textContent, "Kalender");
+    assert.equal(calendar.querySelector("button").textContent, "Kalender anzeigen");
+    assert.match(styles, /kiosk-details="calendar"\] \{\s*grid-template:\s*"title date"[^\n]+\n\s*"open open"/);
+    assert.match(styles, /kiosk-details="calendar"\] > h3 \{ grid-area: title/);
+    assert.match(styles, /kiosk-details="calendar"\] > p \{ grid-area: date/);
+    assert.match(styles, /kiosk-details="calendar"\] > button \{\s*grid-area: open;\s*width: 100%;\s*border-radius: 999px/);
     const roomStats = host.querySelector('[data-appearance="kioskRoomStats"]');
     assert.deepEqual([...roomStats.querySelectorAll(":scope > svg")].map((icon) => icon.dataset.icon),
       ["sparkles", "kioskStatus"]);
@@ -433,6 +441,14 @@ for (const fixture of report.cases) {
     const oscillation = panel(cool).querySelector('[aria-label="Oszillation"]');
     assert.equal(oscillation.dataset.variant, "kioskNeutral");
     assert.equal(oscillation.getAttribute("aria-checked"), "true");
+    const fanActions = panel(cool).querySelector('[data-appearance="kioskEquipmentActions"]');
+    assert.deepEqual([...fanActions.querySelectorAll("button")].map((button) =>
+      button.querySelector("strong")?.textContent ?? button.textContent),
+    ["+", "−", "Nachtmodus", "Oszillation"]);
+    assert.equal(fanActions.querySelectorAll("button svg").length, 0);
+    assert.match(styles, /kioskEquipmentActions"\]:has\(\.kiosk-stepper\) button \{[^}]*height: 44px;\s*border-radius: 999px/);
+    await oscillation.onclick();
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, nodes.get("kiosk_equipment_fan1_oscillate").actionId, false]);
     assert.match(styles, /button\[data-variant="kioskNeutral"\] \{\s*background: #fff/);
     await mediaButtons[0].onclick();
     assert.deepEqual(calls.at(-1), [snapshot.revisionId, nodes.get("kiosk_player_pause").actionId, null]);

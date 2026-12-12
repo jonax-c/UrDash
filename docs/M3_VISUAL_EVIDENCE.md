@@ -491,3 +491,7 @@ python tests/m3_capture.py .cache/reference-006-followup-18153-evidence/evidence
   --login-file .cache/reference-006-followup-18153-login.json --case 006 \
   --output .cache/reference-006-followup-18153-captures
 ~~~
+
+## 006 並排通過與 18154 末兩處細修
+
+監督者確認 006 修正版並排通過，並指出 Kalender 標籤與 Oszillation 燈泡兩處小差。18154 已將 Kalender 標籤固定左上、SEP／1 固定右上，Kalender anzeigen 在下方跨欄。風扇底列採四顆等高純文字膠囊。六張重拍索引可供對照。[預覽](http://100.83.197.1:18154/urdash) · [發布版](http://100.83.197.1:18154/urdash/fc9c87afd1fe48a9a8f96de8819fa24d) · [證據](../.cache/reference-006-calendar-fan-evidence/evidence.json) · [擷取索引](../.cache/reference-006-calendar-fan-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-006-calendar-fan-login.json)

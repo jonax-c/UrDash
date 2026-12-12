@@ -508,3 +508,5 @@ make check 退出 0，Python 78/78、DOM 27/27、lint、封包及八案 HA 整�
 make check 退出 0，Python 79/79、DOM 27/27、lint、封包及八案 HA 整合通過。001–005、007–008 的 DOM 摘要與 18151 一致。18153 擷取 HA PID 15574，已核對 1280×800、768 與 390 px 預覽及發布資料。**006 仍待監督者並排重拍。M3 維持未簽收，延後清單保留。** [檢查紀錄](../.cache/reference-006-followup-18153-check.log) · [重拍交接](M3_VISUAL_EVIDENCE.md#006-細修-18153-重拍交接)
 
 18123 已部署同一封包，PID 15641。部署前後九個既有專案的草稿／發布指向均相符，OpenAI provider 啟用且 get_services 成功。[部署紀錄](../.cache/reference-006-followup-18153-deploy.log)
+
+監督者判定 006 並排通過。依回饋再修 Kalender 標籤與操作鈕、以及 Dyson Cool 底部純文字膠囊。make check 退出 0，Python 79/79、DOM 27/27、lint、封包及八案整合通過。七個其他案例的 DOM 摘要與 18153 相同。18154 擷取 HA PID 16050，18123 更新至 PID 16119，九個專案的草稿及發布指向相符，OpenAI provider 仍啟用。M3 延後清單保留。[重拍交接](M3_VISUAL_EVIDENCE.md#006-並排通過與-18154-末兩處細修) · [測試紀錄](../.cache/reference-006-calendar-fan-check.log)

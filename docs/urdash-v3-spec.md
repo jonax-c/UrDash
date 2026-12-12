@@ -1005,6 +1005,10 @@ visible. The calendar displays an uppercase three-character month
 label and a day, with the event title available to assistive technology.
 The fan power readout can include `kioskSpeedId`, which must be speed
 from the same bound fan. Format valid power and speed as `Ein · 10`.
+The calendar puts its heading in the upper left and the month/day in
+the upper right. Its details button spans both columns in a bottom pill.
+A fan with speed steps uses one row of four equal-height text pills for
++, −, night mode and oscillation when those controls are present.
 Oscillation retains its checked state with a white pill in both states.
 The Wallbox art uses most of the card width between the readouts and
 charge bar, keeping the bar and text in their existing positions.
