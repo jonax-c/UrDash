@@ -57,15 +57,23 @@ def project_view(hass, records, pid, user, preview):
                     or key == "temperatureId"
                     and value in values
                 }
-            if node["type"] in ("kioskHeader", "sensorGreeting") or node.get(
-                "kioskDetails"
+            if (
+                node["type"] in ("kioskHeader", "sensorGreeting")
+                or node.get("kioskDetails")
+                or node.get("kioskPill")
             ):
                 return {
                     key: value
                     for key, value in node.items()
                     if key != "bindingId"
                     and (
-                        key not in ("temperatureId", "residentOneId", "residentTwoId")
+                        key
+                        not in (
+                            "temperatureId",
+                            "residentOneId",
+                            "residentTwoId",
+                            "kioskSpeedId",
+                        )
                         or value in values
                     )
                 }
@@ -84,11 +92,14 @@ def project_view(hass, records, pid, user, preview):
             "forecastId",
             "residentOneId",
             "residentTwoId",
+            "kioskSpeedId",
         ):
             if result.get(key) not in values:
                 result.pop(key, None)
         if "actionId" in node and node["actionId"] not in actions:
-            if node.get("controlIcon"):
+            if any(
+                key in node for key in ("controlIcon", "kioskActionIcon", "kioskPill")
+            ):
                 result.pop("actionId")
                 result["disabledReason"] = (
                     "No approved Home Assistant operation is available."

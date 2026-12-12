@@ -374,8 +374,40 @@ for (const fixture of report.cases) {
     assert.equal(host.querySelectorAll('[data-presence="home"]').length, 2);
     assert.match(host.querySelector('[data-appearance="kioskRoomStats"]').textContent, /26,18 °C/);
     assert.match(host.querySelector('[data-appearance="kioskEV"]').textContent, /5,10 kW.*Fiat.*21:11.*9 min.*78,6%/);
+    assert.match(styles, /kioskEV"\] > :is\(figure, svg\) \{[^}]*height: calc\(100% \+ 36px\)/);
     assert.equal(host.querySelector(".kiosk-calendar-day").textContent, "1");
-    assert.equal(host.querySelector(".kiosk-calendar-month").textContent, "September");
+    assert.equal(host.querySelector(".kiosk-calendar-month").textContent, "SEP");
+    const roomStats = host.querySelector('[data-appearance="kioskRoomStats"]');
+    assert.deepEqual([...roomStats.querySelectorAll(":scope > svg")].map((icon) => icon.dataset.icon),
+      ["sparkles", "kioskStatus"]);
+    assert.match(styles, /kioskRoomPhoto"\] > \.layer-backdrop img \{\s*filter: grayscale\(1\)/);
+    assert.doesNotMatch(styles.match(/\[data-appearance="kioskRoomStats"\] \{[^}]+/)[0], /background/);
+    const shortcuts = host.querySelector('[data-appearance="kioskRoomShortcuts"]');
+    const labels = [...shortcuts.children].map((pill) => pill.getAttribute("aria-label") || pill.querySelector("strong")?.textContent || pill.textContent);
+    assert.deepEqual(labels, ["Lampe 1", "Ambiente", "Küchenfenster", "Balkon", "TV", "Dyson Cool", "Dyson Pure"]);
+    for (const index of [2, 3]) {
+      assert.equal(shortcuts.children[index].dataset.kioskPill, "plain");
+      assert.notEqual(shortcuts.children[index].localName, "button");
+      assert.match(shortcuts.children[index].title, /Offen|Geschlossen/);
+    }
+    assert.match(styles, /kioskRoomShortcuts"\],\s*\[data-appearance="kioskFoot"\] \{ grid-template-columns: repeat\(4,/);
+    const access = host.querySelector('[data-appearance="kioskAccess"]');
+    assert.deepEqual([...access.querySelectorAll("svg")].map((icon) => icon.dataset.icon), ["lock", "door", "moon"]);
+    assert.equal(access.children[1].disabled, true);
+    assert.match(access.firstElementChild.title, /Geschlossen/);
+    const footer = host.querySelector('[data-appearance="kioskFoot"]');
+    assert.equal(footer.children.length, 4);
+    assert.equal(footer.children[2].dataset.kioskPill, "plain");
+    assert.match(footer.children[2].title, /Temperatur · 26,2 °C/);
+    assert.match(styles, /\[data-kiosk-pill\] \.reading-value,[\s\S]+?clip-path: inset\(50%\)/);
+    const mediaButtons = [...host.querySelectorAll("button[data-kiosk-action-icon]")];
+    assert.deepEqual(mediaButtons.map((button) => button.dataset.kioskActionIcon), ["headphones", "tv", "broom", "bubbles"]);
+    assert.deepEqual(mediaButtons.map((button) => button.getAttribute("aria-label")),
+      ["Musik pausieren", "TV abspielen", "Reinigen", "Zur Station zurückkehren"]);
+    assert.ok(mediaButtons.every((button) => button.textContent === ""));
+    assert.match(styles, /\[data-kiosk-details\] button \{ grid-row: 3/);
+    assert.match(styles, /\.kiosk-calendar-day \{[^}]*line-height: 1\.1/);
+
 
     const lights = host.querySelector('[data-appearance="kioskLights"]');
     const equipment = host.querySelector('[data-appearance="kioskEquipment"]');
@@ -396,6 +428,14 @@ for (const fixture of report.cases) {
     const pureControl = nodes.get("kiosk_equipment_fan2_speed");
     const apply = (values) => dashboard.event({ kind: "update", revisionId: snapshot.revisionId, values });
     assert.equal(readout(cool).textContent, "10");
+    const fanStatus = (tab) => panel(tab).querySelector('[data-appearance="kioskEquipmentReadout"] .reading-value');
+    assert.equal(fanStatus(cool).textContent, "Ein · 10");
+    const oscillation = panel(cool).querySelector('[aria-label="Oszillation"]');
+    assert.equal(oscillation.dataset.variant, "kioskNeutral");
+    assert.equal(oscillation.getAttribute("aria-checked"), "true");
+    assert.match(styles, /button\[data-variant="kioskNeutral"\] \{\s*background: #fff/);
+    await mediaButtons[0].onclick();
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, nodes.get("kiosk_player_pause").actionId, null]);
     step(cool).focus();
     step(cool).click();
     await wait();
@@ -413,6 +453,7 @@ for (const fixture of report.cases) {
     apply({ [coolControl.bindingId]: { status: "ready", value: 11, unit: "%" } });
     assert.equal(step(pure).getAttribute("aria-disabled"), "true");
     assert.equal(readout(cool).textContent, "11");
+    assert.equal(fanStatus(cool).textContent, "Ein · 11");
     apply({ [pureControl.bindingId]: { status: "unavailable" } });
     assert.equal(readout(pure).textContent, "Unavailable");
     assert.equal(step(pure).getAttribute("aria-disabled"), "true");
@@ -439,6 +480,8 @@ for (const fixture of report.cases) {
     previewBoard.dispose();
 
     const camera = host.querySelector('[aria-label="Kamera anzeigen"]');
+    assert.deepEqual([...camera.querySelectorAll(".kiosk-camera-faces > span")].map((face) => face.textContent), ["👦", "👶"]);
+    assert.ok(camera.parentElement.querySelector("p").classList.contains("kiosk-visually-hidden"));
     const cameraBinding = nodes.get("kiosk_camera").bindingId;
     const native = [];
     dashboard.requestDetails = async (revision, binding) => {
@@ -451,6 +494,8 @@ for (const fixture of report.cases) {
     assert.deepEqual(native, ["camera.kiosk"]);
     apply({ [cameraBinding]: { status: "unavailable" } });
     assert.equal(camera.disabled, true);
+    assert.equal(camera.parentElement.querySelector("p").textContent, "Nicht verfügbar");
+    assert.ok(!camera.parentElement.querySelector("p").classList.contains("kiosk-visually-hidden"));
     assert.deepEqual(native, ["camera.kiosk", null]);
   }
   if (fixture.case === "004") {

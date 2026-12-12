@@ -504,6 +504,7 @@ def validate(doc, catalog):
             *extra,
             *{
                 "grid": ("appearance", "bindingId"),
+                "button": ("kioskPill", "kioskActionIcon"),
                 "flow": ("appearance",),
                 "chart": ("axisLabels", "widgetChart", "sensorCard"),
                 "value": (
@@ -512,6 +513,8 @@ def validate(doc, catalog):
                     "widgetMetric",
                     "sculptedTemperature",
                     "kioskNumber",
+                    "kioskPill",
+                    "kioskSpeedId",
                 ),
                 "slider": ("sculptedLevel", "historyLevel", "kioskSteps"),
                 "sensorGreeting": ("name", "bindingId", "temperatureId"),

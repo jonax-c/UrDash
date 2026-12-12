@@ -102,7 +102,14 @@ def validate_tile(node, path, bindings, binding):
                 style["icon"] in ("wifi", "bluetooth", "alarm", "notifications")
                 if style.get("variant") == "sculpted"
                 else style["icon"]
-                in (*tuple(key for key, *_ in SWITCHES), "bulb", "water", "power")
+                in (
+                    *tuple(key for key, *_ in SWITCHES),
+                    "bulb",
+                    "water",
+                    "power",
+                    "lock",
+                    "moon",
+                )
             ),
             at + ".icon",
             "Unknown switch icon",
@@ -118,6 +125,8 @@ def validate_tile(node, path, bindings, binding):
                 "wide",
                 "kiosk",
                 "kioskPower",
+                "kioskAccess",
+                "kioskNeutral",
             ),
             at + ".variant",
             "Unknown tile variant",

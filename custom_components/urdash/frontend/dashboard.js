@@ -493,11 +493,20 @@ export class Dashboard {
       return preview;
     }
     if (node.type === "button") {
-      const button = el("button", node.controlIcon ? undefined : node.label);
+      const button = el("button", node.controlIcon || node.kioskActionIcon ? undefined : node.label);
       if (node.controlIcon) {
         button.dataset.controlIcon = node.controlIcon;
         button.setAttribute("aria-label", node.label);
         button.append(bundledTileIcon(node.controlIcon));
+      }
+      if (node.kioskActionIcon) {
+        button.dataset.kioskActionIcon = node.kioskActionIcon;
+        button.setAttribute("aria-label", node.label);
+        button.append(bundledTileIcon(node.kioskActionIcon));
+      }
+      if (node.kioskPill) {
+        button.dataset.kioskPill = node.kioskPill;
+        if (node.kioskPill !== "plain") button.prepend(bundledTileIcon(node.kioskPill));
       }
       if (node.shape) button.dataset.shape = node.shape;
       if (node.disabledReason) {
@@ -553,6 +562,15 @@ export class Dashboard {
     const out = el("span");
     out.className = "reading-value";
     card.append(styleLabel(el("strong", node.label), node.typography), out);
+    let pillIcon;
+    if (node.kioskPill) {
+      card.dataset.kioskPill = node.kioskPill;
+      if (node.kioskPill !== "plain") {
+        pillIcon = bundledTileIcon(node.kioskPill);
+        card.prepend(pillIcon);
+      }
+    }
+    if (node.kioskSpeedId) card.dataset.kioskSpeedReadout = "";
     if (node.kioskNumber?.icon) card.prepend(bundledTileIcon(node.kioskNumber.icon));
     if (node.sculptedTemperature) card.dataset.sculptedTemperature = "";
     if (node.historyLevel) card.dataset.historyLevel = "";
@@ -637,8 +655,24 @@ export class Dashboard {
       }
       if (node.kioskNumber) value = ready && Number.isFinite(displayed)
         ? formatTileValue(data, "de-DE", { digits: node.kioskNumber.digits ?? 0, compactUnit: node.kioskNumber.compact }) : "—";
-      if (parentAppearance === "kioskEquipmentReadout" && ready && typeof displayed === "boolean")
+      if (parentAppearance === "kioskEquipmentReadout" && ready && typeof displayed === "boolean") {
+        const speed = this.values[node.kioskSpeedId];
         value = displayed ? "Ein" : "Aus";
+        if (displayed && speed?.status === "ready") value += " · " + speed.value;
+      }
+      if (node.kioskPill && typeof data?.value === "boolean") {
+        const locked = node.kioskPill === "lock" && !data.value;
+        value = ready ? data.value ? "Offen" : "Geschlossen" : "Nicht verfügbar";
+        if (node.kioskPill === "lock") {
+          const name = ready && !locked ? "lockOpen" : "lock";
+          if (pillIcon.dataset.icon !== name) {
+            const icon = bundledTileIcon(name);
+            pillIcon.replaceWith(icon);
+            pillIcon = icon;
+          }
+        }
+      }
+      if (node.kioskPill) card.title = node.label + " · " + value;
       if (steps && ready) value = String(displayed);
       if (node.sculptedTemperature && ready)
         value = formatTileValue(data, this.locale, { digits: 0, unit: "°", compactUnit: true });
@@ -800,7 +834,8 @@ export class Dashboard {
         card.append(...steps);
       }
     }
-    this.bind(node.bindingId, () => {
+    if (node.kioskSpeedId) this.bind(node.kioskSpeedId, update);
+    if (node.bindingId) this.bind(node.bindingId, () => {
       if (steps) clearTimeout(stepTimeout);
       if (!dragging || this.values[node.bindingId]?.status !== "ready")
         sliderValue = null;
@@ -1114,7 +1149,7 @@ export class Dashboard {
       art.className = "wide-lamp-visual";
       art.setAttribute("aria-hidden", "true");
       button.append(wideIcon(style.icon === "bulb" ? "bulbOutline" : style.icon), kicker, label, caption, art);
-    } else if (style.variant === "kiosk" || style.variant === "kioskPower") {
+    } else if (style.variant?.startsWith("kiosk")) {
       button.append(bundledTileIcon(style.icon), el("strong", node.label), caption);
     } else if (style.variant === "history") {
       const icon = el("span"), text = el("span");

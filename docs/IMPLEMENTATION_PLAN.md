@@ -500,3 +500,11 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 make check 退出 0，Python 78/78、DOM 27/27、lint、封包及八案 HA 整合通過。001–005、007–008 的 DOM 版面摘要與 18149 一致。18151 獨立擷取 HA PID 14776，已查驗兩種模式的 HTTP 與 WebSocket 資料。**006 的 1:1 判定待監督者並排重拍，M3 維持未簽收，延後清單保留。** [檢查紀錄](../.cache/reference-006-kiosk-18151-check.log) · [重拍交接](M3_VISUAL_EVIDENCE.md#006-整頁-18151-擷取交接)
 
 18123 已部署至 PID 14841。封包 SHA-256 為 875d09427cb4ebb14bdbee26d1d566cdbf599796b3405120626898ad34212180。部署前後比對九個既有專案的草稿與發布指向，全部相符，OpenAI provider 仍啟用。[部署紀錄](../.cache/reference-006-kiosk-deploy.log)
+
+#### 006 並排細修與 18153 重拍
+
+三欄版面依監督者判定保留。依 [006 精簡控制契約](urdash-v3-spec.md#006-compact-room-controls-and-information-cards) 補齊房照疊層、捷徑、媒體／清潔圖示、門口控制、相機／日曆、溫度膠囊和風扇讀值。依後續指示放大 Wallbox 車圖。圖示保留可存取名稱和原動作，窗戶與門維持獨立的唯讀狀態。風扇狀態和速度同行顯示，驗證它們屬於同一實體。
+
+make check 退出 0，Python 79/79、DOM 27/27、lint、封包及八案 HA 整合通過。001–005、007–008 的 DOM 摘要與 18151 一致。18153 擷取 HA PID 15574，已核對 1280×800、768 與 390 px 預覽及發布資料。**006 仍待監督者並排重拍。M3 維持未簽收，延後清單保留。** [檢查紀錄](../.cache/reference-006-followup-18153-check.log) · [重拍交接](M3_VISUAL_EVIDENCE.md#006-細修-18153-重拍交接)
+
+18123 已部署同一封包，PID 15641。部署前後九個既有專案的草稿／發布指向均相符，OpenAI provider 啟用且 get_services 成功。[部署紀錄](../.cache/reference-006-followup-18153-deploy.log)

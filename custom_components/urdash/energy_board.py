@@ -183,6 +183,7 @@ def extra_bindings(node):
         "dailyId",
         "residentOneId",
         "residentTwoId",
+        "kioskSpeedId",
     ):
         if ref := node.get(key):
             yield ref

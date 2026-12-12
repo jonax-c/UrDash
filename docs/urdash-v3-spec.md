@@ -979,3 +979,32 @@ literal `charge_time=HH:MM` annotates Wallbox. German number formatting uses
 `kioskNumber` with `digits` (0–2, default 0), `compact` (default false)
 and an optional bulb, bolt or music glyph beside the reading.
 Missing or incompatible bindings do not fall back to another device.
+
+#### 006 compact room controls and information cards
+
+The kiosk room photo is shown in grayscale, with a left-aligned focal
+point by default. Present live readings directly on the photo with
+bundled colored decorative glyphs at the right. Stack its seven
+shortcuts in rows of four and three. Their labels stay on one line.
+The visible pill is compact inside a 44 px target. Read-only contacts
+remain non-interactive and retain their state text for assistive
+technology.
+
+Use `kioskPill` on a readout or button for compact presentation.
+Allowed values are `plain`, `lock`, `door` and `moon`. The named icons add the
+corresponding bundled glyph. Read-only values retain an accessible
+reading. `kioskActionIcon` chooses an icon-only, named button using
+`headphones`, `tv`, `broom` or `bubbles`. These presentation fields
+keep the same action, permission and simulation behavior. Entrance,
+entry request and night controls use three equal-width pills. A
+contact does not imply an entry command.
+
+The camera details button uses two decorative face emoji. Camera state
+remains available to assistive technology, and unavailability stays
+visible. The calendar displays an uppercase three-character month
+label and a day, with the event title available to assistive technology.
+The fan power readout can include `kioskSpeedId`, which must be speed
+from the same bound fan. Format valid power and speed as `Ein · 10`.
+Oscillation retains its checked state with a white pill in both states.
+The Wallbox art uses most of the card width between the readouts and
+charge bar, keeping the bar and text in their existing positions.

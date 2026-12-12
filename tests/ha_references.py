@@ -896,8 +896,8 @@ async def verify_references(
         "resident2": "input_boolean.kiosk_resident2",
         "light1": "input_boolean.kiosk_lamp1",
         "ambient": "input_boolean.kiosk_ambient",
-        "window": "binary_sensor.kitchen_window",
-        "balcony": "binary_sensor.bedroom_window",
+        "window": "binary_sensor.kiosk_window",
+        "balcony": "binary_sensor.kiosk_balcony",
         "player": "media_player.sculpted_player",
         "vacuum": "vacuum.fixture_vacuum",
         "charge": charge,
@@ -930,7 +930,12 @@ async def verify_references(
     ):
         roles[role] = "sensor.ref_kiosk_" + role
         await qa.state(roles[role], amount, role, unit)
-    await qa.state(roles["entry"], "off", "Eingangstür")
+    for role, label in (
+        ("window", "Küchenfenster"),
+        ("balcony", "Balkon"),
+        ("entry", "Eingangstür"),
+    ):
+        await qa.state(roles[role], "off", label)
     await qa.post(
         "/api/states/calendar.kiosk",
         json={

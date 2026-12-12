@@ -11,6 +11,8 @@ APPEARANCES = (
     "kioskBoard",
     "kioskColumns",
     "kioskRoomStats",
+    "kioskRoomShortcuts",
+    "kioskAccess",
     "kioskPills",
     "kioskCenter",
     "kioskPair",
@@ -38,6 +40,8 @@ ICONS = (
     "speaker",
     "broom",
     "moon",
+    "sparkles",
+    "kioskStatus",
 )
 HEADER_REFS = ("temperatureId", "residentOneId", "residentTwoId")
 
@@ -91,6 +95,31 @@ def validate_kiosk(node, path, bindings):
             ],
             path + ".kioskDetails",
             "Expected matching details capability",
+        )
+    if "kioskPill" in node:
+        require(
+            node["kioskPill"] in ("plain", "lock", "door", "moon"),
+            path + ".kioskPill",
+            "Unknown kiosk pill",
+        )
+    if "kioskActionIcon" in node:
+        require(
+            node["kioskActionIcon"] in ("headphones", "tv", "broom", "bubbles")
+            and "controlIcon" not in node,
+            path + ".kioskActionIcon",
+            "Unknown kiosk action icon",
+        )
+    if "kioskSpeedId" in node:
+        power, speed = binding("bindingId"), binding("kioskSpeedId")
+        require(
+            power
+            and speed
+            and power["source"] == speed["source"] == "entity"
+            and power["field"] == "power"
+            and speed["field"] == "speed"
+            and power["entityId"] == speed["entityId"],
+            path + ".kioskSpeedId",
+            "Expected speed from the same fan",
         )
     if "kioskSteps" in node:
         reading = binding("bindingId")
@@ -150,11 +179,17 @@ def kiosk_board(doc, brief, project, diagnostics):
 
     def readonly(key, role, attr, label, **style):
         ref = field(role, attr)
-        return (
-            {"id": key, "type": "value", "label": label, "bindingId": ref, **style}
-            if ref
-            else text(key, label + " · —")
-        )
+        if ref:
+            return {
+                "id": key,
+                "type": "value",
+                "label": label,
+                "bindingId": ref,
+                **style,
+            }
+        if pill := style.get("kioskPill"):
+            return action_button(key, label, kioskPill=pill)
+        return text(key, label + " · —")
 
     def number(key, role, label, digits=0, compact=False, icon=None):
         return readonly(
@@ -169,12 +204,13 @@ def kiosk_board(doc, brief, project, diagnostics):
             },
         )
 
-    def action_button(key, label, role=None, op=None):
+    def action_button(key, label, role=None, op=None, **style):
         target = operation(role, op)
         return {
             "id": key,
             "type": "button",
             "label": label,
+            **style,
             **(
                 {"actionId": target}
                 if target
@@ -182,7 +218,16 @@ def kiosk_board(doc, brief, project, diagnostics):
             ),
         }
 
-    def toggle(key, role, label, *, power=False, speed_oscillation=False):
+    def toggle(
+        key,
+        role,
+        label,
+        *,
+        power=False,
+        speed_oscillation=False,
+        access_icon=None,
+        pill=False,
+    ):
         for name, op in (
             (("oscillation", "set_oscillation"),)
             if speed_oscillation
@@ -201,13 +246,22 @@ def kiosk_board(doc, brief, project, diagnostics):
                     "bindingId": binding,
                     "actionId": action,
                     "switchTile": {
-                        "icon": "power" if power else "bulb",
-                        "variant": "kioskPower" if power else "kiosk",
+                        "icon": "power" if power else access_icon or "bulb",
+                        "variant": (
+                            "kioskPower"
+                            if power
+                            else "kioskNeutral"
+                            if speed_oscillation
+                            else "kioskAccess"
+                            if access_icon
+                            else "kiosk"
+                        ),
                     },
                 }
+        style = {"kioskPill": access_icon or "plain"} if pill else {}
         if field(role, "active"):
-            return readonly(key, role, "active", label)
-        return action_button(key, label)
+            return readonly(key, role, "active", label, **style)
+        return action_button(key, label, **style)
 
     assets = {}
 
@@ -285,17 +339,27 @@ def kiosk_board(doc, brief, project, diagnostics):
                     number("kiosk_room_lights", "room_lights", "Licht", icon="bulb"),
                     number("kiosk_room_power", "room_power", "Strom", icon="bolt"),
                     number("kiosk_room_music", "room_music", "Musik", icon="music"),
+                    {
+                        "id": "kiosk_room_sparkles",
+                        "type": "kioskGlyph",
+                        "icon": "sparkles",
+                    },
+                    {
+                        "id": "kiosk_room_status",
+                        "type": "kioskGlyph",
+                        "icon": "kioskStatus",
+                    },
                 ],
-                4,
+                6,
             ),
             block(
                 "kiosk_room_pills",
-                "kioskPills",
+                "kioskRoomShortcuts",
                 [
                     toggle("kiosk_lamp1", "light1", "Lampe 1"),
                     toggle("kiosk_ambient", "ambient", "Ambiente"),
-                    toggle("kiosk_window", "window", "Küchenfenster"),
-                    toggle("kiosk_balcony", "balcony", "Balkon"),
+                    toggle("kiosk_window", "window", "Küchenfenster", pill=True),
+                    toggle("kiosk_balcony", "balcony", "Balkon", pill=True),
                     action_button("kiosk_room_tv", "TV", "player", "play_media"),
                     toggle("kiosk_room_fan1", "fan1", "Dyson Cool"),
                     toggle("kiosk_room_fan2", "fan2", "Dyson Pure"),
@@ -305,7 +369,7 @@ def kiosk_board(doc, brief, project, diagnostics):
         ],
     }
     if ref := asset("room_photo"):
-        room["backdrop"] = {"assetId": ref, "focalPoint": [47, 51]}
+        room["backdrop"] = {"assetId": ref, "focalPoint": [0, 51]}
 
     charge = number("kiosk_charge", "charge", "Ladestand", compact=True)
     if charge["type"] == "value":
@@ -332,15 +396,17 @@ def kiosk_board(doc, brief, project, diagnostics):
                                 [
                                     action_button(
                                         "kiosk_player_pause",
-                                        "♫",
+                                        "Musik pausieren",
                                         "player",
                                         "pause_media",
+                                        kioskActionIcon="headphones",
                                     ),
                                     action_button(
                                         "kiosk_player_play",
-                                        "Play",
+                                        "TV abspielen",
                                         "player",
                                         "play_media",
+                                        kioskActionIcon="tv",
                                     ),
                                 ],
                                 2,
@@ -362,12 +428,14 @@ def kiosk_board(doc, brief, project, diagnostics):
                                         "Reinigen",
                                         "vacuum",
                                         "start_vacuum",
+                                        kioskActionIcon="broom",
                                     ),
                                     action_button(
                                         "kiosk_rocky_dock",
-                                        "Station",
+                                        "Zur Station zurückkehren",
                                         "vacuum",
                                         "dock_vacuum",
+                                        kioskActionIcon="bubbles",
                                     ),
                                 ],
                                 2,
@@ -406,11 +474,25 @@ def kiosk_board(doc, brief, project, diagnostics):
             ),
             block(
                 "kiosk_access",
-                "kioskPills",
+                "kioskAccess",
                 [
-                    toggle("kiosk_entry", "entry", "Eingangstür"),
-                    action_button("kiosk_open_entry", "Gebäudetür öffnen"),
-                    toggle("kiosk_night", "night", "Nachtmodus"),
+                    toggle(
+                        "kiosk_entry",
+                        "entry",
+                        "Eingangstür",
+                        access_icon="lock",
+                        pill=True,
+                    ),
+                    action_button(
+                        "kiosk_open_entry", "Gebäudetür öffnen", kioskPill="door"
+                    ),
+                    toggle(
+                        "kiosk_night",
+                        "night",
+                        "Nachtmodus",
+                        access_icon="moon",
+                        pill=True,
+                    ),
                 ],
                 3,
             ),
@@ -442,7 +524,14 @@ def kiosk_board(doc, brief, project, diagnostics):
                 [
                     toggle("kiosk_guest", "guest", "Gästemodus"),
                     action_button("kiosk_stop", "Musik Stop", "player", "pause_media"),
-                    number("kiosk_footer_temp", "room_temp", "Temperatur", 1),
+                    readonly(
+                        "kiosk_footer_temp",
+                        "room_temp",
+                        "value",
+                        "Temperatur",
+                        kioskPill="plain",
+                        kioskNumber={"digits": 1},
+                    ),
                     action_button("kiosk_shelly", "Shelly"),
                 ],
                 4,
@@ -538,6 +627,7 @@ def kiosk_board(doc, brief, project, diagnostics):
                     ),
                 ]
             )
+        speed = None if is_vacuum else field(role, "speed")
         return block(
             key,
             "kioskEquipmentPanel",
@@ -560,6 +650,7 @@ def kiosk_board(doc, brief, project, diagnostics):
                             role,
                             "state" if is_vacuum else "power",
                             label,
+                            **({"kioskSpeedId": speed} if speed else {}),
                         ),
                         art(key + "_small", art_role, icon),
                         action_button(key + "_dock", "Station", role, "dock_vacuum")

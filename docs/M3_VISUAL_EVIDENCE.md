@@ -479,3 +479,15 @@ python tests/m3_capture.py .cache/reference-006-kiosk-18151-evidence/evidence.js
   --login-file .cache/reference-006-kiosk-18151-login.json --case 006 \
   --output .cache/reference-006-kiosk-18151-captures
 ~~~
+
+## 006 細修 18153 重拍交接
+
+監督者判定三欄版面已對齊。18153 請並排複查七處細節，包括灰階房照上透明讀值與彩色狀態圖示、兩列 4+3 等寬房間捷徑、Multimedia／Rocky 底部四個附可存取名稱的圖示、Eingangstür 三顆等寬膠囊、Kamera 底部雙表情與 Kalender 的 SEP／完整日期、底部 Temperatur 小膠囊，以及 Dyson Cool 的 Ein · 10 與白色 Oszillation。依後續判定放大 Wallbox 車圖，保持讀值及電量條的位置。窗戶與門的狀態仍供輔助技術讀取。
+
+尾網 18153 預覽和發布共用 revision ac94895b5f1c4f6095b39965d2bfc90f，已透過 HTTP／WebSocket 查驗。請轉送至監督者的 127.0.0.1:18153。並排結果待實拍判定。[UrDash 預覽](http://100.83.197.1:18153/urdash) · [006 發布版](http://100.83.197.1:18153/urdash/2694bce82d9d422b926c583b39bed8e3) · [證據](../.cache/reference-006-followup-18153-evidence/evidence.json) · [六張擷取索引](../.cache/reference-006-followup-18153-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-006-followup-18153-login.json)
+
+~~~sh
+python tests/m3_capture.py .cache/reference-006-followup-18153-evidence/evidence.json \
+  --login-file .cache/reference-006-followup-18153-login.json --case 006 \
+  --output .cache/reference-006-followup-18153-captures
+~~~

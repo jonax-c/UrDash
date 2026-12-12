@@ -55,6 +55,21 @@ class KioskBoardTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(Problem, "Unexpected kiosk header reading"):
             validate(doc, CATALOG)
 
+    def test_visual_options_reject_unlisted_art_and_mismatched_speed(self):
+        project = {**PROJECT, "brief": PROJECT["brief"] + " fan2=fan.bedroom"}
+        doc, _ = compose(project, CATALOG)
+        nodes = {node["id"]: node for node in iter_nodes(doc["views"][0]["root"])}
+        pause = nodes["kiosk_player_pause"]
+        self.assertEqual(pause["kioskActionIcon"], "headphones")
+        pause["kioskActionIcon"] = "remote-image"
+        with self.assertRaisesRegex(Problem, "Unknown kiosk action icon"):
+            validate(doc, CATALOG)
+        pause["kioskActionIcon"] = "headphones"
+        state = nodes["kiosk_equipment_fan1_state"]
+        state["kioskSpeedId"] = nodes["kiosk_equipment_fan2_speed"]["bindingId"]
+        with self.assertRaisesRegex(Problem, "Expected speed from the same fan"):
+            validate(doc, CATALOG)
+
     async def test_live_planner_keeps_board_and_auxiliary_bindings(self):
         provider = ProviderStub(
             {

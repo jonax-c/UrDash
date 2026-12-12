@@ -69,10 +69,16 @@ export function kioskDetails(tile, state, button, type, timeZone) {
   const title = type === "camera" ? "Kamera anzeigen" : "Kalender anzeigen";
   button.setAttribute("aria-label", title);
   if (type === "calendar") button.textContent = title;
-  else button.replaceChildren(bundledTileIcon(type));
+  else {
+    const faces = element("span", "kiosk-camera-faces");
+    faces.setAttribute("aria-hidden", "true");
+    faces.append(element("span", "", "👦"), element("span", "", "👶"));
+    button.replaceChildren(faces);
+  }
   const calendar = new Intl.DateTimeFormat("de-DE", { month: "long", timeZone });
   const day = new Intl.DateTimeFormat("de-DE", { day: "numeric", timeZone });
   return (reading) => {
+    state.classList.toggle("kiosk-visually-hidden", type === "camera" && !!reading);
     if (!reading) {
       state.textContent = "Nicht verfügbar";
       return;
@@ -84,7 +90,7 @@ export function kioskDetails(tile, state, button, type, timeZone) {
     const start = reading.startsAt && new Date(reading.startsAt);
     if (start && !Number.isNaN(start.getTime())) {
       state.replaceChildren(
-        element("span", "kiosk-calendar-month", calendar.format(start)),
+        element("span", "kiosk-calendar-month", calendar.format(start).slice(0, 3).toUpperCase()),
         element("strong", "kiosk-calendar-day", day.format(start)),
         element("span", "kiosk-calendar-event", reading.value),
       );
