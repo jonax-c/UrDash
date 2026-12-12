@@ -25,6 +25,7 @@ GROUP_IDS = (
     "sculptedBoard",
     "sculptedForecastView",
     "sensorHistoryBoard",
+    "wideWeatherBoard",
     "energy_status",
     "weather_readouts",
     "status_tiles",
@@ -106,7 +107,8 @@ def validate_tile(node, path, bindings, binding):
             "Unknown switch icon",
         )
         require(
-            style.get("variant") in (None, "lamp", "habit", "sculpted", "history"),
+            style.get("variant")
+            in (None, "lamp", "habit", "sculpted", "history", "wide"),
             at + ".variant",
             "Unknown tile variant",
         )
@@ -151,6 +153,23 @@ def validate_tile(node, path, bindings, binding):
 
 def validate_environment(node, path):
     if "appearance" not in node:
+        return
+    child_kind = (
+        {"wideWeatherPhoto": "wideWeather", "wideRoomPhoto": "wideRoom"}.get(
+            node["appearance"]
+        )
+        if isinstance(node["appearance"], str)
+        else None
+    )
+    if child_kind:
+        children = node["children"]
+        require(
+            len(children) == 1
+            and isinstance(children[0], dict)
+            and children[0].get("type") == child_kind,
+            path + ".children",
+            "Expected the matching wide dashboard card",
+        )
         return
     require(
         node["appearance"] == "environmentReadouts",

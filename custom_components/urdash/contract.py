@@ -225,6 +225,7 @@ def validate(doc, catalog):
             "widgetBoard",
             "sculptedBoard",
             "sensorHistoryBoard",
+            "wideWeatherBoard",
             "sculptedCredit",
         ),
     )
@@ -256,6 +257,11 @@ def validate(doc, catalog):
     require(
         type(theme.get("sensorHistoryBoard", False)) is bool,
         "$.theme.sensorHistoryBoard",
+        "Expected Boolean",
+    )
+    require(
+        type(theme.get("wideWeatherBoard", False)) is bool,
+        "$.theme.wideWeatherBoard",
         "Expected Boolean",
     )
     if "sculptedCredit" in theme:
@@ -450,6 +456,8 @@ def validate(doc, catalog):
     from .sensor_history_board import APPEARANCES as SENSOR_APPEARANCES
     from .sensor_history_board import validate_sensor_history
     from .ui_details import FIELDS, validate_details
+    from .wide_weather_board import GRID_APPEARANCES as WIDE_APPEARANCES
+    from .wide_weather_board import validate_wide_board
 
     def visit(node, path, depth, parent_columns=None):
         require(isinstance(node, dict), path, "Expected node")
@@ -498,6 +506,8 @@ def validate(doc, catalog):
                 ),
                 "slider": ("sculptedLevel", "historyLevel"),
                 "sensorGreeting": ("name", "bindingId", "temperatureId"),
+                "wideWeather": ("bindingId", "temperatureId", "hourlyId", "dailyId"),
+                "wideRoom": ("temperatureId", "humidityId"),
                 "sculptedWeather": ("forecastId",),
                 "meter": ("widgetMetric",),
                 "widgetHeading": ("bindingId",),
@@ -531,6 +541,7 @@ def validate(doc, catalog):
                         *WIDGET_APPEARANCES,
                         *SCULPTED_APPEARANCES,
                         *SENSOR_APPEARANCES,
+                        *WIDE_APPEARANCES,
                     )
                     if kind == "grid"
                     else ("energyTopology",)
@@ -546,6 +557,7 @@ def validate(doc, catalog):
             )
         validate_sculpted(node, path, doc["bindings"], doc["actions"])
         validate_sensor_history(node, path, doc["bindings"])
+        validate_wide_board(node, path, doc["bindings"])
         for flag in ("banner", "axisLabels", "door"):
             require(
                 flag not in node or type(node[flag]) is bool,
@@ -697,6 +709,8 @@ def validate(doc, catalog):
             "sculptedHeader",
             "sculptedWeather",
             "sensorGreeting",
+            "wideWeather",
+            "wideRoom",
         ):
             pass
         elif kind == "flow":

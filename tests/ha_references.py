@@ -37,6 +37,12 @@ APPROVED_PHOTOS = {
     "Room photo": "006-room-photo.jpg",
 }
 
+WIDE_PHOTOS = {
+    "Kitchen photo": "005-kitchen.png",
+    "Bedroom photo": "005-bedroom.png",
+}
+PHOTO_FILES = {**APPROVED_PHOTOS, **WIDE_PHOTOS}
+
 
 class Reference:
     def __init__(self, owner, session, url, headers, wait_job, approved_photos):
@@ -110,7 +116,7 @@ class Reference:
         self.photos = []
         photo_sources = []
         for index, label in enumerate(photos):
-            if self.approved_photos:
+            if label in self.approved_photos:
                 data = self.approved_photos[label]
             else:
                 buffer = BytesIO()
@@ -125,10 +131,10 @@ class Reference:
             )
             version += 1
             self.photos.append(approved["id"])
-            if self.approved_photos:
+            if label in self.approved_photos:
                 photo_sources.append(
                     {
-                        "file": APPROVED_PHOTOS[label],
+                        "file": PHOTO_FILES[label],
                         "sha256": sha256(data).hexdigest(),
                         "assetId": approved["id"],
                         "width": approved["width"],
@@ -789,37 +795,89 @@ async def verify_references(
         )
     )
 
+    weather, player = "weather.wide_weather_outlook", "media_player.wide_player"
+    hallway, garden, scene = (
+        "input_boolean.wide_hallway",
+        "input_boolean.wide_garden",
+        "scene.good_morning",
+    )
+    readings = {
+        "temperature": (16, "°C"),
+        "bathroom": (51, "%"),
+        "living_temp": (20, "°C"),
+        "living_humidity": (47, "%"),
+        "kitchen_temp": (19.8, "°C"),
+        "kitchen_humidity": (48, "%"),
+        "bedroom_temp": (19.9, "°C"),
+        "bedroom_humidity": (45, "%"),
+    }
+    slots = {key: "sensor.ref_wide_" + key for key in readings}
+    for key, (number, unit) in readings.items():
+        await qa.state(slots[key], number, key, unit)
+    scope = [weather, player, hallway, garden, scene, *slots.values()]
     await qa.create(
         "005",
-        "16 columns, photo-backed weather, hourly and daily forecast, media and room photo. Use point values and icons, a smooth trend, a forecast start marker and a gradient forecast line.",
-        [WEATHER, MEDIA],
-        ["Cloud backdrop", "Room photo"],
+        'Wide weather and rooms. intro=true name="Alex" weather_photo="Cloud backdrop" '
+        'living_photo="Room photo" kitchen_photo="Kitchen photo" bedroom_photo="Bedroom photo" '
+        f"weather={weather} player={player} hallway={hallway} garden={garden} scene={scene} "
+        + " ".join(f"{role}={entity}" for role, entity in slots.items()),
+        scope,
+        ["Cloud backdrop", "Room photo", "Kitchen photo", "Bedroom photo"],
     )
-    for period in ("hourly", "daily"):
-        key = qa.binding(WEATHER, "forecast", "condition", period)
+    qa.evidence["captureAt"] = "2026-08-27T10:00:00+08:00"
+    qa.evidence["captureHeight"] = 1280
+    for period, entity, field, index in (
+        ("hourly", "input_number.wide_hour_four", "value", 4),
+        ("daily", "input_number.wide_daily_low", "low", 0),
+    ):
+        key = qa.binding(weather, "forecast", "condition", period)
         result = await qa.history(key, lambda series: series["status"] == "ready")
         assert result["timeZone"] == "Asia/Taipei"
-        old = result["points"]
-        control = "forecast_hour_two" if period == "hourly" else "forecast_daily_low"
-        field = "value" if period == "hourly" else "low"
-        index = 2 if period == "hourly" else 0
-        target = old[index][field] + 1
-        await qa.service(
-            "input_number", "set_value", "input_number." + control, value=target
-        )
-        new = (
-            await qa.history(
+        before = result["points"]
+        initial = before[index][field]
+        for target in (initial + 1, initial):
+            await qa.service("input_number", "set_value", entity, value=target)
+            result = await qa.history(
                 key,
-                lambda series, index=index, field=field, target=target: (
+                lambda series, target=target, index=index, field=field: (
                     series["points"][index][field] == target
                 ),
             )
-        )["points"]
-        assert [point["time"] for point in old] == [point["time"] for point in new]
+            after = result["points"]
+            assert [point["time"] for point in after] == [
+                point["time"] for point in before
+            ]
+            assert [
+                i
+                for i, (old, new) in enumerate(zip(before, after, strict=True))
+                if old != new
+            ] == ([] if target == initial else [index])
+    await qa.invoke(hallway, "set_switch_power", True)
+    changes = await qa.update(qa.binding(hallway, field="active"), True)
+    assert qa.binding(garden, field="active") not in changes
+    await qa.invoke(hallway, "set_switch_power", False)
+    await qa.update(qa.binding(hallway, field="active"), False)
+    await qa.invoke(scene, "activate_scene", None)
+    await qa.update(qa.binding(hallway, field="active"), True)
+    await qa.invoke(hallway, "set_switch_power", False)
+    await qa.update(qa.binding(hallway, field="active"), False)
+    await qa.invoke(player, "play_media", None)
+    await qa.update(qa.binding(player, field="state"), "playing")
+    await qa.invoke(player, "set_volume", 53)
+    await qa.update(qa.binding(player, field="volume"), 53)
+    await qa.invoke(player, "set_volume", 40)
+    await qa.update(qa.binding(player, field="volume"), 40)
+    await qa.invoke(player, "pause_media", None)
+    await qa.update(qa.binding(player, field="state"), "paused")
+    for value in (21.4, 19.8):
+        await qa.state(slots["kitchen_temp"], value, "kitchen_temp", "°C")
+        changes = await qa.update(qa.binding(slots["kitchen_temp"]), value)
+        assert qa.binding(slots["living_temp"]) not in changes
     cases.append(
         await qa.finish(
-            "Authorized photo layer plus room image",
-            "Independent hourly/daily changes keep period position",
+            "Four revision-scoped photos and three independent room readout pairs",
+            "Nine hourly positions and four local daily ranges change independently",
+            "Approved scene, Hallway light and media controls update their intended HA devices",
         )
     )
 
@@ -1009,7 +1067,7 @@ async def verify_references(
         if evidence_dir is None:
             out /= "approved-photo-capture"
         for label, data in approved_photos.items():
-            fixture_hash.update(APPROVED_PHOTOS[label].encode())
+            fixture_hash.update(PHOTO_FILES[label].encode())
             fixture_hash.update(sha256(data).digest())
     out.mkdir(parents=True, exist_ok=True)
     package_hash = sha256((ROOT / "dist/urdash.zip").read_bytes()).hexdigest()

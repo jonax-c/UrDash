@@ -34,7 +34,9 @@
     "widgetHeading": ["label", "icon", "aside"],
     "sculptedHeader": [],
     "sculptedWeather": ["label", "bindingId", "display"],
-    "sensorGreeting": []
+    "sensorGreeting": [],
+    "wideWeather": [],
+    "wideRoom": ["label", "icon"]
   },
   "operations": {
     "set_power": ["power", "boolean"],

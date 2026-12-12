@@ -18,6 +18,7 @@ from .sculpted_board import sculpted_board
 from .sensor_history_board import sensor_history_board
 from .spatial import arrange_floor_plan
 from .ui_details import apply_details
+from .wide_weather_board import wide_weather_board
 
 
 def group_fans(controls, actions, catalog):
@@ -482,6 +483,8 @@ def fixture_document(project, catalog):
     arrange_floor_plan(doc, brief, project, catalog)
     if doc["views"][0]["root"]["type"] != "floorPlan":
         add_shortcuts(views, brief)
+    if wide_weather_board(doc, project["brief"], catalog, project, diagnostics):
+        return doc, diagnostics
     if sensor_history_board(doc, project["brief"], catalog, diagnostics):
         return doc, diagnostics
     if sculpted_board(doc, project["brief"], diagnostics):

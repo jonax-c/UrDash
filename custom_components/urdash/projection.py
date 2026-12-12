@@ -49,6 +49,14 @@ def project_view(hass, records, pid, user, preview):
 
     def redact(node):
         if "bindingId" in node and node["bindingId"] not in values:
+            if node["type"] == "wideWeather":
+                return {
+                    key: value
+                    for key, value in node.items()
+                    if key in ("type", "id")
+                    or key == "temperatureId"
+                    and value in values
+                }
             if node["type"] == "sensorGreeting":
                 return {
                     key: value
@@ -63,10 +71,9 @@ def project_view(hass, records, pid, user, preview):
                 }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
-        if result.get("temperatureId") not in values:
-            result.pop("temperatureId", None)
-        if result.get("forecastId") not in values:
-            result.pop("forecastId", None)
+        for key in ("temperatureId", "humidityId", "hourlyId", "dailyId", "forecastId"):
+            if result.get(key) not in values:
+                result.pop(key, None)
         if "actionId" in node and node["actionId"] not in actions:
             if node.get("controlIcon"):
                 result.pop("actionId")

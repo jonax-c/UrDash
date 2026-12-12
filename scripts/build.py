@@ -32,6 +32,7 @@ def build():
             "frontend/status-tiles.js",
             "frontend/sculpted-board.js",
             "frontend/sensor-history-board.js",
+            "frontend/wide-weather-board.js",
             "frontend/energy-board.js",
             "frontend/editor.js",
             "frontend/lovelace.js",

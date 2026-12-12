@@ -437,3 +437,9 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 監督者並排確認 18145 上半部構圖已對齊。18146 請核對 Living Room 兩列右側的黑字 `Living room light switch / 10%` 與 `Living room sconce switch / Off`、Backyard 橘色及 Humidity 藍色連續平滑面積曲線，以及問候卡的黃色太陽與淡色雲。兩條 Recorder 歷史各有 24 個連續小時桶，保留四組極值及其發生時間。頂欄維持活時鐘，手機系統列差距已接受。
 
 尾網 `http://100.83.197.1:18146/urdash` 選 **Reference 004**。發布路徑 `/urdash/63bb9f3099184ba3942b0e4317e28452`，預覽與發布均為 revision `1b2e7d45b0624f3bb1690c35efe2ab00`。轉送至 `127.0.0.1:18146`，以 `tests/m3_capture.py --case 004` 擷取 575×1280 和 390 px 的 Home 預覽與發布共四張，回傳至 `.cache/reference-004-followup-final-captures/`。**待並排複驗。** [八案證據](../.cache/reference-004-followup-final-evidence/evidence.json) · [擷取索引](../.cache/reference-004-followup-final-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-004-followup-final-login.json)
+
+## 005 整頁 18147 擷取交接
+
+使用 [1280×1280 原圖](reference-examples/005-wide-weather-and-rooms.jpg) 比對版面說明、深藍儀表板起點、照片疊層、九個時段及四天預報、快捷列和三張房照。fixture 將擷取時鐘固定在星期四上午 10 時，顯示 `Good morning, Alex`、`16°`、`Partly cloudy · 18° / 9°`、`Chill Station / Lo-fi Beats`、音量 `40%`、兩燈 `Off`、Bathroom `51%` 和三房間的溫濕度。天氣照片及客廳照沿用核准版本。廚房與臥室沿用上一輪內建 imagegen 的新生成圖，主題分別為暖色木櫃及石檯面的廚房，以及有盆栽、米白床品和木框畫的臥室。兩張檔案留在忽略目錄，只上傳到這個 fixture 的私有專案。[廚房](../.cache/m3-references/wide-photos/005-kitchen.png) · [臥室](../.cache/m3-references/wide-photos/005-bedroom.png)
+
+尾網 `http://100.83.197.1:18147/urdash` 選 **Reference 005**。發布路徑 `/urdash/ef44a55f696349ed99284908d5b8a0ad`，預覽與發布均為 revision `263c104024d740e385fe5990d643f4f3`。轉送至 `127.0.0.1:18147`，以 `tests/m3_capture.py --case 005` 擷取 1280×1280、768 及 390 px 的 Home 預覽與發布共六張，回傳到 `.cache/reference-005-wide-release-captures/`。已知差距為相片內容、內建圖示與播放器背景，原圖右側截斷處在成品保留完整控制。照片裁切、字體與陰影待監督者並排確認。[八案證據](../.cache/reference-005-wide-release-evidence/evidence.json) · [六張擷取索引](../.cache/reference-005-wide-release-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-005-wide-release-login.json)

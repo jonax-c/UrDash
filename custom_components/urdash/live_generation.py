@@ -380,6 +380,7 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         {view["root"]["id"]: view for view in source["views"]}
         if source["theme"].get("sculptedBoard")
         or source["theme"].get("sensorHistoryBoard")
+        or source["theme"].get("wideWeatherBoard")
         else {}
     )
     for group in sorted(plan["views"], key=lambda view: view["priority"]):
@@ -689,7 +690,8 @@ async def generate(provider, project, catalog, request, on_repair=None):
         for view in source["views"]
         for node in (
             [view["root"]]
-            if view["root"]["id"] in (*SCULPTED_SLOTS, "sensorHistoryBoard")
+            if view["root"]["id"]
+            in (*SCULPTED_SLOTS, "sensorHistoryBoard", "wideWeatherBoard")
             or source["theme"].get("energyBoard")
             or source["theme"].get("widgetBoard")
             else (view["root"].get("children") or [view["root"]])
@@ -749,6 +751,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         or source["theme"].get("widgetBoard")
         or source["theme"].get("sculptedBoard")
         or source["theme"].get("sensorHistoryBoard")
+        or source["theme"].get("wideWeatherBoard")
         or any(requested(brief, assignments(brief)))
     ):
         context["unavailableTileSlots"] = warnings
@@ -758,7 +761,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
         "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
-        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView and sensorHistoryBoard each as the sole slot in its own view when present.",
+        "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView, sensorHistoryBoard and wideWeatherBoard each as the sole slot in its own view when present.",
         context,
         PLAN,
         lambda result: plan_slots(result, slots),

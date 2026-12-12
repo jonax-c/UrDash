@@ -12,6 +12,14 @@ frontend:
 person:
 config:
 input_boolean:
+  wide_hallway:
+    initial: false
+  wide_garden:
+    initial: false
+  wide_playing:
+    initial: false
+  wide_alt_track:
+    initial: false
   history_dimmer:
     initial: true
   history_sconce:
@@ -95,6 +103,21 @@ input_boolean:
     name: Fixture playing
     initial: true
 input_number:
+  wide_hour_four:
+    min: 0
+    max: 40
+    step: 1
+    initial: 19
+  wide_daily_low:
+    min: 0
+    max: 40
+    step: 1
+    initial: 9
+  wide_volume:
+    min: 0
+    max: 1
+    step: .01
+    initial: .4
   history_level:
     min: 0
     max: 255
@@ -240,6 +263,12 @@ template:
           target: {entity_id: input_number.bedroom_speed}
           data: {value: "{{ percentage }}"}
   - sensor:
+      - name: Wide player metadata
+        unique_id: urdash_wide_player_metadata
+        state: "{{ 'playing' if is_state('input_boolean.wide_playing', 'on') else 'paused' }}"
+        attributes:
+          media_title: "{{ 'Evening Focus' if is_state('input_boolean.wide_alt_track', 'on') else 'Lo-fi Beats' }}"
+          media_artist: "{{ 'Chill Station' }}"
       - name: Sculpted metadata
         unique_id: urdash_sculpted_metadata
         state: "{{ 'playing' if is_state('input_boolean.sculpted_playing', 'on') else 'paused' }}"
@@ -353,6 +382,26 @@ template:
           action: input_boolean.turn_off
           target: {entity_id: input_boolean.heating}
   - weather:
+      - name: Wide weather outlook
+        unique_id: urdash_wide_weather
+        condition_template: "{{ 'partlycloudy' }}"
+        temperature_template: "{{ 16 }}"
+        humidity_template: "{{ 62 }}"
+        forecast_hourly_template: >-
+          {% set start = as_datetime('2026-08-27T10:00:00+08:00') %}
+          {% set levels = [15,16,18,18,states('input_number.wide_hour_four') | int(19),19,19,19,18,16,15,14,13,12,10,10,9] %}
+          {% set ns = namespace(hours=[]) %}
+          {% for value in levels %}
+            {% set condition = 'cloudy' if loop.index0 == 14 else 'partlycloudy' %}
+            {% set ns.hours = ns.hours + [dict(datetime=(start + timedelta(hours=loop.index0)).isoformat(), temperature=value, condition=condition)] %}
+          {% endfor %}
+          {{ ns.hours }}
+        forecast_daily_template: >-
+          {% set start = as_datetime('2026-08-27T00:00:00+08:00') %}
+          {{ [dict(datetime=start.isoformat(), temperature=18, templow=states('input_number.wide_daily_low') | int(9), condition='partlycloudy'),
+              dict(datetime=(start + timedelta(days=1)).isoformat(), temperature=18, templow=9, condition='cloudy', precipitation_probability=20),
+              dict(datetime=(start + timedelta(days=2)).isoformat(), temperature=16, templow=8, condition='sunny'),
+              dict(datetime=(start + timedelta(days=3)).isoformat(), temperature=16, templow=8, condition='cloudy', precipitation_probability=20)] }}
       - name: Mobile history sky
         unique_id: urdash_mobile_history_sky
         condition_template: "{{ 'partlycloudy' }}"
@@ -405,6 +454,10 @@ template:
           target: {entity_id: input_number.shade_position}
           data: {value: "{{ position }}"}
 scene:
+  - name: Good Morning
+    id: urdash_wide_good_morning
+    entities:
+      input_boolean.wide_hallway: "on"
   - name: Fixture relay on
     id: urdash_fixture_relay_scene
     entities:
@@ -464,4 +517,28 @@ media_player:
       volume_set:
         action: input_number.set_value
         target: {entity_id: input_number.sculpted_volume}
+        data: {value: "{{ volume_level }}"}
+  - platform: universal
+    name: Wide player
+    children: [sensor.wide_player_metadata]
+    active_child_template: "{{ 'sensor.wide_player_metadata' }}"
+    state_template: "{{ states('sensor.wide_player_metadata') }}"
+    attributes:
+      volume_level: input_number.wide_volume
+    commands:
+      media_pause:
+        action: input_boolean.turn_off
+        target: {entity_id: input_boolean.wide_playing}
+      media_play:
+        action: input_boolean.turn_on
+        target: {entity_id: input_boolean.wide_playing}
+      media_next_track:
+        action: input_boolean.turn_on
+        target: {entity_id: input_boolean.wide_alt_track}
+      media_previous_track:
+        action: input_boolean.turn_off
+        target: {entity_id: input_boolean.wide_alt_track}
+      volume_set:
+        action: input_number.set_value
+        target: {entity_id: input_number.wide_volume}
         data: {value: "{{ volume_level }}"}

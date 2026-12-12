@@ -50,13 +50,12 @@ const layouts = {
   "004": { first: [".sensor-greeting time", ".sensor-history-card .chart-area", '[data-history-level] input'] },
   "005": {
     first: [
-      ".layer-with-backdrop",
-      ".layer-backdrop",
-      ".project-image",
-      ".chart-line",
-      ".chart-bar",
+      '[data-appearance="wideIntro"]', '[data-appearance="wideFrame"]',
+      '[data-appearance="wideWeatherPhoto"] .layer-backdrop', ".wide-weather-temperature",
+      ".wide-hourly .chart-line", ".wide-daily .wide-day-range",
+      '[data-appearance="wideMedia"] input[type="range"]',
+      '[data-appearance="wideRoomPhoto"] .layer-backdrop',
     ],
-    columns: 16,
   },
   "006": {
     first: [
@@ -129,7 +128,7 @@ for (const fixture of report.cases) {
     const info = summary(host);
     const type = profile(width, contract.breakpoints);
     const columns = { phone: 1, tablet: rule.tabletColumns || 2, desktop: rule.columns || 3 }[type];
-    if (["001", "002", "003", "004"].includes(fixture.case)) {
+    if (["001", "002", "003", "004", "005"].includes(fixture.case)) {
       assert.equal(info.columns, "");
       assert.match(styles, /\[data-appearance="energyBoard"\] \{[^}]*grid-template-columns: 373fr 240fr 373fr/);
       assert.equal(host.dataset.profile, type);
@@ -149,23 +148,12 @@ for (const fixture of report.cases) {
       assert.ok(host.querySelector('[aria-label="Fixture emergency switch"]'));
     }
     if (fixture.case === "005") {
-      const feature = host.querySelector(".dashboard-content").firstElementChild;
-      const photo = feature.firstElementChild;
-      assert.ok(photo.classList.contains("layer-with-backdrop"));
-      expected(photo, [".layer-backdrop", ".reading-value"]);
-      assert.equal(photo.style.aspectRatio, "2.2 / 1");
-      assert.equal(
-        photo.querySelector(":scope > .tile").style.alignSelf,
-        type === "desktop" ? "" : "start",
-      );
-      assert.equal(photo.querySelector(".chart-line, .chart-bar"), null);
-      expected(photo.nextElementSibling, [".chart-line", ".chart-bar"]);
-      const media = feature.nextElementSibling;
-      assert.ok(media.querySelector('input[type="range"]'));
-      if (type === "desktop") {
-        assert.match(feature.style.gridColumn, /(?:^|\/ )span 10$/);
-        assert.match(media.style.gridColumn, /(?:^|\/ )span 6$/);
-      }
+      const frame = host.querySelector('[data-appearance="wideFrame"]');
+      assert.equal(frame.querySelectorAll(".layer-backdrop").length, 4);
+      assert.equal(frame.querySelectorAll(".wide-forecasts > [role=group]").length, 2);
+      assert.match(styles, /\[data-appearance="wideFrame"\] \{\s*grid-template-columns: repeat\(16,/);
+      assert.match(styles, /\[data-profile="desktop"\] \[data-appearance="wideWeatherPhoto"\] \{ grid-column: 1 \/ 14/);
+      assert.match(styles, /\[data-profile="phone"\] \.wide-forecasts,[^}]*grid-template-columns: minmax\(0, 1fr\)/);
     }
     if (fixture.case === "006") {
       const photo = host.querySelector(".dashboard-content").firstElementChild;
@@ -485,10 +473,51 @@ for (const fixture of report.cases) {
     previewBoard.dispose();
   }
   if (fixture.case === "005") {
-    assert.ok(host.querySelector('linearGradient[gradientUnits="userSpaceOnUse"]'));
-    assert.ok(host.querySelector('.chart-marker[data-endpoint="start"]'));
-    assert.ok([...host.querySelectorAll(".chart-annotation text")].some((text) => text.textContent === "22°"));
-    assert.ok(host.querySelector('.chart-line[vector-effect="non-scaling-stroke"]'));
+    assert.equal(host.querySelector('[data-appearance="wideIntro"] h2').textContent, "Wide screen");
+    assert.equal(host.querySelector(".wide-weather-temperature").textContent, "16°");
+    assert.equal(host.querySelector(".wide-weather-condition").textContent, "Partly cloudy · 18° / 9°");
+    assert.ok(host.querySelector('.wide-hour-chart linearGradient[gradientUnits="userSpaceOnUse"]'));
+    assert.ok(host.querySelector('.wide-hour-chart .chart-marker[data-endpoint="start"]'));
+    assert.ok(host.querySelector('.wide-hour-chart .chart-line[vector-effect="non-scaling-stroke"]'));
+    assert.deepEqual([...host.querySelectorAll(".wide-hour-labels strong")].map((node) => node.textContent),
+      ["15°", "18°", "19°", "19°", "18°", "15°", "13°", "10°", "9°"]);
+    assert.deepEqual([...host.querySelectorAll(".wide-hour-times time")].slice(1).map((node) => node.textContent),
+      ["12 PM", "2 PM", "4 PM", "6 PM", "8 PM", "10 PM", "12 AM", "2 AM"]);
+    assert.deepEqual([...host.querySelectorAll(".wide-day-low")].map((node) => node.textContent), ["9°", "9°", "8°", "8°"]);
+    assert.deepEqual([...host.querySelectorAll(".wide-rain")].map((node) => node.textContent), ["", "20%", "", "20%"]);
+    const media = host.querySelector('[data-appearance="wideMedia"]');
+    assert.match(media.textContent, /Chill Station.*Lo-fi Beats/);
+    assert.equal(media.querySelector('input[type="range"]').value, "40");
+    const [hallway, garden] = host.querySelectorAll('button[role="switch"]');
+    assert.deepEqual([hallway, garden].map((node) => node.querySelector(".wide-switch-state").textContent), ["Off", "Off"]);
+    assert.ok([hallway, garden].every((node) => node.querySelector('[data-icon="bulbOutline"] .tile-icon-outline')));
+    await hallway.onclick();
+    assert.match(calls.at(-1)[1], /_active$/);
+    update(fixture.updates[0]);
+    assert.equal(hallway.getAttribute("aria-checked"), "true");
+    assert.equal(garden.getAttribute("aria-checked"), "false");
+    const scene = [...host.querySelectorAll("button")].find((node) => node.textContent === "Good Morning");
+    await scene.onclick();
+    assert.match(calls.at(-1)[1], /_activate_scene$/);
+    assert.match(host.querySelector('[data-appearance="wideBathroom"]').textContent, /Bathroom.*51 %/);
+    const rooms = [...host.querySelectorAll(".wide-room-readings")];
+    assert.deepEqual(rooms.map((node) => node.querySelector("h3").textContent), ["Living Room", "Kitchen", "Bedroom"]);
+    assert.deepEqual(rooms.map((node) => node.querySelector("p").textContent),
+      ["20.0° ·  47%", "19.8° ·  48%", "19.9° ·  45%"]);
+    update(fixture.updates.at(-2));
+    assert.match(rooms[1].textContent, /21.4°/);
+    assert.match(rooms[0].textContent, /20.0°/);
+    const preview = document.createElement("section");
+    const simulated = [];
+    const previewBoard = new Dashboard(preview, contract, () => assert.fail("Preview called HA"),
+      (message) => simulated.push(message), true, "en",
+      async (_revision, key) => fixture.series[key], "Asia/Taipei");
+    previewBoard.event(structuredClone(fixture.snapshot));
+    await wait();
+    await preview.querySelector('[aria-label="Hallway"]').onclick();
+    assert.match(preview.querySelector(".wide-switch-state").textContent, /Simulated/);
+    assert.ok(simulated[0].includes("Hallway"));
+    previewBoard.dispose();
   }
   if (fixture.case === "007") {
     assert.equal(host.dataset.colorScheme, "dark");

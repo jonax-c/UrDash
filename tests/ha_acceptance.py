@@ -18,7 +18,7 @@ from zipfile import ZipFile
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiohttp.test_utils import TestServer
 from ha_m4 import prepare_m4, verify_m4_restart
-from ha_references import APPROVED_PHOTOS, verify_references
+from ha_references import APPROVED_PHOTOS, WIDE_PHOTOS, verify_references
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1193,6 +1193,11 @@ if __name__ == "__main__":
         help="Use the approved 005 weather and 006 room JPEGs from this directory",
     )
     parser.add_argument(
+        "--wide-photos",
+        type=Path,
+        help="Use the generated private 005 kitchen and bedroom PNGs",
+    )
+    parser.add_argument(
         "--evidence-dir", type=Path, help="Write evidence to a separate directory"
     )
     args = parser.parse_args()
@@ -1205,14 +1210,15 @@ if __name__ == "__main__":
             "Non-loopback hosts require a tailnet IP, port >= 18124 and --capture-ready"
         )
     try:
-        approved_photos = (
-            {
-                label: (args.approved_photos / filename).read_bytes()
-                for label, filename in APPROVED_PHOTOS.items()
-            }
-            if args.approved_photos is not None
-            else {}
-        )
+        approved_photos = {
+            label: (directory / filename).read_bytes()
+            for directory, entries in (
+                (args.approved_photos, APPROVED_PHOTOS),
+                (args.wide_photos, WIDE_PHOTOS),
+            )
+            if directory is not None
+            for label, filename in entries.items()
+        }
     except OSError as error:
         parser.error(f"Could not read approved fixture photos: {error}")
     asyncio.run(

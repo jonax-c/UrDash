@@ -11,6 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
+import { wideBlockIcons, wideIcon, wideRoom, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
 export function el(tag, text) {
@@ -101,6 +102,7 @@ export class Dashboard {
       this.host.toggleAttribute("data-widget-board", doc.theme.widgetBoard === true);
       this.host.toggleAttribute("data-sculpted-board", doc.theme.sculptedBoard === true);
       this.host.toggleAttribute("data-sensor-history", doc.theme.sensorHistoryBoard === true);
+      this.host.toggleAttribute("data-wide-weather", doc.theme.wideWeatherBoard === true);
       this.host.dataset.density = doc.theme.density || "comfortable";
       this.host.dataset.colorScheme = doc.theme.colorScheme || "light";
       this.view = doc.views.some((v) => v.id === previous)
@@ -235,6 +237,7 @@ export class Dashboard {
         container.append(background);
       }
       container.append(...node.children.map((child) => this.node(child)));
+      if (wideBlockIcons[node.appearance]) container.prepend(wideIcon(wideBlockIcons[node.appearance]));
       if (node.appearance === "sculptedTransport") {
         const play = container.querySelector('[data-control-icon="play"]');
         const pause = container.querySelector('[data-control-icon="pause"]');
@@ -261,6 +264,13 @@ export class Dashboard {
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
     }
+    if (node.type === "wideWeather") {
+      const revision = this.revision;
+      return wideWeather(node, this.locale, this.timeZone, (id) => this.values[id], (id, update) => this.bind(id, update),
+        (id) => this.fetchHistory(revision, id), (dispose) => this.charts.push(dispose));
+    }
+    if (node.type === "wideRoom")
+      return wideRoom(node, this.locale, (id) => this.values[id], (id, update) => this.bind(id, update));
     if (node.type === "sensorGreeting")
       return sensorGreeting(node, this.locale, this.timeZone, (id) => this.values[id],
         (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
@@ -1031,6 +1041,14 @@ export class Dashboard {
       label.className = "widget-metric-label";
       caption.className = "widget-metric-value";
       button.append(label, caption);
+    } else if (style.variant === "wide") {
+      const label = el("strong", node.label), kicker = el("span"), art = el("span");
+      kicker.className = "wide-switch-kicker";
+      label.className = "wide-switch-label";
+      caption.className = "wide-switch-state";
+      art.className = "wide-lamp-visual";
+      art.setAttribute("aria-hidden", "true");
+      button.append(wideIcon(style.icon === "bulb" ? "bulbOutline" : style.icon), kicker, label, caption, art);
     } else if (style.variant === "history") {
       const icon = el("span"), text = el("span");
       icon.className = "history-light-icon";
@@ -1066,6 +1084,8 @@ export class Dashboard {
         const amount = shown ? liveCaption.parts.join("/") : "—";
         caption.textContent = simulated === null ? amount : `${amount} · Simulated`;
       } else caption.textContent = !ready ? "Unavailable" : simulated === null ? label : `${label} · Simulated`;
+      if (style.variant === "wide")
+        button.querySelector(".wide-switch-kicker").textContent = node.label === "Garden" && !checked ? "All off" : "Light";
       button.toggleAttribute("data-simulated", simulated !== null);
     };
     this.bind(node.bindingId, () => {

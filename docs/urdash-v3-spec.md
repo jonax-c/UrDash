@@ -880,3 +880,46 @@ plus optional `name="..."` and `room="..."` literals (room defaults to
 24-hour Recorder state histories. Keep this grouped board together through
 the deterministic composer and live planner. Unsupported roles show
 placeholders, without redirecting a control to another device.
+
+### 005 wide weather and rooms dashboard
+
+“Wide weather and rooms” selects a Schema 1 board with an optional editorial
+introduction, a dark blue frame and Home greeting, a landscape weather
+panel, a media panel, four compact home controls and a three-card room
+row. At 1280 × 1280 the feature row uses a 16-column grid with 13 columns
+for weather and 3 for media. The shortcut and room rows follow the visible
+proportions of the reference. Keep the rightmost elements within the
+dashboard. At tablet width keep forecast types side by side wherever the
+card has room. Stack them and keep the photo readable on phones.
+
+- `wideWeather` has an optional authorized current-condition binding and
+  `temperatureId`, `hourlyId` and `dailyId` references. The compact current
+  reading and first applicable daily high/low sit on the approved background.
+  At most nine alternate hourly buckets plot a bounded smooth green-to-cyan curve
+  with an outlined first marker. Retain gaps, local times, weather icons and
+  the accessible reading table. At most four daily buckets show local
+  day, condition, optional precipitation and separately bound high/low
+  values. Missing readings or unapproved sources have clear placeholders.
+- The media card shows the approved player's live title, artist, playback
+  state and volume. Reuse the approved previous, play/pause, next and
+  volume operations. Missing actions leave disabled or unavailable controls.
+- Hallway and Garden tiles use native switches when their explicit role
+  assignments have authorized power actions. Bathroom is a read-only
+  humidity tile. Scenes uses the selected approved scene's named action.
+  Preview simulates commands locally. The stage uses a literal optional
+  greeting name and room labels. It does not use viewer identity.
+- Each `wideRoom` has a label and bundled icon for living, kitchen or
+  bedroom, optional numeric temperature and humidity readings, and an
+  optional approved background in its layer. A dark top scrim separates
+  the text from the photo. With no approved photo the labeled readings
+  remain visible on the card fallback.
+
+Role assignments use `role=entity_id`: `weather`, `temperature`, `player`,
+`hallway`, `garden`, `bathroom`, `scene`, plus `living_temp`/`living_humidity`,
+`kitchen_temp`/`kitchen_humidity` and `bedroom_temp`/`bedroom_humidity`.
+Photo role assignments `weather_photo="..."`, `living_photo="..."`,
+`kitchen_photo="..."` and `bedroom_photo="..."` match the selected project's
+approved image labels. `name="..."` sets a literal greeting. The optional
+`intro=true` includes the reference's layout annotation. Both generators
+retain the complete layout and its approved dependencies. Photos are served
+through the existing authenticated asset endpoint.
