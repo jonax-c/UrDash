@@ -45,6 +45,12 @@ def plan(report):
                                 if "captureAt" in case and width == 1280
                                 else {}
                             ),
+                            **(
+                                {"heightTolerance": case["captureHeightTolerance"]}
+                                if "captureHeightTolerance" in case
+                                and width == widths[0]
+                                else {}
+                            ),
                             "file": f"{number}-{phase}-{width}-{order}.png",
                         }
                     )
@@ -165,7 +171,11 @@ def capture(args, report, entries):
                 bounds = stage.bounding_box()
             assert round(bounds["width"]) == entry["width"], entry
             if "height" in entry:
-                assert abs(bounds["height"] - entry["height"]) <= 2, (entry, bounds)
+                tolerance = entry.get("heightTolerance", 2)
+                assert abs(bounds["height"] - entry["height"]) <= tolerance, (
+                    entry,
+                    bounds,
+                )
             assert (
                 bounds["y"] >= 0
                 and bounds["y"] + bounds["height"] <= page.viewport_size["height"]

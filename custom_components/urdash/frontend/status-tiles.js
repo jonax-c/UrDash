@@ -1,6 +1,13 @@
 const SVG = "http://www.w3.org/2000/svg";
 
 const outlines = {
+  add: "M16 6v20M6 16h20",
+  search: "M22 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-3 7 9 9",
+  edit: "m6 22-2 6 6-2L28 8l-4-4ZM21 7l4 4",
+  statusGrid: "M5 8h6v6H5Zm0 10h6v6H5Zm10-10h12v6H15Zm0 10h12v6H15Z",
+  roomGrid: "M5 5h22v22H5Zm0 11h22m-11 0V5m5 11v11",
+  fanBlades: "M14 14C5 15 3 11 6 7s7-2 9 6m3 1c-1-9 3-11 7-8s2 7-6 9m-1 3c9-1 11 3 8 7s-7 2-9-6m-3-1c1 9-3 11-7 8s-2-7 6-9m-1-1a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z",
+  gate: "M4 6v21m24-21v21M4 10h24M8 10v16m16-16v16m-8-16v16M4 26h24",
   faucet: "M4 27h24M9 27V11a5 5 0 0 1 10 0v4h6m-2 1v3m-9-1h-4",
   shower: "M7 17h18L22 9h-3V6a3 3 0 0 0-3-3M8 21l-1 3m6-3-1 3m7-3 1 3m5-3 1 3M8 28l-1 1m18-1 1 1",
   guestBed: "M4 22v-4l4-4h16l4 4v4ZM8 14l2-5h12l2 5M5 22v3m22-3v3M9 19h3m8 0h3",

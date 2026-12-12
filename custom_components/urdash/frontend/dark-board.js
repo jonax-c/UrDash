@@ -7,6 +7,51 @@ const element = (tag, className, text) => {
   return node;
 };
 
+function namedIcon(icon, label, tone) {
+  const mark = element("span", "dark-mark");
+  mark.setAttribute("role", "img");
+  mark.setAttribute("aria-label", label);
+  if (tone) mark.dataset.darkTone = tone;
+  mark.append(bundledTileIcon(icon));
+  return mark;
+}
+
+export function darkOverviewToolbar(nav) {
+  const toolbar = element("div", "dark-topbar");
+  const marks = element("div", "dark-top-marks");
+  marks.append(
+    namedIcon("add", "Add"),
+    namedIcon("search", "Search"),
+    namedIcon("messages", "Messages"),
+    namedIcon("edit", "Edit"),
+  );
+  toolbar.append(nav, marks);
+  return toolbar;
+}
+
+export function decorateDarkGroup(container) {
+  const heading = container.firstElementChild;
+  if (heading?.localName !== "h3") return;
+  const appearance = container.children[1]?.dataset.appearance;
+  const status = appearance === "darkStatus";
+  if (!status && appearance !== "darkRooms") return;
+  const row = element("div", "dark-group-heading");
+  const marks = element("div", "dark-group-marks");
+  const prefix = bundledTileIcon(status ? "statusGrid" : "roomGrid");
+  prefix.classList.add("dark-heading-icon");
+  heading.prepend(prefix);
+  marks.append(...(status
+    ? [namedIcon("fanBlades", "Fan"), namedIcon("gate", "Gate", "amber")]
+    : [
+        namedIcon("sofa", "Living Room", "amber"),
+        namedIcon("faucet", "Kitchen"),
+        namedIcon("bed", "Bedroom"),
+        namedIcon("coatRack", "Hallway", "amber"),
+      ]));
+  heading.replaceWith(row);
+  row.append(heading, marks);
+}
+
 export function darkCard(card, node, locale, timeZone, read, bind, dispose) {
   card.className = "dark-overview-card";
   card.dataset.darkDisplay = node.display ?? "card";

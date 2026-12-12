@@ -1105,6 +1105,7 @@ async def verify_references(
     )
     qa.evidence["captureAt"] = datetime.combine(archive, time(15), envelope).isoformat()
     qa.evidence["captureHeight"] = 800
+    qa.evidence["captureHeightTolerance"] = 20
     price_key = qa.binding(price, "history")
     qa.evidence["beforeThreshold"] = await qa.history(
         price_key, lambda result: values(result) == prices

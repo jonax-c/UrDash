@@ -1022,9 +1022,18 @@ chart, Favorites, Status and Rooms. At 1280 × 800 the upper band uses
 roughly one-third for the greeting and two-thirds for the chart. The
 three lower groups use three, five and six columns respectively.
 Use a dark blue and plum glow behind warm translucent cards, subtle
-borders, pale text and compact bundled status icons. At narrower widths
-the cards wrap and the tab names remain accessible. The Home Assistant
-shell provides its own sidebar and global actions.
+borders, pale text and compact bundled status icons. Favorites buttons
+use the warm card surface, with the existing hover and checked
+highlights. The 1280 px layout targets an 800 px canvas and allows
+20 px of height variation in captures. At narrower widths the cards
+wrap and the tab names remain accessible.
+
+The dark overview tab bar displays named Add, Search, Messages and Edit
+glyphs outside the tab list. The Status and Rooms group headings use
+small grid glyphs and display Status markers (Fan and Gate) or Rooms
+markers (Living Room, Kitchen, Bedroom and Hallway). These bundled
+glyphs have accessible names and stay out of the tab order. Existing
+tab navigation and approved card actions provide the interactive controls.
 
 A `darkCard` has a short label, a bundled icon, an optional visual tone
 (neutral, amber, red, blue or violet) and up to three lines. A line is

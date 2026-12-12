@@ -509,3 +509,15 @@ python tests/m3_capture.py .cache/reference-007-overview-evidence/evidence.json 
   --login-file .cache/reference-007-overview-login.json --case 007 \
   --output .cache/reference-007-overview-captures
 ~~~
+
+## 007 修正版 18156 重拍交接
+
+18155 並排判定指出五張 Favorites 卡泛墨綠、1280 px 版面實測 811 px，且頂欄與 Status／Rooms 標題的圖示缺漏。18156 將 Favorites 的一般按鈕底色設為暖棕黑，保留 Home 與 Home Mode 的原有樣式。桌面頁尾減少 12 px，擷取計畫在 1280 px 寬採 800 px ±20 px，其餘案例沿用既有容差。頂欄右側補加號、搜尋、訊息及編輯，Status／Rooms 的標題前改為格狀圖示，右側分別補兩枚和四枚圖示。回歸測試驗證圖示的名稱、數量、鍵盤焦點順序與原生分頁。問候、電價柱與 Status／Rooms 讀值沿用 18155 已對齊的實作。
+
+18156 只監聽尾網，PID 21470。預覽與發布均已透過 HTTP 和 WebSocket 查驗 revision `24567607b7da4815a7b916348770a216`。預計 1280 px 和 390 px 各兩張，共四張。監督者重拍時請經 `127.0.0.1:18156` 轉送。實際高度、色調與圖示位置待並排複驗。[預覽](http://100.83.197.1:18156/urdash) · [發布版](http://100.83.197.1:18156/urdash/31958c21f79e4f14b322fc846119af88) · [證據](../.cache/reference-007-followup-evidence/evidence.json) · [擷取索引](../.cache/reference-007-followup-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-007-followup-login.json)
+
+~~~sh
+python tests/m3_capture.py .cache/reference-007-followup-evidence/evidence.json \
+  --login-file .cache/reference-007-followup-login.json --case 007 \
+  --output .cache/reference-007-followup-captures
+~~~

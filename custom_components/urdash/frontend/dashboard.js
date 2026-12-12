@@ -11,7 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
-import { darkCard } from "./dark-board.js";
+import { darkCard, darkOverviewToolbar, decorateDarkGroup } from "./dark-board.js";
 import { kioskHeader, kioskDetails } from "./kiosk-board.js";
 import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
@@ -242,6 +242,7 @@ export class Dashboard {
       }
       container.append(...node.children.map((child) => this.node(child, node.appearance)));
       if (wideBlockIcons[node.appearance]) container.prepend(wideIcon(wideBlockIcons[node.appearance]));
+      if (node.appearance === "darkGroup") decorateDarkGroup(container);
       if (node.appearance === "sculptedTransport") {
         const play = container.querySelector('[data-control-icon="play"]');
         const pause = container.querySelector('[data-control-icon="pause"]');
@@ -993,7 +994,7 @@ export class Dashboard {
     if (node.appearance) container.dataset.appearance = node.appearance;
     nav.setAttribute("role", "tablist");
     nav.setAttribute("aria-label", node.label);
-    container.append(nav);
+    container.append(node.appearance === "darkOverviewTabs" ? darkOverviewToolbar(nav) : nav);
     if (spatial) {
       nav.className = "floor-map";
       const asset = this.doc.assets?.[node.backdrop?.assetId];

@@ -695,11 +695,33 @@ for (const fixture of report.cases) {
   }
   if (fixture.case === "007") {
     assert.equal(host.dataset.colorScheme, "dark");
+    const topbar = host.querySelector(".dark-topbar");
+    assert.equal(topbar.querySelectorAll('[role="tab"]').length, 10);
+    assert.deepEqual(
+      [...topbar.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label")),
+      ["Add", "Search", "Messages", "Edit"],
+    );
+    assert.equal(topbar.querySelectorAll(".dark-top-marks :is(button, [tabindex])").length, 0);
     const [hero, favorites, status, rooms] = host.querySelector('[data-appearance="darkHome"]').children;
     assert.match(hero.textContent, /Jayday.*lightning-rainy, 22° · H 23° L 15°.*7 on.*1 open/);
     assert.match(favorites.textContent, /Favorites.*All Lights.*Home Mode.*Guest Mode.*Movie Mode.*Good Night.*Night Mode/);
     assert.match(status.textContent, /Status.*Paused · Season off.*1.63 NOK\/kWh.*Kitchen window open.*Ex-Factor.*Lauryn Hill/);
     assert.match(rooms.textContent, /Rooms.*Living Room.*22.3°C · 55.0%.*5 lights on.*Kitchen.*Window open.*Guest Room/);
+    const statusHeading = status.querySelector(".dark-group-heading");
+    const roomsHeading = rooms.querySelector(".dark-group-heading");
+    for (const [heading, title, marks] of [
+      [statusHeading, "Status", ["Fan", "Gate"]],
+      [roomsHeading, "Rooms", ["Living Room", "Kitchen", "Bedroom", "Hallway"]],
+    ]) {
+      assert.equal(heading.querySelector("h3").textContent, title);
+      assert.equal(heading.querySelector("h3 > svg.dark-heading-icon").getAttribute("aria-hidden"), "true");
+      assert.deepEqual([...heading.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label")), marks);
+      assert.equal(heading.querySelectorAll(".dark-group-marks :is(button, [tabindex])").length, 0);
+    }
+    assert.notEqual(
+      statusHeading.querySelector(".dark-heading-icon path").getAttribute("d"),
+      roomsHeading.querySelector(".dark-heading-icon path").getAttribute("d"),
+    );
     assert.equal(host.querySelectorAll(".chart-bar").length, 24);
     assert.deepEqual([...host.querySelectorAll(".dark-hour-label")].map((tick) => tick.textContent), ["00", "06", "12", "18"]);
     const chart = snapshot.document.views[0].root.panels[0].root.children[0].children[1];

@@ -518,3 +518,9 @@ make check 退出 0，Python 79/79、DOM 27/27、lint、封包及八案 HA 整�
 make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整合全過。001–006、008 的 DOM 摘要與 18154 一致。18155 擷取 HA PID 16629，四張擷取索引及雙模式快照已核對。**007 的 1:1 判定待監督者重拍，M3 延後清單維持。** [測試紀錄](../.cache/reference-007-overview-final-check.log) · [擷取交接](M3_VISUAL_EVIDENCE.md#007-整頁-18155-擷取交接)
 
 18123 已部署同一 007 封包，PID 16675。部署前後九個既有專案的草稿與發布指向相符，OpenAI provider 啟用且 get_services 成功。[部署紀錄](../.cache/reference-007-overview-deploy.log)
+
+#### 007 並排回饋與修正
+
+監督者在 18155 確認問候、電價柱及 Status／Rooms 卡片對齊，指出 Favorites 底色、1280 px 擷取高度及兩處圖示列有差距。修正版讓 Favorites 優先採用暖棕黑卡面，桌面頁尾少 12 px。頂欄補四枚具名稱的裝飾圖示，Status／Rooms 標題補格狀前綴與各自的右側圖示群。007 原寬擷取以 800 px 為目標，容許 ±20 px，實際高度待重拍量測。
+
+`make check` 退出 0，Python 82/82、DOM 27/27、lint、封包和八案 HA 整合通過。001–006、008 的 DOM 版面摘要與 18155 一致。18123 部署後 PID 21485，OpenAI provider 仍啟用，九個既有專案的草稿與發布指向相符。18156 擷取 HA PID 21470，HTTP、WebSocket 及預覽／發布快照已查驗。**007 待監督者並排複驗。M3 未簽收，延後項目見實機與效能驗收。** [測試紀錄](../.cache/reference-007-followup-check.log) · [部署紀錄](../.cache/reference-007-followup-deploy.log) · [重拍交接](M3_VISUAL_EVIDENCE.md#007-修正版-18156-重拍交接) · [M3 實機與效能驗收](#m3-實機與效能驗收)
