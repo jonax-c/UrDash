@@ -1324,8 +1324,15 @@ button.dashboard-switch-tile[data-variant="lamp"][data-simulated] > span:first-o
   gap: 4px;
 }
 [data-appearance="widgetActivityStats"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 48% minmax(0, 1fr);
+  gap: 0;
   margin-top: 34px;
+}
+[data-appearance="widgetActivityStats"] [data-widget-metric] {
+  text-align: start;
+}
+[data-appearance="widgetActivityStats"] > :last-child {
+  padding-inline-start: clamp(16px, 5.3cqw, 48px);
 }
 [data-appearance="widgetActivityStats"] > :last-child,
 [data-appearance="widgetSystemStats"] > :last-child {
@@ -1435,6 +1442,12 @@ button.dashboard-switch-tile[data-variant="lamp"][data-simulated] > span:first-o
 .widget-ring-art > .meter-track svg {
   display: block;
 }
+.widget-ring-art :is(.meter-ring-track, .meter-ring-fill) {
+  stroke-width: 2.5;
+}
+.widget-ring-art .meter-ring-track {
+  stroke: #dbe2e2;
+}
 [data-widget-metric="habit"] .widget-metric-value,
 button.dashboard-switch-tile[data-variant="habit"] .widget-metric-value {
   margin-top: 8px;
@@ -1494,6 +1507,12 @@ button.dashboard-switch-tile[data-variant="habit"] .widget-metric-label {
 }
 [data-widget-chart="focus"] .chart-line {
   stroke-width: 4px;
+}
+[data-widget-chart="focus"] .chart-marker[data-endpoint="end"] {
+  r: 8px;
+  fill: #ebedf1;
+  stroke: var(--widget-sage);
+  stroke-width: 2.5;
 }
 [data-appearance="widgetFocusCard"] > p:last-child {
   margin: 14px 0 0;

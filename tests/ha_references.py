@@ -541,7 +541,7 @@ async def verify_references(
     activity_values = [68, 34, 46, 78, 32, 56, 47]
     await qa.stats(slots["activity"], "%", zip(days, activity_values, strict=True))
     focus_hours = times(8, daily=False)
-    focus_values = [30, 43, 56, 46, 67, 78, 69, 90]
+    focus_values = [30, 45, 59, 50, 64, 76, 69, 90]
     await qa.stats(slots["focus"], "%", zip(focus_hours, focus_values, strict=True))
     await qa.create(
         "002",

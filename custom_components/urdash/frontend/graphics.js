@@ -412,12 +412,31 @@ function chartGradient(defs, stops, direction, bounds) {
   return `url(#${id})`;
 }
 
-function chartPath(run, smooth) {
+function boundedSlopes(run) {
+  const slopes = run.slice(1).map(([x, y], i) => {
+    const [from, previous] = run[i];
+    return x === from ? 0 : (y - previous) / (x - from);
+  });
+  return run.map((_, i) => {
+    const before = slopes[i - 1] ?? slopes[i] ?? 0;
+    const after = slopes[i] ?? before;
+    // Use the gentler adjacent slope and flatten extrema. Both Bézier
+    // handles then stay between the measured values of their segment.
+    return before * after > 0
+      ? Math.sign(before) * Math.min(Math.abs(before), Math.abs(after))
+      : 0;
+  });
+}
+
+function chartPath(run, smooth, blendSlopes) {
+  const slopes = blendSlopes && smooth ? boundedSlopes(run) : null;
   let path = `M${run[0].join(",")}`;
   for (let i = 1; i < run.length; i++) {
     const [x, y] = run[i], [from, previous] = run[i - 1];
     const third = (x - from) / 3;
-    path += smooth ? ` C${from + third},${previous} ${x - third},${y} ${x},${y}` : ` L${x},${y}`;
+    const firstHandle = previous + third * (slopes?.[i - 1] ?? 0);
+    const lastHandle = y - third * (slopes?.[i] ?? 0);
+    path += smooth ? ` C${from + third},${firstHandle} ${x - third},${lastHandle} ${x},${y}` : ` L${x},${y}`;
   }
   return path;
 }
@@ -610,7 +629,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     if (!run.length) return;
     const [first] = run,
       last = run.at(-1);
-    const path = chartPath(run, node.interpolation === "smooth");
+    const path = chartPath(run, node.interpolation === "smooth", node.widgetChart?.display === "focus");
     if (node.shape === "area") {
       const fill = svg("path", {
         d: `${path} L${last[0]},${baseline} L${first[0]},${baseline} Z`,

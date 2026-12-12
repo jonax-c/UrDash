@@ -438,3 +438,9 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 `make check` 退出 0，Python 68/68、DOM 27/27、lint、編譯、封包和 HA 八案整合通過。實測 Water 5/7→6/7→5/7、預覽零裝置呼叫、完整七個日桶、各讀值更新與 Focus 缺值斷線。001 與 003–008 的 DOM 版面摘要和 18140 各寬度的結果相同。[測試紀錄](../.cache/reference-002-widgets-check.log)
 
 封包 SHA-256 `632fe45980276641c88541b31d43e20d6854bf837834c99de020610aa6ea52a9`。18123 已部署至 PID `4906`，九個專案草稿與發布版本指向相符，OpenAI provider 啟用。18141 擷取 HA PID `4942`。已核對預覽與發布版本、頁面和 renderer。**002 1:1 視覺判定待監督者的四張實拍。** [部署結果](../.cache/reference-002-widgets-deploy.log) · [擷取交接](M3_VISUAL_EVIDENCE.md#002-整頁-18141-重拍交接)
+
+#### 18141 並排複查與 18142 細修
+
+監督者判定整體非常接近原圖，指定三處修正。Habits 的共用環線寬為 2.5 SVG 單位（原為 5），底環改淡。Activity 的兩組數值與標籤靠左，分隔線移至內容寬 48%，後一組留出內距。Focus 以連續切線繪製 Recorder 走勢，每段維持在兩端值之間，缺值斷開；末點使用較大的鼠尾草綠外框和卡面色中心。
+
+`make check` 退出 0，Python 68/68、DOM 27/27、lint、建置、封包與八案 HA 整合通過。回歸檢查涵蓋細環、靠左排版、Focus 切線連續且不超過端點、末點定位與缺值。001 與 003–008 的原寬、390 px 及既有的 768 px DOM 摘要與上一版逐案相同。18123 已更新至 PID `5465`，九個既有草稿與發布指向相符，OpenAI provider 啟用。18142 的預覽與發布經 HTTP／WebSocket 查驗，**待四張並排複拍**。M3 延後清單維持。[測試紀錄](../.cache/reference-002-refinement-check.log) · [部署紀錄](../.cache/reference-002-refinement-deploy.log) · [18142 重拍交接](M3_VISUAL_EVIDENCE.md#002-並排細修與-18142-重拍交接)

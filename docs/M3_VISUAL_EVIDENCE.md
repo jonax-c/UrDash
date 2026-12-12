@@ -405,3 +405,9 @@ Chi 回報修正版實機的滑桿、Tab 順序、dock 與重連已通過，補�
 轉送至 `127.0.0.1:18141` 後，以 `tests/m3_capture.py --case 002` 擷取 1024×1280 及 390 px 的預覽／發布共四張。回傳至 `.cache/reference-002-widgets-captures/`。原寬對照 [002 原圖](reference-examples/002-minimal-activity-widgets.jpg) 的開場文字、卡面內外陰影、兩排欄寬、活動柱與五亮三暗電池、四環位置和 Focus 最後一點。發布以 Enter 或 Space 切換 Water，確認 5/7→6/7，再恢復 5/7。預覽確認顯示 Simulated，圓環維持已綁定的即時讀值。
 
 已知差異為原創向量輪廓、瀏覽器字體替代，以及由測試 Recorder 數列算出的柱高和曲線形狀。實際字級、位置、圓角與陰影差距等並排圖確認。**002 待實拍，M3 延後清單保留。**
+
+## 002 並排細修與 18142 重拍交接
+
+監督者在 18141 並排判定整體非常接近原圖。18142 將 Habits 環線減半、底環調淡，Activity 數值與標籤改靠左、分隔線移到內容 48% 處。Focus 使用有界平滑曲線與較大的空心外觀末點，保留實際資料與缺值。比較 1024×1280 的這三處，並確認 390 px 的 Activity 兩組標籤與細環仍清楚。
+
+尾網 `http://100.83.197.1:18142/urdash` 選 **Reference 002**。發布路徑 `/urdash/ec2e6c9a9fb540fc858f4e02c3dc6b13`，預覽與發布 revision 均為 `67c8ae2995d845f689e0445f02778191`。HA PID `5523` 僅監聽尾網。轉送至 `127.0.0.1:18142`，以 `tests/m3_capture.py --case 002` 擷取 1024×1280 與 390 px 的預覽／發布共四張，回傳至 `.cache/reference-002-refinement-captures/`。**三處待並排複驗。** [八案證據](../.cache/reference-002-refinement-evidence/evidence.json) · [四張擷取索引](../.cache/reference-002-refinement-evidence/capture-plan.json) · [私用登入檔](../.cache/reference-002-refinement-login.json)

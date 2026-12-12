@@ -751,7 +751,9 @@ presentation text in the preset. The four card bodies remain live.
   Draw missing bins as empty tracks and use a declared positive scale maximum
   (100 by default). Weekday labels come from the timestamps in the HA zone.
   Active days uses a numeric completed count and goal, and average steps uses
-  an approved numeric sensor.
+  an approved numeric sensor. Both pairs of numbers and captions align with
+  the leading edge of their columns. The second column starts with a thin rule
+  just left of the card's center and has an inset for its text.
 - **System** reads online and Wi-Fi status from approved Booleans and uses
   numeric battery %, storage and CPU readings. Existing stepped segments can
   declare one strictly ascending activation threshold per segment (fractions
@@ -760,15 +762,19 @@ presentation text in the preset. The four card bodies remain live.
   does not change the displayed battery value.
 - **Habits** shows Water, Move, Read and Self Care in that order. Each ring
   uses approved completed and goal bindings with the existing live ratio
-  recipe. The caption preserves numerator and denominator. The four center
+  recipe. The widget style halves the standard ring's stroke and uses a pale
+  track. The caption preserves numerator and denominator. The four center
   icons are bundled line or vector artwork. An explicitly approved
   `water_toggle` Boolean action can make Water a native switch with visible
   keyboard focus and state. Real readings update the ring after the device
   responds. Preview shows Simulated and sends no device command.
 - **Focus** shows a large live percent, On Track when at least 70%, and an
-  alternate caption below the target. The bounded smooth trend and its outlined
-  final dot read Recorder values, keep missing intervals, and retain data
-  tables. The bottom rule and caption are presentation elements.
+  alternate caption below the target. The smooth widget trend blends slopes
+  through successive rises and falls without overshooting each pair of
+  recorded values. A larger sage outline with a card-colored center marks
+  the final recorded point. Missing intervals stay disconnected and the data
+  table retains the raw values. The bottom rule and caption are presentation
+  elements.
 
 The generator assembles this board as one scoped layout slot, also used by the
 live planner. Brief role assignments use `role=entity_id`. The roles are
