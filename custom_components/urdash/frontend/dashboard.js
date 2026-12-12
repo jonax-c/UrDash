@@ -11,7 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
-import { wideBlockIcons, wideIcon, wideRoom, wideWeather } from "./wide-weather-board.js";
+import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
 
 export function el(tag, text) {
@@ -208,8 +208,8 @@ export class Dashboard {
     for (const [element, node] of this.layouts)
       applyLayout(element, node, device);
   }
-  node(node) {
-    const element = this.createNode(node);
+  node(node, parentAppearance) {
+    const element = this.createNode(node, parentAppearance);
     if (
       ["grid", "stack", "layer"].includes(node.type) ||
       node.placement ||
@@ -219,7 +219,7 @@ export class Dashboard {
       this.layouts.push([element, node]);
     return element;
   }
-  createNode(node) {
+  createNode(node, parentAppearance) {
     if (["grid", "stack", "layer"].includes(node.type)) {
       const container = el("div");
       container.className = node.type;
@@ -236,7 +236,7 @@ export class Dashboard {
         container.classList.add("layer-with-backdrop");
         container.append(background);
       }
-      container.append(...node.children.map((child) => this.node(child)));
+      container.append(...node.children.map((child) => this.node(child, node.appearance)));
       if (wideBlockIcons[node.appearance]) container.prepend(wideIcon(wideBlockIcons[node.appearance]));
       if (node.appearance === "sculptedTransport") {
         const play = container.querySelector('[data-control-icon="play"]');
@@ -564,6 +564,8 @@ export class Dashboard {
     }
     const limits = this.controls?.[node.actionId];
     const slider = node.type === "slider";
+    const volume = parentAppearance === "wideMediaControls" && wideVolumeControl(card, slider);
+    const compactHumidity = parentAppearance === "wideBathroom";
     let input,
       dragging = false,
       pending = false,
@@ -639,6 +641,15 @@ export class Dashboard {
       }
       out.textContent = node.sculptedLevel && ready ? `${displayed}%`
         : pending && !slider ? "Sending…" : value;
+      if (compactHumidity && ready && data.unit === "%" && Number.isFinite(displayed)) {
+        out.replaceChildren(new Intl.NumberFormat(this.locale).format(displayed), el("small", "%"));
+      }
+      if (volume) {
+        const text = ready && Number.isFinite(displayed)
+          ? new Intl.NumberFormat(this.locale).format(displayed) + "%" : "—";
+        volume.output.textContent = text;
+        volume.action.setAttribute("aria-label", text === "—" ? "Volume unavailable" : "Volume " + text);
+      }
       if (!input) return;
       if (node.sculptedLevel || node.historyLevel) input.setAttribute("aria-valuetext", value);
       input.disabled =
@@ -746,7 +757,7 @@ export class Dashboard {
       update();
     });
     update();
-    return card;
+    return volume ? volume.control : card;
   }
   details(node) {
     const tile = el("section");

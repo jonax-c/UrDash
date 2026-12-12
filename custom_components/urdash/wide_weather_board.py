@@ -368,7 +368,7 @@ def wide_weather_board(doc, brief, catalog, project, diagnostics):
                     text("wide_intro_title", "Wide screen", 2),
                     text(
                         "wide_intro_copy",
-                        "On wide screens your dashboard fills the whole width, with 16 columns.",
+                        "On wide screens your dashboard fills\nthe whole width, with 16 columns.",
                     ),
                 ],
             )

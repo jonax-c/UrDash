@@ -480,3 +480,9 @@ M3 維持未簽收，TalkBack、實機動畫與系統減少動態、Camera 串�
 `make check` 退出 0，Python 76/76、DOM 27/27、lint、建置、封包及八案 HA 整合通過。005 實測逐時資料和逐日低溫各自更新、房間讀值獨立，Hallway、Good Morning 場景及媒體操作作用到各自核准的實體。四張私有照片通過草稿及發布資源檢查。001–004、006–008 的 DOM 版面摘要與 18146 逐案一致。18123 已部署到 PID `11946`，九個既有的專案草稿及發布指向相符，OpenAI provider 啟用。[測試紀錄](../.cache/reference-005-wide-release-check.log) · [部署紀錄](../.cache/reference-005-wide-release-deploy.log)
 
 18147 擷取 HA PID `11930`，已核對 HTTP、兩種快照、核准照片來源與擷取索引。**005 的 1:1 視覺判定待並排重拍。** M3 延後清單維持。[18147 重拍交接](M3_VISUAL_EVIDENCE.md#005-整頁-18147-擷取交接)
+
+#### 18147 並排判定與 18148 細修
+
+監督者確認其餘區塊已對齊。005 本輪修正問候列透明度、說明的兩行斷點、Bathroom 小字百分號、播放列的喇叭與收合式音量，以及逐時曲線的等寬高綠色起點。音量保留原生操作與預覽隔離。
+
+`make check` 退出 0，Python 76/76、DOM 27/27，lint、建置、封包與八案 HA 整合通過。001–004、006–008 的 DOM 版面摘要與 18147 逐案一致。18123 已部署到 PID `12514`，九個既有專案的草稿與發布指向相符，OpenAI provider 啟用。18148 擷取 HA PID `12367`，HTTP、雙模式快照與四張原測試照片已查驗。**待並排複驗五處。** M3 延後清單維持。[測試紀錄](../.cache/reference-005-followup-final-check.log) · [部署紀錄](../.cache/reference-005-followup-deploy.log) · [18148 重拍交接](M3_VISUAL_EVIDENCE.md#005-修正版-18148-重拍交接)

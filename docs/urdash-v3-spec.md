@@ -896,13 +896,17 @@ card has room. Stack them and keep the photo readable on phones.
   `temperatureId`, `hourlyId` and `dailyId` references. The compact current
   reading and first applicable daily high/low sit on the approved background.
   At most nine alternate hourly buckets plot a bounded smooth green-to-cyan curve
-  with an outlined first marker. Retain gaps, local times, weather icons and
+  with an outlined first marker that stays circular when the plot scales.
+  Retain gaps, local times, weather icons and
   the accessible reading table. At most four daily buckets show local
   day, condition, optional precipitation and separately bound high/low
   values. Missing readings or unapproved sources have clear placeholders.
 - The media card shows the approved player's live title, artist, playback
-  state and volume. Reuse the approved previous, play/pause, next and
-  volume operations. Missing actions leave disabled or unavailable controls.
+  state and compact speaker/volume readout in the playback row. The volume
+  readout opens the native range control using Enter, Space or a pointer.
+  Escape closes it and restores focus. Reuse the approved previous,
+  play/pause, next and volume operations. Missing actions leave disabled or
+  unavailable controls.
 - Hallway and Garden tiles use native switches when their explicit role
   assignments have authorized power actions. Bathroom is a read-only
   humidity tile. Scenes uses the selected approved scene's named action.

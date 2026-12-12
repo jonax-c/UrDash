@@ -474,10 +474,22 @@ for (const fixture of report.cases) {
   }
   if (fixture.case === "005") {
     assert.equal(host.querySelector('[data-appearance="wideIntro"] h2').textContent, "Wide screen");
+    assert.equal(host.querySelector('[data-appearance="wideIntro"] p:last-child').textContent,
+      "On wide screens your dashboard fills\nthe whole width, with 16 columns.");
+    const panelStyles = document.createElement("style");
+    panelStyles.textContent = styles;
+    document.head.append(panelStyles);
+    const greeting = host.querySelector('[data-appearance="wideGreeting"] time');
+    assert.equal(env.getComputedStyle(greeting).backgroundColor, "transparent");
     assert.equal(host.querySelector(".wide-weather-temperature").textContent, "16°");
     assert.equal(host.querySelector(".wide-weather-condition").textContent, "Partly cloudy · 18° / 9°");
     assert.ok(host.querySelector('.wide-hour-chart linearGradient[gradientUnits="userSpaceOnUse"]'));
-    assert.ok(host.querySelector('.wide-hour-chart .chart-marker[data-endpoint="start"]'));
+    const start = host.querySelector(".wide-hour-start");
+    assert.match(env.getComputedStyle(start).aspectRatio, /^1(?:\s*\/\s*1)?$/);
+    assert.equal(env.getComputedStyle(start).borderRadius, "50%");
+    assert.match(start.style.left, /%$/);
+    assert.match(start.style.top, /%$/);
+    assert.equal(host.querySelector('.wide-hour-chart .chart-marker[data-endpoint="start"]'), null);
     assert.ok(host.querySelector('.wide-hour-chart .chart-line[vector-effect="non-scaling-stroke"]'));
     assert.deepEqual([...host.querySelectorAll(".wide-hour-labels strong")].map((node) => node.textContent),
       ["15°", "18°", "19°", "19°", "18°", "15°", "13°", "10°", "9°"]);
@@ -487,7 +499,25 @@ for (const fixture of report.cases) {
     assert.deepEqual([...host.querySelectorAll(".wide-rain")].map((node) => node.textContent), ["", "20%", "", "20%"]);
     const media = host.querySelector('[data-appearance="wideMedia"]');
     assert.match(media.textContent, /Chill Station.*Lo-fi Beats/);
-    assert.equal(media.querySelector('input[type="range"]').value, "40");
+    const disclosure = media.querySelector(".wide-volume-disclosure");
+    const summary = disclosure.querySelector("summary");
+    const slider = disclosure.querySelector('input[type="range"]');
+    assert.equal(summary.textContent, "40%");
+    assert.ok(summary.querySelector('[data-icon="speaker"]'));
+    assert.equal(disclosure.open, false);
+    assert.equal(env.getComputedStyle(slider.parentElement).display, "none");
+    summary.click();
+    assert.equal(disclosure.open, true);
+    slider.focus();
+    slider.value = "42";
+    slider.oninput();
+    await slider.onchange();
+    assert.match(calls.at(-1)[1], /_volume$/);
+    assert.equal(calls.at(-1)[2], 42);
+    assert.equal(summary.textContent, "42%");
+    slider.dispatchEvent(new env.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert.equal(disclosure.open, false);
+    assert.equal(document.activeElement, summary);
     const [hallway, garden] = host.querySelectorAll('button[role="switch"]');
     assert.deepEqual([hallway, garden].map((node) => node.querySelector(".wide-switch-state").textContent), ["Off", "Off"]);
     assert.ok([hallway, garden].every((node) => node.querySelector('[data-icon="bulbOutline"] .tile-icon-outline')));
@@ -499,7 +529,10 @@ for (const fixture of report.cases) {
     const scene = [...host.querySelectorAll("button")].find((node) => node.textContent === "Good Morning");
     await scene.onclick();
     assert.match(calls.at(-1)[1], /_activate_scene$/);
-    assert.match(host.querySelector('[data-appearance="wideBathroom"]').textContent, /Bathroom.*51 %/);
+    const humidity = host.querySelector('[data-appearance="wideBathroom"] .reading-value');
+    assert.equal(humidity.textContent, "51%");
+    assert.equal(humidity.querySelector("small").textContent, "%");
+    panelStyles.remove();
     const rooms = [...host.querySelectorAll(".wide-room-readings")];
     assert.deepEqual(rooms.map((node) => node.querySelector("h3").textContent), ["Living Room", "Kitchen", "Bedroom"]);
     assert.deepEqual(rooms.map((node) => node.querySelector("p").textContent),
@@ -517,6 +550,13 @@ for (const fixture of report.cases) {
     await preview.querySelector('[aria-label="Hallway"]').onclick();
     assert.match(preview.querySelector(".wide-switch-state").textContent, /Simulated/);
     assert.ok(simulated[0].includes("Hallway"));
+    const previewSlider = preview.querySelector(".wide-volume-disclosure input");
+    preview.querySelector(".wide-volume-summary").click();
+    previewSlider.value = "48";
+    previewSlider.oninput();
+    await previewSlider.onchange();
+    assert.equal(preview.querySelector(".wide-volume-value").textContent, "48%");
+    assert.match(simulated.at(-1), /Simulated.*Volume/);
     previewBoard.dispose();
   }
   if (fixture.case === "007") {

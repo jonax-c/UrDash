@@ -42,6 +42,23 @@ function numberText(value, format, suffix) {
   return Number.isFinite(value) ? format.format(value) + suffix : "—";
 }
 
+export function wideVolumeControl(card, adjustable) {
+  const action = item(adjustable ? "summary" : "span", "wide-volume-summary");
+  const output = item("span", "wide-volume-value");
+  action.append(bundledTileIcon("speaker"), output);
+  if (!adjustable) return { control: action, output, action };
+
+  const control = item("details", "wide-volume-disclosure");
+  control.append(action, card);
+  control.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !control.open) return;
+    event.preventDefault();
+    control.open = false;
+    action.focus();
+  });
+  return { control, output, action };
+}
+
 function currentValue(reading, format, suffix) {
   return numberText(reading?.status === "ready" ? reading.value : null, format, suffix);
 }
@@ -79,7 +96,18 @@ function renderHourly(host, series, format, locale, timeZone) {
   }
   for (const row of [labels, times]) row.style.setProperty("--wide-hours", String(points.length));
   drawChart(chart, hourlyCurve, { ...series, points }, locale);
-  chart.querySelector(".chart-svg")?.setAttribute("preserveAspectRatio", "none");
+  const graph = chart.querySelector(".chart-svg");
+  graph?.setAttribute("preserveAspectRatio", "none");
+  const marker = graph?.querySelector('[data-endpoint="start"]');
+  if (marker) {
+    const [, , width, height] = graph.getAttribute("viewBox").split(" ").map(Number);
+    const dot = item("span", "wide-hour-start");
+    dot.setAttribute("aria-hidden", "true");
+    dot.style.left = Number(marker.getAttribute("cx")) / width * 100 + "%";
+    dot.style.top = Number(marker.getAttribute("cy")) / height * 100 + "%";
+    marker.remove();
+    graph.after(dot);
+  }
   const details = chart.querySelector("details");
   if (details) details.querySelector("summary").textContent = "Hourly values and times";
   host.replaceChildren(labels, chart, times);
