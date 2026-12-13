@@ -622,15 +622,9 @@ the condition under which reproducing its behavior would require an additional c
 
 | Item | Reference | What the current contract cannot express fully | Definition to add in Phase 2 |
 | --- | --- | --- | --- |
-| F05 · Source of a gauge’s full scale | 008 | A liquid meter accepts a fixed range. Annual water consumption alone gives no meaningful full-scale value for the circle. | Allow an explicit owner target, a compatible rated capacity where applicable, or an authorized range binding. Specify units, precedence and out-of-range display. With an absent, zero or incompatible maximum, show the reading without a proportional fill. |
 | F06 · Phone-system shortcuts | 003 | Section 5 covers shortcuts to views or HA capabilities. An icon alone cannot establish that the viewing phone can toggle Wi-Fi, Bluetooth or alarms, or open a native app. | Decide which host-reported operations, if any, a companion client can expose. Distinguish opening settings from changing a setting. Define capability detection, consent, reported state and unavailable presentation in preview and publication. Retain the existing disabled behavior for unsupported targets. |
-| F07 · Bind a series item to a child component | 002, 003, 005 | A chart accepts a whole series. Independent weekday meters and a tile for tomorrow’s forecast need a way to address individual records as days roll over. | Define bounded repetition and single-item selection by local day or timestamp, stable keys, item field scope, chronological order and missing slots. Keep weekday labels aligned with their meters and distinguish a missing day from measured zero. |
-| F08 · Select chart points for annotations | 001, 002, 005 | A series can carry labels or forecast icons, but the document cannot specify which bar, endpoint or forecast periods receive which annotation. | Define selectors for a timestamp, first or last valid point, an extreme, and a bounded interval. Specify ties, gaps, downsampling and how to keep the label attached to its source point as the window advances. U02 defines placement. |
 | F09 · Playback progress and seeking | 003 | Media exposes position and duration. A moving progress track needs a position timestamp and playback rules between player updates. A draggable track would also need explicit seek support. | Define position, observation time, playback rate, pause and track-change resets. For seek-capable players define units, bounds and confirmation from the player. Render a read-only or indeterminate track when seek or duration is unavailable. |
-| F10 · Consumption from cumulative meters | 001, 007, 008 | Dedicated usage sensors can supply totals directly. Summing samples of a cumulative electricity, oil-use or water counter cannot recover interval consumption reliably. | Define period increase from boundary readings or compatible Recorder statistics, including resets, gaps and partial periods. Use the configured local day or year and convert units after computing usage. Verify daily liters and annual cubic meters independently. |
-| F11 · Published hourly tariff series | 007 | A historical series covers recorded prices. If the electricity chart includes prices already published for later today, neither Recorder history nor a scalar current price supplies those bars. | Define a scoped timestamp/value/unit series for published tariff intervals, local-day selection, missing and repeated hours, and the boundary between observed and scheduled values. |
 | F13 · Independent readings on flow nodes | 001 | Signed edges define power direction and magnitude. A grid or home node may also need its own readings, including separate import and export figures inside the same circle. | Define typed reading slots on a node, each with binding, unit, sign convention, label and missing state. Distinguish a measured node value from a sum of incident edges so the same power is counted once. |
-| F14 · Tank level to volume | 008 | If only the individual tanks’ millimeter readings are supplied, the aggregate oil liters and percent cannot be derived from level alone. | Specify when to use a published volume sensor and when a declared per-tank calibration or level-to-volume table is available. Define units, valid range, capacity-weighted totals and missing-tank behavior. |
 
 ### Implemented Phase 2 functional contracts
 
@@ -734,6 +728,125 @@ requesting a matching summary of open contacts uses authorized door and window c
 and leaves the existing numeric count recipe available. A matching summary can use another
 scoped Boolean or enum field through `match_field=hvac_mode match_value=cool`.
 
+#### F05 · Liquid gauge full scale
+
+A meter keeps its existing fixed `max` in the reading unit, or uses
+`fullScale: {target?, capacity?, bindingId?}` with no fixed `max`. A fixed target and a
+rated capacity are records of `{value, unit}`. The range binding must be a distinct live
+numeric binding. Resolve the owner target first, then rated capacity, then the range reading.
+Evaluate only the first configured source. A missing or incompatible selected source leaves
+the scale unavailable. An empty configuration explicitly represents an unspecified scale.
+Support equal units and compatible length (mm, cm, m), volume (L, m³), energy (Wh, kWh) and
+power (W, kW) conversions. The resolved upper bound must be positive and above `min`.
+
+Keep the raw reading visible when the scale is unavailable and hide proportional artwork.
+Clamp only the displayed fill. Distinguish a measured zero, a reading above the scale, an
+unavailable reading and a revoked range or measurement. Accept live changes and permission
+revocation without producing a fill from stale data. The prompt accepts `gauge=sensor.tank`
+with `gauge_target=500:L`, `gauge_capacity=600:L` or `gauge_scale=sensor.rated_capacity`.
+
+#### F10 · Interval usage from a cumulative meter
+
+A `consumption` binding targets an approved numeric `sensor` with HA state class
+`total_increasing`, a `window` of `localDay`, `previousLocalDay`, `localYear`, or
+`previousLocalYear`, and an output `unit` compatible with the counter (Wh/kWh or L/m³).
+A `periodUsage` card fetches this result through the read-only data API. Compute boundaries
+in the HA time zone and compare UTC instants. Current periods explicitly show Partial
+and an as-of time. Never extrapolate beyond the last accepted sample.
+
+For daily `method: states` use the last fresh value at or before the start and state changes
+following it through the end or observation time. The discrete increase is the positive
+difference, or the new reading after a decrease that denotes a reset to zero. A missing
+baseline, unit change, unknown/negative sample or stale boundary (over 120 minutes by
+default, configurable with `maxGapMinutes` from 5 to 1440) makes the result unavailable.
+A silence between valid HA state changes is a held value. For `method: statistics`
+use complete Recorder hourly cumulative sum records with sum metadata and compatible units.
+The baseline is the sum at the end of the hour immediately before the window. Require UTC
+hour-aligned endpoints and contiguous finite nondecreasing sums. A year uses this method,
+avoiding raw-year scans. An unaligned or incomplete baseline remains unavailable. Partial
+statistics may use the last consecutive complete hour and expose its as-of timestamp.
+
+Convert after computing the increase. Accept days with 23 or 25 hours, a year boundary,
+resets, missing/stale data, incompatible units, and unauthorized retrieval. Examples
+`usage=sensor.water,localDay,L,states` and
+`usage=sensor.water,localYear,m³,statistics` can appear in the same prompt.
+
+#### F11 · Published hourly tariffs
+
+A `tariff` binding reads a single approved sensor's `raw_today`, `prices`, or `tariffs`
+attribute. Arrays contain timestamped records with an offset-aware `start` and `end`, and a
+finite `value` or `price`. Use the sensor's declared unit. Never infer timestamps from array
+positions, change currency, or substitute a current scalar or Recorder observation.
+Accept 60-minute half-open intervals aligned to the HA local day's hourly slots. Build the
+day by UTC instants between consecutive local midnights. Preserve both repeated-hour slots,
+skip nonexistent hours, leave absent or conflicting slots missing, and ignore off-day rows.
+Prices may be negative or zero. Distinguish elapsed, current and upcoming tariffs and label
+all three as published schedules.
+
+A chart reads the series on state changes and a periodic refresh. Its data table distinguishes
+repeated local hours by offset. Accept unpublished gaps, fall and spring transitions, edits
+to future prices and scope removal. Generate with `tariff=sensor.energy_price,raw_today`.
+
+#### F14 · Calibrated tank volume
+
+A derived `tankVolume` or `tankPercent` recipe uses the provided numeric live input IDs.
+`calibration` may include a published aggregate volume `totalId`, an explicit
+`capacityLiters`, and up to eight `tanks` with `{bindingId, points}`. Each table provides
+2–32 [millimeters, liters] pairs from zero volume through full capacity. Heights must
+strictly increase, volumes must not decrease and the last volume must be positive.
+Use piecewise linear interpolation at the measured level (mm, cm or m). Outside the
+declared range or missing any tank, no calibrated total is available. Require distinct
+tanks and declared inputs. Use the authorized finite nonnegative aggregate sensor in
+L or m³ when available, otherwise use the sum of all authorized calibrated volumes.
+Percentage is total liters divided by explicit positive capacity, or the sum of the
+individual calibrated capacities if no explicit capacity is configured. Do not average
+tank percentages or guess missing volume. Expose an over-capacity reading without
+extending the fill. A published volume alone can show liters when capacity is unknown.
+
+Accept differently shaped tanks, mixed level units, interpolation at an interior knot,
+unavailable or revoked input, and aggregate fallback. The prompt accepts repeated
+`tank=sensor.oil_a,0:0;400:300;1000:1200`, optional `tank_total=sensor.oil_liters`
+and `tank_capacity_l=2400`.
+
+#### F07 · Daily series children
+
+A read-only `seriesDay` node binds a daily forecast or seven daily Recorder buckets.
+Declare `item: {anchor, offset, count, field, display, min?, max?}`. The anchor is the HA
+local `today`, `seriesStart` (the first returned local date), or `previousWeek`
+(the previous Monday for Recorder, even when the returned data is empty). Offset is
+0–13 and count is 1–14 with offset + count ≤ 14. Each independent child has a stable
+local ISO-date key and a localized date label. Choose the earliest bucket on the date
+and retain a missing tile when that sample or field is absent. Numeric zero is data.
+Use `value` for either source and forecast `low`, `high` or `precipitationProbability`
+when available. Displays are `value`, `meter` with finite ordered bounds, or `weather`
+with condition and temperature. Forecast probability is expressed in percent.
+
+Accept one tomorrow tile and a seven-day row, rollover, DST, missing dates, and revocation.
+Use `daily_series=weather.home,1,1,value,weather` (offset, count, field, display);
+a sensor uses the previous completed Monday–Sunday Recorder week. Meter prompts may
+append `,min,max`.
+
+#### F08 · Source-date chart annotations
+
+Extend the existing U02 annotation rule with `timestamp` (an offset-aware RFC 3339
+instant in one measured half-open bucket) and `interval` (an ordered
+`{from,to}` pair of offset-aware instants, with inclusive start and exclusive end for
+bucket start times). First, last, minimum and maximum operate on valid source samples;
+equal extremes choose the earliest timestamp. `index` continues to count original bucket
+positions, including gaps, and never moves a gap's label to its neighbor. Every visual
+annotation retains its source timestamp. Evaluate selectors before collision handling;
+if a label does not fit, omit it while preserving the complete value table. Do not
+resample a time selector by viewport size.
+
+Accept timestamp boundaries, repeated local hours, changing windows, extreme ties,
+missing samples and resize. Generate timestamp rules from `annotation_at=<instant>`
+or intervals from `annotation_between=<from>,<to>`. When several chart inputs are
+present, disambiguate with `annotation_chart=sensor.example`.
+
+All six features are read-only in Preview and publication. They reuse the project scope,
+current HA read permissions and revision pointer. Fetches may query data sources.
+They send zero device-control commands and never replace a missing sample with simulated data.
+
 ### UI detail gaps
 
 | Item | Reference | Visual detail left open | Definition to add in Phase 2 |
@@ -764,8 +877,7 @@ validated hex paint. Charts use a 320 × 112 SVG coordinate space by default. An
 | U07 | Circular liquid meter `liquidSurface` accepts `shape` flat (default) or wave, `amplitude` 0–5 (default 2) and `wavelength` 20–100 (default 65), in percent of disk diameter. | Clip a static wave inside the circular meter, taper near empty or full, and show exact empty and full poses. |
 | U08 | Bar chart `barTrack` accepts `trackWidth` and `fillWidth` (0.1–1 of a bucket, defaults 0.78 and 0.56), `trackRadius`, `fillRadius` (0–10, defaults 4 and 3), `gap` (0–0.5 of a bucket, default 0.1) and `color` (theme muted paint). The gap limits both widths. Segment meter `segmentStyle` accepts `heights` (one 0.15–1 entry per segment, default equal), `gap` (0–12 CSS px, default 5), and `active` / `inactive` paints (existing meter colors). | Tracks use a shared plot extent, including missing buckets. Center the bars over their tracks. Segments with a style align to the bottom in a horizontal meter, or to the leading edge in a vertical meter. The segments keep a compact width as the card grows. Keep the existing value-to-segment-count rule. |
 
-For U02, this scope includes only selecting existing rendered samples from F08. It adds no
-new binding, statistic, or arbitrary per-item text. F05–F11 and F13–F14 remain outside the first functional batch, apart from the scoped features documented below.
+U02 specifies label placement on rendered samples. F08 defines additional source-time selection. Neither inserts synthetic values or arbitrary per-item text.
 The generator maps natural-language detail requests to these fields. The live layout
 stage identifies a planned node by ID and can select a named preset in `uiDetails` or
 set an exact presentation field in `uiOverrides` with the field's JSON value. Overrides

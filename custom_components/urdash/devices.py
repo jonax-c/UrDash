@@ -17,6 +17,7 @@ from homeassistant.helpers import area_registry, device_registry, entity_registr
 from homeassistant.util.dt import parse_datetime
 
 from .contract import CONTRACT, Problem
+from .measurement import TARIFF_ATTRIBUTES
 
 PERCENT = {"min": 0, "max": 100, "step": 1}
 WINDOW_COVERINGS = {"awning", "blind", "curtain", "shade", "shutter"}
@@ -223,6 +224,26 @@ def catalog(hass, user, scope=None):
             **(
                 {"deviceClass": attrs["device_class"]}
                 if isinstance(attrs.get("device_class"), str)
+                else {}
+            ),
+            **(
+                {"stateClass": attrs["state_class"]}
+                if isinstance(attrs.get("state_class"), str)
+                else {}
+            ),
+            **(
+                {
+                    "tariffAttributes": [
+                        name
+                        for name in TARIFF_ATTRIBUTES
+                        if isinstance(attrs.get(name), (list, tuple))
+                    ]
+                }
+                if state.domain == "sensor"
+                and any(
+                    isinstance(attrs.get(name), (list, tuple))
+                    for name in TARIFF_ATTRIBUTES
+                )
                 else {}
             ),
             "fields": fields,

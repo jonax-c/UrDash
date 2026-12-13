@@ -450,13 +450,24 @@ function chartMarker(graph, point, style, side) {
   }));
 }
 
-function selectSamples(samples, rule) {
+export function selectSamples(samples, rule) {
+  if (!samples.length) return [];
   if (rule.select === "all") return samples;
   if (rule.select === "index") return samples.filter((sample) => sample.index === rule.index);
+  const ordered = [...samples].sort((a, b) => Date.parse(a.point.time) - Date.parse(b.point.time));
+  if (rule.select === "timestamp") {
+    const target = Date.parse(rule.timestamp);
+    const sample = ordered.find(({ point }) => Date.parse(point.time) <= target && target < Date.parse(point.end));
+    return sample ? [sample] : [];
+  }
+  if (rule.select === "interval") {
+    const from = Date.parse(rule.interval.from), to = Date.parse(rule.interval.to);
+    return ordered.filter(({ point }) => from <= Date.parse(point.time) && Date.parse(point.time) < to);
+  }
   if (rule.select === "first" || rule.select === "last")
-    return [rule.select === "first" ? samples[0] : samples.at(-1)];
+    return [rule.select === "first" ? ordered[0] : ordered.at(-1)];
   const better = rule.select === "max" ? (a, b) => a > b : (a, b) => a < b;
-  return [samples.reduce((best, sample) =>
+  return [ordered.reduce((best, sample) =>
     better(sample.point.value, best.point.value) ? sample : best)];
 }
 
@@ -486,7 +497,7 @@ function annotation(graph, sample, rule, occupied, text, assets, width, height) 
   )) return;
   occupied.push([left, top, w, h]);
   const badge = svg("g", {
-    class: "chart-annotation", "data-index": sample.index,
+    class: "chart-annotation", "data-index": sample.index, "data-time": point.time,
     transform: `translate(${left} ${top})`,
   });
   if (rule.fill) badge.append(svg("rect", { width: w, height: h, rx: rule.squareTag ? 0 : 3, fill: rule.fill }));
@@ -539,7 +550,12 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   if (!previousGraph) host.replaceChildren();
   const activity = node.widgetChart?.display === "activity";
   const emptyTracks = node.barTrack && (series.status === "ready" || activity) && points.length;
-  if (!measured.length && !emptyTracks) {
+  if (!measured.length && series.published && points.length && !previousGraph) {
+    const status = document.createElement("p");
+    status.textContent = series.reason || "No published tariff today";
+    host.append(status);
+  }
+  if (!measured.length && !emptyTracks && !(series.published && points.length)) {
     const status = document.createElement("p");
     status.textContent =
       series.reason ||
@@ -687,6 +703,12 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   }
   head.append(heading);
   const body = document.createElement("tbody");
+  const tariffTime = series.published && new Intl.DateTimeFormat(locale, {
+    timeZone: series.timeZone, month: "short", day: "numeric", hour: "numeric",
+    minute: "2-digit", timeZoneName: "shortOffset",
+  });
+  const stampText = (value) => tariffTime
+    ? tariffTime.format(new Date(value)) : formatTimestamp(value, locale, series.timeZone);
   const samples = [];
   const weatherByPoint = new Map();
   const dayFormat = activity && new Intl.DateTimeFormat("en", { weekday: "short", timeZone: series.timeZone });
@@ -728,6 +750,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
         class: "chart-bar",
       });
       if (threshold) bar.style.fill = threshold.color;
+      if (point.tariffPhase) bar.dataset.tariffPhase = point.tariffPhase;
       graph.append(bar);
     } else {
       run.push([middle, y(point.value)]);
@@ -750,9 +773,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     const stamp = document.createElement("td"),
       amount = document.createElement("td");
     stamp.textContent =
-      formatTimestamp(point.time, locale, series.timeZone) +
-      " – " +
-      formatTimestamp(point.end, locale, series.timeZone);
+      stampText(point.time) + " – " + stampText(point.end);
     amount.textContent = valid
       ? node.shape === "range" &&
         Number.isFinite(point.low) &&
@@ -761,6 +782,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
         : text(point.value, series.unit)
       : "Missing";
     if (threshold) amount.append(" · " + threshold.label);
+    if (point.tariffPhase) amount.append(" · Published " + point.tariffPhase + " tariff");
     if (point.condition) {
       const { glyph, label, assetId } = resolveWeather(node, {
         status: "ready",
@@ -822,7 +844,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   table.append(head, body);
   details.append(table);
   const axis = document.createElement("p");
-  axis.textContent = text(low, series.unit) + " – " + text(high, series.unit);
+  axis.textContent = series.published && !measured.length ? "" : text(low, series.unit) + " – " + text(high, series.unit);
   host.append(graph);
   if (!node.sensorCard) host.append(axis);
   if (node.showExtrema && series.extrema && !node.sensorCard) {

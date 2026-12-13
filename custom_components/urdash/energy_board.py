@@ -193,6 +193,8 @@ def extra_bindings(node):
         for part in row:
             if ref := part.get("bindingId"):
                 yield ref
+    if scale := node.get("fullScale", {}).get("bindingId"):
+        yield scale
     if forecast := node.get("forecastId"):
         yield forecast
     if caption := node.get("switchTile", {}).get("captionBindingId"):

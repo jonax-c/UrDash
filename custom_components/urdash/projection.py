@@ -7,6 +7,7 @@ from homeassistant.auth.permissions.const import POLICY_READ
 from .contract import CONTRACT, Problem, iter_nodes
 from .derived import add_summaries
 from .devices import action_ready, catalog, permitted, reading
+from .measurement import DATA_SOURCES
 from .projects import access
 
 
@@ -22,6 +23,12 @@ def project_view(hass, records, pid, user, preview):
         raise Problem("invalid_document", "Upgrade UrDash to open this dashboard.")
     caps = catalog(hass, user, p["scope"])
     values, entities, actions = {}, set(), {}
+    daily = {
+        node["bindingId"]
+        for view in doc["views"]
+        for node in iter_nodes(view["root"])
+        if node["type"] == "seriesDay"
+    }
     for key, b in doc["bindings"].items():
         if b["source"] == "derived":
             continue
@@ -30,7 +37,13 @@ def project_view(hass, records, pid, user, preview):
             continue
         entities.add(entity)
         values[key] = {"status": "unavailable"}
-        if b["source"] in ("history", "forecast"):
+        if b["source"] in DATA_SOURCES or key in daily:
+            if state := hass.states.get(entity):
+                values[key] = {
+                    "status": "loading",
+                    "version": state.last_updated.isoformat(),
+                }
+        elif b["source"] in ("history", "forecast"):
             values[key] = {"status": "loading"}
         elif entity in caps and b["field"] in caps[entity]["fields"]:
             reading_value = reading(hass, entity, b["field"])

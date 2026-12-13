@@ -17,6 +17,7 @@ from .derived import binding_type
 from .energy_board import extra_bindings
 from .generation import fixture_document
 from .icon_catalog import ICON_NODE_TYPES, ICON_REQUEST, ICONS
+from .measurement import SERIES_SOURCES
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
@@ -763,7 +764,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
                 source=binding["source"],
                 field=binding.get("field", binding.get("operation")),
                 valueType="series"
-                if binding["source"] in ("history", "forecast")
+                if binding["source"] in SERIES_SOURCES
                 else binding_type(binding),
             )
         if action:
@@ -792,7 +793,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
-        "Put value, clock, icon, image, details, flow, layered card, grouped grid and chart slots in readings and "
+        "Put value, clock, icon, image, details, flow, layered card, grouped grid, periodUsage, seriesDay and chart slots in readings and "
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
         "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView, sensorHistoryBoard, wideWeatherBoard, roomEVKiosk and utilitiesBoard each as the sole slot in its own view when present. Keep darkHomeOverview as the only control slot in its view.",
         context,
@@ -848,7 +849,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
                 **FIELDS,
                 "rules": {
                     "gridlines": "horizontal and/or vertical objects: ticks 2–8, pattern solid/dashed/dotted, color, width 0.5–3",
-                    "annotations": "up to four rules: select max/min/first/last/index/all, index 0–511, position above/below/left/right, offset 0–16, size 8–14, content value/icon/both, stack horizontal/vertical, unit none/series/degrees, fill, color, squareTag single letter/digit on a filled value badge; icon for forecast only",
+                    "annotations": "up to four rules: select max/min/first/last/index/all/timestamp/interval; index 0–511, timestamp RFC3339 with offset, interval {from,to} with offset; position above/below/left/right, offset 0–16, size 8–14, content value/icon/both, stack horizontal/vertical, unit none/series/degrees, fill, color, squareTag single letter/digit on a filled value badge; icon for forecast only",
                     "interpolation": "linear or smooth",
                     "markers": "start and/or end objects: radius 1–6, fill, outline, width 0–3",
                     "typography": "letterSpacing 0–0.24 in em, casing natural/uppercase/lowercase",

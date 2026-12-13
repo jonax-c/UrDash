@@ -4325,3 +4325,22 @@ summary.wide-volume-summary::-webkit-details-marker {
 }
 .relative-stepper button { min-width: 44px; min-height: 44px; margin-inline-end: .35rem; }
 :is(.relative-stepper, .kiosk-stepper) button[aria-disabled="true"] { opacity: .55; }
+
+[data-scale-unavailable] .meter-track { visibility: hidden; }
+.series-days {
+  display: grid;
+  gap: .5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+.series-day {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  padding: .5rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+}
+.series-day time { font-size: .85em; }
+.series-day meter { width: 100%; }
+.chart-bar[data-tariff-phase="upcoming"] { fill-opacity: .62; }

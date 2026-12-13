@@ -309,6 +309,13 @@ def validate(doc, catalog):
         "$.theme.density",
         "Invalid density",
     )
+    from .measurement import (
+        DATA_SOURCES,
+        SERIES_SOURCES,
+        validate_data_binding,
+        validate_measurement_node,
+    )
+
     for group, limit in (("bindings", "maxBindings"), ("actions", "maxActions")):
         entries = doc[group]
         require(
@@ -330,6 +337,10 @@ def validate(doc, catalog):
                 )
                 if source == "forecast":
                     extras = ("period",)
+                elif source == "tariff":
+                    extras = ("attribute",)
+                elif source == "consumption":
+                    extras = ("window", "unit", "method")
                 record(
                     item,
                     path,
@@ -338,6 +349,8 @@ def validate(doc, catalog):
                     if source == "history"
                     else ("eventFilter",)
                     if source == "entity"
+                    else ("maxGapMinutes",)
+                    if source == "consumption"
                     else (),
                 )
             else:
@@ -350,12 +363,14 @@ def validate(doc, catalog):
             )
             if group == "bindings":
                 require(
-                    item["source"] in ("entity", "history", "forecast")
+                    item["source"] in ("entity", *SERIES_SOURCES, "consumption")
                     and isinstance(item["field"], str)
                     and item["field"] in catalog[entity]["fields"],
                     path + ".field",
                     "Unsupported reading",
                 )
+                if item["source"] in DATA_SOURCES:
+                    validate_data_binding(item, path, catalog[entity])
                 if "eventFilter" in item:
                     from .phase_two import validate_event_filter
 
@@ -531,7 +546,15 @@ def validate(doc, catalog):
             else {
                 "button": ("viewId",),
                 "slider": ("orientation",),
-                "meter": ("orientation", "segments", "track", "fill", "rounded"),
+                "meter": (
+                    "orientation",
+                    "segments",
+                    "track",
+                    "fill",
+                    "rounded",
+                    "max",
+                    "fullScale",
+                ),
                 "icon": ("assetId", "bindingId", "variants", "label", "decorative"),
                 "text": ("headingLevel", "role"),
                 "image": ("alt", "decorative", "focalPoint"),
@@ -615,6 +638,7 @@ def validate(doc, catalog):
         )
         validate_presentation(node, path)
         validate_features(node, path, doc["bindings"], doc["actions"])
+        validate_measurement_node(node, path, doc["bindings"])
         if "bundledIcon" in node:
             icon = node["bundledIcon"]
             require(
@@ -881,7 +905,8 @@ def validate(doc, catalog):
                 binding = doc["bindings"][ref]
             if binding is not None:
                 require(
-                    (kind == "chart") == (binding["source"] in ("history", "forecast")),
+                    (kind in ("chart", "seriesDay"))
+                    == (binding["source"] in SERIES_SOURCES),
                     path + ".bindingId",
                     "Charts require a timestamped series",
                 )
@@ -958,8 +983,10 @@ def validate(doc, catalog):
                 )
                 require(
                     finite(node["min"])
-                    and finite(node["max"])
-                    and node["min"] < node["max"],
+                    and (
+                        "fullScale" in node
+                        or (finite(node.get("max")) and node["min"] < node["max"])
+                    ),
                     path,
                     "Invalid meter range",
                 )

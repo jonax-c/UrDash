@@ -19,6 +19,7 @@ from zipfile import ZipFile
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiohttp.test_utils import TestServer
 from ha_m4 import prepare_m4, verify_m4_restart
+from ha_measurements import verify_measurements
 from ha_references import APPROVED_PHOTOS, KIOSK_PHOTOS, WIDE_PHOTOS, verify_references
 from PIL import Image
 
@@ -341,6 +342,7 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         await verify_kiosk(owner, viewer, user, session, url, headers)
         await verify_provider_options(owner, session, url, headers)
         await verify_phase_two(owner, viewer, user, session, url, headers)
+        await verify_measurements(owner, viewer, user, session, url, headers, wait_job)
         evidence = await verify_references(
             owner,
             viewer,

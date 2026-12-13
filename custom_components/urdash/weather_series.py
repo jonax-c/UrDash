@@ -29,18 +29,26 @@ def forecast_points(records, period, zone):
         forecasts[stamp.astimezone(UTC)] = point
     if not forecasts:
         return []
-    start = min(forecasts)
-    if period == "daily":
+    start, last = min(forecasts), max(forecasts)
+    daily = period == "daily"
+    by_day = {}
+    if daily:
         start = start.astimezone(zone)
+        last = last.astimezone(zone).date()
         delta = timedelta(days=1)
+        # Providers can keep a fixed UTC publication hour across a local DST change.
+        for at, row in sorted(forecasts.items()):
+            by_day.setdefault(at.astimezone(zone).date(), row)
     else:
         delta = timedelta(hours=1)
     result = []
     for i in range(MAX_PERIODS[period]):
-        stamp = (start + i * delta).astimezone(UTC)
-        if stamp > max(forecasts):
+        local_slot = start + i * delta
+        stamp = local_slot.astimezone(UTC)
+        key = local_slot.date() if daily else stamp
+        if key > last:
             break
-        row = forecasts.get(stamp, {})
+        row = (by_day if daily else forecasts).get(key, {})
         condition = row.get("condition")
         phase = row.get("is_daytime")
         value = number(row.get("temperature"))

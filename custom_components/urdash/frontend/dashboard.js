@@ -16,7 +16,8 @@ import { utilitiesChrome, utilitiesRail } from "./utilities-board.js";
 import { kioskHeader, kioskDetails } from "./kiosk-board.js";
 import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
-import { greetingText, greetingWithName, nextRelative, watchCountdown } from "./phase-two.js";
+import { greetingText, greetingWithName, nextRelative, observeReading, watchCountdown } from "./phase-two.js";
+import { gaugeMaximum, renderDaily, renderUsage } from "./series-cards.js";
 
 export function el(tag, text) {
   const node = document.createElement(tag);
@@ -438,6 +439,7 @@ export class Dashboard {
     if (node.type === "image") return this.image(node);
     if (node.type === "details") return this.details(node);
     if (node.calendarCountdown) return this.calendarCountdown(node);
+    if (node.type === "seriesDay" || node.type === "periodUsage") return this.measurementCard(node);
     if (node.type === "flow" && node.appearance === "energyTopology") {
       const tile = el("div");
       tile.className = "board-topology";
@@ -476,7 +478,7 @@ export class Dashboard {
       tile.append(graph);
       const revision = this.revision;
       let open = true;
-      let refresh, series, width;
+      let series, width;
       const render = (resizeOnly = false) => {
         if (showExtrema && !resizeOnly) showExtrema(series);
         drawChart(graph, node, series, node.axisLabels ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly });
@@ -490,24 +492,20 @@ export class Dashboard {
           })
         : null;
       annotationObserver?.observe(graph);
-      const load = async () => {
-        if (!open) return;
-        try {
-          series = await this.fetchHistory(revision, node.bindingId);
-          if (open) render();
-        } catch {
-          series = { status: "unavailable" };
-          if (open) render();
-        }
-        if (open) refresh = setTimeout(load, 60000);
-      };
+      const data = observeReading(
+        () => true,
+        () => this.fetchHistory(revision, node.bindingId),
+        (result) => { series = result; render(); },
+        this.timeZone,
+      );
+      this.bind(node.bindingId, data.refresh);
       this.charts.push(() => {
         open = false;
         annotationObserver?.disconnect();
-        clearTimeout(refresh);
+        data.dispose();
       });
       drawChart(graph, node, { status: "loading" }, this.locale);
-      void load();
+      void data.refresh();
       return tile;
     }
     if (node.type === "icon") {
@@ -728,9 +726,11 @@ export class Dashboard {
         }
       }
       if (showFraction) {
-        const fraction = ready
-          ? (data.value - node.min) / (node.max - node.min)
-          : 0;
+        const max = gaugeMaximum(node, data, (id) => this.values[id], this.contract.measurementUnits ?? []);
+        const fraction = ready && max !== null ? (data.value - node.min) / (max - node.min) : 0;
+        card.toggleAttribute("data-scale-unavailable", node.fullScale !== undefined && max === null);
+        if (node.fullScale && ready && max === null) value += " · Scale unavailable";
+        else if (node.fullScale && ready && data.value > max) value += " · Above scale";
         showFraction(Math.max(0, Math.min(1, fraction)));
       }
       if (node.kioskNumber) value = ready && Number.isFinite(displayed)
@@ -940,6 +940,7 @@ export class Dashboard {
     };
     if (node.bindingId) this.bind(node.bindingId, readLive);
     if (node.dimmerPowerId) this.bind(node.dimmerPowerId, readLive);
+    if (node.fullScale?.bindingId) this.bind(node.fullScale.bindingId, update);
     if (this.preview && node.historyLevel && dimmer) {
       this.bind("preview:" + node.dimmerPowerId, () => {
         sliderValue = null;
@@ -1031,6 +1032,29 @@ export class Dashboard {
     });
     update();
     return card;
+  }
+  measurementCard(node) {
+    const tile = el("section"), output = el(node.type === "seriesDay" ? "div" : "span");
+    tile.className = "tile";
+    tile.append(el("h3", node.label), output);
+    const daily = node.type === "seriesDay";
+    output.className = daily ? "series-days" : "reading-value";
+    if (!daily) output.setAttribute("role", "status");
+    const render = daily
+      ? (result) => renderDaily(output, node, result, this.locale, this.timeZone)
+      : (result) => renderUsage(output, result, this.locale);
+    render({status: "loading"});
+    const revision = this.revision;
+    const watcher = observeReading(
+      () => this.values[node.bindingId]?.status === "loading",
+      () => this.fetchHistory(revision, node.bindingId),
+      render,
+      this.timeZone,
+    );
+    this.bind(node.bindingId, watcher.refresh);
+    this.charts.push(watcher.dispose);
+    void watcher.refresh();
+    return tile;
   }
   calendarCountdown(node) {
     const tile = el("section"), output = el("span", "Loading…");

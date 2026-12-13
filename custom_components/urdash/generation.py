@@ -1,5 +1,6 @@
 """Deterministic provider for the first two-view acceptance fixture."""
 
+import re
 from hashlib import sha256
 
 from .activity_widgets import widget_board
@@ -16,6 +17,7 @@ from .dark_board import dark_board
 from .energy_board import energy_board
 from .icon_catalog import ICON_REQUEST, add_bundled_icons
 from .kiosk_board import kiosk_board
+from .measurement_generation import add_measurements
 from .phase_two import add_features
 from .reference_tiles import assemble, assignments
 from .sculpted_board import sculpted_board
@@ -127,6 +129,7 @@ def media_state_icons(media, bindings, assets):
 def fixture_document(project, catalog):
     doc, diagnostics = _fixture_document(project, catalog)
     add_features(doc, project["brief"], catalog, diagnostics)
+    add_measurements(doc, project["brief"], catalog, diagnostics)
     return doc, diagnostics
 
 
@@ -183,7 +186,8 @@ def _fixture_document(project, catalog):
             ]
         )
     reference_entities = set(assignments(brief).values())
-    wants_history = any(term in brief for term in ("history", "chart", "trend"))
+    general_brief = re.sub(r"\b(?:annotation_chart|daily_series)=\S+", "", brief)
+    wants_history = any(term in general_brief for term in ("history", "chart", "trend"))
     for entity, cap in sorted(catalog.items()):
         entity_key = sha256(entity.encode()).hexdigest()[:16]
         for field in cap["fields"]:
@@ -253,7 +257,8 @@ def _fixture_document(project, catalog):
                     }
                 )
         if any(
-            cue in brief for cue in ("forecast", "weather", "sculpted mobile controls")
+            cue in general_brief
+            for cue in ("forecast", "weather", "sculpted mobile controls")
         ):
             for period in cap.get("forecastPeriods", []):
                 key = f"forecast_{entity_key}_{period}"

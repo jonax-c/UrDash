@@ -4,6 +4,7 @@ from copy import deepcopy
 
 from .contract import finite, iter_nodes, record, require
 from .layout_contract import color
+from .measurement import timestamp
 
 FIELDS = {
     "chart": (
@@ -88,7 +89,24 @@ def validate_chart(node, path, source):
                 rule,
                 item,
                 ("select",),
-                select=choice("max", "min", "first", "last", "index", "all"),
+                select=choice(
+                    "max",
+                    "min",
+                    "first",
+                    "last",
+                    "index",
+                    "all",
+                    "timestamp",
+                    "interval",
+                ),
+                timestamp=lambda value: timestamp(value) is not None,
+                interval=lambda value: (
+                    isinstance(value, dict)
+                    and value.keys() == {"from", "to"}
+                    and timestamp(value["from"]) is not None
+                    and timestamp(value["to"]) is not None
+                    and timestamp(value["from"]) < timestamp(value["to"])
+                ),
                 squareTag=lambda value: (
                     isinstance(value, str) and len(value) == 1 and value.isalnum()
                 ),
@@ -110,9 +128,12 @@ def validate_chart(node, path, source):
                 "Square tag requires a filled value label",
             )
             require(
-                ("index" in rule) == (rule["select"] == "index"),
+                all(
+                    (field in rule) == (rule["select"] == field)
+                    for field in ("index", "timestamp", "interval")
+                ),
                 item,
-                "Index required only for index selection",
+                "Provide only the parameter for the chosen selector",
             )
             require(
                 rule.get("content", "value") == "value" or source == "forecast",

@@ -17,6 +17,8 @@ from .contract import Problem
 from .devices import action_ready, catalog, permitted, service_call
 from .history import read_history
 from .images import remove_images
+from .interval_data import read_tariff, read_usage
+from .measurement import SERIES_SOURCES
 from .phase_two_runtime import calendar_result, relative_action
 from .projection import project_view
 from .projects import access, find_revision
@@ -406,7 +408,7 @@ async def dispatch(hass, conn, msg):
         binding = p["revisions"][revision]["document"]["bindings"].get(msg["bindingId"])
         details = name == "dashboard/details"
         if not binding or binding["source"] not in (
-            ("entity",) if details else ("history", "forecast")
+            ("entity",) if details else (*SERIES_SOURCES, "consumption")
         ):
             raise Problem("not_found", "Reading unavailable.")
         entity = binding["entityId"]
@@ -421,11 +423,16 @@ async def dispatch(hass, conn, msg):
             return {"entityId": entity}
         if binding["source"] == "forecast":
             result = await read_forecast(hass, binding, conn.context(msg))
+        elif binding["source"] == "consumption":
+            result = await read_usage(hass, binding)
+        elif binding["source"] == "tariff":
+            result = read_tariff(hass, binding)
         else:
             result = await read_history(hass, binding)
         current = access(projects.records, pid, actor, write=msg["preview"])
         if (
-            current[pointer] != revision
+            not user.is_active
+            or current[pointer] != revision
             or entity not in current["scope"]
             or not permitted(user, entity, POLICY_READ)
         ):

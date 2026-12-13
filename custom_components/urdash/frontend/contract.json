@@ -20,7 +20,9 @@
     "slider": ["label", "bindingId", "actionId"],
     "button": ["label", "actionId"],
     "select": ["label", "bindingId", "actionId"],
-    "meter": ["label", "bindingId", "min", "max", "shape"],
+    "meter": ["label", "bindingId", "min", "shape"],
+    "seriesDay": ["label", "bindingId", "item"],
+    "periodUsage": ["label", "bindingId"],
     "icon": [],
     "image": ["assetId", "fit"],
     "details": ["label", "bindingId"],
@@ -96,6 +98,12 @@
   "maxFlowNodes": 32,
   "maxFloorRooms": 12,
   "maxFlowConnections": 64,
+  "measurementUnits": [
+    {"mm": 1, "cm": 10, "m": 1000},
+    {"L": 1, "m³": 1000},
+    {"Wh": 1, "kWh": 1000},
+    {"W": 1, "kW": 1000}
+  ],
   "bundledIcons": {
     "add": {"category": "interface", "usage": "新增"},
     "search": {"category": "interface", "usage": "搜尋"},

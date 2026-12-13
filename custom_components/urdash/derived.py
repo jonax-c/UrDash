@@ -4,6 +4,7 @@ from operator import itemgetter
 from statistics import fmean
 
 from .contract import CONTRACT, finite, record, require
+from .measurement import TANK_RECIPES, evaluate_tanks, validate_tank_recipe
 
 CONVERSIONS = (
     {"°C": (1, 0), "°F": (5 / 9, -32 * 5 / 9), "K": (1, -273.15)},
@@ -14,7 +15,7 @@ CONVERSIONS = (
 REDUCERS = {"sum": sum, "mean": fmean, "min": min, "max": max}
 MATCHING = ("countMatching", "anyMatching", "selectMatching")
 RATIOS = ("ratio", "percentage")
-OPERATIONS = (*REDUCERS, *MATCHING, *RATIOS, "convert")
+OPERATIONS = (*REDUCERS, *MATCHING, *RATIOS, *TANK_RECIPES, "convert")
 
 
 def binding_type(binding):
@@ -35,7 +36,12 @@ def validate_recipes(bindings):
         path = "$.bindings." + key
         require(key not in visiting, path, "Derived binding cycle")
         visiting.add(key)
-        record(binding, path, ("source", "operation", "inputs", "unit"), ("match",))
+        record(
+            binding,
+            path,
+            ("source", "operation", "inputs", "unit"),
+            ("match", "calibration"),
+        )
         operation, inputs, unit = itemgetter("operation", "inputs", "unit")(binding)
         require(
             operation in OPERATIONS, path + ".operation", "Unknown derived operation"
@@ -66,6 +72,13 @@ def validate_recipes(bindings):
         for ref in inputs:
             walk(ref)
         types = {binding_type(bindings[ref]) for ref in inputs}
+        require(
+            ("calibration" in binding) == (operation in TANK_RECIPES),
+            path + ".calibration",
+            "Only tank recipes have calibration",
+        )
+        if operation in TANK_RECIPES:
+            validate_tank_recipe(binding, path, bindings)
         if operation == "selectMatching":
             require(
                 all(bindings[ref]["source"] == "entity" for ref in inputs)
@@ -174,7 +187,9 @@ def add_summaries(bindings, values, capabilities=None):
         ):
             inspected.add(key)
             binding = bindings[key]
-            if binding["operation"] == "selectMatching":
+            if binding["operation"] in TANK_RECIPES:
+                values[key] = evaluate_tanks(binding, values)
+            elif binding["operation"] == "selectMatching":
                 values[key] = select_matching(
                     binding, bindings, values, capabilities or {}
                 )

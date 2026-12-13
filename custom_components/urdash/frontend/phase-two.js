@@ -47,11 +47,11 @@ export function millisecondsToMidnight(now, timeZone) {
   return high - current;
 }
 
-export function watchCountdown(output, ready, fetch, timeZone, now = () => new Date()) {
+
+export function observeReading(ready, fetch, render, timeZone, now = () => new Date()) {
   let open = true, pending = false, refreshAgain = false, version = 0, timer;
   function schedule() {
-    const delay = Math.min(60000, millisecondsToMidnight(now(), timeZone));
-    timer = setTimeout(refresh, delay);
+    timer = setTimeout(refresh, Math.min(60000, millisecondsToMidnight(now(), timeZone)));
   }
   async function refresh() {
     clearTimeout(timer);
@@ -59,7 +59,7 @@ export function watchCountdown(output, ready, fetch, timeZone, now = () => new D
     if (!ready()) {
       version++;
       refreshAgain = false;
-      output.textContent = "Unavailable";
+      render({ status: "unavailable" });
       return;
     }
     if (pending) {
@@ -77,13 +77,7 @@ export function watchCountdown(output, ready, fetch, timeZone, now = () => new D
     }
     pending = false;
     if (!open) return;
-    if (request === version) {
-      if (result.status === "ready") {
-        const days = Math.max(0, calendarDays(now(), new Date(result.startsAt), timeZone));
-        const relative = days === 0 ? "Today" : days === 1 ? "In 1 day" : "In " + days + " days";
-        output.textContent = result.title + " · " + relative;
-      } else output.textContent = result.status === "empty" ? "No matching event" : "Unavailable";
-    }
+    if (request === version) render(result);
     if (refreshAgain) {
       refreshAgain = false;
       void refresh();
@@ -96,4 +90,15 @@ export function watchCountdown(output, ready, fetch, timeZone, now = () => new D
       clearTimeout(timer);
     },
   };
+}
+
+export function watchCountdown(output, ready, fetch, timeZone, now = () => new Date()) {
+  const render = (result) => {
+    if (result.status === "ready") {
+      const days = Math.max(0, calendarDays(now(), new Date(result.startsAt), timeZone));
+      const relative = days === 0 ? "Today" : days === 1 ? "In 1 day" : "In " + days + " days";
+      output.textContent = result.title + " · " + relative;
+    } else output.textContent = result.status === "empty" ? "No matching event" : "Unavailable";
+  };
+  return observeReading(ready, fetch, render, timeZone, now);
 }
