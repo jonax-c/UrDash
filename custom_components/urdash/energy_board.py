@@ -185,6 +185,7 @@ def extra_bindings(node):
         "residentTwoId",
         "kioskSpeedId",
         "headingId",
+        "dimmerPowerId",
     ):
         if ref := node.get(key):
             yield ref

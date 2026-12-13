@@ -14,6 +14,7 @@ export class UrDashPanel extends HTMLElement {
     const changed = this.ha?.connection !== value.connection;
     this.ha = value;
     if (this.isConnected && changed) this.navigate();
+    else this.dashboard?.setViewerName(value.user?.name);
   }
   set route(value) {
     if (this.routeInfo?.path === value?.path) return;
@@ -347,6 +348,11 @@ export class UrDashPanel extends HTMLElement {
           }),
         ),
     );
+    view.setViewerName(this.ha.user?.name);
+    view.relativeStep = (revisionId, actionId, direction) =>
+      this.ws("actions/step", { projectId: pid, revisionId, actionId, direction });
+    view.fetchCountdown = (revisionId, bindingId) =>
+      this.ws("dashboard/calendar", { projectId: pid, revisionId, bindingId, preview });
     this.dashboard = view;
     const connection = this.ha.connection;
     const offline = () => {

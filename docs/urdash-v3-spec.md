@@ -157,6 +157,36 @@ The live generator can select any catalog ID for a compatible planned card. It s
 only node IDs and icon IDs in its icon selections, preserving bindings and actions.
 Existing reference dashboard presets keep their custom icon placements by default.
 
+#### Bundled icon registry
+
+The 244 public catalog IDs are case-sensitive lower camel case with an ASCII lowercase initial,
+followed by letters or digits. Prefer names that describe the subject or action, such as
+`waterLeak` and `vacuumDock`. Retain existing IDs when refining a drawing. Register new IDs with a
+single category and a concise use in the shared contract. A name identifies meaning across
+sizes and themes. Geometry, stroke weight, and layered artwork can evolve independently.
+`media_playing` and `media_paused` are reserved, generator-owned vector asset IDs. They appear
+in the media category and use the vector asset contract.
+
+Choose an icon that matches the actual operation or reading. Use device class and field when
+available, and the device label and domain when the class is too broad. A decorative icon keeps
+the adjacent text label and never implies unavailable permissions or a different action.
+An explicit compatible choice can override the suggested ID. Omit the decoration when there
+is no suitable choice. Forecast content and generated artwork use their own existing selection
+rules.
+
+| Category | Count | Registered IDs |
+| --- | ---: | --- |
+| 介面與通訊 | 30 | `add`, `search`, `edit`, `statusGrid`, `roomGrid`, `settings`, `refresh`, `calendar`, `telephone`, `mail`, `messages`, `notifications`, `paperPlane`, `menu`, `check`, `close`, `info`, `warning`, `help`, `link`, `timer`, `clock`, `bellOff`, `automation`, `script`, `dashboard`, `history`, `filter`, `download`, `upload` |
+| 天氣與環境 | 26 | `cloud`, `rainCloud`, `sunCloud`, `historySun`, `moon`, `humidity`, `thermometer`, `sun`, `sunrise`, `sunset`, `moonCloud`, `snowflake`, `snowCloud`, `fog`, `thunderstorm`, `wind`, `windDirection`, `rainGauge`, `hail`, `airQuality`, `co2`, `particulates`, `uvIndex`, `barometer`, `pollen`, `dewPoint` |
+| 住宅與能源 | 30 | `average`, `battery`, `bolt`, `ev`, `export`, `grid`, `home`, `import`, `peak`, `solar`, `outlet`, `energyMeter`, `solarPanel`, `evCharger`, `plug`, `batteryCharging`, `batteryLow`, `generator`, `fuel`, `gasMeter`, `lightningMeter`, `inverter`, `energyPrice`, `brightness`, `colorTemperature`, `lightColor`, `scene`, `lamp`, `switchToggle`, `ledStrip` |
+| 門禁與安防 | 22 | `camera`, `door`, `gate`, `lock`, `lockOpen`, `shield`, `personWalk`, `doorOpen`, `window`, `curtain`, `blinds`, `garage`, `doorbell`, `intercom`, `smokeAlarm`, `carbonMonoxideAlarm`, `waterLeak`, `siren`, `securityCamera`, `motionSensor`, `presenceSensor`, `key` |
+| 影音播放 | 22 | `headphones`, `movieClapper`, `music`, `next`, `pause`, `play`, `previous`, `speaker`, `tv`, `media_playing`, `media_paused`, `mute`, `volumeDown`, `volumeUp`, `microphone`, `cast`, `radio`, `projector`, `playlist`, `stop`, `shuffle`, `repeat` |
+| 家電與水務 | 43 | `bulb`, `bulbOutline`, `fan`, `fanBlades`, `heater`, `flame`, `oven`, `washer`, `faucet`, `shower`, `broom`, `bubbles`, `robot`, `power`, `wrench`, `waterCheck`, `airConditioner`, `hvacCool`, `hvacDry`, `hvacFan`, `hvacAuto`, `hvacHeat`, `thermostat`, `airPurifier`, `humidifier`, `dehumidifier`, `ventilation`, `radiatorValve`, `vacuumMop`, `mop`, `vacuumDock`, `fridge`, `microwave`, `dishwasher`, `dryer`, `coffeeMaker`, `kettle`, `waterHeater`, `waterFilter`, `irrigation`, `waterPump`, `waterValve`, `soilMoisture` |
+| 房間與家具 | 15 | `bed`, `coatRack`, `guestBed`, `sofa`, `storage`, `bath`, `kitchen`, `dining`, `office`, `garden`, `balcony`, `stairs`, `pool`, `toilet`, `floorPlan` |
+| 人物與生活狀態 | 17 | `avatar`, `cake`, `dog`, `graduation`, `male`, `female`, `profile`, `residentLong`, `residentShort`, `baby`, `child`, `olderAdult`, `residents`, `visitor`, `vacation`, `cat`, `paw` |
+| 活動與情境 | 20 | `dumbbell`, `book`, `leaf`, `water`, `sparkles`, `palette`, `run`, `sleep`, `heartRate`, `scale`, `medication`, `shoppingCart`, `trash`, `recycle`, `package`, `checklist`, `car`, `motorcycle`, `bicycle`, `mapPin` |
+| 連線與裝置 | 21 | `cpu`, `laptop`, `wifi`, `bluetooth`, `alarm`, `kioskStatus`, `router`, `accessPoint`, `ethernet`, `server`, `nas`, `database`, `memory`, `networkOffline`, `signal`, `phone`, `tablet`, `watch`, `printer`, `usb`, `sensor` |
+
 ### Generated vector icons
 
 The agent can draw original icons in the requested visual style. For example, a request for
@@ -592,10 +622,6 @@ the condition under which reproducing its behavior would require an additional c
 
 | Item | Reference | What the current contract cannot express fully | Definition to add in Phase 2 |
 | --- | --- | --- | --- |
-| F01 · Next event and calendar-day countdown | 001, 006 | A calendar can supply upcoming events. A waste-collection tile cannot select the next pickup of a given type or turn its date into “in 6 days.” | Specify event filters, ordering, tie-breaking, all-day and ongoing events, and the empty result. Subtract local calendar dates and refresh at local midnight, including across daylight-saving changes. |
-| F02 · Viewer name in greetings | 004, 005, 007 | The clock supplies a greeting and a literal can name one person. The same dashboard cannot personalize that name for each signed-in viewer. | Define a viewer-scoped display-name binding resolved at render time, a localized greeting with an optional name, and a generic fallback. Keep viewer identity out of the shared revision. |
-| F03 · Name a matching entity in a summary | 007 | A room can count open windows. A security tile cannot choose and name one of several open contacts without hard-coding a target. | Define filtered selection within authorized inputs, stable priority and tie-breaking, access to the selected display name and area, and wording for zero, one, or additional matches. Re-evaluate on state or permission changes. |
-| F04 · Relative step buttons | 006 | An absolute speed control does not define what the fan’s + and − buttons send when several speeds or repeated taps are possible. | Derive the next supported numeric step or adjacent advertised preset from the current target state. Clamp at either end, disable an impossible step, and serialize repeated presses or refresh a stale state before dispatch. Keep an in-flight press tied to its selected fan. |
 | F05 · Source of a gauge’s full scale | 008 | A liquid meter accepts a fixed range. Annual water consumption alone gives no meaningful full-scale value for the circle. | Allow an explicit owner target, a compatible rated capacity where applicable, or an authorized range binding. Specify units, precedence and out-of-range display. With an absent, zero or incompatible maximum, show the reading without a proportional fill. |
 | F06 · Phone-system shortcuts | 003 | Section 5 covers shortcuts to views or HA capabilities. An icon alone cannot establish that the viewing phone can toggle Wi-Fi, Bluetooth or alarms, or open a native app. | Decide which host-reported operations, if any, a companion client can expose. Distinguish opening settings from changing a setting. Define capability detection, consent, reported state and unavailable presentation in preview and publication. Retain the existing disabled behavior for unsupported targets. |
 | F07 · Bind a series item to a child component | 002, 003, 005 | A chart accepts a whole series. Independent weekday meters and a tile for tomorrow’s forecast need a way to address individual records as days roll over. | Define bounded repetition and single-item selection by local day or timestamp, stable keys, item field scope, chronological order and missing slots. Keep weekday labels aligned with their meters and distinguish a missing day from measured zero. |
@@ -603,9 +629,110 @@ the condition under which reproducing its behavior would require an additional c
 | F09 · Playback progress and seeking | 003 | Media exposes position and duration. A moving progress track needs a position timestamp and playback rules between player updates. A draggable track would also need explicit seek support. | Define position, observation time, playback rate, pause and track-change resets. For seek-capable players define units, bounds and confirmation from the player. Render a read-only or indeterminate track when seek or duration is unavailable. |
 | F10 · Consumption from cumulative meters | 001, 007, 008 | Dedicated usage sensors can supply totals directly. Summing samples of a cumulative electricity, oil-use or water counter cannot recover interval consumption reliably. | Define period increase from boundary readings or compatible Recorder statistics, including resets, gaps and partial periods. Use the configured local day or year and convert units after computing usage. Verify daily liters and annual cubic meters independently. |
 | F11 · Published hourly tariff series | 007 | A historical series covers recorded prices. If the electricity chart includes prices already published for later today, neither Recorder history nor a scalar current price supplies those bars. | Define a scoped timestamp/value/unit series for published tariff intervals, local-day selection, missing and repeated hours, and the boundary between observed and scheduled values. |
-| F12 · Power and brightness in one dimmer row | 004 | Separate switch and slider bindings exist. They leave the row’s label and fill ambiguous when a light is off but retains its last nonzero brightness. | Define a composite presentation with power-state precedence, brightness normalization, and a distinct unavailable state. Specify the zero endpoint and the effect of dragging from off for the capabilities advertised by the light. |
 | F13 · Independent readings on flow nodes | 001 | Signed edges define power direction and magnitude. A grid or home node may also need its own readings, including separate import and export figures inside the same circle. | Define typed reading slots on a node, each with binding, unit, sign convention, label and missing state. Distinguish a measured node value from a sum of incident edges so the same power is counted once. |
 | F14 · Tank level to volume | 008 | If only the individual tanks’ millimeter readings are supplied, the aggregate oil liters and percent cannot be derived from level alone. | Specify when to use a published volume sensor and when a declared per-tank calibration or level-to-volume table is available. Define units, valid range, capacity-weighted totals and missing-tank behavior. |
+
+### Implemented Phase 2 functional contracts
+
+#### F02 · Viewer name in greetings
+
+Set `viewerName: true` on a greeting clock, sensor greeting, or dark greeting. At render
+time read the active Home Assistant account’s display name from the signed-in client. Trim
+whitespace and fall back to the unpersonalized greeting if the name is blank, absent, or
+withdrawn. A greeting with no viewer binding keeps its previous behavior. Determine the
+greeting from the local hour in the configured HA zone with morning before 12:00, afternoon
+before 18:00, and evening thereafter. Support English, Dutch, German, and Traditional
+Chinese, with English for unsupported languages. Render the name as plain text. Re-evaluate
+on viewer-context changes and the clock tick. Keep viewer identity out of documents, exports,
+provider inputs, and shared subscription snapshots.
+
+Accept when two viewers of the same revision see their own name, a missing name produces
+a generic greeting, and a context change removes the old name. Preview and publication use
+the same client runtime context and send no device command.
+
+#### F04 · Relative step buttons
+
+Use `stepButtons: true` on a numeric slider or enum select to show minus and plus with
+a live readout. The kiosk’s existing `kioskSteps: true` uses the same behavior. For a numeric
+range, choose the nearest strictly higher or lower supported value, including the upper
+endpoint for a fan with a partial final step. For enum controls, step through the currently
+advertised order without wrapping. Disable the impossible direction at a boundary and both
+directions when reading or control is unavailable. Keep the buttons keyboard reachable.
+
+Preview moves an isolated value, announces **Simulated**, and makes zero device calls.
+A published press targets one declared action and direction. The server checks the current
+published revision, scope, permissions and capability, takes a lock for that entity, and
+derives the target from a fresh HA reading. It waits for HA to confirm the new reading before
+advancing a queued press. Bound the pending queue, stop it on failure or unavailable state,
+and clear unsent presses on view change or revocation. A request already in flight remains
+bound to the original action. A step at a boundary does not dispatch a service.
+
+Accept rapid +/− presses, discrete and decimal steps, off-grid readings, enum boundaries,
+withdrawn permissions, tab changes, and stale or unconfirmed values with no extra dispatch.
+
+#### F12 · Power and brightness in one dimmer row
+
+A brightness slider may name `dimmerPowerId`, a live Boolean power binding for the same
+light. An optional `dimmerToggleId` names that light’s approved Boolean power action and puts
+a native toggle in the same row. An existing paired power control can serve the row without
+this optional action. Require the brightness slider to bind the same light’s normalized
+0–100 percent reading and use its approved brightness operation. Keep a non-dimmable light
+as a power control only.
+
+Power off overrides retained brightness and shows **Off** with zero fill. If power is
+unknown or denied show **Unavailable** and disable control. If power is on but brightness
+is unknown, keep the available power toggle and show an unavailable level. Committing zero
+turns the light off. Committing a positive level from off turns it on at that level in one
+HA command. Treat a drag as local until committed, preserve native keyboard and pointer
+operation, and let authoritative readings settle the published display. Preview updates
+both indications locally and announces **Simulated** with zero service calls.
+
+Accept a retained level while off, a dim from off, the zero endpoint, missing levels,
+read and control revocation, and no change to adjacent lights.
+
+#### F01 · Next matching event and local-day countdown
+
+A live `calendar_event` binding may include `eventFilter: { contains, days? }`. Match the
+trimmed title using a Unicode-normalized, case-insensitive literal substring of 1–80
+characters. Query one approved calendar for overlapping events from now through the next
+60 local days by default. Allow horizons from 1 through 90 days. Include an ongoing event
+until its exclusive end. Use the HA zone for date-only and naive timestamps. Choose by
+start instant, then end instant, then normalized title and original title. Return only the
+selected title and its start plus the nonnegative difference between local dates. Calendar-day
+arithmetic works across daylight-saving boundaries. Distinguish no matching event from
+unavailable data. Treat ongoing events as **Today**.
+
+Use `calendarCountdown: true` on a value card bound to that filtered result. Recheck on
+calendar changes, a bounded periodic refresh and local midnight. Cancel outstanding rendering
+on unmount and clear results upon revocation. Refresh and selection are read-only in both
+modes. Check current access again after fetching calendar data.
+
+Accept skipping an earlier nonmatching event, stable ties, all-day and ongoing events,
+spring and autumn time changes, local midnight refresh, empty and unavailable states,
+and no disclosure after access is withdrawn. The prompt form accepts
+`calendar_contains="GFT"` for an approved calendar, with `calendar=calendar.example`
+to disambiguate when several are approved.
+
+#### F03 · Select and name one matching entity
+
+A `selectMatching` derived binding accepts 1–16 distinct live Boolean or enum entity
+bindings with a same-type literal `match` and an empty unit. Input order is priority.
+The generator sorts eligible entity IDs for stable priority and can place a named authorized
+`prefer=domain.entity` first. At runtime evaluate only visible, ready inputs. Return only the
+first match’s current approved display name and area together with the number of matches.
+The visible name may fall back to the entity ID if its display name is blank. Never include
+unselected or inaccessible names or areas in the result.
+
+A value card shows **No matches** when visible inputs are ready and no match exists, the
+selected name and optional area for one match, and **+N more** for additional matches.
+When no ready authorized input exists show **Unavailable**. Re-evaluate on state, scope,
+and permission changes. This is a read-only summary in preview and publication.
+
+Accept ordered selection among two or more matches, clearing the chosen name on
+revocation or state change, and never including denied inputs in the count. A prompt
+requesting a matching summary of open contacts uses authorized door and window contacts
+and leaves the existing numeric count recipe available. A matching summary can use another
+scoped Boolean or enum field through `match_field=hvac_mode match_value=cool`.
 
 ### UI detail gaps
 
@@ -638,7 +765,7 @@ validated hex paint. Charts use a 320 × 112 SVG coordinate space by default. An
 | U08 | Bar chart `barTrack` accepts `trackWidth` and `fillWidth` (0.1–1 of a bucket, defaults 0.78 and 0.56), `trackRadius`, `fillRadius` (0–10, defaults 4 and 3), `gap` (0–0.5 of a bucket, default 0.1) and `color` (theme muted paint). The gap limits both widths. Segment meter `segmentStyle` accepts `heights` (one 0.15–1 entry per segment, default equal), `gap` (0–12 CSS px, default 5), and `active` / `inactive` paints (existing meter colors). | Tracks use a shared plot extent, including missing buckets. Center the bars over their tracks. Segments with a style align to the bottom in a horizontal meter, or to the leading edge in a vertical meter. The segments keep a compact width as the card grows. Keep the existing value-to-segment-count rule. |
 
 For U02, this scope includes only selecting existing rendered samples from F08. It adds no
-new binding, statistic, or arbitrary per-item text. F01–F14 otherwise remain deferred.
+new binding, statistic, or arbitrary per-item text. F05–F11 and F13–F14 remain outside the first functional batch, apart from the scoped features documented below.
 The generator maps natural-language detail requests to these fields. The live layout
 stage identifies a planned node by ID and can select a named preset in `uiDetails` or
 set an exact presentation field in `uiOverrides` with the field's JSON value. Overrides
@@ -743,8 +870,8 @@ roles follow the prior section. For the rest of the board use `home1`, `home2`,
 `ev_kwh`, `trace`, `solar`, `grid`, `car`, `battery`, `house`, `peak`,
 `average`, `event1`–`event5`, `light1`–`light6` and `door1`–`door3`.
 Slots are explicit and respect normal read/control permissions. A sample
-calendar or address stays inside the isolated fixture. Broader F01 scheduling
-and other unrelated Phase 2 behavior remain in their original scope.
+calendar or address stays inside the isolated fixture. A filtered calendar card uses the
+F01 contract independently of the preset’s existing calendar display.
 
 Acceptance at 1280 × 720 measures the full frame, banner, both rows, at-rest
 icon proportions, labels, chart and topology. Verify preview simulation,

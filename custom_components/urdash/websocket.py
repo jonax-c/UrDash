@@ -17,6 +17,7 @@ from .contract import Problem
 from .devices import action_ready, catalog, permitted, service_call
 from .history import read_history
 from .images import remove_images
+from .phase_two_runtime import calendar_result, relative_action
 from .projection import project_view
 from .projects import access, find_revision
 from .weather_series import read_forecast
@@ -67,6 +68,13 @@ COMMANDS = {
     "dashboard/subscribe": {**PID, "preview": bool},
     "dashboard/history": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
     "dashboard/details": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
+    "dashboard/calendar": {**PID, "preview": bool, "revisionId": ID, "bindingId": ID},
+    "actions/step": {
+        **PID,
+        "revisionId": ID,
+        "actionId": ID,
+        "direction": vol.In(("up", "down")),
+    },
     "actions/prepare": {
         **PID,
         "revisionId": ID,
@@ -316,6 +324,8 @@ async def dispatch(hass, conn, msg):
             "dashboard/subscribe",
             "dashboard/history",
             "dashboard/details",
+            "dashboard/calendar",
+            "actions/step",
         ),
     )
     if name == "projects/get":
@@ -382,6 +392,10 @@ async def dispatch(hass, conn, msg):
     if name == "dashboard/subscribe":
         subscribe(hass, conn, msg, projects, runtime["watches"])
         return None
+    if name == "dashboard/calendar":
+        return await calendar_result(hass, projects.records, user, msg)
+    if name == "actions/step":
+        return await relative_action(hass, conn, runtime, msg)
     if name in ("dashboard/history", "dashboard/details"):
         revision = msg["revisionId"]
         pointer = "draft" if msg["preview"] else "published"

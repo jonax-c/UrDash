@@ -1,0 +1,9 @@
+{
+  "domain": "urdash_calendar_fixture",
+  "name": "UrDash calendar fixture",
+  "version": "1.0.0",
+  "dependencies": [
+    "calendar"
+  ],
+  "codeowners": []
+}

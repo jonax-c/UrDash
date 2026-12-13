@@ -12,14 +12,16 @@ CONVERSIONS = (
     {"L": (1, 0), "m³": (1000, 0)},
 )
 REDUCERS = {"sum": sum, "mean": fmean, "min": min, "max": max}
-MATCHING = ("countMatching", "anyMatching")
+MATCHING = ("countMatching", "anyMatching", "selectMatching")
 RATIOS = ("ratio", "percentage")
 OPERATIONS = (*REDUCERS, *MATCHING, *RATIOS, "convert")
 
 
 def binding_type(binding):
     if binding["source"] == "derived":
-        return "boolean" if binding["operation"] == "anyMatching" else "number"
+        return {"anyMatching": "boolean", "selectMatching": "text"}.get(
+            binding["operation"], "number"
+        )
     return CONTRACT["fieldTypes"].get(binding["field"])
 
 
@@ -64,6 +66,13 @@ def validate_recipes(bindings):
         for ref in inputs:
             walk(ref)
         types = {binding_type(bindings[ref]) for ref in inputs}
+        if operation == "selectMatching":
+            require(
+                all(bindings[ref]["source"] == "entity" for ref in inputs)
+                and len({bindings[ref]["entityId"] for ref in inputs}) == len(inputs),
+                path + ".inputs",
+                "Select from distinct live entities",
+            )
         if operation in MATCHING:
             match = binding.get("match")
             require(unit == "", path + ".unit", "Expected a unitless result")
@@ -134,7 +143,27 @@ def evaluate(binding, inputs):
     return {"status": "unavailable"}
 
 
-def add_summaries(bindings, values):
+def select_matching(binding, bindings, values, capabilities):
+    ready = [
+        ref
+        for ref in binding["inputs"]
+        if values.get(ref, {}).get("status") == "ready"
+        and bindings[ref]["entityId"] in capabilities
+    ]
+    if not ready:
+        return {"status": "unavailable"}
+    matches = [ref for ref in ready if values[ref]["value"] == binding["match"]]
+    result = {"status": "ready", "value": "", "unit": "", "matches": len(matches)}
+    if matches:
+        entity = bindings[matches[0]]["entityId"]
+        cap = capabilities[entity]
+        result["value"] = (cap.get("label", "").strip() or entity)[:160]
+        if area := cap.get("area"):
+            result["area"] = area[:80]
+    return result
+
+
+def add_summaries(bindings, values, capabilities=None):
     inspected = set()
 
     def resolve(key):
@@ -145,9 +174,14 @@ def add_summaries(bindings, values):
         ):
             inspected.add(key)
             binding = bindings[key]
-            inputs = [resolve(ref) for ref in binding["inputs"]]
-            if all(item is not None for item in inputs):
-                values[key] = evaluate(binding, inputs)
+            if binding["operation"] == "selectMatching":
+                values[key] = select_matching(
+                    binding, bindings, values, capabilities or {}
+                )
+            else:
+                inputs = [resolve(ref) for ref in binding["inputs"]]
+                if all(item is not None for item in inputs):
+                    values[key] = evaluate(binding, inputs)
         return values.get(key)
 
     for key, binding in bindings.items():

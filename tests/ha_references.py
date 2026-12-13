@@ -786,6 +786,11 @@ async def verify_references(
     await qa.invoke(dimmer, "set_brightness", 10)
     updates = await qa.update(qa.binding(dimmer, field="brightness"), 10)
     assert qa.binding(sconce, field="power") not in updates
+    await qa.invoke(dimmer, "set_brightness", 0)
+    changes = await qa.update(qa.binding(dimmer, field="power"), False)
+    assert qa.binding(sconce, field="power") not in changes
+    await qa.invoke(dimmer, "set_brightness", 10)
+    await qa.update(qa.binding(dimmer, field="brightness"), 10)
     await qa.invoke(sconce, "set_power", True)
     updates = await qa.update(qa.binding(sconce, field="power"), True)
     assert qa.binding(dimmer, field="brightness") not in updates
@@ -981,6 +986,25 @@ async def verify_references(
             await qa.invoke(fan, "set_speed", speed)
             changes = await qa.update(qa.binding(fan, field="speed"), speed)
             assert qa.binding(other, field="speed") not in changes
+    aid = next(
+        key
+        for key, action in qa.doc["actions"].items()
+        if action["entityId"] == kitchen and action["operation"] == "set_speed"
+    )
+    step = {**qa.context, "actionId": aid}
+    await viewer.request(
+        "urdash/actions/step", **step, direction="up", error="not_found"
+    )
+    ref = qa.binding(kitchen, field="speed")
+    for direction, percent in (("up", 11), ("up", 12), ("down", 11), ("down", 10)):
+        assert await owner.request(
+            "urdash/actions/step", **step, direction=direction
+        ) == {
+            "status": "accepted",
+            "value": percent,
+        }
+        changes = await qa.update(ref, percent)
+        assert qa.binding(bedroom, field="speed") not in changes
     lamp, bath = roles["other_light"], roles["bath"]
     for desired in (True, False):
         await qa.invoke(lamp, "set_switch_power", desired)

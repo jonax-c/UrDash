@@ -4310,3 +4310,18 @@ summary.wide-volume-summary::-webkit-details-marker {
 [data-utilities-board][data-profile="phone"] [data-appearance="utilitiesEquipment"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-utilities-board][data-profile="phone"] [data-appearance="utilitiesCentral"] { padding-inline: 14px; }
 [data-utilities-board][data-profile="phone"] [data-appearance="utilitiesTemperatures"] .dark-card-icon { position: static; }
+
+.dimmer-row:has(button) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .25rem .75rem;
+  align-items: center;
+}
+.dimmer-row > strong { grid-column: 1 / -1; }
+.dimmer-row > input { grid-column: 1 / -1; }
+.dimmer-row > input:enabled {
+  background: linear-gradient(to right, var(--accent) var(--dimmer-level), #d3dfdb var(--dimmer-level));
+  border-radius: 999px;
+}
+.relative-stepper button { min-width: 44px; min-height: 44px; margin-inline-end: .35rem; }
+:is(.relative-stepper, .kiosk-stepper) button[aria-disabled="true"] { opacity: .55; }

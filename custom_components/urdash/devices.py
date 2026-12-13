@@ -1,6 +1,6 @@
 """Allowlisted readings and current Home Assistant operation constraints."""
 
-from math import isclose, isfinite
+from math import floor, isclose, isfinite
 from zoneinfo import ZoneInfo
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
@@ -96,7 +96,7 @@ def control_definitions(state):
         if flags & Fan.SET_SPEED:
             reported_step = number(attrs.get("percentage_step"))
             step = reported_step if reported_step and 0 < reported_step <= 100 else 1
-            defs["set_speed"] = {**PERCENT, "step": step}
+            defs["set_speed"] = {**PERCENT, "step": step, "partialEndpoint": True}
         if flags & Fan.OSCILLATE:
             defs["set_oscillation"] = {}
     elif domain == "climate":
@@ -403,7 +403,13 @@ def service_call(action, value, limits=None):
                                 "invalid_input",
                                 "This operation expects a whole-number percentage.",
                             )
-                        value = round(value)
+                        value = (
+                            floor(value + 0.5)
+                            if operation == "set_speed"
+                            else round(value)
+                        )
+                    if operation == "set_brightness" and value == 0:
+                        return "turn_off", data
                     return name, {**data, parameter: value}
     raise Problem(
         "invalid_input", "Input does not match this operation or its current limits."

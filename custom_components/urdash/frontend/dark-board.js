@@ -1,4 +1,5 @@
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
+import { greetingText, greetingWithName } from "./phase-two.js";
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -52,7 +53,7 @@ export function decorateDarkGroup(container) {
   row.append(heading, marks);
 }
 
-export function darkCard(card, node, locale, timeZone, read, bind, dispose) {
+export function darkCard(card, node, locale, timeZone, read, bind, dispose, readViewer, watchViewer) {
   card.className = "dark-overview-card";
   card.dataset.darkDisplay = node.display ?? "card";
   card.dataset.darkTone = node.tone ?? "neutral";
@@ -78,11 +79,14 @@ export function darkCard(card, node, locale, timeZone, read, bind, dispose) {
   if (node.display === "greeting") {
     const format = new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone });
     const update = () => {
-      const hours = Number(format.format(new Date()));
+      const now = new Date(), hours = Number(format.format(now));
       const greeting = hours < 12 ? "Good morning" : hours < 18 ? "Good afternoon" : "Good evening";
-      heading.textContent = node.label === "Home" ? greeting : greeting + ", " + node.label;
+      heading.textContent = node.viewerName
+        ? greetingWithName(greetingText(now, locale, timeZone), readViewer(), locale)
+        : node.label === "Home" ? greeting : greeting + ", " + node.label;
     };
     update();
+    watchViewer?.(update);
     const timer = setInterval(update, 60000);
     dispose(() => clearInterval(timer));
   }

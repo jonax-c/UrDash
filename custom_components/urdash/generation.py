@@ -16,6 +16,7 @@ from .dark_board import dark_board
 from .energy_board import energy_board
 from .icon_catalog import ICON_REQUEST, add_bundled_icons
 from .kiosk_board import kiosk_board
+from .phase_two import add_features
 from .reference_tiles import assemble, assignments
 from .sculpted_board import sculpted_board
 from .sensor_history_board import sensor_history_board
@@ -124,6 +125,12 @@ def media_state_icons(media, bindings, assets):
 
 
 def fixture_document(project, catalog):
+    doc, diagnostics = _fixture_document(project, catalog)
+    add_features(doc, project["brief"], catalog, diagnostics)
+    return doc, diagnostics
+
+
+def _fixture_document(project, catalog):
     if not catalog:
         raise Problem(
             "capability_unavailable",

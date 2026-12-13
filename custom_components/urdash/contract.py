@@ -334,7 +334,11 @@ def validate(doc, catalog):
                     item,
                     path,
                     ("source", "entityId", "field", *extras),
-                    ("mode",) if source == "history" else (),
+                    ("mode",)
+                    if source == "history"
+                    else ("eventFilter",)
+                    if source == "entity"
+                    else (),
                 )
             else:
                 record(item, path, ("entityId", "operation", "input"))
@@ -352,6 +356,16 @@ def validate(doc, catalog):
                     path + ".field",
                     "Unsupported reading",
                 )
+                if "eventFilter" in item:
+                    from .phase_two import validate_event_filter
+
+                    require(
+                        entity.startswith("calendar.")
+                        and item["field"] == "calendar_event",
+                        path + ".eventFilter",
+                        "Expected a live calendar event",
+                    )
+                    validate_event_filter(item["eventFilter"], path + ".eventFilter")
                 if item["source"] == "forecast":
                     require(
                         entity.startswith("weather.")
@@ -484,6 +498,7 @@ def validate(doc, catalog):
     from .icon_catalog import ICONS as BUNDLED_ICONS
     from .kiosk_board import APPEARANCES as KIOSK_APPEARANCES
     from .kiosk_board import TAB_APPEARANCES, validate_kiosk
+    from .phase_two import validate_features
     from .reference_tiles import FIELDS as TILE_FIELDS
     from .reference_tiles import validate_environment, validate_tile
     from .sculpted_board import APPEARANCES as SCULPTED_APPEARANCES
@@ -583,6 +598,14 @@ def validate(doc, catalog):
             ("id", "type", *required),
             (
                 *extra,
+                *{
+                    "clock": ("viewerName",),
+                    "sensorGreeting": ("viewerName",),
+                    "darkCard": ("viewerName",),
+                    "slider": ("stepButtons", "dimmerPowerId", "dimmerToggleId"),
+                    "select": ("stepButtons",),
+                    "value": ("calendarCountdown",),
+                }.get(kind, ()),
                 *FIELDS.get(kind, ()),
                 *TILE_FIELDS.get(kind, ()),
                 *(("bundledIcon",) if kind in ICON_NODE_TYPES else ()),
@@ -591,6 +614,7 @@ def validate(doc, catalog):
             ),
         )
         validate_presentation(node, path)
+        validate_features(node, path, doc["bindings"], doc["actions"])
         if "bundledIcon" in node:
             icon = node["bundledIcon"]
             require(

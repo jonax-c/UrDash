@@ -33,9 +33,16 @@ def project_view(hass, records, pid, user, preview):
         if b["source"] in ("history", "forecast"):
             values[key] = {"status": "loading"}
         elif entity in caps and b["field"] in caps[entity]["fields"]:
-            values[key] = reading(hass, entity, b["field"])
+            reading_value = reading(hass, entity, b["field"])
+            if "eventFilter" in b:
+                # The unfiltered title is not part of this binding's public result.
+                reading_value = {
+                    "status": reading_value["status"],
+                    "version": hass.states.get(entity).last_updated.isoformat(),
+                }
+            values[key] = reading_value
 
-    add_summaries(doc["bindings"], values)
+    add_summaries(doc["bindings"], values, caps)
 
     for key, a in doc["actions"].items():
         entity = a["entityId"]
@@ -117,6 +124,8 @@ def project_view(hass, records, pid, user, preview):
         ):
             if result.get(key) not in values:
                 result.pop(key, None)
+        if result.get("dimmerToggleId") not in actions:
+            result.pop("dimmerToggleId", None)
         if "actionId" in node and node["actionId"] not in actions:
             if any(
                 key in node for key in ("controlIcon", "kioskActionIcon", "kioskPill")
@@ -131,6 +140,9 @@ def project_view(hass, records, pid, user, preview):
             if "switchTile" not in node:
                 result["type"] = "value"
                 result.pop("kioskSteps", None)
+                result.pop("stepButtons", None)
+                result.pop("dimmerPowerId", None)
+                result.pop("dimmerToggleId", None)
             del result["actionId"]
         if (tile := result.get("switchTile")) and tile.get(
             "captionBindingId"

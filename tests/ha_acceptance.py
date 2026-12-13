@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 import secrets
+import shutil
 import signal
 import socket
 import sys
@@ -339,6 +340,7 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         await verify_images(owner, viewer_token, user, session, url, headers)
         await verify_kiosk(owner, viewer, user, session, url, headers)
         await verify_provider_options(owner, session, url, headers)
+        await verify_phase_two(owner, viewer, user, session, url, headers)
         evidence = await verify_references(
             owner,
             viewer,
@@ -1151,6 +1153,73 @@ async def verify_provider_options(owner, session, url, headers):
         await wait_for_provider("deterministic")
 
 
+async def verify_phase_two(owner, viewer, viewer_id, session, url, headers):
+    contacts = ["binary_sensor.phase_two_a", "binary_sensor.phase_two_b"]
+
+    async def contact(entity, label, value):
+        await post(
+            session,
+            url + "/api/states/" + entity,
+            headers=headers,
+            json={
+                "state": value,
+                "attributes": {"friendly_name": label, "device_class": "window"},
+            },
+        )
+
+    await contact(contacts[0], "First window", "on")
+    await contact(contacts[1], "Preferred window", "on")
+    project = await owner.request(
+        "urdash/projects/create",
+        title="Phase 2 fixture",
+        brief='Greeting for the signed-in viewer, calendar_contains="GFT", matching summary of open contacts prefer=binary_sensor.phase_two_b.',
+        scope=["calendar.urdash_collection", *contacts],
+    )
+    pid = {"projectId": project["projectId"]}
+    job = await wait_job(owner, pid, expectedVersion=1)
+    assert job["status"] == "completed", job.get("diagnostic")
+    revision = {**pid, "revisionId": job["revisionId"]}
+    fields = {**revision, "bindingId": "filtered_event"}
+    proposed = await owner.request("urdash/dashboard/calendar", **fields, preview=True)
+    assert proposed["title"] == "GFT pickup" and proposed["days"] in (1, 2)
+    assert set(proposed) == {"title", "days", "status", "startsAt"}
+    await owner.request(
+        "urdash/publication/publish",
+        **revision,
+        expectedVersion=2,
+        operationId="phase-two",
+    )
+    result = await owner.request("urdash/dashboard/calendar", **fields, preview=False)
+    assert result == proposed
+    owner.events.clear()
+    await owner.request("urdash/dashboard/subscribe", **pid, preview=False)
+    subscription = owner.mid
+    shot = await owner.event("snapshot")
+    assert shot["values"]["named_contact"]["value"] == "Preferred window"
+    assert shot["values"]["named_contact"]["matches"] == 2
+    assert "Paper collection" not in json.dumps(shot["values"]["filtered_event"])
+    assert "M1 Owner" not in json.dumps(shot["document"])
+    await contact(contacts[1], "Preferred window", "off")
+    update = await owner.event("update")
+    assert update["values"]["named_contact"]["value"] == "First window"
+    assert update["values"]["named_contact"]["matches"] == 1
+    await owner.request("unsubscribe_events", subscription=subscription)
+    await viewer.request(
+        "urdash/dashboard/calendar", **fields, preview=False, error="not_found"
+    )
+    await owner.request(
+        "urdash/projects/share", **pid, expectedVersion=3, viewers=[viewer_id]
+    )
+    await owner.request("urdash/projects/share", **pid, expectedVersion=4, viewers=[])
+    await viewer.request(
+        "urdash/dashboard/calendar", **fields, preview=False, error="not_found"
+    )
+    print(
+        "PASS Phase 2 filtered HA calendar, private viewer configuration, named contacts and project revocation",
+        flush=True,
+    )
+
+
 async def main(port, capture_ready, host, approved_photos, evidence_dir):
     with tempfile.TemporaryDirectory(prefix="urdash-m1-") as tmp:
         folder = Path(tmp)
@@ -1166,7 +1235,14 @@ async def main(port, capture_ready, host, approved_photos, evidence_dir):
             .replace("server_port: 18123", f"server_port: {port}")
             .replace("server_host: 127.0.0.1", f"server_host: {host}")
         )
-        (folder / "configuration.yaml").write_text(config)
+        shutil.copytree(
+            ROOT / "tests/ha/urdash_calendar_fixture",
+            folder / "custom_components/urdash_calendar_fixture",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        (folder / "configuration.yaml").write_text(
+            config + "\nurdash_calendar_fixture:\n"
+        )
         async with ClientSession(timeout=ClientTimeout(total=40)) as session:
             await run(
                 folder,

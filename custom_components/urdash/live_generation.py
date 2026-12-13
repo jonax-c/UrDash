@@ -492,8 +492,9 @@ def build_document(source, plan, proposal, slots, catalog, brief):
                         and binding["entityId"] in weather_variants
                     ):
                         member["variants"] = weather_variants[binding["entityId"]]
-                if action_id := member.get("actionId"):
-                    actions[action_id] = source["actions"][action_id]
+                for action_id in (member.get("actionId"), member.get("dimmerToggleId")):
+                    if action_id:
+                        actions[action_id] = source["actions"][action_id]
         views.append(
             {
                 "id": fixed_views[order[0]]["id"] if fixed_views else key,

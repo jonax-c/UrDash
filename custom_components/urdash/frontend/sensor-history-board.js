@@ -1,5 +1,6 @@
 import { resolveWeather } from "./graphics.js";
 import { bundledTileIcon } from "./status-tiles.js";
+import { greetingText } from "./phase-two.js";
 
 function clockFormat(locale, timeZone, padded) {
   return new Intl.DateTimeFormat(locale, {
@@ -33,7 +34,7 @@ export function sensorPageChrome(nav, locale, timeZone, dispose) {
   return edge;
 }
 
-export function sensorGreeting(node, locale, timeZone, read, bind, dispose) {
+export function sensorGreeting(node, locale, timeZone, read, bind, dispose, readViewer, watchViewer) {
   const tile = document.createElement("section");
   tile.className = "sensor-greeting";
   const greeting = document.createElement("p");
@@ -47,11 +48,8 @@ export function sensorGreeting(node, locale, timeZone, read, bind, dispose) {
   degrees.className = "sensor-greeting-degrees";
   const label = document.createElement("span");
   greeting.append(label);
-  if (node.name) {
-    const name = document.createElement("strong");
-    name.textContent = node.name;
-    greeting.append(name);
-  }
+  const name = document.createElement("strong");
+  if (node.name || node.viewerName) greeting.append(name);
   conditions.append(icon, degrees);
   tile.append(greeting, clock, date, conditions);
   const format = clockFormat(locale, timeZone, true);
@@ -60,7 +58,12 @@ export function sensorGreeting(node, locale, timeZone, read, bind, dispose) {
   const updateTime = () => {
     const now = new Date();
     const hour = Number(hours.format(now));
-    label.textContent = (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") + (node.name ? "," : "");
+    const displayName = node.viewerName ? readViewer() : node.name;
+    const welcome = node.viewerName ? greetingText(now, locale, timeZone)
+      : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    label.textContent = welcome + (displayName ? locale?.startsWith("zh") && node.viewerName ? "，" : "," : "");
+    name.textContent = displayName || "";
+    name.hidden = !displayName;
     clock.dateTime = now.toISOString();
     clock.textContent = format.format(now);
     date.textContent = weekday.format(now);
@@ -94,6 +97,7 @@ export function sensorGreeting(node, locale, timeZone, read, bind, dispose) {
   updateTime();
   updateWeather();
   for (const key of [node.bindingId, node.temperatureId]) if (key) bind(key, updateWeather);
+  watchViewer?.(updateTime);
   const timer = setInterval(updateTime, 15000);
   dispose(() => clearInterval(timer));
   return tile;

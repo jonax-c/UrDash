@@ -452,12 +452,17 @@ for (const fixture of report.cases) {
     assert.match(styles, /button\[data-variant="kioskNeutral"\] \{\s*background: #fff/);
     await mediaButtons[0].onclick();
     assert.deepEqual(calls.at(-1), [snapshot.revisionId, nodes.get("kiosk_player_pause").actionId, null]);
+    const replies = new Map();
+    dashboard.relativeStep = (rev, action, direction) => {
+      calls.push([rev, action, direction]);
+      return new Promise((resolve) => replies.set(action, resolve));
+    };
     step(cool).focus();
     step(cool).click();
     await wait();
     assert.equal(document.activeElement, step(cool));
-    assert.deepEqual(calls.at(-1), [snapshot.revisionId, coolControl.actionId, 11]);
-    assert.equal(step(cool).getAttribute("aria-disabled"), "true");
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, coolControl.actionId, "up"]);
+    step(cool).click(); // Queue one more press, then switch away before it is sent.
     cool.focus();
     cool.onkeydown(new env.KeyboardEvent("keydown", { key: "ArrowRight" }));
     assert.equal(document.activeElement, pure);
@@ -465,12 +470,16 @@ for (const fixture of report.cases) {
     assert.equal(readout(pure).textContent, "30");
     step(pure).click();
     await wait();
-    assert.deepEqual(calls.at(-1), [snapshot.revisionId, pureControl.actionId, 31]);
+    assert.deepEqual(calls.at(-1), [snapshot.revisionId, pureControl.actionId, "up"]);
     apply({ [coolControl.bindingId]: { status: "ready", value: 11, unit: "%" } });
-    assert.equal(step(pure).getAttribute("aria-disabled"), "true");
+    replies.get(coolControl.actionId)({ status: "accepted", value: 11 });
+    await wait();
+    assert.equal(calls.filter(([, action]) => action === coolControl.actionId).length, 1);
     assert.equal(readout(cool).textContent, "11");
     assert.equal(fanStatus(cool).textContent, "Ein · 11");
     apply({ [pureControl.bindingId]: { status: "unavailable" } });
+    replies.get(pureControl.actionId)({ status: "at_limit", value: 30 });
+    await wait();
     assert.equal(readout(pure).textContent, "Unavailable");
     assert.equal(step(pure).getAttribute("aria-disabled"), "true");
 

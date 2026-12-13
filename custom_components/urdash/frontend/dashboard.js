@@ -16,6 +16,7 @@ import { utilitiesChrome, utilitiesRail } from "./utilities-board.js";
 import { kioskHeader, kioskDetails } from "./kiosk-board.js";
 import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
 import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
+import { greetingText, greetingWithName, nextRelative, watchCountdown } from "./phase-two.js";
 
 export function el(tag, text) {
   const node = document.createElement(tag);
@@ -64,11 +65,23 @@ export class Dashboard {
     this.motionPaused = false;
     this.charts = [];
     this.selectedTabs = new Map();
-    this.detailClosers = new Map();
+    this.panelClosers = new Map();
+    this.viewerListeners = new Set();
+    this.previewDimmerLevels = new Map();
+    this.viewerName = "";
     this.observer = new ResizeObserver(([entry]) =>
       this.resize(entry.contentRect.width),
     );
     this.observer.observe(host);
+  }
+  setViewerName(name) {
+    const current = typeof name === "string" ? name.trim().slice(0, 160) : "";
+    if (this.viewerName === current) return;
+    this.viewerName = current;
+    this.viewerListeners.forEach((update) => update());
+  }
+  watchGreeting(node, update) {
+    if (node.viewerName) this.viewerListeners.add(update);
   }
   dispose() {
     this.observer.disconnect();
@@ -127,7 +140,9 @@ export class Dashboard {
     this.icons = [];
     this.charts.forEach((dispose) => dispose());
     this.charts = [];
-    this.detailClosers.clear();
+    this.panelClosers.clear();
+    this.viewerListeners.clear();
+    this.previewDimmerLevels.clear();
   }
   showView(id) {
     this.view = id;
@@ -308,7 +323,8 @@ export class Dashboard {
         };
       }
       return darkCard(card, node, this.locale, this.timeZone, (id) => this.values[id],
-        (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
+        (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose),
+        () => this.viewerName, (update) => this.watchGreeting(node, update));
     }
     if (node.type === "kioskHeader")
       return kioskHeader(node, this.timeZone, (id) => this.values[id], (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
@@ -322,7 +338,8 @@ export class Dashboard {
       return wideRoom(node, this.locale, (id) => this.values[id], (id, update) => this.bind(id, update));
     if (node.type === "sensorGreeting")
       return sensorGreeting(node, this.locale, this.timeZone, (id) => this.values[id],
-        (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose));
+        (id, update) => this.bind(id, update), (dispose) => this.charts.push(dispose),
+        () => this.viewerName, (update) => this.watchGreeting(node, update));
     if (node.type === "sculptedHeader")
       return sculptedHeader(this.locale, this.timeZone, (dispose) => this.charts.push(dispose));
     if (node.type === "sculptedWeather") {
@@ -402,8 +419,9 @@ export class Dashboard {
         time.dateTime = now.toISOString();
         if (node.display === "greeting") {
           const hour = Number(hours.format(now));
-          clockText.textContent =
-            hour < 12
+          clockText.textContent = node.viewerName
+            ? greetingWithName(greetingText(now, this.locale, this.timeZone), this.viewerName, this.locale)
+            : hour < 12
               ? "Good morning"
               : hour < 18
                 ? "Good afternoon"
@@ -411,6 +429,7 @@ export class Dashboard {
         } else clockText.textContent = format.format(now);
       };
       update();
+      this.watchGreeting(node, update);
       const clock = setInterval(update, 15000);
       this.charts.push(() => clearInterval(clock));
       return time;
@@ -418,6 +437,7 @@ export class Dashboard {
     if (node.type === "tabs" || node.type === "floorPlan") return this.tabs(node);
     if (node.type === "image") return this.image(node);
     if (node.type === "details") return this.details(node);
+    if (node.calendarCountdown) return this.calendarCountdown(node);
     if (node.type === "flow" && node.appearance === "energyTopology") {
       const tile = el("div");
       tile.className = "board-topology";
@@ -602,8 +622,10 @@ export class Dashboard {
     }
     if (node.readout) return this.readout(node);
     if (node.switchTile) return this.switchTile(node, parentAppearance);
+    if (node.stepButtons || node.kioskSteps) return this.relativeControl(node);
+    const dimmer = Boolean(node.dimmerPowerId);
     const card = el(
-      node.type === "value" || node.type === "meter" || node.kioskSteps ? "div" : "label",
+      node.type === "value" || node.type === "meter" || dimmer ? "div" : "label",
     );
     card.className = "tile";
     const out = el("span");
@@ -642,27 +664,33 @@ export class Dashboard {
     const slider = node.type === "slider";
     const volume = parentAppearance === "wideMediaControls" && wideVolumeControl(card, slider);
     const compactHumidity = parentAppearance === "wideBathroom";
-    const steps = node.kioskSteps ? [el("button", "+"), el("button", "−")] : null;
-    let stepTimeout, stepDisposed = false;
-    if (steps) {
-      card.classList.add("kiosk-stepper");
-      for (const [index, button] of steps.entries()) {
-        button.type = "button";
-        button.setAttribute("aria-label", node.label + (index ? " verringern" : " erhöhen"));
-      }
-      this.charts.push(() => {
-        stepDisposed = true;
-        clearTimeout(stepTimeout);
-      });
+    let dimmerTimeout, toggleBusy = false;
+    const powerButton = node.dimmerToggleId ? el("button", "Power") : null;
+    if (dimmer && !node.historyLevel) card.classList.add("dimmer-row");
+    if (powerButton) {
+      powerButton.type = "button";
+      powerButton.setAttribute("role", "switch");
+      powerButton.setAttribute("aria-label", node.label.replace(/ brightness$/, "") + " power");
+      card.append(powerButton);
     }
+    if (dimmer) this.charts.push(() => clearTimeout(dimmerTimeout));
     let input,
       dragging = false,
       pending = false,
       sliderValue = null;
     const update = () => {
       const data = this.values[node.bindingId];
-      const ready = data?.status === "ready";
-      const displayed = sliderValue ?? data?.value;
+      const power = this.values[node.dimmerPowerId];
+      const knownPower = power?.status === "ready" && typeof power.value === "boolean";
+      const pairedLevel = this.previewDimmerLevels.get(node.dimmerPowerId);
+      const chosenLevel = sliderValue ?? pairedLevel;
+      const shownPower = this.preview && chosenLevel !== undefined ? chosenLevel > 0 : power?.value;
+      const liveOff = dimmer && knownPower && shownPower === false
+        && (chosenLevel === undefined || this.preview && chosenLevel === 0);
+      const ready = dimmer
+        ? knownPower && (shownPower === false || data?.status === "ready" || this.preview && chosenLevel !== undefined)
+        : data?.status === "ready";
+      const displayed = liveOff ? 0 : chosenLevel ?? data?.value;
       let value = "Unavailable";
       if (ready) {
         value =
@@ -725,7 +753,20 @@ export class Dashboard {
         }
       }
       if (node.kioskPill) card.title = node.label + " · " + value;
-      if (steps && ready) value = String(displayed);
+      if (dimmer) {
+        value = !ready ? "Unavailable" : liveOff ? "Off" : Number.isFinite(displayed) ? displayed + "%" : "Unavailable";
+        card.style.setProperty("--dimmer-level", ready && Number.isFinite(displayed) ? displayed + "%" : "0%");
+        if (powerButton) {
+          powerButton.setAttribute("aria-checked", String(knownPower && shownPower === true));
+          powerButton.disabled = !knownPower || toggleBusy || pending
+            || this.controls?.[node.dimmerToggleId]?.enabled !== true;
+        }
+      }
+      if (ready && Number.isSafeInteger(data?.matches)) {
+        value = data.matches === 0 ? "No matches" : data.value
+          + (data.area ? " · " + data.area : "")
+          + (data.matches > 1 ? " · +" + (data.matches - 1) + " more" : "");
+      }
       if (node.sculptedTemperature && ready)
         value = formatTileValue(data, this.locale, { digits: 0, unit: "°", compactUnit: true });
       if (node.sculptedLevel) {
@@ -741,7 +782,7 @@ export class Dashboard {
         card.toggleAttribute("data-level-edit", sliderValue !== null);
         card.toggleAttribute("data-level-available", ready);
       }
-      if (ready && sliderValue !== null && !dragging) {
+      if (ready && chosenLevel !== undefined && !dragging) {
         const status = this.preview
           ? "Simulated"
           : pending
@@ -760,16 +801,11 @@ export class Dashboard {
         volume.output.textContent = text;
         volume.action.setAttribute("aria-label", text === "—" ? "Volume unavailable" : "Volume " + text);
       }
-      if (steps) out.dataset.live = String(ready && sliderValue === null);
       if (!input) return;
-      if (node.sculptedLevel || node.historyLevel) input.setAttribute("aria-valuetext", value);
+      if (node.sculptedLevel || node.historyLevel || dimmer) input.setAttribute("aria-valuetext", value);
       input.disabled =
-        !ready || (pending && !slider) || limits?.enabled === false;
-      if (steps) {
-        const blocked = input.disabled || pending || (!this.preview && sliderValue !== null);
-        steps[0].setAttribute("aria-disabled", String(blocked || displayed >= Number(input.max)));
-        steps[1].setAttribute("aria-disabled", String(blocked || displayed <= Number(input.min)));
-      }
+        !ready || (pending && !slider) || limits?.enabled === false
+        || (dimmer && (limits?.enabled !== true || toggleBusy));
       if (ready && !dragging) {
         if (node.type === "switch") input.checked = data.value;
         else input.value = displayed;
@@ -849,6 +885,8 @@ export class Dashboard {
               ? input.value
               : Number(input.value);
         if (slider) sliderValue = value;
+        if (this.preview && node.historyLevel && dimmer)
+          this.setPreviewDimmerLevel(node.dimmerPowerId, value);
         pending = !this.preview;
         update();
         try {
@@ -863,9 +901,9 @@ export class Dashboard {
         } finally {
           pending = false;
           update();
-          if (steps && !stepDisposed && !this.preview && sliderValue !== null) {
-            clearTimeout(stepTimeout);
-            stepTimeout = setTimeout(() => {
+          if (dimmer && card.isConnected && !this.preview && sliderValue !== null) {
+            clearTimeout(dimmerTimeout);
+            dimmerTimeout = setTimeout(() => {
               sliderValue = null;
               update();
             }, 3000);
@@ -873,28 +911,143 @@ export class Dashboard {
         }
       };
       card.append(input);
-      if (steps) {
-        input.hidden = true;
-        for (const [index, button] of steps.entries()) {
-          button.onclick = () => {
-            if (button.getAttribute("aria-disabled") === "true") return;
-            const next = Number(input.value) + (index ? -1 : 1) * Number(input.step);
-            input.value = Math.max(Number(input.min), Math.min(Number(input.max), Number(next.toPrecision(12))));
-            void input.onchange();
-          };
-        }
-        card.append(...steps);
-      }
     }
+    if (powerButton) powerButton.onclick = async () => {
+      if (powerButton.disabled) return;
+      const next = powerButton.getAttribute("aria-checked") !== "true";
+      const control = { actionId: node.dimmerToggleId, label: powerButton.getAttribute("aria-label") };
+      if (this.preview) {
+        const last = this.values[node.bindingId]?.value;
+        sliderValue = next ? (last > 0 ? last : 100) : 0;
+      }
+      toggleBusy = true;
+      update();
+      try {
+        await this.send(control, next);
+      } finally {
+        toggleBusy = false;
+        update();
+      }
+    };
     if (node.kioskSpeedId) this.bind(node.kioskSpeedId, update);
-    if (node.bindingId) this.bind(node.bindingId, () => {
-      if (steps) clearTimeout(stepTimeout);
+    const readLive = () => {
+      clearTimeout(dimmerTimeout);
+      if (this.preview && node.historyLevel && dimmer)
+        this.setPreviewDimmerLevel(node.dimmerPowerId, undefined);
       if (!dragging || this.values[node.bindingId]?.status !== "ready")
         sliderValue = null;
       update();
-    });
+    };
+    if (node.bindingId) this.bind(node.bindingId, readLive);
+    if (node.dimmerPowerId) this.bind(node.dimmerPowerId, readLive);
+    if (this.preview && node.historyLevel && dimmer) {
+      this.bind("preview:" + node.dimmerPowerId, () => {
+        sliderValue = null;
+        update();
+      });
+    }
     update();
     return volume ? volume.control : card;
+  }
+  relativeControl(node) {
+    const revision = this.revision;
+    const card = el("div"), output = el("span");
+    card.className = node.kioskSteps ? "tile kiosk-stepper" : "tile relative-stepper";
+    output.className = "reading-value";
+    const input = el(node.type === "select" ? "select" : "input");
+    input.hidden = true;
+    input.disabled = true;
+    input.setAttribute("aria-label", node.label);
+    if (node.type === "slider") input.type = "range";
+    const directions = ["up", "down"];
+    const buttons = ["+", "−"].map((symbol, i) => {
+      const button = el("button", symbol);
+      button.type = "button";
+      const verb = node.kioskSteps ? (i ? "verringern" : "erhöhen") : (i ? "decrease" : "increase");
+      button.setAttribute("aria-label", node.label + " " + verb);
+      return button;
+    });
+    card.append(el("strong", node.label), output, input, ...buttons);
+    const limits = this.controls?.[node.actionId];
+    const endpoint = Boolean(node.kioskSteps || limits?.partialEndpoint);
+    const waiting = [];
+    let alive = true, busy = false, local, settled;
+    const reading = () => this.values[node.bindingId];
+    const ready = () => reading()?.status === "ready" && limits?.enabled === true;
+    const displayed = () => local ?? settled ?? reading()?.value;
+    const target = (direction) => nextRelative(displayed(), direction, limits, endpoint);
+    const update = () => {
+      const available = reading()?.status === "ready";
+      output.textContent = !available ? "Unavailable" : String(displayed())
+        + (local !== undefined ? " · Simulated" : busy ? " · Sending…" : "");
+      output.dataset.live = String(available && local === undefined && !busy);
+      buttons.forEach((button, i) => {
+        button.setAttribute("aria-disabled", String(!ready() || (!busy && target(directions[i]) === undefined)));
+      });
+    };
+    const drain = async () => {
+      if (busy) return;
+      busy = true;
+      update();
+      try {
+        while (alive && waiting.length && ready() && !card.closest("[hidden]")) {
+          const direction = waiting.shift();
+          const result = await this.relativeStep(revision, node.actionId, direction);
+          if (!alive) return;
+          settled = result.value;
+          this.announce(result.status === "at_limit" ? "At limit." : "Command accepted.");
+          update();
+        }
+      } catch (error) {
+        if (alive) this.announce(error.message || "Relative control unavailable.");
+      } finally {
+        waiting.length = 0;
+        busy = false;
+        if (alive) update();
+      }
+    };
+    buttons.forEach((button, i) => {
+      button.onclick = () => {
+        if (!ready() || card.closest("[hidden]") || button.getAttribute("aria-disabled") === "true") return;
+        const direction = directions[i];
+        if (this.preview) {
+          local = target(direction);
+          void this.send(node, local);
+          update();
+        } else if (waiting.length < 12) {
+          waiting.push(direction);
+          void drain();
+        }
+      };
+    });
+    const cancelQueued = () => { waiting.length = 0; };
+    this.panelClosers.set(card, cancelQueued);
+    this.charts.push(() => { alive = false; cancelQueued(); });
+    this.bind(node.bindingId, () => {
+      if (!ready()) cancelQueued();
+      local = undefined;
+      settled = undefined;
+      update();
+    });
+    update();
+    return card;
+  }
+  calendarCountdown(node) {
+    const tile = el("section"), output = el("span", "Loading…");
+    tile.className = "tile";
+    output.setAttribute("role", "status");
+    tile.append(el("h3", node.label), output);
+    const revision = this.revision;
+    const observer = watchCountdown(
+      output,
+      () => this.values[node.bindingId]?.status === "ready",
+      () => this.fetchCountdown(revision, node.bindingId),
+      this.timeZone,
+    );
+    this.bind(node.bindingId, observer.refresh);
+    this.charts.push(observer.dispose);
+    void observer.refresh();
+    return tile;
   }
   details(node) {
     const tile = el("section");
@@ -950,7 +1103,7 @@ export class Dashboard {
       }
     };
     if (node.bindingId) this.bind(node.bindingId, update);
-    this.detailClosers.set(tile, close);
+    this.panelClosers.set(tile, close);
     this.charts.push(() => {
       disposed = true;
       close();
@@ -1064,7 +1217,7 @@ export class Dashboard {
         button.tabIndex = i === index ? 0 : -1;
         panels[i].hidden = i !== index;
         if (panels[i].hidden) {
-          for (const [tile, close] of this.detailClosers) {
+          for (const [tile, close] of this.panelClosers) {
             if (panels[i].contains(tile)) close();
           }
         }
@@ -1229,14 +1382,16 @@ export class Dashboard {
     const update = () => {
       const data = this.values[node.bindingId];
       const ready = data?.status === "ready" && typeof data.value === "boolean";
-      const checked = ready && (simulated ?? data.value);
+      const pairedLevel = style.variant === "history" ? this.previewDimmerLevels.get(node.bindingId) : undefined;
+      const checked = ready && (pairedLevel === undefined ? simulated ?? data.value : pairedLevel > 0);
       button.setAttribute("aria-checked", String(checked));
       button.disabled = !ready || !node.actionId || this.controls?.[node.actionId]?.enabled === false;
       button.setAttribute("aria-disabled", String(button.disabled || pending));
       button.setAttribute("aria-busy", String(pending));
       const liveCaption = this.values[style.captionBindingId];
       const state = checked ? (style.onText ?? "On") : (style.offText ?? "Off");
-      const label = liveCaption?.status === "ready" && Number.isFinite(liveCaption.value)
+      const label = pairedLevel !== undefined ? checked ? pairedLevel + "%" : state
+        : liveCaption?.status === "ready" && Number.isFinite(liveCaption.value)
         && (style.variant !== "history" || checked && simulated === null)
         ? formatTileValue(liveCaption, this.locale, { unit: style.captionUnit, compactUnit: style.variant === "history" })
         : state;
@@ -1245,20 +1400,25 @@ export class Dashboard {
         refreshRing(shown ? Math.max(0, Math.min(liveCaption.value / 100, 1)) : 0);
         const amount = shown ? liveCaption.parts.join("/") : "—";
         caption.textContent = simulated === null ? amount : `${amount} · Simulated`;
-      } else caption.textContent = !ready ? "Unavailable" : simulated === null ? label : `${label} · Simulated`;
+      } else caption.textContent = !ready ? "Unavailable"
+        : simulated !== null || pairedLevel !== undefined ? label + " · Simulated" : label;
       if (style.variant === "wide")
         button.querySelector(".wide-switch-kicker").textContent = node.label === "Garden" && !checked ? "All off" : "Light";
-      button.toggleAttribute("data-simulated", simulated !== null);
+      button.toggleAttribute("data-simulated", simulated !== null || pairedLevel !== undefined);
     };
     this.bind(node.bindingId, () => {
       simulated = null;
       update();
     });
     if (style.captionBindingId) this.bind(style.captionBindingId, update);
+    if (this.preview && style.variant === "history") this.bind("preview:" + node.bindingId, update);
     button.onclick = async () => {
       if (button.disabled || pending) return;
       const next = button.getAttribute("aria-checked") !== "true";
-      if (this.preview) simulated = next;
+      if (this.preview && style.variant === "history" && style.captionBindingId) {
+        const brightness = this.values[style.captionBindingId]?.value;
+        this.setPreviewDimmerLevel(node.bindingId, next ? (brightness > 0 ? brightness : 100) : 0);
+      } else if (this.preview) simulated = next;
       else pending = true;
       update();
       try {
@@ -1270,6 +1430,12 @@ export class Dashboard {
     };
     update();
     return button;
+  }
+  setPreviewDimmerLevel(id, value) {
+    if (this.previewDimmerLevels.get(id) === value) return;
+    if (value === undefined) this.previewDimmerLevels.delete(id);
+    else this.previewDimmerLevels.set(id, value);
+    for (const update of this.bound.get("preview:" + id) ?? []) update();
   }
   bind(id, update) {
     if (!this.bound.has(id)) this.bound.set(id, []);
