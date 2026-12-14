@@ -1,0 +1,128 @@
+import { translated, stateText, weatherIcons } from "./dashboard-language.js";
+import { bundledTileIcon } from "./status-tiles.js";
+import { renderReading } from "./dashboard-composition.js";
+
+const CONDITIONS = {
+  rain: ["rainy", "pouring", "lightning-rainy"],
+  sunHalo: ["sunny"],
+  snow: ["snowy", "snowy-rainy"],
+};
+
+function el(tag, name, text) {
+  const node = document.createElement(tag);
+  if (name) node.className = name;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function mountArt(host, effect, icons, allowsMotion) {
+  const silhouette = el("span", "weather-silhouette");
+  const atmosphere = el("span", "weather-atmosphere");
+  host.setAttribute("aria-hidden", "true");
+  host.append(atmosphere, silhouette);
+  const preference = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let visible = typeof IntersectionObserver !== "function";
+  let current;
+  let active;
+  function playback() {
+    host.dataset.playback = preference?.matches || !allowsMotion()
+      ? "static"
+      : visible && !document.hidden ? "playing" : "paused";
+  }
+  const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    playback();
+  }) : null;
+  observer?.observe(host);
+  preference?.addEventListener("change", playback);
+  document.addEventListener("visibilitychange", playback);
+  playback();
+
+  function update(reading) {
+    const condition = reading?.status === "ready" ? reading.value : null;
+    if (condition === current) return;
+    current = condition;
+    const name = Object.hasOwn(weatherIcons, condition) ? weatherIcons[condition] : null;
+    if (name) silhouette.replaceChildren(bundledTileIcon(name, icons[name]));
+    else silhouette.textContent = "—";
+    const next = CONDITIONS[effect]?.includes(condition) ? effect : undefined;
+    if (next === active) return;
+    active = next;
+    if (active) host.dataset.weatherEffect = active;
+    else delete host.dataset.weatherEffect;
+    const count = active === "sunHalo" ? 1 : active === "snow" ? 12 : active === "rain" ? 10 : 0;
+    const particles = Array.from({length: count}, (_, i) => {
+      const dot = el("i");
+      dot.style.setProperty("--weather-x", String((17 + i * 23) % 88) + "%");
+      dot.style.setProperty("--weather-offset", String(-i * .31) + "s");
+      dot.style.setProperty("--weather-size", (3 + i % 4) + "px");
+      return dot;
+    });
+    atmosphere.replaceChildren(...particles);
+  }
+  return {
+    update,
+    motionChanged: playback,
+    dispose() {
+      observer?.disconnect();
+      preference?.removeEventListener("change", playback);
+      document.removeEventListener("visibilitychange", playback);
+    },
+  };
+}
+
+export function renderWeatherCard(view, {read, bind, render, icons, locale, allowsMotion}) {
+  const configuration = view.weather;
+  const nodes = new Map(view.root.children.map((node) => [node.id, node]));
+  const role = (name) => nodes.get(configuration[name]);
+  const card = el("article", "weather-card");
+  card.dataset.weatherLook = configuration.look;
+  const top = el("header", "weather-top");
+  const info = el("div", "weather-info");
+  const title = el("h2", "weather-title", view.title);
+  const description = el("p", "weather-condition");
+  const temperature = el("span", "weather-temperature");
+  const humidity = el("span", "weather-humidity");
+  const humidityLabel = el("span", "weather-humidity-label", translated(locale, "Humidity"));
+  const humidityValue = el("span", "weather-humidity-value");
+  const art = el("div", "weather-art");
+  humidity.append(bundledTileIcon("water", icons.water), humidityLabel, humidityValue);
+  info.append(title, description, temperature, humidity);
+  top.append(info, art);
+  card.append(top);
+
+  const forecast = el("div", "weather-forecast");
+  forecast.append(render(role("forecastId")));
+  card.append(forecast);
+  const painter = mountArt(art, configuration.effect, icons, allowsMotion);
+
+  function follow(node, update) {
+    if (node.bindingId) bind(node.bindingId, () => update(read(node.bindingId)));
+    update(node.bindingId ? read(node.bindingId) : undefined);
+  }
+  follow(role("conditionId"), (reading) => {
+    description.textContent = reading?.status === "ready"
+      ? stateText(locale, "condition", reading.value)
+      : translated(locale, "Weather unavailable");
+    painter.update(reading);
+  });
+  const format = new Intl.NumberFormat(locale, {maximumFractionDigits: 1});
+  function numeric(node, output, label) {
+    follow(node, (reading) => {
+      if (reading?.status !== "ready" || !Number.isFinite(reading.value)) {
+        output.textContent = translated(locale, "Unavailable");
+        output.setAttribute("aria-label", label + " · " + output.textContent);
+        output.toggleAttribute("data-missing", true);
+        return;
+      }
+      const value = format.format(reading.value);
+      const unit = reading.unit === "%" ? "%" : reading.unit ? " " + reading.unit : "";
+      output.removeAttribute("data-missing");
+      renderReading(output, value + unit, value, unit);
+      output.setAttribute("aria-label", label + " · " + value + unit);
+    });
+  }
+  numeric(role("temperatureId"), temperature, translated(locale, "Current temperature"));
+  numeric(role("humidityId"), humidityValue, humidityLabel.textContent);
+  return {card, painter};
+}

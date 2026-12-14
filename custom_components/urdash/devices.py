@@ -32,6 +32,14 @@ NUMERIC_ATTRIBUTES = {
     "humidity": ("humidity", "%"),
 }
 TEXT_ATTRIBUTES = {"media_title": "media_title", "media_artist": "media_artist"}
+
+
+def numeric_attribute(domain, field):
+    if domain == "weather" and field == "current_temperature":
+        return "temperature", None
+    return NUMERIC_ATTRIBUTES.get(field, (TEXT_ATTRIBUTES.get(field, field), None))
+
+
 BUTTONS = {
     "cover": (
         ("open_cover", Cover.OPEN, "open_cover"),
@@ -179,12 +187,10 @@ def fields_for(state, controls):
             "media_position",
         ),
         "vacuum": ("battery",),
-        "weather": ("humidity",),
+        "weather": ("current_temperature", "humidity"),
     }
     for field in optional.get(domain, ()):
-        attr = NUMERIC_ATTRIBUTES.get(field, (TEXT_ATTRIBUTES.get(field, field), None))[
-            0
-        ]
+        attr, _unit = numeric_attribute(domain, field)
         if field in parameters or attr in attrs:
             fields.append(field)
     return fields
@@ -308,7 +314,7 @@ def reading(hass, entity, field):
             value = round(raw * 100 / maximum)
         unit = "%"
     elif field in NUMERIC_ATTRIBUTES:
-        attr, unit = NUMERIC_ATTRIBUTES[field]
+        attr, unit = numeric_attribute(state.domain, field)
         value = number(attrs.get(attr))
         if value is not None and (
             (field == "media_duration" and value <= 0)

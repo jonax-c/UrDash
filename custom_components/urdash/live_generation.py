@@ -24,6 +24,7 @@ from .prompt_presentation import local_label, place_required, required_slots
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
+from .weather_cards import LOOKS, ROLES, weather_style
 
 TEXT = {"type": "string"}
 NUMBER = {"type": "integer"}
@@ -249,10 +250,10 @@ def plan_slots(plan, slots):
     return plan
 
 
-def complete_plan(plan, slots):
+def complete_plan(plan, slots, weather=None):
     plan_slots(plan, slots)
     required = required_slots(slots)
-    if not required:
+    if not (required or weather):
         return plan
     first = min(plan["views"], key=lambda view: view["priority"])
     for key in required:
@@ -262,6 +263,13 @@ def complete_plan(plan, slots):
             first["readings"].insert(0, key)
         elif not any(key in view["readings"] for view in plan["views"]):
             first["readings"].append(key)
+    if weather:
+        members = [weather[role] for role in ROLES]
+        for view in plan["views"]:
+            view["readings"] = [
+                slot for slot in view["readings"] if slot not in members
+            ]
+        first["readings"] = members + first["readings"]
     plan["views"] = [
         view for view in plan["views"] if view["readings"] or view["controls"]
     ]
@@ -586,6 +594,10 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             apply_composition(
                 view, document["theme"], bindings, compositions.get(view["id"])
             )
+    if weather := source["views"][0].get("weather"):
+        views[0]["weather"] = weather_style(
+            weather, brief, proposal.get("weatherDesign")
+        )
     add_shortcuts(views, brief)
     document.pop("assets", None)
     if assets:
@@ -891,6 +903,8 @@ async def generate(provider, project, catalog, request, on_repair=None):
         context["requiredSlots"] = required
     if locale := source["theme"].get("locale"):
         context["dashboardLanguage"] = locale
+    if weather := source["views"][0].get("weather"):
+        context["weatherCard"] = weather
     if appearance := source["theme"].get("presentation"):
         context["appearance"] = {
             "colorScheme": source["theme"]["colorScheme"],
@@ -910,7 +924,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView, sensorHistoryBoard, wideWeatherBoard, roomEVKiosk and utilitiesBoard each as the sole slot in its own view when present. Keep darkHomeOverview as the only control slot in its view.",
         context,
         PLAN,
-        lambda result: complete_plan(result, slots),
+        lambda result: complete_plan(result, slots, weather),
     )
     graphics = any(slot["type"] in ("chart", "icon") for slot in slots.values()) or any(
         word in context["brief"].casefold()
@@ -1020,6 +1034,17 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "Use exact IDs from compositionCandidates for this view. Choose the metrics that tell the story of the prompt, "
             "keep controls in that view's normal order, and use null or an empty list when a role has no eligible card. "
             "The compiler renders the hero, wide feature and compact groups responsively."
+        )
+    if weather:
+        schema = object_schema(
+            **schema["properties"], weatherDesign=object_schema(look=TEXT)
+        )
+        detail_context["weatherLooks"] = list(LOOKS)
+        visual_prompt += (
+            " For the single weather card choose the appropriate weatherDesign.look from weatherLooks. "
+            "The four weatherCard role IDs are already a cohesive visual card with a live forecast. "
+            "Give this view a concise title that evokes the requested look. Do not replace its readings with meters or add artwork. "
+            "Use empty artwork and decorations arrays for these four slots. Appearance and weather-appropriate effects are applied by the renderer."
         )
     if source["theme"].get("locale") == "zh-Hant":
         schema = object_schema(

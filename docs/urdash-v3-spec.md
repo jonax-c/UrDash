@@ -310,6 +310,39 @@ The same artwork can be reused for current conditions and forecast tiles.
   condition if the icon stands alone, or hide the artwork from assistive technology when
   adjacent text already announces it.
 
+### Styled live weather cards
+
+A generic themed view can also carry a `weather` record. It selects a `look`
+(`nocturne`, `storybook`, `editorial`, `afterglow` or `alpine`) and an
+`effect` (`none`, `rain`, `sunHalo` or `snow`). The look controls the
+entire card, including its backdrop, type, artwork frame and forecast treatment.
+The current condition, temperature, humidity and three-day forecast reference
+the view's distinct existing nodes via `conditionId`, `temperatureId`,
+`humidityId` and `forecastId`. All four use the same approved weather entity. Read current temperature from its
+HA temperature attribute and unit, separate from forecast temperatures.
+A projected unavailable slot keeps the same neutral fallback and does not
+expose entity data.
+
+For a weather card request the generator keeps the four slots in one view and
+asks the live provider for the design treatment alongside the layout. Preserve
+explicit visual and motion intent. For ambiguous or unapproved sources report
+the missing capability. Bind the visible values and forecast to HA. The
+decorative art uses bundled weather glyphs and local CSS, with a bounded moving
+layer behind the static art. Rain is active for rainy, pouring or
+lightning-rainy, the halo for sunny, and snow for snowy or snowy-rainy. Stop
+the moving layer when the current condition is unavailable or mismatched.
+Respect system reduced motion and the dashboard pause control, pause when off
+screen or the page is hidden, and clean up on replacement. Refresh of another
+reading leaves the moving layer intact. A deliberately static treatment has no
+moving descendants.
+
+Verify five independently generated treatments via one HA install using
+approved weather test entities, and check their actual published bindings and
+forecast. Cover condition changes, unavailable readings, no motion on the two
+static samples, immediate reduced-motion fallback and visibility cleanup.
+Capture phone and desktop layouts in both normal mode and reduced-motion
+mode for visual review.
+
 ### Animated vector icons
 
 A vector asset can declare optional `animations` tracks on named layers. For “a still cloud

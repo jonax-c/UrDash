@@ -6,6 +6,7 @@ from .contract import iter_nodes
 from .dashboard_composition import apply_composition
 from .dashboard_theme import PRESET_FLAGS, apply_theme, chinese_locale, intent
 from .icon_catalog import add_bundled_icons
+from .weather_cards import WEATHER_CARD, weather_card
 
 CLOCK = re.compile(r"時鐘|时钟|大時計|\b(?:large |big )?clock\b", re.IGNORECASE)
 LARGE_CLOCK = re.compile(r"大時鐘|大时钟|(?:large|big|prominent) clock", re.IGNORECASE)
@@ -243,7 +244,7 @@ def feature_cards(doc, brief, catalog, warnings, localized):
                     "Choose an approved numeric sensor for the chart.",
                 )
             )
-    if FORECAST.search(brief):
+    if FORECAST.search(brief) or WEATHER_CARD.search(brief):
         candidates = [
             key
             for key, cap in catalog.items()
@@ -287,7 +288,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     if not (
         locale
         or intent(brief)["requested"]
-        or any(cue.search(brief) for cue in (CLOCK, CHART, FORECAST))
+        or any(cue.search(brief) for cue in (CLOCK, CHART, FORECAST, WEATHER_CARD))
     ):
         return
     apply_theme(doc, brief)
@@ -297,6 +298,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     add_bundled_icons(doc, catalog)
     if locale:
         prepare_localization(doc, catalog)
+    weather_card(doc, brief, warnings)
     for view in doc["views"]:
         if "children" in view["root"]:
             place_required(view["root"])

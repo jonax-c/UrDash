@@ -1076,10 +1076,11 @@ def validate(doc, catalog):
                 )
 
     from .dashboard_composition import validate_composition
+    from .weather_cards import validate_weather_card
 
     for i, view in enumerate(views):
         p = f"$.views[{i}]"
-        record(view, p, ("id", "title", "root"), ("composition",))
+        record(view, p, ("id", "title", "root"), ("composition", "weather"))
         require(
             identifier(view["id"]) and view["id"] not in view_ids,
             p + ".id",
@@ -1090,6 +1091,8 @@ def validate(doc, catalog):
         visit(view["root"], p + ".root", 1)
         if "composition" in view:
             validate_composition(view, theme, doc["bindings"], p + ".composition")
+        if "weather" in view:
+            validate_weather_card(view, theme, doc["bindings"], p + ".weather")
     require(
         isinstance(doc["defaultViewId"], str) and doc["defaultViewId"] in view_ids,
         "$.defaultViewId",

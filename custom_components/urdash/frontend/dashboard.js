@@ -11,6 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { stateText, translated } from "./dashboard-language.js";
 import { applyPresentation, styleGeneratedCard } from "./dashboard-theme.js";
+import { renderWeatherCard } from "./weather-card.js";
 import { appendControl, renderComposition, renderReading, updateRange } from "./dashboard-composition.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
@@ -101,6 +102,7 @@ export class Dashboard {
     this.locale = this.baseLocale;
     this.host.removeAttribute("lang");
     this.host.removeAttribute("data-composed-view");
+    this.host.removeAttribute("data-weather-view");
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
@@ -182,7 +184,9 @@ export class Dashboard {
     const active = this.doc.views.find((v) => v.id === this.view);
     this.composed = Boolean(active.composition);
     this.host.toggleAttribute("data-composed-view", this.composed);
+    this.host.toggleAttribute("data-weather-view", Boolean(active.weather));
     if (
+      (active.weather && active.weather.effect !== "none") ||
       Object.values(this.doc.assets || {}).some(
         (asset) => asset.animations?.length,
       )
@@ -198,6 +202,26 @@ export class Dashboard {
     }
     const shell = el("div");
     shell.className = "dashboard-shell";
+    if (active.weather) {
+      if (this.doc.views.length === 1) nav.firstElementChild?.remove();
+      if (nav.childElementCount) shell.append(nav);
+      const {card, painter} = renderWeatherCard(active, {
+        read: (id) => this.values[id],
+        bind: (id, update) => this.bind(id, update),
+        render: (node) => this.node(node),
+        icons: this.contract.bundledIcons ?? {},
+        locale: this.locale,
+        allowsMotion: () => !this.motionPaused,
+      });
+      this.icons.push(painter);
+      const weatherIds = new Set(Object.values(active.weather));
+      const extras = active.root.children.filter((node) => !weatherIds.has(node.id));
+      shell.append(card, ...extras.map((node) => this.node(node)));
+      this.shell = shell;
+      this.host.replaceChildren(shell);
+      this.resize(this.host.clientWidth);
+      return;
+    }
     if (this.composed) {
       const {hero, body} = renderComposition(active, (node) => this.node(node), (label) => this.text(label));
       shell.append(hero);

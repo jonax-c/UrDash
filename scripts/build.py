@@ -38,6 +38,8 @@ def build():
             "frontend/dashboard-theme.js",
             "dashboard_theme.py",
             "dashboard_composition.py",
+            "weather_cards.py",
+            "frontend/weather-card.js",
             "frontend/dashboard-composition.js",
             "prompt_presentation.py",
             "frontend/graphics.js",
