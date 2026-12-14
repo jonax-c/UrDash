@@ -1,4 +1,5 @@
 import { resolveWeather } from "./graphics.js";
+import { renderReading } from "./dashboard-composition.js";
 import { translated, weatherIcons } from "./dashboard-language.js";
 import { bundledTileIcon } from "./status-tiles.js";
 
@@ -55,7 +56,7 @@ export function dailyItems(item, series, zone, now = new Date()) {
   });
 }
 
-export function renderDaily(host, node, series, locale, timeZone, icons) {
+export function renderDaily(host, node, series, locale, timeZone, icons, composed = false) {
   const date = new Intl.DateTimeFormat(locale, {timeZone: "UTC", weekday: "short", month: "short", day: "numeric"});
   const format = new Intl.NumberFormat(locale, {maximumFractionDigits: 2});
   const slots = dailyItems(node.item, series, series.timeZone ?? timeZone);
@@ -71,6 +72,7 @@ export function renderDaily(host, node, series, locale, timeZone, icons) {
     const output = element("strong", measured
       ? [format.format(value), unit].filter(Boolean).join(" ")
       : translated(locale, series.status === "loading" ? "Loading…" : "Unavailable"));
+    if (composed && measured && unit) renderReading(output, output.textContent, format.format(value), " " + unit);
     card.replaceChildren(stamp, output);
     if (node.item.display === "weather" && sample?.condition) {
       const weather = resolveWeather(node, {status: "ready", value: sample.condition}, locale);
@@ -98,13 +100,16 @@ export function renderDaily(host, node, series, locale, timeZone, icons) {
   host.replaceChildren(...cards);
 }
 
-export function renderUsage(output, result, locale) {
+export function renderUsage(output, result, locale, composed = false) {
   if (result.status !== "ready") {
     output.textContent = translated(locale, result.status === "loading" ? "Loading…" : "Usage unavailable");
     return;
   }
   const number = new Intl.NumberFormat(locale, {maximumFractionDigits: 3});
-  output.textContent = number.format(result.value) + " " + result.unit;
+  const amount = number.format(result.value);
+  const unit = " " + result.unit;
+  if (composed) renderReading(output, amount + unit, amount, unit);
+  else output.textContent = amount + unit;
   if (result.partial) {
     const format = new Intl.DateTimeFormat(locale, {
       timeZone: result.timeZone, dateStyle: "short", timeStyle: "short",

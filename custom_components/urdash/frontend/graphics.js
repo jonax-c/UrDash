@@ -570,12 +570,14 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     host.append(status);
     return;
   }
-  const width = node.darkHours ? Math.max(230, options.width || host.clientWidth || 640) : 320;
-  const defaultHeight = activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : 112;
+  const expanded = node.darkHours || options.composed;
+  const width = expanded ? Math.max(230, options.width || host.clientWidth || 640) : 320;
+  const defaultHeight = activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
   const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 }
     : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight }
-      : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 } : { ...plot };
+      : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 }
+        : options.composed ? { ...plot, right: width - 9, bottom: 136 } : { ...plot };
   if (node.axisLabels) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {

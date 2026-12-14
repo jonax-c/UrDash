@@ -49,6 +49,19 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
         self.assertLess(style["opacity"], 1)
         self.assertGreater(style["blur"], 0)
         by_id = nodes(doc)
+        composition = doc["views"][0]["composition"]
+        self.assertEqual(composition["heroId"], "prompt_clock")
+        self.assertEqual(composition["featureId"], "prompt_history")
+        self.assertLessEqual(len(composition["statusIds"]), 3)
+        for invalid_selection in (
+            ["prompt_clock"],
+            ["missing"],
+            [composition["statusIds"][0]] * 2,
+        ):
+            invalid = deepcopy(doc)
+            invalid["views"][0]["composition"]["statusIds"] = invalid_selection
+            with self.assertRaises(Problem):
+                validate(invalid, CATALOG)
         clock = by_id["prompt_clock"]
         self.assertTrue(clock["largeClock"])
         self.assertEqual(doc["views"][0]["root"]["children"][0]["id"], "prompt_clock")
@@ -133,6 +146,14 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                         "order": list(reversed(group["readings"])),
                     }
                 ]
+                result["compositions"] = [
+                    {
+                        "viewId": "home",
+                        "heroId": "prompt_forecast",
+                        "featureId": "prompt_forecast",
+                        "statusIds": [group["readings"][1], "missing"],
+                    }
+                ]
                 result["localizedLabels"] = [
                     {"target": group["readings"][1], "label": "目前天氣"},
                     {"target": "prompt_history", "label": "無法提供長條圖"},
@@ -142,6 +163,9 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
             @staticmethod
             def assert_plan(context):
                 assert context["appearance"]["cardStyle"] == "glass"
+                roles = context["compositionCandidates"]["home"]
+                assert "prompt_clock" in roles["heroId"]
+                assert "prompt_forecast" in roles["featureId"]
                 assert {"prompt_clock", "prompt_history", "prompt_forecast"} <= set(
                     context["plan"]["views"][0]["readings"]
                 )
@@ -152,6 +176,10 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(provenance, "openai:test")
         self.assertEqual(doc["views"][0]["root"]["children"][0]["id"], "prompt_clock")
         cards = nodes(doc)
+        composition = doc["views"][0]["composition"]
+        self.assertEqual(composition["heroId"], "prompt_clock")
+        self.assertEqual(composition["featureId"], "prompt_history")
+        self.assertEqual(len(composition["statusIds"]), 1)
         self.assertEqual(cards["prompt_history"]["shape"], "bars")
         self.assertEqual(cards["prompt_history"]["label"], "今日用電長條圖")
         self.assertTrue(any(card.get("label") == "目前天氣" for card in cards.values()))

@@ -11,6 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { stateText, translated } from "./dashboard-language.js";
 import { applyPresentation, styleGeneratedCard } from "./dashboard-theme.js";
+import { appendControl, renderComposition, renderReading, updateRange } from "./dashboard-composition.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
 import { darkCard, darkOverviewToolbar, decorateDarkGroup } from "./dark-board.js";
@@ -99,6 +100,7 @@ export class Dashboard {
     applyPresentation(this.host, {});
     this.locale = this.baseLocale;
     this.host.removeAttribute("lang");
+    this.host.removeAttribute("data-composed-view");
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
@@ -161,7 +163,7 @@ export class Dashboard {
   showView(id) {
     this.view = id;
     this.draw();
-    this.host.querySelector('nav button[aria-pressed="true"]').focus();
+    this.host.querySelector('nav button[aria-pressed="true"]')?.focus();
   }
   draw() {
     this.disposeIcons();
@@ -178,6 +180,8 @@ export class Dashboard {
       nav.append(button);
     }
     const active = this.doc.views.find((v) => v.id === this.view);
+    this.composed = Boolean(active.composition);
+    this.host.toggleAttribute("data-composed-view", this.composed);
     if (
       Object.values(this.doc.assets || {}).some(
         (asset) => asset.animations?.length,
@@ -194,6 +198,16 @@ export class Dashboard {
     }
     const shell = el("div");
     shell.className = "dashboard-shell";
+    if (this.composed) {
+      const {hero, body} = renderComposition(active, (node) => this.node(node), (label) => this.text(label));
+      shell.append(hero);
+      if (nav.childElementCount > 1) shell.append(nav);
+      shell.append(body);
+      this.shell = shell;
+      this.host.replaceChildren(shell);
+      this.resize(this.host.clientWidth);
+      return;
+    }
     const content = this.node(active.root);
     content.classList.add("dashboard-content");
     if (this.doc.theme.navigationClock) {
@@ -252,7 +266,14 @@ export class Dashboard {
       const icon = bundledTileIcon(node.bundledIcon, icons[node.bundledIcon]);
       icon.classList.add("bundled-node-icon");
       const label = element.firstElementChild;
-      (label?.matches("strong, h3") ? label : element).prepend(icon);
+      const target = label?.matches("strong, h3") ? label : element;
+      if (this.composed) {
+        const base = el("span");
+        base.className = "composition-icon";
+        base.setAttribute("aria-hidden", "true");
+        base.append(icon);
+        target.prepend(base);
+      } else target.prepend(icon);
     }
     if (
       ["grid", "stack", "layer"].includes(node.type) ||
@@ -307,7 +328,7 @@ export class Dashboard {
     if (node.type === "text") {
       const text = el(
         node.headingLevel ? "h" + node.headingLevel : "p",
-        node.text,
+        this.composed ? this.text(node.text) : node.text,
       );
       if (node.role) text.dataset.textRole = node.role;
       return styleLabel(text, node.typography);
@@ -503,9 +524,9 @@ export class Dashboard {
       let series, width;
       const render = (resizeOnly = false) => {
         if (showExtrema && !resizeOnly) showExtrema(series);
-        drawChart(graph, node, series, node.axisLabels ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly });
+        drawChart(graph, node, series, node.axisLabels ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed });
       };
-      const annotationObserver = node.annotations?.length || node.darkHours
+      const annotationObserver = node.annotations?.length || node.darkHours || this.composed
         ? new ResizeObserver(([entry]) => {
             const next = Math.round(entry.contentRect.width);
             if (!open || next <= 0 || width === next) return;
@@ -698,7 +719,8 @@ export class Dashboard {
     let input,
       dragging = false,
       pending = false,
-      sliderValue = null;
+      sliderValue = null,
+      simulatedSwitch = null;
     const update = () => {
       const data = this.values[node.bindingId];
       const power = this.values[node.dimmerPowerId];
@@ -711,7 +733,9 @@ export class Dashboard {
       const ready = dimmer
         ? knownPower && (shownPower === false || data?.status === "ready" || this.preview && chosenLevel !== undefined)
         : data?.status === "ready";
-      const displayed = liveOff ? 0 : chosenLevel ?? data?.value;
+      const displayed = liveOff ? 0 : chosenLevel ?? simulatedSwitch ?? data?.value;
+      card.toggleAttribute("data-reading-unavailable", this.composed && !ready);
+      if (this.composed) card.toggleAttribute("data-reading-active", ready && displayed === true);
       let value = this.text("Unavailable");
       if (ready) {
         value =
@@ -811,8 +835,14 @@ export class Dashboard {
             : "Waiting for live state…";
         value += " · " + this.text(status);
       }
-      out.textContent = node.sculptedLevel && ready ? `${displayed}%`
+      if (simulatedSwitch !== null && ready) value += " · " + this.text("Simulated");
+      const text = node.sculptedLevel && ready ? displayed + "%"
         : pending && !slider ? this.text("Sending…") : value;
+      if (this.composed && ready && Number.isFinite(displayed)) {
+        const number = new Intl.NumberFormat(this.locale).format(displayed);
+        const unit = dimmer ? "%" : data.unit ? " " + data.unit : "";
+        renderReading(out, text, number, unit);
+      } else out.textContent = text;
       if (compactHumidity && ready && data.unit === "%" && Number.isFinite(displayed)) {
         out.replaceChildren(new Intl.NumberFormat(this.locale).format(displayed), el("small", "%"));
       }
@@ -828,9 +858,14 @@ export class Dashboard {
         !ready || (pending && !slider) || limits?.enabled === false
         || (dimmer && (limits?.enabled !== true || toggleBusy));
       if (ready && !dragging) {
-        if (node.type === "switch") input.checked = data.value;
+        if (node.type === "switch") input.checked = displayed;
         else input.value = displayed;
       }
+      if (this.composed && !ready) {
+        if (node.type === "switch") input.checked = false;
+        if (slider) input.value = input.min;
+      }
+      if (this.composed && slider) updateRange(input);
     };
     if (["switch", "slider", "select"].includes(node.type)) {
       input = el(node.type === "select" ? "select" : "input");
@@ -906,6 +941,7 @@ export class Dashboard {
               ? input.value
               : Number(input.value);
         if (slider) sliderValue = value;
+        if (this.composed && this.preview && node.type === "switch") simulatedSwitch = value;
         if (this.preview && node.historyLevel && dimmer)
           this.setPreviewDimmerLevel(node.dimmerPowerId, value);
         pending = !this.preview;
@@ -931,7 +967,8 @@ export class Dashboard {
           }
         }
       };
-      card.append(input);
+      if (this.composed) appendControl(card, input);
+      else card.append(input);
     }
     if (powerButton) powerButton.onclick = async () => {
       if (powerButton.disabled) return;
@@ -952,6 +989,7 @@ export class Dashboard {
     };
     if (node.kioskSpeedId) this.bind(node.kioskSpeedId, update);
     const readLive = () => {
+      simulatedSwitch = null;
       clearTimeout(dimmerTimeout);
       if (this.preview && node.historyLevel && dimmer)
         this.setPreviewDimmerLevel(node.dimmerPowerId, undefined);
@@ -1062,8 +1100,8 @@ export class Dashboard {
     output.className = daily ? "series-days" : "reading-value";
     if (!daily) output.setAttribute("role", "status");
     const render = daily
-      ? (result) => renderDaily(output, node, result, this.locale, this.timeZone, this.doc.theme.presentation && this.contract.bundledIcons)
-      : (result) => renderUsage(output, result, this.locale);
+      ? (result) => renderDaily(output, node, result, this.locale, this.timeZone, this.doc.theme.presentation && this.contract.bundledIcons, this.composed)
+      : (result) => renderUsage(output, result, this.locale, this.composed);
     render({status: "loading"});
     const revision = this.revision;
     const watcher = observeReading(

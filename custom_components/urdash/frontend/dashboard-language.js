@@ -6,6 +6,7 @@ const ZH = {
   "Recorder has insufficient data in the selected interval": "此區間的歷史資料不足",
   "Forecast unavailable": "無法取得天氣預報", "Weather unavailable": "無法取得天氣",
   "Forecast has no periods": "沒有可用的預報時段", "Missing": "缺值",
+  "Live readings": "即時資訊", "Device controls": "裝置控制",
   "Dashboard views": "儀表板分頁", "Open details": "開啟詳情",
   "Details unavailable": "無法開啟詳情",
   "Sending…": "送出中…", "Waiting for live state…": "等待即時回報…",

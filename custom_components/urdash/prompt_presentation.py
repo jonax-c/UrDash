@@ -3,6 +3,7 @@
 import re
 
 from .contract import iter_nodes
+from .dashboard_composition import apply_composition
 from .dashboard_theme import PRESET_FLAGS, apply_theme, chinese_locale, intent
 from .icon_catalog import add_bundled_icons
 
@@ -299,6 +300,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     for view in doc["views"]:
         if "children" in view["root"]:
             place_required(view["root"])
+        apply_composition(view, doc["theme"], doc["bindings"])
 
 
 def required_slots(slots):

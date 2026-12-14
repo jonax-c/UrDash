@@ -13,7 +13,7 @@ for (const prop of ["document", "ResizeObserver"]) globalThis[prop] = env[prop];
 const ready = (value, unit = "") => ({ status: "ready", value, unit });
 const pause = () => new Promise((resolve) => setImmediate(resolve));
 
-function mount(nodes, { preview = false, controls = {}, values = {}, configure = () => {}, theme = {} } = {}) {
+function mount(nodes, { preview = false, controls = {}, values = {}, configure = () => {}, theme = {}, composition } = {}) {
   const host = document.createElement("section"), messages = [], calls = [];
   document.body.append(host);
   const board = new Dashboard(host, contract, (...args) => {
@@ -23,9 +23,9 @@ function mount(nodes, { preview = false, controls = {}, values = {}, configure =
   configure(board);
   const doc = {
     schemaVersion: 1, title: "Home", theme, defaultViewId: "main",
-    views: [{ id: "main", title: "Home", root: { id: "mainRoot", type: "grid", columns: 1, children: nodes } }],
+    views: [{ id: "main", title: "Home", composition, root: { id: "mainRoot", type: "grid", columns: 1, children: nodes } }],
   };
-  board.event({ kind: "snapshot", revisionId: "rev", document: doc, controls, values });
+  board.event({ kind: "snapshot", revisionId: "rev", document: doc, controls, values: structuredClone(values) });
   return {
     board, host, messages, calls, doc,
     update: (data) => board.event({ kind: "update", revisionId: "rev", values: data }),
@@ -241,4 +241,68 @@ test("prompt theme displays readable gradient glass, a large clock and localized
     Array.from(pastel.host.querySelectorAll("[data-generated-card]"), (card) => card.style.getPropertyValue("--prompt-card-tint")),
     ["#EFE3FD", "#DDF4F6", "#FCE9DD"],
   );
+});
+
+test("composed views mount live cards once and group keyboard switches and ranges", async (t) => {
+  const theme = {locale: "zh-Hant", accentColor: "#35634D", presentation: {
+    canvas: {type: "solid", color: "#EEEFEF"}, textColor: "#122219", mutedColor: "#40564B",
+    secondaryColor: "#32654D", cardColor: "#FFFFFF", cardStyle: "solid",
+  }};
+  const nodes = [
+    {id:"clock", type:"clock", display:"time", label:"現在時間", largeClock:true},
+    {id:"chart", type:"chart", shape:"bars", label:"用水", bindingId:"history"},
+    {id:"humidity", type:"value", label:"濕度", bindingId:"humidity", bundledIcon:"water"},
+    {id:"switch", type:"switch", label:"開窗", bindingId:"opened", actionId:"open", bundledIcon:"switchToggle"},
+    {id:"range", type:"slider", label:"亮度", bindingId:"level", actionId:"dim", bundledIcon:"bulb"},
+  ];
+  const options = {
+    theme, composition:{heroId:"clock", featureId:"chart", statusIds:["humidity"]},
+    values:{humidity:ready(23, "%"), opened:ready(false), level:ready(30, "%")},
+    controls:{open:{enabled:true}, dim:{enabled:true, min:0, max:100, step:1}},
+    configure: board => {board.fetchHistory = async () => ({status:"unavailable"});},
+  };
+  const preview = mount(nodes, {...options, preview:true});
+  t.after(preview.dispose);
+  assert.ok(preview.host.hasAttribute("data-composed-view"));
+  assert.equal(preview.host.querySelector(".composition-hero h2").textContent, "Home");
+  assert.ok(preview.host.querySelector(".composition-hero time[data-large-clock]"));
+  assert.equal(preview.host.querySelector('[data-part="feature"] h3').textContent, "用水");
+  assert.equal(preview.host.querySelectorAll("[data-card-id]").length, nodes.length);
+  assert.equal(new Set(Array.from(preview.host.querySelectorAll("[data-card-id]"), x => x.dataset.cardId)).size, nodes.length);
+  assert.ok(preview.host.querySelector('[data-part="status"] .composition-icon svg'));
+  assert.match(preview.host.querySelector('[data-part="status"] .composition-unit').textContent, /%/u);
+  assert.deepEqual(Array.from(preview.host.querySelectorAll(".composition-heading"), x => x.textContent), ["即時資訊", "裝置控制"]);
+  const [toggle, range] = preview.host.querySelectorAll("input");
+  assert.equal(toggle.getAttribute("role"), "switch");
+  toggle.focus();
+  assert.equal(document.activeElement, toggle);
+  assert.ok(toggle.nextElementSibling.classList.contains("composition-switch-track"));
+  toggle.click();
+  await pause();
+  assert.ok(toggle.checked);
+  assert.match(preview.messages.at(-1), /模擬.*開啟/);
+  range.value = "60";
+  range.dispatchEvent(new env.Event("input"));
+  range.dispatchEvent(new env.Event("change"));
+  await pause();
+  assert.equal(range.style.getPropertyValue("--composition-range"), "60%");
+  assert.deepEqual(preview.calls, []);
+  preview.update({opened:{status:"unavailable"}, humidity:{status:"unavailable"}});
+  assert.ok(toggle.disabled);
+  assert.equal(toggle.checked, false);
+  assert.match(preview.host.querySelector('[data-part="status"]').textContent, /無法取得/);
+  preview.board.resize(390);
+  assert.equal(preview.host.dataset.profile, "phone");
+  preview.board.resize(768);
+  assert.equal(preview.host.dataset.profile, "tablet");
+
+  const live = mount(nodes, options);
+  t.after(live.dispose);
+  const liveToggle = live.host.querySelector('[role="switch"]');
+  liveToggle.click();
+  await pause();
+  assert.deepEqual(live.calls, [["rev", "open", true]]);
+  assert.equal(liveToggle.checked, false);
+  live.update({opened:ready(true)});
+  assert.equal(liveToggle.checked, true);
 });

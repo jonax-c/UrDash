@@ -189,6 +189,51 @@ approved simulated devices. Verify required clock, chart and forecast slots and 
 labels and live states, then publish. Compare the eight reference layouts against their
 previous DOM summaries. Use the capture handoff to evaluate aesthetics in a real browser.
 
+### Generated dashboard composition
+
+A generic themed view may declare `composition` with optional `heroId` and
+`featureId`, and a required `statusIds` list of zero to three distinct IDs. The
+IDs refer to distinct direct children of a plain grid or stack root. The hero
+uses a time or greeting clock, numeric reading, meter or period usage. The
+feature uses a chart or a daily series. Status chips use eligible scalar
+readings, including known states and numeric values. Do not select controls,
+event titles, media titles or long text as hero or chips. A view without
+eligible readings can show its title and controls. Legacy documents and
+reference presets keep their existing layouts.
+
+The generator proposes the composition separately from card order, selecting from
+the exact eligible slot IDs in each planned view. The compiler keeps an explicitly
+requested large clock in the hero and gives requested charts and forecasts featured
+placement. Fall back to the first suitable authorized slots when provider choices
+are missing or unsuitable. A composition refers to existing cards and does not
+create extra bindings or actions.
+
+- The hero leads with the view title and the selected clock or primary reading.
+  Display status chips once using the existing live values, including missing and
+  revoked states. Keep a requested clock prominent at all widths.
+- Display a featured chart or forecast across the full content width. Group remaining
+  readouts and available controls under separate compact section headings when present.
+  Use a wider allocation for continuous controls and complex cards. Keep intrinsic
+  card height, align items to the start and avoid stretching short cards to fill rows.
+- Give eligible built-in icons circular, high-contrast bases. Use tabular numerals,
+  strong primary values, smaller units and subdued labels. Set wider letter spacing
+  on section headings. Keep headings and names in the dashboard language.
+- Use a switch track and thumb and a range track with an explicit fill and thumb.
+  Preserve native control semantics, 44 CSS pixel interactive targets, keyboard focus,
+  state and accessible names. Drag, click and keyboard input use the same existing
+  action validation. Preview shows local simulated state and sends zero device
+  commands. Published values follow confirmed HA state. Revocation clears stale values
+  and disables controls. Honor forced colors and reduced motion.
+- Reflow the hero and card groups independently by available width. At phone widths
+  use two compact readings per row where space permits, with wide cards spanning both.
+  Preserve logical reading and focus order at all widths.
+
+Accept using the same ten prompts at 1280 and 390 px, with a tablet boundary
+check. Verify unique live cards, hero hierarchy, featured spans, status labels,
+on/off and value changes, units, focus order, missing states and preview safety.
+Compare all eight reference layouts to their previous DOM evidence. Final visual
+review uses actual browser captures of the published Lovelace views.
+
 ### Bundled SVG icons
 
 A generated `text`, `clock`, `value`, `meter`, `switch`, `slider`, `select`, `chart`,

@@ -13,6 +13,7 @@ from .contract import (
     require,
     validate,
 )
+from .dashboard_composition import apply_composition, candidates
 from .dashboard_theme import apply_theme, intent
 from .derived import binding_type
 from .energy_board import extra_bindings
@@ -116,6 +117,9 @@ PLAN = object_schema(
 THEME = object_schema(accentColor=TEXT, density=TEXT)
 PROMPT_THEME = object_schema(
     accentColor=TEXT, density=TEXT, secondaryColor=nullable(TEXT)
+)
+COMPOSITION = object_schema(
+    viewId=TEXT, heroId=nullable(TEXT), featureId=nullable(TEXT), statusIds=array(TEXT)
 )
 COLUMNS = object_schema(**dict.fromkeys(PROFILES, NUMBER))
 VIEW_LAYOUT = object_schema(id=TEXT, columns=COLUMNS, gap=TEXT, order=array(TEXT))
@@ -355,6 +359,9 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         for slot in group["readings"] + group["controls"]:
             primary_view.setdefault(slot, group["id"])
     views, bindings, actions = [], {}, {}
+    compositions = {
+        choice["viewId"]: choice for choice in proposal.get("compositions", ())
+    }
 
     def include_binding(binding_id):
         if binding_id in bindings:
@@ -576,6 +583,9 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         apply_theme(document, brief, proposal["theme"])
         for view in views:
             place_required(view["root"])
+            apply_composition(
+                view, document["theme"], bindings, compositions.get(view["id"])
+            )
     add_shortcuts(views, brief)
     document.pop("assets", None)
     if assets:
@@ -992,11 +1002,24 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "suggests an icon for that card. Return an empty array if no changes are needed."
         )
     if source["theme"].get("presentation"):
-        schema = object_schema(**{**schema["properties"], "theme": PROMPT_THEME})
+        schema = object_schema(
+            **{**schema["properties"], "theme": PROMPT_THEME},
+            compositions=array(COMPOSITION),
+        )
+        detail_context["compositionCandidates"] = {
+            view["id"]: candidates(
+                [slots[key] for key in view["readings"]], source["bindings"]
+            )
+            for view in plan["views"]
+        }
         visual_prompt += (
             " The appearance contains the requested canvas and surface. Use an accent and optional secondary hex color in harmony with it. "
             "Give required clock, chart and forecast slots priority. Keep their intended component types and requested chart shape. "
-            "For ordinary weather use the bundled icons. Only provide artwork when the user asks for custom artwork."
+            "For ordinary weather use the bundled icons. Only provide artwork when the user asks for custom artwork. "
+            "Use compositions to select one hero reading or clock, one featured series, and up to three concise live status chips per view. "
+            "Use exact IDs from compositionCandidates for this view. Choose the metrics that tell the story of the prompt, "
+            "keep controls in that view's normal order, and use null or an empty list when a role has no eligible card. "
+            "The compiler renders the hero, wide feature and compact groups responsively."
         )
     if source["theme"].get("locale") == "zh-Hant":
         schema = object_schema(

@@ -600,3 +600,28 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 `make check` 通過 Python 103/103、DOM 41/41、Ruff、ESLint、封包、HA 整合與八個參考案例。原圖寬度、390 px 及指定的 768 px DOM 摘要皆與既有基線相符，其中 007 的問候字串依時段比較。[測試日誌](../.cache/prompt-style-check.log) · [八案摘要差異](../.cache/prompt-style/reference-layout-regression.json)
 
 更新套件後 18123 的 PID 為 84388。部署與生成前已有的 19 個專案、草稿與發布指向均保留，OpenAI provider 啟用，`get_services` 成功。[部署證據](../.cache/prompt-style-deploy.log) · [真實生成與渲染結果](../.cache/prompt-style/evidence.json) · [擷取清單](../.cache/prompt-style/capture-plan.json)
+
+## 提示生成的版面設計語言
+
+第三層在一般主題儀表板的 view 加入 hero、主卡與狀態膠囊角色。生成器依各頁核准卡片提議角色，編譯器保留明確要求的大時鐘、圖表與預報。Renderer 以原有 bindings 呈現角色，並依內容收合卡高、分列讀值與操作、放大內建圖示、區分數值與單位。開關與滑桿使用有撥桿、填色及可見焦點的樣式。預覽模擬零裝置命令，已發布狀態使用 HA 回報。[規格](urdash-v3-spec.md#generated-dashboard-composition)
+
+使用 18123 的既有 OpenAI 設定與原十則提示及模擬實體，在十個測試專案中發布新版本。**10/10 完成**，共 10 次生成嘗試及 0 次結構修補，成功生成耗時中位 28.64 秒。Lovelace 十個 view 都讀到新發布版，DOM 驗證 1280、768、390 px profiles、hero／膠囊／主卡唯一性與已知元件。監督者瀏覽器構圖判定待辦。
+
+| Lovelace view | 秒數 | 讀到的發布版本 | 版面證據 |
+| --- | ---: | --- | --- |
+| `/prompt-test/test-01` | 48.24 | `cd6ed863` | 藍紫大時鐘 hero、天氣與濕度膠囊，3 個 UrDash 分頁 |
+| `/prompt-test/test-02` | 30.58 | `33729979` | 冰箱溫度 hero、烤箱狀態膠囊、獨立用水圖與購物開關，2 個 UrDash 分頁 |
+| `/prompt-test/test-03` | 49.03 | `d41c9bfa` | 太陽能發電主數值、能源狀態膠囊、跨欄用電長條圖，1 個 UrDash 分頁 |
+| `/prompt-test/test-04` | 25.03 | `20ea7c66` | 深藍睡眠與夜燈控制區、窗簾狀態、溫濕度層級，3 個 UrDash 分頁 |
+| `/prompt-test/test-05` | 22.43 | `42e61083` | 水藍主讀值與浴室狀態膠囊、獨立排風控制區，1 個 UrDash 分頁 |
+| `/prompt-test/test-06` | 30.09 | `98d26ae7` | 深灰紅色 hero、門鎖與門窗膠囊、攝影機子頁，2 個 UrDash 分頁 |
+| `/prompt-test/test-07` | 47.75 | `555df64d` | 粉彩卡面、夜燈控件、空氣與故事播放分區，3 個 UrDash 分頁 |
+| `/prompt-test/test-08` | 6.14 | `cca09abb` | 白灰專注版面、CO₂ 讀值與行事曆、裝置分區，1 個 UrDash 分頁 |
+| `/prompt-test/test-09` | 24.42 | `e7e31639` | 自然綠 hero、灌溉控制及獨立三日預報主卡，2 個 UrDash 分頁 |
+| `/prompt-test/test-10` | 27.20 | `af09cf1d` | 深色玻璃 hero、全屋讀值、能源與安防分區，1 個 UrDash 分頁 |
+
+使用擷取帳號實測牛奶開關由關→開→關，客廳燈亮度由 63%→31%→63%。兩項都有即時回報，最後恢復原值。[控制操作證據](../.cache/prompt-composition/live-controls.json)
+
+`make check` 通過 Python 103/103、DOM 42/42、lint、封包與 HA 整合。001–008 的 20 組 DOM 寬度摘要與舊基線一致，007 的時間問候依時段比對。[測試](../.cache/prompt-composition-final-check.log) · [八案基線比對](../.cache/prompt-composition/reference-regression.json)
+
+最終發佈封包於 18123 啟動，PID 85555。19 個原有專案的草稿和發布指向保留，十個測試專案保有先前版本。OpenAI 仍啟用。擷取清單標記每個子頁與角色，建議 38 張。[部署](../.cache/prompt-composition-final-deploy.log) · [真實生成與 DOM 證據](../.cache/prompt-composition/evidence.json) · [擷取清單](../.cache/prompt-composition/capture-plan.json)

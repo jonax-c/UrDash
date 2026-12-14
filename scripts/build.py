@@ -37,6 +37,8 @@ def build():
             "frontend/dashboard-language.js",
             "frontend/dashboard-theme.js",
             "dashboard_theme.py",
+            "dashboard_composition.py",
+            "frontend/dashboard-composition.js",
             "prompt_presentation.py",
             "frontend/graphics.js",
             "frontend/layout.js",

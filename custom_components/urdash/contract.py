@@ -1075,9 +1075,11 @@ def validate(doc, catalog):
                     "Control does not match reading",
                 )
 
+    from .dashboard_composition import validate_composition
+
     for i, view in enumerate(views):
         p = f"$.views[{i}]"
-        record(view, p, ("id", "title", "root"))
+        record(view, p, ("id", "title", "root"), ("composition",))
         require(
             identifier(view["id"]) and view["id"] not in view_ids,
             p + ".id",
@@ -1086,6 +1088,8 @@ def validate(doc, catalog):
         require(string(view["title"]), p + ".title", "Expected title")
         view_ids.add(view["id"])
         visit(view["root"], p + ".root", 1)
+        if "composition" in view:
+            validate_composition(view, theme, doc["bindings"], p + ".composition")
     require(
         isinstance(doc["defaultViewId"], str) and doc["defaultViewId"] in view_ids,
         "$.defaultViewId",
