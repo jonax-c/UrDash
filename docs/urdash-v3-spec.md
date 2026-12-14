@@ -141,6 +141,54 @@ switch can keep a green surface while its bound label reads “AUS” and its th
 Validate binding types, ranges, threshold ordering, references, and resource limits before
 rendering. Apply unavailable or denied states before evaluating any visual rule.
 
+### Prompt-led dashboard themes and language
+
+Apply whole-dashboard presentation to generic generated dashboards in both Preview and
+publication. Existing reference presets retain their typography, layout, and color rules.
+A document without the optional theme fields retains its current rendering.
+
+- `theme.colorScheme` is `light` or `dark`. `theme.accentColor` is the primary color.
+  Optional `theme.presentation` contains `canvas` (a validated solid, linear, or radial
+  paint), `secondaryColor`, `textColor`, `mutedColor`, `cardColor`, `cardStyle` and,
+  for pastel only, `cardPalette` and `cardTextColor`. Colors are six-digit hex.
+  The type is `solid`, `glass`, or `pastel`. Glass uses a bounded `opacity` (0.55–0.88)
+  and `blur` (0–20 CSS px, default 14), with a visible border and an accent-colored
+  halo. Supply a composited solid surface when backdrop filtering is unavailable.
+  Pastel uses 2–5 distinct card backgrounds in document reading order, with sufficiently
+  dark card text even when the canvas is dark.
+- Resolve explicit light or dark, background gradient, glass and pastel requests in the
+  generator. Use a coherent palette for the requested color family. The live provider may
+  choose compatible primary and secondary colors and responsive layout, while explicit
+  appearance requests are preserved in the compiled document. Use the tokens on the canvas,
+  cards, charts, controls, and visible keyboard focus. For themed documents validate at
+  least 4.5:1 contrast for text against canvas stops and final card backgrounds, including
+  the glass composite. Explicit safe card decoration continues to work.
+- A style refinement can change the whole-dashboard appearance or colors. It does not
+  change bindings, actions, entity scope or labels in style-only mode.
+- Recognize Traditional Chinese and English clock, chart and forecast requests for generic
+  dashboards. A large clock stays on the initial view and spans its responsive columns.
+  A chart request creates the appropriate bars or trend slot for the requested approved
+  numeric sensor and Recorder window. Prefer a matching domain or measurement role over
+  unrelated sensors. A forecast request creates a daily card using an approved forecast
+  capability. Carry required slots from planning to publication. Unavailable or ambiguous
+  sources produce a specific warning or unavailable state. Do not synthesize observations.
+- `theme.locale` explicitly selects the dashboard language. Detect Traditional Chinese
+  in the prompt and use `zh-Hant` for card and view labels, component chrome, weather
+  conditions, known enumerated states, unavailable status and numeric and date formatting.
+  Older documents without a locale keep their behavior. Keep raw domain values,
+  service inputs, media titles, and event names intact. Build translations as plain text.
+  The model may supply localized display labels for planned slots, with a semantic fallback.
+- Prefer registered bundled vector icons for readings, controls and weather in these
+  dashboards. Keep labels and accessible names. An icon choice cannot change authorization
+  or device commands. Keep authorized bindings and the same Preview simulation semantics.
+
+Accept dark and light canvases, a true gradient, glass alpha and blur with a solid fallback,
+multiple pastel surfaces, readable text and focus at phone and desktop widths, and scoped
+style refinement. Generate the same ten original Traditional Chinese prompts against
+approved simulated devices. Verify required clock, chart and forecast slots and translated
+labels and live states, then publish. Compare the eight reference layouts against their
+previous DOM summaries. Use the capture handoff to evaluate aesthetics in a real browser.
+
 ### Bundled SVG icons
 
 A generated `text`, `clock`, `value`, `meter`, `switch`, `slider`, `select`, `chart`,

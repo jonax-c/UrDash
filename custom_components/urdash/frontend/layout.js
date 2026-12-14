@@ -1,4 +1,4 @@
-function background(paint) {
+export function background(paint) {
   if (!paint) return "";
   if (paint.type === "solid") return paint.color;
   if (paint.type === "translucent") {

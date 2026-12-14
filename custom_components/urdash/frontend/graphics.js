@@ -1,3 +1,6 @@
+import { translated, weatherIcons } from "./dashboard-language.js";
+import { bundledTileIcon } from "./status-tiles.js";
+
 const SVG = "http://www.w3.org/2000/svg";
 let gradientSequence = 0;
 const BUNDLED_WEATHER = {
@@ -53,12 +56,12 @@ function paint(definitions, value) {
   return `url(#${id})`;
 }
 
-export function resolveWeather(node, value) {
+export function resolveWeather(node, value, locale) {
   const condition = value?.status === "ready" ? value.value : null;
   const bundled = Object.hasOwn(BUNDLED_WEATHER, condition)
     ? BUNDLED_WEATHER[condition]
     : null;
-  if (!bundled) return { glyph: "—", label: "Weather unavailable" };
+  if (!bundled) return { glyph: "—", label: translated(locale, "Weather unavailable") };
   const phase =
     condition === "sunny"
       ? "day"
@@ -70,7 +73,7 @@ export function resolveWeather(node, value) {
     variants.find(
       (v) => v.condition === condition && phase && v.phase === phase,
     ) || variants.find((v) => v.condition === condition && !v.phase);
-  return { assetId: chosen?.assetId, glyph: bundled[0], label: bundled[1] };
+  return { assetId: chosen?.assetId, glyph: bundled[0], label: translated(locale, bundled[1]) };
 }
 
 function playTrack(layer, track, fallback) {
@@ -170,7 +173,7 @@ export function drawVector(asset) {
   return { drawing, layers };
 }
 
-export function mountIcon(host, node, assets, motionEnabled) {
+export function mountIcon(host, node, assets, motionEnabled, {locale, icons} = {}) {
   const preference = globalThis.matchMedia?.(
     "(prefers-reduced-motion: reduce)",
   );
@@ -204,7 +207,7 @@ export function mountIcon(host, node, assets, motionEnabled) {
     if (!selected) return;
     stopScheduledStart();
     drawing = null;
-    const { assetId, label, glyph } = selected;
+    const { assetId, label, glyph, icon } = selected;
     if (node.decorative) host.setAttribute("aria-hidden", "true");
     else {
       host.setAttribute("role", "img");
@@ -212,7 +215,8 @@ export function mountIcon(host, node, assets, motionEnabled) {
     }
     const asset = assets[assetId];
     if (!asset) {
-      host.textContent = glyph;
+      if (icons && icon && Object.hasOwn(icons, icon)) host.replaceChildren(bundledTileIcon(icon, icons[icon]));
+      else host.textContent = glyph;
       return;
     }
     const vector = drawVector(asset);
@@ -252,13 +256,14 @@ export function mountIcon(host, node, assets, motionEnabled) {
         status: "ready",
         value: variant.condition,
         phase: variant.phase,
-      });
+      }, locale);
       setVariant({ ...weather, assetId: variant.assetId });
     },
     update(data) {
       const resolved = node.assetId
         ? { assetId: node.assetId, label: node.label, glyph: "—" }
-        : resolveWeather(node, data);
+        : resolveWeather(node, data, locale);
+      if (icons && data?.status === "ready" && Object.hasOwn(weatherIcons, data.value)) resolved.icon = weatherIcons[data.value];
       setVariant(resolved);
     },
     motionChanged: render,
@@ -552,16 +557,16 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const emptyTracks = node.barTrack && (series.status === "ready" || activity) && points.length;
   if (!measured.length && series.published && points.length && !previousGraph) {
     const status = document.createElement("p");
-    status.textContent = series.reason || "No published tariff today";
+    status.textContent = translated(locale, series.reason || "No published tariff today");
     host.append(status);
   }
   if (!measured.length && !emptyTracks && !(series.published && points.length)) {
     const status = document.createElement("p");
     status.textContent =
-      series.reason ||
+      translated(locale, series.reason ||
       (series.status === "loading"
         ? "Loading history…"
-        : "History unavailable");
+        : "History unavailable"));
     host.append(status);
     return;
   }
@@ -690,7 +695,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   };
   const details = document.createElement("details");
   const summary = document.createElement("summary");
-  summary.textContent = "Values and times";
+  summary.textContent = translated(locale, "Values and times");
   details.append(summary);
   const table = document.createElement("table"),
     head = document.createElement("thead");
@@ -780,15 +785,15 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
         Number.isFinite(point.high)
         ? text(point.low, series.unit) + " – " + text(point.high, series.unit)
         : text(point.value, series.unit)
-      : "Missing";
+      : translated(locale, "Missing");
     if (threshold) amount.append(" · " + threshold.label);
-    if (point.tariffPhase) amount.append(" · Published " + point.tariffPhase + " tariff");
+    if (point.tariffPhase) amount.append(" · " + translated(locale, "Published " + point.tariffPhase + " tariff"));
     if (point.condition) {
       const { glyph, label, assetId } = resolveWeather(node, {
         status: "ready",
         value: point.condition,
         phase: point.phase,
-      });
+      }, locale);
       amount.append(" · " + label);
       if (Number.isFinite(point.precipitationProbability)) {
         amount.append(

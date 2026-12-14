@@ -1,4 +1,6 @@
 import { resolveWeather } from "./graphics.js";
+import { translated, weatherIcons } from "./dashboard-language.js";
+import { bundledTileIcon } from "./status-tiles.js";
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -53,7 +55,7 @@ export function dailyItems(item, series, zone, now = new Date()) {
   });
 }
 
-export function renderDaily(host, node, series, locale, timeZone) {
+export function renderDaily(host, node, series, locale, timeZone, icons) {
   const date = new Intl.DateTimeFormat(locale, {timeZone: "UTC", weekday: "short", month: "short", day: "numeric"});
   const format = new Intl.NumberFormat(locale, {maximumFractionDigits: 2});
   const slots = dailyItems(node.item, series, series.timeZone ?? timeZone);
@@ -68,13 +70,20 @@ export function renderDaily(host, node, series, locale, timeZone) {
     const measured = Number.isFinite(value);
     const output = element("strong", measured
       ? [format.format(value), unit].filter(Boolean).join(" ")
-      : series.status === "loading" ? "Loading…" : "Unavailable");
+      : translated(locale, series.status === "loading" ? "Loading…" : "Unavailable"));
     card.replaceChildren(stamp, output);
     if (node.item.display === "weather" && sample?.condition) {
-      const weather = resolveWeather(node, {status: "ready", value: sample.condition});
-      const mark = element("span", weather.glyph);
-      mark.setAttribute("role", "img");
-      mark.setAttribute("aria-label", weather.label);
+      const weather = resolveWeather(node, {status: "ready", value: sample.condition}, locale);
+      const icon = Object.hasOwn(weatherIcons, sample.condition) ? weatherIcons[sample.condition] : null;
+      const mark = element("span");
+      if (icon && icons && Object.hasOwn(icons, icon)) {
+        mark.className = "bundled-forecast";
+        mark.append(bundledTileIcon(icon, icons[icon]), element("span", weather.label));
+      } else {
+        mark.textContent = weather.glyph;
+        mark.setAttribute("role", "img");
+        mark.setAttribute("aria-label", weather.label);
+      }
       card.append(mark);
     } else if (node.item.display === "meter" && measured) {
       const track = element("meter");
@@ -91,7 +100,7 @@ export function renderDaily(host, node, series, locale, timeZone) {
 
 export function renderUsage(output, result, locale) {
   if (result.status !== "ready") {
-    output.textContent = result.status === "loading" ? "Loading…" : "Usage unavailable";
+    output.textContent = translated(locale, result.status === "loading" ? "Loading…" : "Usage unavailable");
     return;
   }
   const number = new Intl.NumberFormat(locale, {maximumFractionDigits: 3});
@@ -100,6 +109,6 @@ export function renderUsage(output, result, locale) {
     const format = new Intl.DateTimeFormat(locale, {
       timeZone: result.timeZone, dateStyle: "short", timeStyle: "short",
     });
-    output.append(" · Partial through " + format.format(new Date(result.asOf)));
+    output.append(" · " + translated(locale, "Partial through") + " " + format.format(new Date(result.asOf)));
   }
 }

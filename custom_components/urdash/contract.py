@@ -217,6 +217,8 @@ def validate(doc, catalog):
         (),
         (
             "accentColor",
+            "locale",
+            "presentation",
             "colorScheme",
             "density",
             "navigation",
@@ -309,12 +311,15 @@ def validate(doc, catalog):
         "$.theme.density",
         "Invalid density",
     )
+    from .dashboard_theme import validate_theme
     from .measurement import (
         DATA_SOURCES,
         SERIES_SOURCES,
         validate_data_binding,
         validate_measurement_node,
     )
+
+    validate_theme(theme)
 
     for group, limit in (("bindings", "maxBindings"), ("actions", "maxActions")):
         entries = doc[group]
@@ -622,13 +627,14 @@ def validate(doc, catalog):
             (
                 *extra,
                 *{
-                    "clock": ("viewerName",),
+                    "clock": ("viewerName", "largeClock"),
                     "sensorGreeting": ("viewerName",),
                     "darkCard": ("viewerName",),
                     "slider": ("stepButtons", "dimmerPowerId", "dimmerToggleId"),
                     "select": ("stepButtons",),
                     "value": ("calendarCountdown",),
                 }.get(kind, ()),
+                *(("stateFormat",) if kind in ("value", "select", "details") else ()),
                 *FIELDS.get(kind, ()),
                 *TILE_FIELDS.get(kind, ()),
                 *(("bundledIcon",) if kind in ICON_NODE_TYPES else ()),
@@ -639,6 +645,29 @@ def validate(doc, catalog):
         validate_presentation(node, path)
         validate_features(node, path, doc["bindings"], doc["actions"])
         validate_measurement_node(node, path, doc["bindings"])
+        if "stateFormat" in node:
+            ref = node.get("bindingId")
+            b = doc["bindings"].get(ref, {}) if isinstance(ref, str) else {}
+            formats = {
+                "active": ("door", "window", "lock", "moisture", "running"),
+                "condition": ("condition",),
+                "hvac_mode": ("hvac",),
+                "camera_state": ("camera",),
+                "state": ("media", "cover"),
+            }
+            require(
+                b.get("source") == "entity"
+                and node["stateFormat"] in formats.get(b.get("field"), ()),
+                path + ".stateFormat",
+                "State display must match the live reading",
+            )
+        if "largeClock" in node:
+            require(
+                node["largeClock"] is True and node["display"] == "time",
+                path + ".largeClock",
+                "A large clock must display time",
+            )
+
         if "bundledIcon" in node:
             icon = node["bundledIcon"]
             require(

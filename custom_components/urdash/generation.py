@@ -19,6 +19,7 @@ from .icon_catalog import ICON_REQUEST, add_bundled_icons
 from .kiosk_board import kiosk_board
 from .measurement_generation import add_measurements
 from .phase_two import add_features
+from .prompt_presentation import prepare_prompt_presentation
 from .reference_tiles import assemble, assignments
 from .sculpted_board import sculpted_board
 from .sensor_history_board import sensor_history_board
@@ -130,6 +131,7 @@ def fixture_document(project, catalog):
     doc, diagnostics = _fixture_document(project, catalog)
     add_features(doc, project["brief"], catalog, diagnostics)
     add_measurements(doc, project["brief"], catalog, diagnostics)
+    prepare_prompt_presentation(doc, project["brief"], catalog, diagnostics)
     return doc, diagnostics
 
 

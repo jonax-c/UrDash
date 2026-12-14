@@ -13,11 +13,13 @@ from .contract import (
     require,
     validate,
 )
+from .dashboard_theme import apply_theme, intent
 from .derived import binding_type
 from .energy_board import extra_bindings
 from .generation import fixture_document
 from .icon_catalog import ICON_NODE_TYPES, ICON_REQUEST, ICONS
 from .measurement import SERIES_SOURCES
+from .prompt_presentation import local_label, place_required, required_slots
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
@@ -112,6 +114,9 @@ PLAN = object_schema(
     unresolved=array(TEXT),
 )
 THEME = object_schema(accentColor=TEXT, density=TEXT)
+PROMPT_THEME = object_schema(
+    accentColor=TEXT, density=TEXT, secondaryColor=nullable(TEXT)
+)
 COLUMNS = object_schema(**dict.fromkeys(PROFILES, NUMBER))
 VIEW_LAYOUT = object_schema(id=TEXT, columns=COLUMNS, gap=TEXT, order=array(TEXT))
 LAYOUT = object_schema(theme=THEME, views=array(VIEW_LAYOUT))
@@ -240,6 +245,25 @@ def plan_slots(plan, slots):
     return plan
 
 
+def complete_plan(plan, slots):
+    plan_slots(plan, slots)
+    required = required_slots(slots)
+    if not required:
+        return plan
+    first = min(plan["views"], key=lambda view: view["priority"])
+    for key in required:
+        if key == "prompt_clock":
+            for view in plan["views"]:
+                view["readings"] = [slot for slot in view["readings"] if slot != key]
+            first["readings"].insert(0, key)
+        elif not any(key in view["readings"] for view in plan["views"]):
+            first["readings"].append(key)
+    plan["views"] = [
+        view for view in plan["views"] if view["readings"] or view["controls"]
+    ]
+    return plan
+
+
 def decoration_nodes(proposal, slots):
     appearances = {}
     assets = {}
@@ -255,7 +279,7 @@ def decoration_nodes(proposal, slots):
         shape = edit["shape"]
         overrides = {}
         if base["type"] == "chart":
-            overrides["shape"] = shape
+            overrides["shape"] = base["shape"] if slot == "prompt_history" else shape
         elif base["type"] == "value":
             overrides.update(
                 type="meter", shape=shape, min=edit["minimum"], max=edit["maximum"]
@@ -359,6 +383,22 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         for member in iter_nodes(slots[slot])
         if member["type"] in FIELDS
     }
+    localized = source["theme"].get("locale") == "zh-Hant"
+    required = required_slots(slots)
+    label_overrides = {}
+    for entry in proposal.get("localizedLabels", ()):
+        target, label = entry["target"], entry["label"].strip()
+        require(
+            localized
+            and target in primary_view
+            and "label" in slots[target]
+            and target not in label_overrides
+            and 0 < len(label) <= 80
+            and label.isprintable(),
+            "$.localizedLabels",
+            "Translate a planned label once using plain text",
+        )
+        label_overrides[target] = local_label(label)
     icon_selections = {}
     for selection in proposal.get("iconSelections", []):
         target, icon = selection["target"], selection["icon"]
@@ -430,6 +470,8 @@ def build_document(source, plan, proposal, slots, catalog, brief):
             item = {**deepcopy(slots[slot]), **appearances.get(slot, {})}
             if slot in icon_selections:
                 item["bundledIcon"] = icon_selections[slot]
+            if slot in label_overrides and slot not in required:
+                item["label"] = label_overrides[slot]
             if item.get("shape") != slots[slot].get("shape"):
                 for field in FIELDS.get(item["type"], ()):
                     item.pop(field, None)
@@ -489,7 +531,8 @@ def build_document(source, plan, proposal, slots, catalog, brief):
                     include_binding(binding_id)
                     binding = bindings[binding_id]
                     if (
-                        binding["source"] == "forecast"
+                        member["type"] == "chart"
+                        and binding["source"] == "forecast"
                         and binding["entityId"] in weather_variants
                     ):
                         member["variants"] = weather_variants[binding["entityId"]]
@@ -501,6 +544,8 @@ def build_document(source, plan, proposal, slots, catalog, brief):
                 "id": fixed_views[order[0]]["id"] if fixed_views else key,
                 "title": fixed_views[order[0]]["title"]
                 if fixed_views
+                else local_label(group["title"])
+                if localized
                 else group["title"],
                 "root": children[0]
                 if order in (["energyBoard"], ["widgetBoard"]) or fixed_views
@@ -518,12 +563,19 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         )
     document = {
         **source,
-        "theme": {**source["theme"], **proposal["theme"]},
+        "theme": {
+            **source["theme"],
+            **{k: proposal["theme"][k] for k in ("accentColor", "density")},
+        },
         "views": views,
         "defaultViewId": source["defaultViewId"] if fixed_views else views[0]["id"],
         "bindings": bindings,
         "actions": actions,
     }
+    if source["theme"].get("presentation"):
+        apply_theme(document, brief, proposal["theme"])
+        for view in views:
+            place_required(view["root"])
     add_shortcuts(views, brief)
     document.pop("assets", None)
     if assets:
@@ -563,8 +615,19 @@ def apply_patch(base, proposal, request, catalog):
             "A scoped edit cannot change the dashboard theme",
         )
         doc["theme"].update(
-            {key: value for key, value in theme.items() if value is not None}
+            {
+                key: value
+                for key, value in theme.items()
+                if key != "secondaryColor" and value is not None
+            }
         )
+    brief = request.get("brief", "")
+    if not (view_id or node_id) and (
+        intent(brief)["requested"]
+        or doc["theme"].get("presentation")
+        and proposal["theme"]
+    ):
+        apply_theme(doc, brief, proposal["theme"])
     seen = set()
     for change in proposal["changes"]:
         key = change["id"]
@@ -687,6 +750,22 @@ async def generate(provider, project, catalog, request, on_repair=None):
         context.update(targets=excerpt, styleOnly=request.get("styleOnly", False))
         if not (request.get("viewId") or request.get("nodeId")):
             context["theme"] = base["theme"]
+        theme_patch = PATCH
+        if not (request.get("viewId") or request.get("nodeId")) and (
+            base["theme"].get("presentation") or intent(context["brief"])["requested"]
+        ):
+            theme_patch = object_schema(
+                **{
+                    **PATCH["properties"],
+                    "theme": nullable(
+                        object_schema(
+                            accentColor=nullable(TEXT),
+                            density=nullable(TEXT),
+                            secondaryColor=nullable(TEXT),
+                        )
+                    ),
+                }
+            )
         doc, patch = await step(
             "urdash_refinement",
             "Set each changes[].id to the exact key from the targets object, including the node: or view: prefix. "
@@ -697,7 +776,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "Style-only means theme and layout properties. "
             "Return null for unused fields. Keep all bindings and action definitions.",
             context,
-            PATCH,
+            theme_patch,
             lambda proposal: apply_patch(base, proposal, request, catalog),
         )
         plan = {
@@ -731,6 +810,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         in ("clock", "image", "flow", "tabs", "floorPlan", "layer", "grid")
     }
     context["slots"] = []
+    required = required_slots(slots)
     for key, node in slots.items():
         binding = source["bindings"].get(node.get("bindingId"), {})
         action = source["actions"].get(node.get("actionId"), {})
@@ -767,6 +847,14 @@ async def generate(provider, project, catalog, request, on_repair=None):
                 if binding["source"] in SERIES_SOURCES
                 else binding_type(binding),
             )
+        if key in required:
+            summary["required"] = True
+            if node["type"] == "chart":
+                summary.update(shape=node["shape"], window=binding["window"])
+            elif node["type"] == "seriesDay":
+                summary.update(period=binding["period"], days=node["item"]["count"])
+            elif node.get("largeClock"):
+                summary["largeClock"] = True
         if action:
             summary.update(operation=action["operation"], input=action["input"])
         if node["type"] in ("tabs", "floorPlan"):
@@ -789,16 +877,30 @@ async def generate(provider, project, catalog, request, on_repair=None):
         or any(requested(brief, assignments(brief)))
     ):
         context["unavailableTileSlots"] = warnings
+    if required:
+        context["requiredSlots"] = required
+    if locale := source["theme"].get("locale"):
+        context["dashboardLanguage"] = locale
+    if appearance := source["theme"].get("presentation"):
+        context["appearance"] = {
+            "colorScheme": source["theme"]["colorScheme"],
+            **appearance,
+        }
+        context["unavailableTileSlots"] = warnings
     plan, _ = await step(
         "urdash_plan",
         "Group required slots into named views in priority order. Each view needs a unique stable ID "
         "starting with a letter, and priority 1 to 100 (1 is highest). Reuse prior view IDs when the view survives. "
         "Put value, clock, icon, image, details, flow, layered card, grouped grid, periodUsage, seriesDay and chart slots in readings and "
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
+        "Use requiredSlots whenever supplied and keep the requested clock in the first view. Write view titles and unsupported needs in dashboardLanguage when supplied. "
+        "Appearance, responsive profiles and the prepared slot properties are applied by the compiler after planning. "
+        "Do not report supported appearance, responsive profiles, clock size, chart shape/window or forecast periods as unresolved just because the plan does not encode their parameters. "
+        "Use short titles and list only genuinely missing capabilities or data sources in unresolved. "
         "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView, sensorHistoryBoard, wideWeatherBoard, roomEVKiosk and utilitiesBoard each as the sole slot in its own view when present. Keep darkHomeOverview as the only control slot in its view.",
         context,
         PLAN,
-        lambda result: plan_slots(result, slots),
+        lambda result: complete_plan(result, slots),
     )
     graphics = any(slot["type"] in ("chart", "icon") for slot in slots.values()) or any(
         word in context["brief"].casefold()
@@ -888,6 +990,24 @@ async def generate(provider, project, catalog, request, on_repair=None):
             " Use iconSelections for requested bundled icons. Each entry targets one exact "
             "iconTargets ID and selects one exact bundledIcons ID. A non-null iconTargets value "
             "suggests an icon for that card. Return an empty array if no changes are needed."
+        )
+    if source["theme"].get("presentation"):
+        schema = object_schema(**{**schema["properties"], "theme": PROMPT_THEME})
+        visual_prompt += (
+            " The appearance contains the requested canvas and surface. Use an accent and optional secondary hex color in harmony with it. "
+            "Give required clock, chart and forecast slots priority. Keep their intended component types and requested chart shape. "
+            "For ordinary weather use the bundled icons. Only provide artwork when the user asks for custom artwork."
+        )
+    if source["theme"].get("locale") == "zh-Hant":
+        schema = object_schema(
+            **schema["properties"],
+            localizedLabels=array(object_schema(target=TEXT, label=TEXT)),
+        )
+        visual_prompt += (
+            " In localizedLabels translate readings and control labels to natural Traditional Chinese. "
+            "Use only exact planned slot IDs with a label. Keep the provided labels for requiredSlots. "
+            "Keep proper names, acronyms and units when needed. "
+            "Remove redundant fixture prefixes. Use an empty array if the provided translations are sufficient."
         )
     doc, _ = await step(
         "urdash_layout",

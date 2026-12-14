@@ -1,0 +1,50 @@
+import { background } from "./layout.js";
+
+const TOKENS = {
+  canvas: "--prompt-canvas",
+  text: "--prompt-text",
+  muted: "--prompt-muted",
+  card: "--prompt-card",
+  secondary: "--prompt-secondary",
+  cardText: "--prompt-card-text",
+  glassAlpha: "--prompt-glass-alpha",
+  glassBlur: "--prompt-glass-blur",
+  glassColor: "--prompt-glass-color",
+  onAccent: "--prompt-on-accent",
+};
+
+function foreground(hex) {
+  const channels = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const linear = channels.map((x) => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+  const luminance = linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722;
+  return luminance > .179 ? "#000000" : "#FFFFFF";
+}
+
+export function applyPresentation(host, theme) {
+  const style = theme.presentation;
+  host.toggleAttribute("data-prompt-theme", Boolean(style));
+  for (const token of Object.values(TOKENS)) host.style.removeProperty(token);
+  if (!style) {
+    delete host.dataset.cardStyle;
+    return;
+  }
+  host.dataset.cardStyle = style.cardStyle;
+  const alpha = style.opacity ?? .68;
+  const values = {
+    canvas: background(style.canvas), text: style.textColor, muted: style.mutedColor,
+    card: style.cardColor, secondary: style.secondaryColor,
+    cardText: style.cardTextColor ?? style.textColor,
+    glassAlpha: String(alpha), glassBlur: (style.blur ?? 14) + "px",
+    glassColor: background({type: "translucent", color: style.cardColor, alpha}),
+    onAccent: foreground(theme.accentColor ?? "#195e64"),
+  };
+  for (const [key, value] of Object.entries(values)) host.style.setProperty(TOKENS[key], value);
+}
+
+export function styleGeneratedCard(element, node, paint, setIndex) {
+  if (!paint || ["grid", "stack", "layer", "text", "tabs", "floorPlan"].includes(node.type)) return;
+  element.dataset.generatedCard = node.type;
+  if (paint.cardStyle === "pastel") {
+    element.style.setProperty("--prompt-card-tint", paint.cardPalette[setIndex() % paint.cardPalette.length]);
+  }
+}

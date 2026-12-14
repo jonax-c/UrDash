@@ -13,7 +13,7 @@ for (const prop of ["document", "ResizeObserver"]) globalThis[prop] = env[prop];
 const ready = (value, unit = "") => ({ status: "ready", value, unit });
 const pause = () => new Promise((resolve) => setImmediate(resolve));
 
-function mount(nodes, { preview = false, controls = {}, values = {}, configure = () => {} } = {}) {
+function mount(nodes, { preview = false, controls = {}, values = {}, configure = () => {}, theme = {} } = {}) {
   const host = document.createElement("section"), messages = [], calls = [];
   document.body.append(host);
   const board = new Dashboard(host, contract, (...args) => {
@@ -22,7 +22,7 @@ function mount(nodes, { preview = false, controls = {}, values = {}, configure =
   }, (message) => messages.push(message), preview, "en", undefined, "UTC");
   configure(board);
   const doc = {
-    schemaVersion: 1, title: "Home", theme: {}, defaultViewId: "main",
+    schemaVersion: 1, title: "Home", theme, defaultViewId: "main",
     views: [{ id: "main", title: "Home", root: { id: "mainRoot", type: "grid", columns: 1, children: nodes } }],
   };
   board.event({ kind: "snapshot", revisionId: "rev", document: doc, controls, values });
@@ -192,4 +192,53 @@ test("F12 the legacy 004 power button and range share one simulated value", asyn
   assert.doesNotMatch(toggle.textContent, /Simulated/);
   assert.deepEqual(fixture.calls, []);
   fixture.dispose();
+});
+
+test("prompt theme displays readable gradient glass, a large clock and localized live values", async (t) => {
+  const baseTheme = {
+    locale: "zh-Hant", colorScheme: "dark", accentColor: "#8054CC",
+    presentation: {
+      canvas: {type: "linear", angle: 135, stops: [{position: 0, color: "#120E26"}, {position: 100, color: "#2E2359"}]},
+      secondaryColor: "#C0BAF0", cardColor: "#271D41", textColor: "#FFFFFF", mutedColor: "#DAD2FB",
+      cardStyle: "glass", opacity: .68, blur: 14,
+    },
+  };
+  const nodes = [
+    { id: "clock", type: "clock", label: "時間", display: "time", largeClock: true },
+    { id: "weather", type: "value", label: "目前天氣", bindingId: "weather", stateFormat: "condition", bundledIcon: "cloud" },
+    { id: "hvac", type: "select", label: "冷氣模式", bindingId: "hvac", stateFormat: "hvac", actionId: "hvacMode" },
+  ];
+  const live = mount(nodes, {
+    values: {weather: ready("partlycloudy"), hvac: ready("cool")},
+    controls: {hvacMode: {enabled: true, options: ["cool", "heat"]}},
+    theme: baseTheme,
+  });
+  t.after(live.dispose);
+  assert.equal(live.host.lang, "zh-Hant");
+  assert.equal(live.host.dataset.colorScheme, "dark");
+  assert.equal(live.host.dataset.cardStyle, "glass");
+  assert.match(live.host.style.getPropertyValue("--prompt-canvas"), /^linear-gradient/);
+  assert.equal(live.host.style.getPropertyValue("--prompt-glass-blur"), "14px");
+  assert.match(live.host.querySelector("time[data-large-clock]").textContent, /^時間.*:\d{2}$/);
+  assert.equal(live.host.querySelector(".reading-value").textContent, "局部多雲");
+  assert.equal(live.host.querySelector("svg.bundled-node-icon").dataset.icon, "cloud");
+  const select = live.host.querySelector("select");
+  assert.deepEqual(Array.from(select.options, (option) => [option.value, option.label || option.textContent]), [
+    ["cool", "冷房"], ["heat", "暖房"],
+  ]);
+  select.value = "heat";
+  select.dispatchEvent(new env.Event("change"));
+  await pause();
+  assert.deepEqual(live.calls, [["rev", "hvacMode", "heat"]]);
+  live.update({weather: {status: "unavailable"}});
+  assert.equal(live.host.querySelector(".reading-value").textContent, "無法取得");
+
+  const pastel = mount(nodes, {theme: {...baseTheme, presentation: {...baseTheme.presentation,
+    cardStyle: "pastel", cardPalette: ["#EFE3FD", "#DDF4F6", "#FCE9DD"], cardTextColor: "#241D35",
+  }}});
+  t.after(pastel.dispose);
+  assert.deepEqual(
+    Array.from(pastel.host.querySelectorAll("[data-generated-card]"), (card) => card.style.getPropertyValue("--prompt-card-tint")),
+    ["#EFE3FD", "#DDF4F6", "#FCE9DD"],
+  );
 });

@@ -16,6 +16,8 @@ ICON_NODE_TYPES = frozenset(
         "select",
         "chart",
         "details",
+        "seriesDay",
+        "periodUsage",
         "button",
     )
 )

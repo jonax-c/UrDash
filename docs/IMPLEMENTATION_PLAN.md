@@ -575,3 +575,28 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 18123 已部署 57 個檔案，PID **59248**。九個既有專案、草稿與發布指向前後相符。OpenAI provider 仍啟用，`get_services` 成功。[部署紀錄](../.cache/phase-two-second-deploy.log)
 
 剩餘 F06、F09 與 F13 未涵蓋的範圍。M3 維持未簽收，[實機與效能延後清單](#m3-實機與效能驗收)保留。
+
+## 提示生成的主題與本地化
+
+依[主題與語言規格](urdash-v3-spec.md#prompt-led-dashboard-themes-and-language)完成整體主題與元件完整性兩層。深淺背景、漸層、帶模糊及邊框光暈的玻璃卡面和多色粉彩以驗證過的 token 表達。配色涵蓋主色、輔色、文字、控制與圖表。生成計畫保留大時鐘、Recorder 長條或趨勢圖、每日預報，並依可讀且已核准的來源綁定。繁中提示產出繁中卡標和已知狀態，控制值與原始資料沿用 HA 值，圖示採用內建註冊表。
+
+18123 使用已設定的 `openai:gpt-6.2-sol` 重跑原十個提示及同一實體範圍。**修正後首試完成且發布 10/10**，共 0 次結構修補。每案從送出生成計時至輪詢終態，完成耗時中位 24.16 秒。首輪規劃曾把編譯器提供的主題和圖表誤列為缺項。後續讓規劃階段先看到主題、圖表類型與時間窗，在原十個專案再次以同一提示生成。兩組 Recorder 圖表資料來自已核准的模擬感測器。Lovelace 十個 view 以測試檢視帳號確認 HTTP 200、實際發布版、HA 資料與兩種寬度的 DOM。下表記錄本輪程式化核對的風格。監督者瀏覽器美觀判定待辦。
+
+| Lovelace view | 耗時（秒） | 發布版本 | 風格與元件 |
+| --- | ---: | --- | --- |
+| `/prompt-test/test-01` | 46.03 | `734cefb7` | 深色藍紫斜向漸層，首頁大時鐘與「局部多雲」 |
+| `/prompt-test/test-02` | 45.50 | `ea08f00d` | 淺米白與木棕色，購物開關與 Recorder 用水趨勢圖 |
+| `/prompt-test/test-03` | 21.65 | `8e5db569` | 淺綠底與雙綠調，今日用電長條（12 根柱） |
+| `/prompt-test/test-04` | 8.93 | `100b3557` | 深藍夜色，窗簾、亮度與睡眠控制 |
+| `/prompt-test/test-05` | 26.09 | `ab7431f5` | 淺水藍與藍綠色，漏水狀態與浴室控制 |
+| `/prompt-test/test-06` | 22.22 | `8d8ec28d` | 深灰底與紅色警示，門窗與安防讀值 |
+| `/prompt-test/test-07` | 8.90 | `66cf344d` | 淺紫底搭多色粉彩卡面（5 種可見粉彩） |
+| `/prompt-test/test-08` | 46.03 | `3abcb691` | 淺白灰與石板灰，行事曆與桌面控制 |
+| `/prompt-test/test-09` | 22.21 | `7134ba77` | 淺綠底與自然綠，三日天氣預報（3 個預報圖示） |
+| `/prompt-test/test-10` | 55.44 | `c84944e1` | 深色漸層、半透明玻璃卡、模糊與邊框光暈 |
+
+鬧鐘樣本提供開關。玄關安防樣本分別呈現門窗與門鎖的即時狀態，攝影機採拋棄式環境的模擬資料。
+
+`make check` 通過 Python 103/103、DOM 41/41、Ruff、ESLint、封包、HA 整合與八個參考案例。原圖寬度、390 px 及指定的 768 px DOM 摘要皆與既有基線相符，其中 007 的問候字串依時段比較。[測試日誌](../.cache/prompt-style-check.log) · [八案摘要差異](../.cache/prompt-style/reference-layout-regression.json)
+
+更新套件後 18123 的 PID 為 84388。部署與生成前已有的 19 個專案、草稿與發布指向均保留，OpenAI provider 啟用，`get_services` 成功。[部署證據](../.cache/prompt-style-deploy.log) · [真實生成與渲染結果](../.cache/prompt-style/evidence.json) · [擷取清單](../.cache/prompt-style/capture-plan.json)

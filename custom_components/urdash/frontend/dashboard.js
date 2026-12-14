@@ -9,6 +9,8 @@ import {
 } from "./graphics.js";
 import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-board.js";
 import { applyLayout } from "./layout.js";
+import { stateText, translated } from "./dashboard-language.js";
+import { applyPresentation, styleGeneratedCard } from "./dashboard-theme.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
 import { darkCard, darkOverviewToolbar, decorateDarkGroup } from "./dark-board.js";
@@ -60,6 +62,7 @@ export class Dashboard {
       requestDetails,
       nativeDetails,
     });
+    this.baseLocale = locale;
     this.width = 0;
     this.layouts = [];
     this.icons = [];
@@ -88,8 +91,14 @@ export class Dashboard {
     this.observer.disconnect();
     this.clear();
   }
+  text(label) {
+    return translated(this.locale, label);
+  }
   clear() {
     this.disposeIcons();
+    applyPresentation(this.host, {});
+    this.locale = this.baseLocale;
+    this.host.removeAttribute("lang");
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
@@ -109,6 +118,10 @@ export class Dashboard {
       const previous = this.revision === event.revisionId ? this.view : null;
       this.revision = event.revisionId;
       this.doc = doc;
+      this.locale = doc.theme.locale ?? this.baseLocale;
+      if (doc.theme.locale) this.host.lang = doc.theme.locale;
+      else this.host.removeAttribute("lang");
+      applyPresentation(this.host, doc.theme);
       this.values = event.values;
       this.controls = event.controls;
       this.host.style.setProperty(
@@ -155,7 +168,8 @@ export class Dashboard {
     this.layouts = [];
     this.bound = new Map();
     const nav = el("nav");
-    nav.setAttribute("aria-label", "Dashboard views");
+    this.paintIndex = 0;
+    nav.setAttribute("aria-label", this.text("Dashboard views"));
     if (this.doc.theme.sculptedBoard) this.sculptedDock(nav);
     else for (const view of this.doc.views) {
       const button = el("button", view.title);
@@ -169,7 +183,7 @@ export class Dashboard {
         (asset) => asset.animations?.length,
       )
     ) {
-      const motion = el("button", "Pause animations");
+      const motion = el("button", this.text("Pause animations"));
       motion.setAttribute("aria-pressed", String(this.motionPaused));
       motion.onclick = () => {
         this.motionPaused = !this.motionPaused;
@@ -232,6 +246,7 @@ export class Dashboard {
   }
   node(node, parentAppearance) {
     const element = this.createNode(node, parentAppearance);
+    styleGeneratedCard(element, node, this.doc.theme.presentation, () => this.paintIndex++);
     const icons = this.contract.bundledIcons ?? {};
     if (node.bundledIcon && Object.hasOwn(icons, node.bundledIcon)) {
       const icon = bundledTileIcon(node.bundledIcon, icons[node.bundledIcon]);
@@ -409,6 +424,12 @@ export class Dashboard {
         timeZone: this.timeZone,
       });
       const clockText = document.createTextNode("");
+      if (node.largeClock) {
+        time.dataset.largeClock = "";
+        const caption = el("span", node.label);
+        caption.className = "clock-label";
+        time.append(caption);
+      }
       time.append(clockText);
       const hours = new Intl.DateTimeFormat("en-GB", {
         hour: "2-digit",
@@ -428,6 +449,7 @@ export class Dashboard {
                 ? "Good afternoon"
                 : "Good evening";
         } else clockText.textContent = format.format(now);
+        if (node.largeClock) time.setAttribute("aria-label", [node.label, clockText.textContent].join(" "));
       };
       update();
       this.watchGreeting(node, update);
@@ -516,6 +538,7 @@ export class Dashboard {
         node,
         this.doc.assets || {},
         () => !this.motionPaused,
+        {locale: this.locale, icons: this.doc.theme.presentation && this.contract.bundledIcons},
       );
       this.icons.push(icon);
       let selected;
@@ -531,7 +554,7 @@ export class Dashboard {
         "aria-label",
         `${node.label || "Weather"} artwork preview`,
       );
-      const live = el("option", "Live weather");
+      const live = el("option", this.text("Live weather"));
       live.value = "";
       input.append(live);
       node.variants.forEach((variant, index) => {
@@ -539,7 +562,7 @@ export class Dashboard {
           status: "ready",
           value: variant.condition,
           phase: variant.phase,
-        });
+        }, this.locale);
         const option = el(
           "option",
           [weather.label, variant.phase].filter(Boolean).join(" · "),
@@ -689,17 +712,15 @@ export class Dashboard {
         ? knownPower && (shownPower === false || data?.status === "ready" || this.preview && chosenLevel !== undefined)
         : data?.status === "ready";
       const displayed = liveOff ? 0 : chosenLevel ?? data?.value;
-      let value = "Unavailable";
+      let value = this.text("Unavailable");
       if (ready) {
         value =
-          typeof displayed === "boolean"
-            ? displayed
-              ? "On"
-              : "Off"
-            : typeof displayed === "number"
+          typeof displayed === "number"
               ? `${new Intl.NumberFormat(this.locale).format(displayed)} ${data.unit}`.trim()
-              : displayed;
+              : stateText(this.locale, node.stateFormat, displayed);
       }
+      if (["door", "window", "lock", "moisture"].includes(node.stateFormat))
+        card.toggleAttribute("data-alert", ready && displayed === true);
       if (ready && showFraction && data.parts) {
         const format = new Intl.NumberFormat(this.locale);
         value = data.parts.map((number) => format.format(number)).join("/");
@@ -729,8 +750,8 @@ export class Dashboard {
         const max = gaugeMaximum(node, data, (id) => this.values[id], this.contract.measurementUnits ?? []);
         const fraction = ready && max !== null ? (data.value - node.min) / (max - node.min) : 0;
         card.toggleAttribute("data-scale-unavailable", node.fullScale !== undefined && max === null);
-        if (node.fullScale && ready && max === null) value += " · Scale unavailable";
-        else if (node.fullScale && ready && data.value > max) value += " · Above scale";
+        if (node.fullScale && ready && max === null) value += " · " + this.text("Scale unavailable");
+        else if (node.fullScale && ready && data.value > max) value += " · " + this.text("Above scale");
         showFraction(Math.max(0, Math.min(1, fraction)));
       }
       if (node.kioskNumber) value = ready && Number.isFinite(displayed)
@@ -754,7 +775,7 @@ export class Dashboard {
       }
       if (node.kioskPill) card.title = node.label + " · " + value;
       if (dimmer) {
-        value = !ready ? "Unavailable" : liveOff ? "Off" : Number.isFinite(displayed) ? displayed + "%" : "Unavailable";
+        value = !ready ? this.text("Unavailable") : liveOff ? this.text("Off") : Number.isFinite(displayed) ? displayed + "%" : this.text("Unavailable");
         card.style.setProperty("--dimmer-level", ready && Number.isFinite(displayed) ? displayed + "%" : "0%");
         if (powerButton) {
           powerButton.setAttribute("aria-checked", String(knownPower && shownPower === true));
@@ -763,7 +784,7 @@ export class Dashboard {
         }
       }
       if (ready && Number.isSafeInteger(data?.matches)) {
-        value = data.matches === 0 ? "No matches" : data.value
+        value = data.matches === 0 ? this.text("No matches") : data.value
           + (data.area ? " · " + data.area : "")
           + (data.matches > 1 ? " · +" + (data.matches - 1) + " more" : "");
       }
@@ -788,10 +809,10 @@ export class Dashboard {
           : pending
             ? "Sending…"
             : "Waiting for live state…";
-        value += ` · ${status}`;
+        value += " · " + this.text(status);
       }
       out.textContent = node.sculptedLevel && ready ? `${displayed}%`
-        : pending && !slider ? "Sending…" : value;
+        : pending && !slider ? this.text("Sending…") : value;
       if (compactHumidity && ready && data.unit === "%" && Number.isFinite(displayed)) {
         out.replaceChildren(new Intl.NumberFormat(this.locale).format(displayed), el("small", "%"));
       }
@@ -819,7 +840,7 @@ export class Dashboard {
         input.setAttribute("role", "switch");
       } else if (node.type === "select") {
         for (const choice of limits?.options || []) {
-          const option = el("option", choice);
+          const option = el("option", stateText(this.locale, node.stateFormat, choice));
           option.value = choice;
           input.append(option);
         }
@@ -1041,7 +1062,7 @@ export class Dashboard {
     output.className = daily ? "series-days" : "reading-value";
     if (!daily) output.setAttribute("role", "status");
     const render = daily
-      ? (result) => renderDaily(output, node, result, this.locale, this.timeZone)
+      ? (result) => renderDaily(output, node, result, this.locale, this.timeZone, this.doc.theme.presentation && this.contract.bundledIcons)
       : (result) => renderUsage(output, result, this.locale);
     render({status: "loading"});
     const revision = this.revision;
@@ -1077,8 +1098,8 @@ export class Dashboard {
     const tile = el("section");
     tile.className = "tile";
     const state = el("p");
-    const button = el("button", "Open details");
-    button.setAttribute("aria-label", `Open ${node.label} details`);
+    const button = el("button", this.text("Open details"));
+    button.setAttribute("aria-label", this.locale === "zh-Hant" ? "開啟" + node.label + "詳情" : "Open " + node.label + " details");
     tile.append(el("h3", node.label), state, button);
     const renderKioskDetails = node.kioskDetails && kioskDetails(tile, state, button, node.kioskDetails, this.timeZone);
     let open = false;
@@ -1092,7 +1113,7 @@ export class Dashboard {
     const update = () => {
       const reading = this.values[node.bindingId];
       button.disabled = !ready() || pending;
-      state.textContent = ready() ? reading.value : "Unavailable";
+      state.textContent = ready() ? stateText(this.locale, node.stateFormat, reading.value) : this.text("Unavailable");
       if (!ready()) close();
       if (renderKioskDetails) renderKioskDetails(ready() ? reading : null);
       else if (ready() && reading.startsAt) {
@@ -1468,12 +1489,14 @@ export class Dashboard {
   async send(node, value) {
     const risk = this.controls?.[node.actionId]?.risk;
     if (this.preview) {
+      const simulated = this.text("Simulated");
+      const outcome = this.locale === "zh-Hant" ? stateText(this.locale, node.stateFormat, value) : value;
       const suffix =
         risk === "confirm" ? " · Live use requires confirmation" : "";
       this.announce(
         value === null
-          ? `Simulated · ${node.label}${suffix}`
-          : `Simulated · ${node.label} → ${value}${suffix}`,
+          ? `${simulated} · ${node.label}${suffix}`
+          : `${simulated} · ${node.label} → ${outcome}${suffix}`,
       );
       return true;
     }
@@ -1483,9 +1506,7 @@ export class Dashboard {
           ? await this.invoke(this.revision, node.actionId, value, risk)
           : await this.invoke(this.revision, node.actionId, value);
       this.announce(
-        result?.status === "canceled"
-          ? "Command canceled."
-          : "Command accepted.",
+        this.text(result?.status === "canceled" ? "Command canceled." : "Command accepted."),
       );
       return result?.status !== "canceled";
     } catch (err) {
