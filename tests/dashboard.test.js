@@ -1101,3 +1101,70 @@ test("moving a price across a threshold changes its bar, label and no adjacent b
   assert.notEqual(to[1].color, from[1].color);
   assert.match(host.textContent, /7 €\/kWh · Peak/);
 });
+
+
+test("generic weather badges keep their size and fall back for missing or broken vectors", async (t) => {
+  const stylesheet = document.createElement("style");
+  stylesheet.textContent = await readFile(new URL("panel.css", assets), "utf8");
+  document.head.append(stylesheet);
+  t.after(() => stylesheet.remove());
+  const theme = {locale:"zh-Hant", accentColor:"#365c81", presentation:{
+    canvas:{type:"solid",color:"#eff4fa"}, textColor:"#1c283a", mutedColor:"#3d5472",
+    secondaryColor:"#345777", cardColor:"#ffffff", cardStyle:"solid",
+  }};
+  const weather = {
+    type:"icon", id:"weather_art", label:"天氣圖示", bindingId:"condition",
+    variants:[
+      {condition:"rainy",assetId:"missing"},
+      {condition:"snowy",assetId:"broken"},
+      {condition:"sunny",assetId:"sun"},
+    ],
+  };
+  const vector = (fill) => ({type:"vector",width:32,height:32,layers:[
+    {id:"symbol",shapes:[{kind:"circle",cx:16,cy:16,r:10,fill}]},
+  ]});
+  for(const layout of ["console","garden","rooms"]) {
+    const host=document.createElement("section");
+    document.body.append(host);
+    const board=new Dashboard(host,spec,assert.fail,assert.fail,true,"en");
+    t.after(() => {board.dispose(); host.remove();});
+    const event=snapshot();
+    event.document.theme=theme;
+    event.document.assets={broken:vector(null),sun:vector("#f0a000"),undefined:vector("#123456")};
+    const view=event.document.views[0];
+    view.composition={layout,statusIds:[]};
+    view.root.children.push(weather);
+    event.values.condition={status:"ready",value:"rainy"};
+    board.event(event);
+    const badge=host.querySelector(".dashboard-icon");
+    const control=host.querySelector('[data-card-id="weather_art"] select');
+    assert.ok(!badge.closest("[data-generated-card]"), layout);
+    assert.equal(badge.dataset.iconSource,"bundled");
+    assert.ok(badge.querySelector('[data-icon="rainCloud"] path'));
+    assert.equal(badge.getAttribute("aria-label"),"下雨");
+
+    for(const width of [1280,768,390]) {
+      host.style.width=width+"px";
+      board.resize(width);
+      const css=window.getComputedStyle(badge);
+      assert.equal(css.getPropertyValue("max-inline-size"),"56px");
+      assert.equal(css.getPropertyValue("block-size"),"56px");
+      assert.equal(css.getPropertyValue("max-block-size"),"56px");
+    }
+
+    control.value="1";
+    control.dispatchEvent(new window.Event("change"));
+    assert.equal(badge.dataset.iconSource,"bundled");
+    assert.ok(badge.querySelector('[data-icon="snowCloud"] path'));
+    control.value="2";
+    control.dispatchEvent(new window.Event("change"));
+    assert.equal(badge.dataset.iconSource,"vector");
+    assert.ok(badge.querySelector("circle"));
+    control.value="";
+    control.dispatchEvent(new window.Event("change"));
+    board.event({kind:"update", revisionId:"r1", values:{condition:{status:"unavailable"}}});
+    assert.equal(badge.dataset.iconSource,"glyph");
+    assert.equal(badge.textContent,"—");
+    assert.equal(badge.getAttribute("aria-label"),"無法取得天氣");
+  }
+});

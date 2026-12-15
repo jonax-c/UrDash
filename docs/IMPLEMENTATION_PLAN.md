@@ -690,3 +690,16 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 部署到 18123，PID 5599。保留另外 24 個既有專案的草稿與發布指向，保留 OpenAI 設定與 Lovelace 原有對應。五張天氣卡的發布 ID、構圖、讀值與動畫 DOM 複核相符。[天氣卡複核](../.cache/dashboard-weather-preservation/verify.log)
 
 `make check` 全過，Python 108/108、DOM 45/45、lint、封包與 HA 整合通過。001–008 的 20 組寬度與基線一致。十個新頁已驗 1280／768／390 px 的發布快照與 DOM。美觀、留白及實際手機構圖待監督者截圖判定。[測試](../.cache/dashboard-layouts-final-check.log) · [八案基線](../.cache/dashboard-layouts/reference-regression.json) · [十案快照](../.cache/dashboard-layouts/evidence.json) · [擷取清單](../.cache/dashboard-layouts/capture-plan.json)
+
+## 通用儀表板天氣圖示尺寸修復
+
+監督者在 test-01、test-10 發現空圓佔據大面積。兩案正式發布文件的天氣節點使用內建 SVG，沒有遠端圖檔，也沒有自訂天氣資產。具名版型的 width: auto 規則讓正方形圖示隨格線伸展，中心內建圖示仍只有原本尺寸。
+
+天氣符號退出全寬卡片樣式，在通用主題中改用雙軸最多 56 CSS px 的圖示底座。缺少、空白或無法繪製的自訂向量，回退到天氣條件相符的內建 SVG，沒有可用 SVG 時顯示文字符號與可及名稱。讀值缺失顯示「—」，沿用相同尺寸。[規格](urdash-v3-spec.md#generated-vector-icons)
+
+- test-01 原生成版 `214f98f8` 已重發，專案版本 12 → 13。
+- test-10 原生成版 `82884893` 已重發，專案版本 12 → 13。
+
+18123 最終部署 PID 6960。十案發布快照通過 1280／768／390 px 的 DOM 核對。test-01、test-09、test-10 皆實際掛載有路徑的內建局部多雲 SVG，雙軸樣式上限 56 px，其餘七案沒有這類圖示。發布記錄只更新兩案，另外 32 個專案與 18123 的 OpenAI 設定保留。實際瀏覽器畫面待監督者重拍。[十案證據](../.cache/weather-badge-fix/evidence.json) · [擷取清單](../.cache/weather-badge-fix/capture-plan.json)
+
+`make check` 全過，Python 108/108、DOM 46/46，lint、封包及 HA 整合通過。參考 001–008 的 20 組寬度與基線一致，五張專用天氣卡的發布版、讀值、預報及動畫 DOM 均完成複查。[測試](../.cache/weather-badge-fix-final-check.log) · [八案比對](../.cache/weather-badge-fix/reference-regression.json) · [五張天氣卡驗證](../.cache/weather-badge-weather/verify.log)

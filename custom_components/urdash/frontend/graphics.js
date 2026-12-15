@@ -213,14 +213,27 @@ export function mountIcon(host, node, assets, motionEnabled, {locale, icons} = {
       host.setAttribute("role", "img");
       host.setAttribute("aria-label", label);
     }
-    const asset = assets[assetId];
-    if (!asset) {
-      if (icons && icon && Object.hasOwn(icons, icon)) host.replaceChildren(bundledTileIcon(icon, icons[icon]));
+    const asset = assetId && Object.hasOwn(assets, assetId) ? assets[assetId] : null;
+    let vector;
+    if (asset?.type === "vector" && Number.isFinite(asset.width) && Number.isFinite(asset.height)
+        && asset.width > 0 && asset.height > 0
+        && Array.isArray(asset.layers) && asset.layers.some((layer) => layer?.shapes?.length)) {
+      try {
+        vector = drawVector(asset);
+      } catch {
+        // A damaged local vector must not prevent the condition from rendering.
+      }
+    }
+    if (!vector) {
+      const bundled = icons && icon && Object.hasOwn(icons, icon)
+        ? bundledTileIcon(icon, icons[icon]) : null;
+      host.dataset.iconSource = bundled?.childElementCount ? "bundled" : "glyph";
+      if (bundled?.childElementCount) host.replaceChildren(bundled);
       else host.textContent = glyph;
       return;
     }
-    const vector = drawVector(asset);
     drawing = vector.drawing;
+    host.dataset.iconSource = "vector";
     host.replaceChildren(drawing);
     if (motionEnabled() && !preference?.matches && asset.animations?.length) {
       start = () => {
@@ -250,21 +263,25 @@ export function mountIcon(host, node, assets, motionEnabled, {locale, icons} = {
     selected = resolved;
     render();
   }
+  function localWeather(data) {
+    const resolved = resolveWeather(node, data, locale);
+    const condition = data?.status === "ready" ? data.value : null;
+    if (Object.hasOwn(weatherIcons, condition)) resolved.icon = weatherIcons[condition];
+    return resolved;
+  }
   return {
     showVariant(variant) {
-      const weather = resolveWeather(node, {
+      const weather = localWeather({
         status: "ready",
         value: variant.condition,
         phase: variant.phase,
-      }, locale);
+      });
       setVariant({ ...weather, assetId: variant.assetId });
     },
     update(data) {
-      const resolved = node.assetId
+      setVariant(node.assetId
         ? { assetId: node.assetId, label: node.label, glyph: "—" }
-        : resolveWeather(node, data, locale);
-      if (icons && data?.status === "ready" && Object.hasOwn(weatherIcons, data.value)) resolved.icon = weatherIcons[data.value];
-      setVariant(resolved);
+        : localWeather(data));
     },
     motionChanged: render,
     dispose() {

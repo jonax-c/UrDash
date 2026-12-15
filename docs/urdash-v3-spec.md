@@ -345,6 +345,12 @@ The same artwork can be reused for current conditions and forecast tiles.
   those conditions. The preview uses the published renderer. Announce the localized weather
   condition if the icon stands alone, or hide the artwork from assistive technology when
   adjacent text already announces it.
+- **Inline sizing and fallback.** On a generic themed dashboard, standalone weather
+  artwork is an intrinsic icon badge bounded to 56 CSS px in each axis. It does not
+  take on the width of its grid cell or use the dedicated weather scene layout. If a
+  vector is absent, empty, or cannot be drawn, use a bundled glyph for the live
+  condition, then a text glyph with a localized accessible name. Keep the same
+  badge size while switching sources and show a neutral placeholder for missing data.
 
 ### Styled live weather cards
 

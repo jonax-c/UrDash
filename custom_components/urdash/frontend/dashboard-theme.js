@@ -42,7 +42,7 @@ export function applyPresentation(host, theme) {
 }
 
 export function styleGeneratedCard(element, node, paint, setIndex) {
-  if (!paint || ["grid", "stack", "layer", "text", "tabs", "floorPlan"].includes(node.type)) return;
+  if (!paint || ["grid", "stack", "layer", "text", "tabs", "floorPlan", "icon"].includes(node.type)) return;
   element.dataset.generatedCard = node.type;
   if (paint.cardStyle === "pastel") {
     element.style.setProperty("--prompt-card-tint", paint.cardPalette[setIndex() % paint.cardPalette.length]);

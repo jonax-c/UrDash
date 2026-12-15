@@ -4413,8 +4413,21 @@ summary.wide-volume-summary::-webkit-details-marker {
 }
 [data-prompt-theme] .series-day svg { width: 1.3rem; height: 1.3rem; flex: none; }
 [data-prompt-theme] [data-generated-card="button"] { cursor: pointer; font-weight: 650; text-align: left; }
-[data-prompt-theme] [data-generated-card="icon"] { min-height: 4.25rem; }
-[data-prompt-theme] [data-generated-card="icon"] svg { width: 2.35rem; height: 2.35rem; }
+[data-prompt-theme] .dashboard-icon {
+  box-sizing: border-box;
+  inline-size: min(100%, 56px);
+  block-size: 56px;
+  max-inline-size: 56px;
+  max-block-size: 56px;
+  justify-self: start;
+  align-self: start;
+  padding: 8px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, var(--prompt-card));
+  color: var(--prompt-text);
+}
+[data-prompt-theme] .dashboard-icon > svg { inline-size: 100%; block-size: 100%; }
 [data-prompt-theme] [data-generated-card] input[type="range"],
 [data-prompt-theme] [data-generated-card] input[type="checkbox"],
 [data-prompt-theme] [data-generated-card] meter { accent-color: var(--accent); }
@@ -4591,15 +4604,6 @@ summary.wide-volume-summary::-webkit-details-marker {
   height: 59%;
   margin: 0;
   color: inherit;
-}
-[data-composed-view] .composition-item .dashboard-icon {
-  display: grid;
-  place-items: center;
-  width: fit-content;
-  min-width: 60px;
-  padding: 10px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 18%, var(--prompt-card));
 }
 [data-composed-view] [data-part="hero"] [data-generated-card] {
   padding: 0;
@@ -5537,10 +5541,6 @@ summary.wide-volume-summary::-webkit-details-marker {
 [data-dashboard-layout] .dashboard-band > [data-part="hero"] [data-generated-card] { text-align: start; }
 [data-dashboard-layout] .dashboard-band > [data-part="hero"] [data-generated-card] > strong { justify-content: start; }
 [data-dashboard-layout] .dashboard-band .composition-statuses { grid-column: auto; }
-[data-dashboard-layout] .composition-item [data-generated-card="icon"] {
-  width: auto;
-  align-self: start;
-}
 [data-dashboard-layout] .composition-opening-status {
   margin: 0;
   padding: .55rem .75rem;
