@@ -24,7 +24,7 @@ from .prompt_presentation import local_label, place_required, required_slots
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
-from .weather_cards import LOOKS, ROLES, weather_style
+from .weather_cards import LOOKS, ROLES, WEATHER_LAYOUTS, weather_style
 
 TEXT = {"type": "string"}
 NUMBER = {"type": "integer"}
@@ -1037,11 +1037,13 @@ async def generate(provider, project, catalog, request, on_repair=None):
         )
     if weather:
         schema = object_schema(
-            **schema["properties"], weatherDesign=object_schema(look=TEXT)
+            **schema["properties"], weatherDesign=object_schema(look=TEXT, layout=TEXT)
         )
         detail_context["weatherLooks"] = list(LOOKS)
+        detail_context["weatherLayouts"] = WEATHER_LAYOUTS
         visual_prompt += (
-            " For the single weather card choose the appropriate weatherDesign.look from weatherLooks. "
+            " Choose the weatherDesign.look from weatherLooks and weatherDesign.layout from weatherLayouts. "
+            "Use the prepared weatherCard layout for a named treatment unless the user explicitly requests another. "
             "The four weatherCard role IDs are already a cohesive visual card with a live forecast. "
             "Give this view a concise title that evokes the requested look. Do not replace its readings with meters or add artwork. "
             "Use empty artwork and decorations arrays for these four slots. Appearance and weather-appropriate effects are applied by the renderer."

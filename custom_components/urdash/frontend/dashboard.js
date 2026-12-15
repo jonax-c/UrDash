@@ -12,6 +12,7 @@ import { applyLayout } from "./layout.js";
 import { stateText, translated } from "./dashboard-language.js";
 import { applyPresentation, styleGeneratedCard } from "./dashboard-theme.js";
 import { renderWeatherCard } from "./weather-card.js";
+import { renderWeatherForecast } from "./weather-layout.js";
 import { appendControl, renderComposition, renderReading, updateRange } from "./dashboard-composition.js";
 import { sculptedHeader, sculptedWeather } from "./sculpted-board.js";
 import { sensorCard, sensorGreeting, sensorPageChrome } from "./sensor-history-board.js";
@@ -208,7 +209,8 @@ export class Dashboard {
       const {card, painter} = renderWeatherCard(active, {
         read: (id) => this.values[id],
         bind: (id, update) => this.bind(id, update),
-        render: (node) => this.node(node),
+        render: (node, layout) => layout && node.type === "seriesDay"
+          ? this.measurementCard(node, layout) : this.node(node),
         icons: this.contract.bundledIcons ?? {},
         locale: this.locale,
         allowsMotion: () => !this.motionPaused,
@@ -1116,16 +1118,23 @@ export class Dashboard {
     update();
     return card;
   }
-  measurementCard(node) {
+  measurementCard(node, forecastLayout) {
     const tile = el("section"), output = el(node.type === "seriesDay" ? "div" : "span");
     tile.className = "tile";
     tile.append(el("h3", node.label), output);
     const daily = node.type === "seriesDay";
-    output.className = daily ? "series-days" : "reading-value";
+    if (forecastLayout) {
+      tile.classList.add("weather-forecast-data");
+      output.className = "weather-forecast-output";
+    } else output.className = daily ? "series-days" : "reading-value";
     if (!daily) output.setAttribute("role", "status");
-    const render = daily
-      ? (result) => renderDaily(output, node, result, this.locale, this.timeZone, this.doc.theme.presentation && this.contract.bundledIcons, this.composed)
-      : (result) => renderUsage(output, result, this.locale, this.composed);
+    const render = (result) => {
+      if (forecastLayout) renderWeatherForecast(output, node, result, {
+        locale: this.locale, timeZone: this.timeZone, icons: this.contract.bundledIcons ?? {}, layout: forecastLayout,
+      });
+      else if (daily) renderDaily(output, node, result, this.locale, this.timeZone, this.doc.theme.presentation && this.contract.bundledIcons, this.composed);
+      else renderUsage(output, result, this.locale, this.composed);
+    };
     render({status: "loading"});
     const revision = this.revision;
     const watcher = observeReading(

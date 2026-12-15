@@ -336,6 +336,34 @@ screen or the page is hidden, and clean up on replacement. Refresh of another
 reading leaves the moving layer intact. A deliberately static treatment has no
 moving descendants.
 
+New weather views also carry a bounded `layout` selected independently of the
+palette. Existing documents without it retain the original split illustration.
+Resolve explicit layout cues first. Named visual treatments carry their preferred
+layout by default. For an open-ended prompt the provider can choose any supported
+composition. Plans and published revisions store the selection alongside
+`look` and `effect`; all layouts consume the same four authorized role IDs.
+
+| Layout | Responsive composition |
+| --- | --- |
+| `cinematic` | Full-bleed moving backdrop and masthead. A bottom instrument rail groups condition, temperature and humidity. Forecast uses a separate strip. |
+| `collage` | Irregular illustrated sticker, separate temperature and humidity notes, and individual pastel forecast notes. |
+| `ledger` | Masthead and a present-conditions display beside a lithographic illustration. Forecast uses a semantic table with date, condition, high and low. |
+| `panorama` | Full-width scenic foreground and silhouette. Place title and current temperature ahead of the scene, then show a forecast band and humidity. |
+| `fieldnotes` | Layered mountain plate on textured paper. A written reading column and a vertical forecast log sit below it. |
+
+Compose each treatment as distinct semantic regions and keep headline, readings
+and forecast in usable reading order at phone and desktop widths. Use original
+local artwork primitives, including fine contour clouds, illustrated sun and
+multi-layer mountain lines, with no data implied by decorative scenery. Render
+available daily highs and lows with their unit. Missing or revoked values stay
+unavailable in every layout. The atmospheric layer uses bounded, staggered
+particles or a halo and is independent of reading and forecast refreshes.
+
+Acceptance includes five distinct published region arrangements, a true forecast
+table for the ledger and a vertical list for fieldnotes, foreground readability
+at both widths, and the three animated treatments retaining static artwork under
+reduced motion. Inspect the actual captures for contrast, spacing and art quality.
+
 Verify five independently generated treatments via one HA install using
 approved weather test entities, and check their actual published bindings and
 forecast. Cover condition changes, unavailable readings, no motion on the two

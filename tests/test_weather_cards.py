@@ -23,13 +23,18 @@ CATALOG = {"weather.home": WEATHER}
 class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
     def test_distinct_looks_and_motion_defaults(self):
         examples = (
-            ("深色玻璃雨夜天氣卡，緩慢雨絲，減少動態時靜態替代", "nocturne", "rain"),
-            ("粉彩手繪天氣卡，日暈緩慢呼吸", "storybook", "sunHalo"),
-            ("黑白靜態天氣卡", "editorial", "none"),
-            ("黃昏漸層天氣卡，靜態", "afterglow", "none"),
-            ("高山天氣卡，飄落雪花", "alpine", "snow"),
+            (
+                "深色玻璃雨夜天氣卡，緩慢雨絲，減少動態時靜態替代",
+                "nocturne",
+                "rain",
+                "cinematic",
+            ),
+            ("粉彩手繪天氣卡，日暈緩慢呼吸", "storybook", "sunHalo", "collage"),
+            ("黑白靜態天氣卡", "editorial", "none", "ledger"),
+            ("黃昏漸層天氣卡，靜態", "afterglow", "none", "panorama"),
+            ("高山天氣卡，飄落雪花", "alpine", "snow", "fieldnotes"),
         )
-        for prompt, look, effect in examples:
+        for prompt, look, effect, layout in examples:
             with self.subTest(look=look):
                 doc, warnings = compose({"title": "天氣", "brief": prompt}, CATALOG)
                 self.assertEqual(warnings, [])
@@ -37,6 +42,7 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(
                     (view["weather"]["look"], view["weather"]["effect"]), (look, effect)
                 )
+                self.assertEqual(view["weather"]["layout"], layout)
                 self.assertEqual(len(view["root"]["children"]), 4)
                 self.assertEqual(doc["actions"], {})
         doc, warnings = compose(
@@ -76,6 +82,7 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
         doc, _ = compose({"title": "天氣", "brief": "高山雪花天氣卡"}, CATALOG)
         for field, value in (
             ("look", "random-svg"),
+            ("layout", "raw-grid"),
             ("effect", "raw-css"),
             ("forecastId", "missing"),
         ):
@@ -129,7 +136,7 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
                             "order": context["plan"]["views"][0]["readings"],
                         }
                     ],
-                    weatherDesign={"look": "editorial"},
+                    weatherDesign={"look": "editorial", "layout": "ledger"},
                 )
                 return response
 
@@ -142,4 +149,16 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(source, "openai:test")
         self.assertEqual(doc["views"][0]["weather"]["look"], "alpine")
         self.assertEqual(doc["views"][0]["weather"]["effect"], "snow")
+        self.assertEqual(doc["views"][0]["weather"]["layout"], "fieldnotes")
+        custom, _ = compose(
+            {"title": "天氣", "brief": "高山天氣卡，飄落雪花，選表格排版"}, CATALOG
+        )
+        appearance = custom["views"][0]["weather"]
+        self.assertEqual(
+            (appearance["look"], appearance["effect"], appearance["layout"]),
+            ("alpine", "snow", "ledger"),
+        )
+        # Stored documents before the layout field remain valid.
+        del custom["views"][0]["weather"]["layout"]
+        validate(custom, CATALOG)
         self.assertEqual(len(doc["bindings"]), 4)

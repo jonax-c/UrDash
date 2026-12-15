@@ -40,6 +40,8 @@ def build():
             "dashboard_composition.py",
             "weather_cards.py",
             "frontend/weather-card.js",
+            "frontend/weather-layout.js",
+            "frontend/weather-artwork.js",
             "frontend/dashboard-composition.js",
             "prompt_presentation.py",
             "frontend/graphics.js",

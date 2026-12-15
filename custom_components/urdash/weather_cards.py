@@ -12,6 +12,27 @@ LOOKS = {
     "afterglow": r"黃昏|黄昏|暮光|暮色|dusk|afterglow",
     "alpine": r"高山|雪山|雪林|alpine|mountain",
 }
+WEATHER_LAYOUTS = {
+    "cinematic": "full-bleed atmospheric scene, masthead and instrument rail",
+    "collage": "oversized illustrated sticker, separate metric notes and forecast stickers",
+    "ledger": "print masthead, labeled observation facts and forecast table",
+    "panorama": "edge-to-edge scenic art with foreground readings and a forecast band",
+    "fieldnotes": "textured field journal, illustrated plate and vertical forecast log",
+}
+LAYOUT_CUES = {
+    "cinematic": r"全幅雨幕|底部資訊列|全幅雨景|instrument rail|cinematic layout",
+    "collage": r"貼紙拼貼|貼紙感拼貼|贴纸拼贴|拼貼構圖|sticker collage|collage layout",
+    "ledger": r"報紙欄格|报纸栏格|表格構圖|表格排版|newsprint columns|ledger layout",
+    "panorama": r"全幅晚霞|全幅暮色|全景構圖|晚霞場景|panorama layout|full.bleed sunset",
+    "fieldnotes": r"手帳紙紋|手帐纸纹|手帳版面|觀測手帳|field journal layout|fieldnotes layout",
+}
+DEFAULT_LAYOUT = {
+    "nocturne": "cinematic",
+    "storybook": "collage",
+    "editorial": "ledger",
+    "afterglow": "panorama",
+    "alpine": "fieldnotes",
+}
 EFFECTS = {
     "rain": r"雨滴|雨絲|雨丝|raindrop|rain streak",
     "sunHalo": r"日暈|日晕|陽光光暈|阳光光晕|sun halo",
@@ -95,10 +116,27 @@ def weather_card(doc, brief, warnings):
 
 def weather_style(roles, brief, proposal=None):
     look, effect = appearance(brief)
-    proposed = (proposal or {}).get("look")
+    proposal = proposal or {}
+    palette = proposal.get("look")
+    palette = look or (palette if palette in LOOKS else "editorial")
+    explicit = next(
+        (
+            name
+            for name, cues in LAYOUT_CUES.items()
+            if re.search(cues, brief, re.IGNORECASE)
+        ),
+        None,
+    )
+    proposed = proposal.get("layout")
+    layout = explicit or (
+        proposed
+        if not look and proposed in WEATHER_LAYOUTS
+        else DEFAULT_LAYOUT[palette]
+    )
     return {
         **{key: roles[key] for key in ROLES},
-        "look": look or (proposed if proposed in LOOKS else "editorial"),
+        "look": palette,
+        "layout": layout,
         "effect": effect,
     }
 
@@ -127,7 +165,13 @@ def validate_weather_card(view, theme, bindings, path):
         "Expected a themed grid or stack",
     )
     card = view["weather"]
-    record(card, path, ("look", "effect", *ROLES))
+    record(card, path, ("look", "effect", *ROLES), ("layout",))
+    if "layout" in card:
+        require(
+            isinstance(card["layout"], str) and card["layout"] in WEATHER_LAYOUTS,
+            path + ".layout",
+            "Unknown weather composition",
+        )
     require(
         isinstance(card["look"], str) and card["look"] in LOOKS,
         path + ".look",

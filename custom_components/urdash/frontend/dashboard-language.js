@@ -4,6 +4,7 @@ const ZH = {
   "History unavailable": "無法取得歷史資料",
   "Recorder history is unavailable": "Recorder 未提供歷史資料",
   "Recorder has insufficient data in the selected interval": "此區間的歷史資料不足",
+  "Conditions": "天氣", "Current conditions": "目前天氣", "Date": "日期", "High": "最高", "Low": "最低",
   "Humidity": "濕度", "Current temperature": "目前溫度",
   "Forecast unavailable": "無法取得天氣預報", "Weather unavailable": "無法取得天氣",
   "Forecast has no periods": "沒有可用的預報時段", "Missing": "缺值",

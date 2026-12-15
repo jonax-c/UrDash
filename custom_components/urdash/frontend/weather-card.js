@@ -1,6 +1,8 @@
 import { translated, stateText, weatherIcons } from "./dashboard-language.js";
 import { bundledTileIcon } from "./status-tiles.js";
 import { renderReading } from "./dashboard-composition.js";
+import { weatherGlyph, weatherScenery } from "./weather-artwork.js";
+import { arrangeWeather } from "./weather-layout.js";
 
 const CONDITIONS = {
   rain: ["rainy", "pouring", "lightning-rainy"],
@@ -15,10 +17,12 @@ function el(tag, name, text) {
   return node;
 }
 
-function mountArt(host, effect, icons, allowsMotion) {
+function mountArt(host, {effect, look, layout}, icons, allowsMotion) {
   const silhouette = el("span", "weather-silhouette");
   const atmosphere = el("span", "weather-atmosphere");
   host.setAttribute("aria-hidden", "true");
+  const landscape = layout ? weatherScenery(look) : null;
+  if (landscape) host.append(landscape);
   host.append(atmosphere, silhouette);
   const preference = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   let visible = typeof IntersectionObserver !== "function";
@@ -43,19 +47,22 @@ function mountArt(host, effect, icons, allowsMotion) {
     if (condition === current) return;
     current = condition;
     const name = Object.hasOwn(weatherIcons, condition) ? weatherIcons[condition] : null;
-    if (name) silhouette.replaceChildren(bundledTileIcon(name, icons[name]));
+    if (name) silhouette.replaceChildren(weatherGlyph(name, layout ? look : undefined, icons));
     else silhouette.textContent = "—";
     const next = CONDITIONS[effect]?.includes(condition) ? effect : undefined;
     if (next === active) return;
     active = next;
     if (active) host.dataset.weatherEffect = active;
     else delete host.dataset.weatherEffect;
-    const count = active === "sunHalo" ? 1 : active === "snow" ? 12 : active === "rain" ? 10 : 0;
+    const count = active === "sunHalo" ? 1 : active === "snow" ? (layout ? 42 : 12)
+      : active === "rain" ? (layout ? 38 : 10) : 0;
     const particles = Array.from({length: count}, (_, i) => {
       const dot = el("i");
-      dot.style.setProperty("--weather-x", String((17 + i * 23) % 88) + "%");
-      dot.style.setProperty("--weather-offset", String(-i * .31) + "s");
-      dot.style.setProperty("--weather-size", (3 + i % 4) + "px");
+      dot.style.setProperty("--weather-x", String((11 + i * 37) % 101) + "%");
+      dot.style.setProperty("--weather-offset", String(-((i * 19) % 47) * .17) + "s");
+      dot.style.setProperty("--weather-size", (1.7 + ((i * 5) % 13) / 3.6) + "px");
+      dot.style.setProperty("--weather-speed", (active === "snow" ? 4.9 + i % 7 * .44 : 1.45 + i % 7 * .13) + "s");
+      dot.style.setProperty("--weather-light", String(.42 + (i % 5) * .12));
       return dot;
     });
     atmosphere.replaceChildren(...particles);
@@ -77,8 +84,8 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   const role = (name) => nodes.get(configuration[name]);
   const card = el("article", "weather-card");
   card.dataset.weatherLook = configuration.look;
-  const top = el("header", "weather-top");
-  const info = el("div", "weather-info");
+  const layout = configuration.layout;
+  if (layout) card.dataset.weatherLayout = layout;
   const title = el("h2", "weather-title", view.title);
   const description = el("p", "weather-condition");
   const temperature = el("span", "weather-temperature");
@@ -87,14 +94,18 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   const humidityValue = el("span", "weather-humidity-value");
   const art = el("div", "weather-art");
   humidity.append(bundledTileIcon("water", icons.water), humidityLabel, humidityValue);
-  info.append(title, description, temperature, humidity);
-  top.append(info, art);
-  card.append(top);
-
   const forecast = el("div", "weather-forecast");
-  forecast.append(render(role("forecastId")));
-  card.append(forecast);
-  const painter = mountArt(art, configuration.effect, icons, allowsMotion);
+  forecast.append(render(role("forecastId"), layout));
+  if (layout) {
+    arrangeWeather(card, layout, {title, description, temperature, humidity, art, forecast}, locale);
+  } else {
+    const top = el("header", "weather-top");
+    const info = el("div", "weather-info");
+    info.append(title, description, temperature, humidity);
+    top.append(info, art);
+    card.append(top, forecast);
+  }
+  const painter = mountArt(art, configuration, icons, allowsMotion);
 
   function follow(node, update) {
     if (node.bindingId) bind(node.bindingId, () => update(read(node.bindingId)));
