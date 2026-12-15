@@ -100,6 +100,60 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("prompt_forecast", nodes(unavailable))
         self.assertTrue(any("核准" in line for line in warnings))
 
+    def test_named_compositions_and_live_opening_nodes(self):
+        contacts = {
+            "binary_sensor.front_door": {
+                "label": "Front door",
+                "fields": ["active"],
+                "operations": [],
+                "openingSensor": True,
+            },
+            "binary_sensor.side_window": {
+                "label": "Side window",
+                "fields": ["active"],
+                "operations": [],
+                "openingSensor": True,
+            },
+            "binary_sensor.lock_state": {
+                "label": "Lock",
+                "fields": ["active"],
+                "operations": [],
+            },
+        }
+        cases = [
+            ("科技風漸層", "console"),
+            ("淺色北歐風", "counter"),
+            ("能源監控綠色系", "trends"),
+            ("臥室睡眠深藍夜色", "rest"),
+            ("水藍色浴室", "waterline"),
+            ("玄關安防，門窗開啟清單", "watch"),
+            ("兒童房粉彩", "mosaic"),
+            ("辦公室專注白灰", "desk"),
+            ("花園灌溉自然風", "garden"),
+            ("全屋總覽，安防狀態", "rooms"),
+        ]
+        for prompt, layout in cases:
+            with self.subTest(layout=layout):
+                doc, _ = compose({"title": "Home", "brief": prompt}, contacts)
+                config = doc["views"][0]["composition"]
+                self.assertEqual(config["layout"], layout)
+                if layout == "watch":
+                    ids = {nodes(doc)[key]["bindingId"] for key in config["openingIds"]}
+                    self.assertEqual(
+                        {doc["bindings"][key]["entityId"] for key in ids},
+                        {"binary_sensor.front_door", "binary_sensor.side_window"},
+                    )
+                    self.assertFalse(
+                        set(config["statusIds"]) & set(config["openingIds"])
+                    )
+                    wrong = deepcopy(doc)
+                    wrong["views"][0]["composition"]["openingIds"].append(
+                        config["statusIds"][0]
+                    )
+                    with self.assertRaisesRegex(Problem, "approved opening"):
+                        validate(wrong, contacts)
+                self.assertNotIn("openingIds", config if layout != "watch" else {})
+
     async def test_live_generator_keeps_required_slots_despite_omissions(self):
         class Provider:
             provenance = "openai:test"

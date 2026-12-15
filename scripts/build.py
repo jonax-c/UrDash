@@ -43,6 +43,7 @@ def build():
             "frontend/weather-layout.js",
             "frontend/weather-artwork.js",
             "frontend/dashboard-composition.js",
+            "frontend/dashboard-layouts.js",
             "prompt_presentation.py",
             "frontend/graphics.js",
             "frontend/layout.js",

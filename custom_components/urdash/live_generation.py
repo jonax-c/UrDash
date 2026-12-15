@@ -13,7 +13,15 @@ from .contract import (
     require,
     validate,
 )
-from .dashboard_composition import apply_composition, candidates
+from .dashboard_composition import (
+    LAYOUTS,
+    OPEN_LIST,
+    SEPARATE_VIEWS,
+    apply_composition,
+    candidates,
+    layout_hint,
+    opening_candidates,
+)
 from .dashboard_theme import apply_theme, intent
 from .derived import binding_type
 from .energy_board import extra_bindings
@@ -250,10 +258,10 @@ def plan_slots(plan, slots):
     return plan
 
 
-def complete_plan(plan, slots, weather=None):
+def complete_plan(plan, slots, weather=None, *, composition=None, openings=()):
     plan_slots(plan, slots)
-    required = required_slots(slots)
-    if not (required or weather):
+    required = [*required_slots(slots), *openings]
+    if not (required or weather or composition):
         return plan
     first = min(plan["views"], key=lambda view: view["priority"])
     for key in required:
@@ -263,6 +271,17 @@ def complete_plan(plan, slots, weather=None):
             first["readings"].insert(0, key)
         elif not any(key in view["readings"] for view in plan["views"]):
             first["readings"].append(key)
+    if composition:
+        groups = sorted(plan["views"], key=lambda view: view["priority"])
+        reads = list(
+            dict.fromkeys(card for group in groups for card in group["readings"])
+        )
+        controls = list(
+            dict.fromkeys(card for group in groups for card in group["controls"])
+        )
+        if len(reads) + len(controls) <= 24:
+            first["readings"], first["controls"] = reads, controls
+            plan["views"] = [first]
     if weather:
         members = [weather[role] for role in ROLES]
         for view in plan["views"]:
@@ -591,9 +610,20 @@ def build_document(source, plan, proposal, slots, catalog, brief):
         apply_theme(document, brief, proposal["theme"])
         for view in views:
             place_required(view["root"])
-            apply_composition(
-                view, document["theme"], bindings, compositions.get(view["id"])
-            )
+            if not source["views"][0].get("weather"):
+                apply_composition(
+                    view,
+                    document["theme"],
+                    bindings,
+                    compositions.get(view["id"]),
+                    brief=brief,
+                    catalog=catalog,
+                )
+            else:
+                # Dedicated weather views keep their existing independent composition.
+                apply_composition(
+                    view, document["theme"], bindings, compositions.get(view["id"])
+                )
     if weather := source["views"][0].get("weather"):
         views[0]["weather"] = weather_style(
             weather, brief, proposal.get("weatherDesign")
@@ -905,9 +935,24 @@ async def generate(provider, project, catalog, request, on_repair=None):
         context["dashboardLanguage"] = locale
     if weather := source["views"][0].get("weather"):
         context["weatherCard"] = weather
+    composition = (
+        layout_hint(brief)
+        if source["theme"].get("presentation") and not weather
+        else None
+    )
+    openings = ()
+    if composition and OPEN_LIST.search(brief):
+        contacts = opening_candidates(slots.values(), source["bindings"], catalog)
+        if 0 < len(contacts) <= 16:
+            openings = tuple(contacts)
+            context["requiredSlots"] = [*required, *openings]
+            context["openContactList"] = list(openings)
+    if composition:
+        context["dashboardComposition"] = composition
     if appearance := source["theme"].get("presentation"):
         context["appearance"] = {
             "colorScheme": source["theme"]["colorScheme"],
+            "accentColor": source["theme"]["accentColor"],
             **appearance,
         }
         context["unavailableTileSlots"] = warnings
@@ -918,13 +963,24 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "Put value, clock, icon, image, details, flow, layered card, grouped grid, periodUsage, seriesDay and chart slots in readings and "
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
         "Use requiredSlots whenever supplied and keep the requested clock in the first view. Write view titles and unsupported needs in dashboardLanguage when supplied. "
+        "On dashboardComposition prompts keep related controls and readings together in one polished overview. "
+        "Every item explicitly requested by the user belongs in the plan if a scoped slot exists. "
+        "Keep a requested alarm switch and camera details when available and use the prepared openContactList slots. "
+        "Use short localized section names without decorative test titles. "
         "Appearance, responsive profiles and the prepared slot properties are applied by the compiler after planning. "
+        "The supplied appearance lists the actual accent and surface. Treat the supplied composition, palette and alerts as already handled by the renderer. "
         "Do not report supported appearance, responsive profiles, clock size, chart shape/window or forecast periods as unresolved just because the plan does not encode their parameters. "
         "Use short titles and list only genuinely missing capabilities or data sources in unresolved. "
         "Keep weather_readouts, status_tiles and energy_status together as provided in readings when present. Keep energyBoard, widgetBoard, sculptedBoard, sculptedForecastView, sensorHistoryBoard, wideWeatherBoard, roomEVKiosk and utilitiesBoard each as the sole slot in its own view when present. Keep darkHomeOverview as the only control slot in its view.",
         context,
         PLAN,
-        lambda result: complete_plan(result, slots, weather),
+        lambda result: complete_plan(
+            result,
+            slots,
+            weather,
+            composition=composition if not SEPARATE_VIEWS.search(brief) else None,
+            openings=openings,
+        ),
     )
     graphics = any(slot["type"] in ("chart", "icon") for slot in slots.values()) or any(
         word in context["brief"].casefold()
@@ -1018,8 +1074,20 @@ async def generate(provider, project, catalog, request, on_repair=None):
     if source["theme"].get("presentation"):
         schema = object_schema(
             **{**schema["properties"], "theme": PROMPT_THEME},
-            compositions=array(COMPOSITION),
+            compositions=array(
+                object_schema(**COMPOSITION["properties"], layout=nullable(TEXT))
+                if composition
+                else COMPOSITION
+            ),
         )
+        if composition:
+            detail_context["dashboardLayouts"] = {
+                name: description for name, (_, description) in LAYOUTS.items()
+            }
+            visual_prompt += (
+                " Give every view a layout from dashboardLayouts. Use the prepared dashboardComposition "
+                "for the named design and then focus its available cards."
+            )
         detail_context["compositionCandidates"] = {
             view["id"]: candidates(
                 [slots[key] for key in view["readings"]], source["bindings"]

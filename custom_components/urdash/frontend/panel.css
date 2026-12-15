@@ -5497,3 +5497,242 @@ summary.wide-volume-summary::-webkit-details-marker {
 @media (prefers-reduced-motion: reduce) {
   [data-weather-layout] .weather-atmosphere i { animation: none !important; display: none; }
 }
+
+/* Named dashboard compositions place the same live cards in distinct regions. */
+.stage[data-dashboard-layout] {
+  --layout-space: clamp(.6rem, 1.45cqi, 1.2rem);
+  --layout-inset: clamp(.75rem, 2.5cqi, 2rem);
+  --layout-line: color-mix(in srgb, var(--prompt-secondary) 33%, transparent);
+  --layout-wash: color-mix(in srgb, var(--accent) 10%, var(--prompt-card));
+}
+[data-dashboard-layout] .dashboard-shell { gap: var(--layout-space); }
+[data-dashboard-layout] .dashboard-masthead {
+  padding: var(--layout-inset);
+  border-radius: clamp(12px, 2.2cqi, 26px);
+  background: var(--layout-wash);
+}
+[data-dashboard-layout] .composition-title { width: auto; max-inline-size: unset; text-wrap: balance; }
+[data-dashboard-layout] .dashboard-arrangement { gap: var(--layout-space); }
+.dashboard-band {
+  display: grid;
+  align-items: start;
+  gap: var(--layout-space);
+}
+.dashboard-band > * { min-width: 0; }
+[data-dashboard-layout] .dashboard-band .composition-section { gap: .55rem; }
+[data-dashboard-layout] .dashboard-band .composition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-dashboard-layout] .dashboard-band .composition-grid > .composition-item { grid-column: auto; }
+[data-dashboard-layout] .dashboard-band .composition-grid > [data-part="wide"] { grid-column: 1 / -1; }
+[data-dashboard-layout] .dashboard-band .composition-grid > :only-child { grid-column: 1 / -1; }
+[data-dashboard-layout] .dashboard-band .composition-grid > [hidden] { display: none; }
+[data-dashboard-layout] .dashboard-band .composition-heading { padding-inline: .05rem; }
+[data-dashboard-layout] .dashboard-feature [data-generated-card] { padding: clamp(.78rem, 2.05cqi, 1.7rem); }
+[data-dashboard-layout] .dashboard-feature .chart-svg { max-height: min(33cqi, 230px); }
+[data-dashboard-layout] .dashboard-band > [data-part="hero"] {
+  padding: clamp(.7rem, 1.5cqi, 1.3rem);
+  background: var(--layout-wash);
+  border: 1px solid var(--layout-line);
+  border-radius: 16px;
+}
+[data-dashboard-layout] .dashboard-band > [data-part="hero"] [data-generated-card] { text-align: start; }
+[data-dashboard-layout] .dashboard-band > [data-part="hero"] [data-generated-card] > strong { justify-content: start; }
+[data-dashboard-layout] .dashboard-band .composition-statuses { grid-column: auto; }
+[data-dashboard-layout] .composition-item [data-generated-card="icon"] {
+  width: auto;
+  align-self: start;
+}
+[data-dashboard-layout] .composition-opening-status {
+  margin: 0;
+  padding: .55rem .75rem;
+  font-size: .88rem;
+  font-weight: 640;
+}
+
+/* A clock console with a luminous instrument rail and a separate device deck. */
+[data-dashboard-layout="console"] .dashboard-masthead {
+  background:
+    repeating-linear-gradient(90deg, transparent 0px 40px, #deecff0e 41px 42px),
+    radial-gradient(ellipse at 78% 20%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 65%),
+    var(--prompt-card);
+  padding-block: clamp(1rem, 5cqi, 3.45rem);
+  box-shadow: inset 0 1px 0 #ffffff24;
+}
+[data-dashboard-layout="console"] .dashboard-masthead .composition-title {
+  font-weight: 725;
+  letter-spacing: -.065em;
+}
+[data-dashboard-layout="console"] .dashboard-masthead time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 0 1.5rem color-mix(in srgb, var(--accent) 45%, transparent);
+}
+[data-band="console-rail"] {
+  padding: .38rem .62rem;
+  border: 1px solid var(--layout-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--prompt-card) 82%, transparent);
+}
+[data-band="console-deck"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+
+/* Short worktop, warm grain, and a paper-like switch checklist. */
+[data-dashboard-layout="counter"] .dashboard-masthead {
+  display: block;
+  border: 0;
+  border-block-end: 3px solid var(--layout-line);
+  padding: .6rem 0 .9rem;
+  border-radius: 0;
+  background: transparent;
+}
+[data-dashboard-layout="counter"] .composition-title { font-family: Georgia, "Songti TC", serif; font-weight: 640; }
+[data-band="counter-shelf"] {
+  grid-template-columns: minmax(0,.65fr) minmax(0,1.35fr);
+  padding: var(--layout-inset);
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(1deg, transparent 0 9px, #85614216 9px 10px, transparent 10px 16px),
+    color-mix(in srgb, var(--accent) 12%, var(--prompt-card));
+}
+[data-band="counter-shelf"] > .composition-section { grid-column: 1 / -1; }
+[data-band="counter-worktop"] { grid-template-columns: minmax(0,.72fr) minmax(0,1.28fr); }
+[data-dashboard-layout="counter"] [data-section="controls"] .composition-grid { grid-template-columns: minmax(0,1fr); }
+[data-dashboard-layout="counter"] [data-section="controls"] .tile {
+  border-radius: 6px 14px 14px 6px;
+  border-inline-start: 3px solid var(--layout-line);
+}
+[data-dashboard-layout="counter"] .dashboard-feature > [data-generated-card] { border-radius: 8px; }
+
+/* Energy monitoring puts the graph and numeric total on the same leading spread. */
+[data-dashboard-layout="trends"] .dashboard-masthead {
+  display: block;
+  background: transparent;
+  border: 0;
+  padding: .25rem 0;
+}
+[data-band="trends-lead"] {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  border-radius: 18px;
+  padding: var(--layout-space);
+  background: color-mix(in srgb, var(--accent) 13%, var(--prompt-card));
+}
+[data-band="trends-lead"] .dashboard-feature { align-self: stretch; }
+[data-band="trends-kpis"] .composition-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)) !important; }
+[data-dashboard-layout="trends"] .chart-bar { fill: var(--accent); }
+[data-dashboard-layout="trends"] .composition-statuses { padding-block: .42rem; border-block: 1px solid var(--layout-line); }
+
+/* Bedtime favors a compact vertical rhythm and familiar controls. */
+[data-dashboard-layout="rest"] .dashboard-shell { max-width: 58rem; margin-inline: auto; }
+[data-dashboard-layout="rest"] .dashboard-masthead {
+  grid-template-columns: minmax(0,1fr);
+  justify-items: center;
+  text-align: center;
+  padding-block: clamp(1.1rem, 5cqi, 3rem);
+  background: radial-gradient(ellipse at top, #91aeeb25, transparent 64%), var(--prompt-card);
+}
+[data-dashboard-layout="rest"] .dashboard-masthead [data-part="hero"] [data-generated-card] { text-align: center; }
+[data-dashboard-layout="rest"] .dashboard-masthead [data-part="hero"] [data-generated-card] > strong { justify-content: center; }
+[data-dashboard-layout="rest"] [data-band="rest-routine"] { width: min(100%, 32rem); margin-inline: auto; }
+[data-dashboard-layout="rest"] [data-section="controls"] .composition-grid { grid-template-columns: minmax(0,1fr); }
+[data-dashboard-layout="rest"] [data-band="rest-routine"] .tile { border-radius: 24px; }
+
+/* A reflective waterline separates current conditions from appliance controls. */
+[data-dashboard-layout="waterline"] .dashboard-masthead {
+  background: linear-gradient(169deg, transparent 64%, #6ab4c534 65% 66%, #8bd0ce2b 67%), var(--layout-wash);
+  border-radius: 25px 25px 10px 10px;
+  padding-block: clamp(1rem,3.6cqi,2.3rem);
+}
+[data-band="waterline-conditions"] {
+  border-bottom: 1px solid var(--layout-line);
+  padding-bottom: .5rem;
+}
+[data-band="waterline-stations"] { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); }
+[data-dashboard-layout="waterline"] .composition-item .composition-icon { border: 0; color: var(--prompt-card-text); }
+
+/* Alarm state and monitored contacts have a distinct response lane. */
+[data-dashboard-layout="watch"] .dashboard-masthead {
+  background: linear-gradient(104deg, #9c31433b, transparent 69%), var(--prompt-card);
+  border-inline-start: .32rem solid var(--accent);
+  border-radius: 7px 18px 18px 7px;
+}
+[data-band="watch-perimeter"] { grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); }
+[data-band="watch-perimeter"] [data-section="openings"] .composition-grid { grid-template-columns: minmax(0,1fr); }
+[data-band="watch-response"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+[data-dashboard-layout="watch"] [data-part="opening"] [data-generated-card] { border-inline-start: 4px solid var(--accent); }
+
+/* Soft asymmetric forms group play controls apart from the monitoring tiles. */
+[data-dashboard-layout="mosaic"] .dashboard-masthead {
+  display: block;
+  padding-block: .84rem;
+  background: radial-gradient(ellipse at 87% 0, color-mix(in srgb, var(--accent) 25%, transparent) 0, transparent 63%), var(--layout-wash);
+  border-radius: 36px 15px 40px 18px;
+}
+[data-band="mosaic-stickers"] { grid-template-columns: minmax(0,1fr) minmax(0,1.58fr); align-items: center; }
+[data-band="mosaic-stickers"] > .composition-statuses { grid-column: 1 / -1; }
+[data-band="mosaic-stickers"] > [data-part="hero"] { border-radius: 32px 18px 32px 22px; }
+[data-dashboard-layout="mosaic"] .composition-item [data-generated-card] { border-radius: 23px 16px 26px 18px; }
+[data-dashboard-layout="mosaic"] .composition-item:nth-child(even) [data-generated-card] { border-radius: 15px 27px 18px 25px; }
+[data-band="mosaic-play"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+
+/* Calendar and task controls share a balanced paper desk. */
+[data-dashboard-layout="desk"] .dashboard-masthead {
+  display: block;
+  border: 0;
+  border-top: 1px solid var(--prompt-secondary);
+  border-radius: 0;
+  padding: .72rem 0 .38rem;
+  background: transparent;
+}
+[data-dashboard-layout="desk"] .composition-title { font-family: Georgia, "Songti TC", serif; }
+[data-band="desk-workspace"] {
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  padding: var(--layout-inset);
+  border: 1px solid var(--layout-line);
+  background: var(--prompt-card);
+}
+[data-band="desk-workspace"] [data-section="controls"] { grid-column: 1 / -1; border-top: 1px solid var(--layout-line); padding-top: .55rem; }
+[data-dashboard-layout="desk"] .composition-item [data-generated-card] { border-radius: 7px; box-shadow: none; }
+
+/* The garden keeps irrigation and soil together above a wider weather outlook. */
+[data-dashboard-layout="garden"] .dashboard-masthead {
+  display: block;
+  border: 0;
+  border-radius: 36px 18px 36px 18px;
+  background: radial-gradient(ellipse at 77% 12%, #adca9e86, transparent 69%), var(--layout-wash);
+}
+[data-band="garden-irrigation"] {
+  grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);
+  padding-bottom: var(--layout-space);
+  border-bottom: 1px solid var(--layout-line);
+}
+[data-band="garden-sensors"] > .composition-statuses { padding: .35rem 0; }
+[data-dashboard-layout="garden"] .dashboard-feature .series-day { border-radius: 15px 15px 7px 7px; }
+
+/* Whole-home glass summary, separate room readouts and control tile frame. */
+[data-dashboard-layout="rooms"] .dashboard-masthead {
+  background: radial-gradient(ellipse at 72% 4%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 60%),
+    linear-gradient(125deg, var(--layout-wash), color-mix(in srgb, var(--prompt-card) 75%, transparent));
+  border: 1px solid var(--layout-line);
+}
+[data-band="rooms-overview"] {
+  grid-template-columns: minmax(0,1.8fr) minmax(0,1fr);
+  border: 1px solid var(--layout-line);
+  border-radius: 16px;
+  padding: var(--layout-space);
+}
+[data-band="rooms-overview"] [data-section="readings"] .composition-grid {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr));
+}
+[data-band="rooms-overview"] [data-section="controls"] .composition-grid { grid-template-columns: minmax(0,1fr); }
+[data-band="rooms-details"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+
+[data-dashboard-layout] .dashboard-band:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
+@container (max-width: 590px) {
+  [data-dashboard-layout] .dashboard-band { grid-template-columns: minmax(0,1fr); }
+  [data-dashboard-layout] .dashboard-masthead { gap: .65rem; }
+  [data-dashboard-layout]:is([data-dashboard-layout="console"],[data-dashboard-layout="waterline"],[data-dashboard-layout="rooms"]) .dashboard-masthead {
+    grid-template-columns: minmax(0,1fr);
+  }
+  [data-dashboard-layout]:is([data-dashboard-layout="console"],[data-dashboard-layout="waterline"],[data-dashboard-layout="rooms"]) .dashboard-masthead [data-part="hero"] [data-generated-card] { text-align: start; }
+  [data-dashboard-layout] .dashboard-feature .chart-svg { max-height: 12rem; }
+  [data-dashboard-layout] .dashboard-band .composition-grid > .composition-item { grid-column: auto; }
+  [data-dashboard-layout] .dashboard-band .composition-grid > :is([data-part="wide"], :only-child) { grid-column: 1 / -1; }
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Window } from "happy-dom";
+import { renderComposition } from "../custom_components/urdash/frontend/dashboard-composition.js";
 import { Dashboard } from "../custom_components/urdash/frontend/dashboard.js";
 import { greetingText, millisecondsToMidnight, watchCountdown } from "../custom_components/urdash/frontend/phase-two.js";
 
@@ -305,4 +306,52 @@ test("composed views mount live cards once and group keyboard switches and range
   assert.equal(liveToggle.checked, false);
   live.update({opened:ready(true)});
   assert.equal(liveToggle.checked, true);
+});
+
+test("named dashboard compositions keep distinct region order and authorized open contacts", () => {
+  const cards = [
+    {id:"clock", type:"clock"},
+    {id:"water", type:"chart"},
+    {id:"alarm", type:"switch"},
+    {id:"temperature", type:"value"},
+    {id:"humidity", type:"value"},
+    {id:"camera", type:"details"},
+    {id:"door",type:"value",bindingId:"door"},
+    {id:"window",type:"value",bindingId:"window"},
+  ];
+  const values={door:ready(true),window:ready(false)};
+  const listeners=new Map();
+  const variants = ["console","counter","trends","rest","waterline","watch","mosaic","desk","garden","rooms"];
+  const signatures=new Set();
+  for(const layout of variants) {
+    const view={id:"main",title:"Home",root:{children:cards},composition:{
+      layout,heroId:"clock",featureId:"water",statusIds:["humidity"],
+      ...(layout==="watch" ? {openingIds:["door","window"]} : {}),
+    }};
+    const {hero,body}=renderComposition(view, () => document.createElement("span"), (text) => text, {
+      read:(id)=>values[id],
+      bind:(id,update)=>listeners.set(id,update),
+    });
+    const host=document.createElement("div");
+    host.append(hero,body);
+    assert.deepEqual(
+      Array.from(host.querySelectorAll("[data-card-id]"),(card)=>card.dataset.cardId).sort(),
+      cards.map(({id})=>id).sort(),
+    );
+    signatures.add(Array.from(body.children,(band)=>[...band.children].map((region)=>region.dataset.section||region.dataset.part).join(",")).join("|"));
+    if(layout==="watch") {
+      const door=host.querySelector('[data-card-id="door"]');
+      const window=host.querySelector('[data-card-id="window"]');
+      assert.ok(!door.hidden);
+      assert.ok(window.hidden);
+      values.door={status:"unavailable"};
+      listeners.get("door")();
+      assert.ok(door.hidden);
+      assert.match(host.querySelector(".composition-opening-status").textContent,/unavailable/);
+      values.door=ready(false);
+      listeners.get("door")();
+      assert.match(host.querySelector(".composition-opening-status").textContent,/closed/);
+    }
+  }
+  assert.equal(signatures.size,10);
 });

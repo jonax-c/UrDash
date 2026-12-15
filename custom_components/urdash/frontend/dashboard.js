@@ -103,6 +103,7 @@ export class Dashboard {
     this.locale = this.baseLocale;
     this.host.removeAttribute("lang");
     this.host.removeAttribute("data-composed-view");
+    this.host.removeAttribute("data-dashboard-layout");
     this.host.removeAttribute("data-weather-view");
     this.host.replaceChildren();
     this.revision = null;
@@ -186,6 +187,8 @@ export class Dashboard {
     this.composed = Boolean(active.composition);
     this.host.toggleAttribute("data-composed-view", this.composed);
     this.host.toggleAttribute("data-weather-view", Boolean(active.weather));
+    if (active.composition?.layout && !active.weather) this.host.dataset.dashboardLayout = active.composition.layout;
+    else this.host.removeAttribute("data-dashboard-layout");
     if (
       (active.weather && active.weather.effect !== "none") ||
       Object.values(this.doc.assets || {}).some(
@@ -225,7 +228,10 @@ export class Dashboard {
       return;
     }
     if (this.composed) {
-      const {hero, body} = renderComposition(active, (node) => this.node(node), (label) => this.text(label));
+      const {hero, body} = renderComposition(active, (node) => this.node(node), (label) => this.text(label), {
+        read: (id) => this.values[id],
+        bind: (id, update) => this.bind(id, update),
+      });
       shell.append(hero);
       if (nav.childElementCount > 1) shell.append(nav);
       shell.append(body);

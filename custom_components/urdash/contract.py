@@ -1090,7 +1090,9 @@ def validate(doc, catalog):
         view_ids.add(view["id"])
         visit(view["root"], p + ".root", 1)
         if "composition" in view:
-            validate_composition(view, theme, doc["bindings"], p + ".composition")
+            validate_composition(
+                view, theme, doc["bindings"], p + ".composition", catalog
+            )
         if "weather" in view:
             validate_weather_card(view, theme, doc["bindings"], p + ".weather")
     require(

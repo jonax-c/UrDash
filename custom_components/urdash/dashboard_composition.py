@@ -1,11 +1,89 @@
 """Compile bounded composition choices over existing, authorized cards."""
 
+import re
+
 from .contract import record, require
 from .dashboard_theme import PRESET_FLAGS
 from .derived import binding_type
 
 STATUS_FIELDS = {"condition", "state", "hvac_mode", "camera_state"}
 FEATURES = ("chart", "seriesDay")
+
+LAYOUTS = {
+    "console": (
+        "科技風|科技感|command deck|tech dashboard",
+        "clock stage and control deck",
+    ),
+    "counter": (
+        "北歐|北欧|scandinavian|nordic kitchen",
+        "worktop metrics, checklist and history",
+    ),
+    "trends": (
+        "能源監控|能源监控|energy monitor|analytics report",
+        "chart report and KPI strip",
+    ),
+    "rest": (
+        "臥室睡眠|卧室睡眠|深藍夜色|bedtime dashboard|sleep dashboard",
+        "centered nighttime controls",
+    ),
+    "waterline": (
+        "水藍色|水蓝色|aqua bathroom|bathroom dashboard",
+        "water readings and side controls",
+    ),
+    "watch": (
+        "玄關安防|玄关安防|深灰紅色警示|entry security|security console",
+        "incident list and response controls",
+    ),
+    "mosaic": ("兒童房|儿童房|貼紙拼貼|kids room|playroom", "playful staggered mosaic"),
+    "desk": (
+        "辦公室專注|办公室专注|簡潔白灰|focus workspace|office dashboard",
+        "compact agenda desk",
+    ),
+    "garden": (
+        "花園灌溉|花园灌溉|綠色自然風|garden irrigation|garden dashboard",
+        "irrigation summary and full forecast",
+    ),
+    "rooms": ("全屋總覽|全屋总览|whole.home|house overview", "glass home overview"),
+}
+OPEN_LIST = re.compile(
+    r"門窗開啟清單|门窗开启清单|開啟的門窗清單|open (?:door and window|contact)s? list",
+    re.IGNORECASE,
+)
+SEPARATE_VIEWS = re.compile(
+    r"分頁|分开|分開|雙視圖|双视图|多頁|\btwo views\b|\bseparate views\b", re.IGNORECASE
+)
+
+
+def layout_hint(brief):
+    named = re.search(r"\bdashboard_layout=([a-z]+)", brief, re.IGNORECASE)
+    if named and named[1].casefold() in LAYOUTS:
+        return named[1].casefold()
+    # A whole-house dashboard may mention security, energy, or other subareas.
+    if re.search(LAYOUTS["rooms"][0], brief, re.IGNORECASE):
+        return "rooms"
+    return next(
+        (
+            name
+            for name, (cue, _) in LAYOUTS.items()
+            if re.search(cue, brief, re.IGNORECASE)
+        ),
+        None,
+    )
+
+
+def opening_candidates(children, bindings, catalog):
+    openings = []
+    for node in children:
+        binding = bindings.get(node.get("bindingId"), {})
+        entity = binding.get("entityId")
+        if (
+            node["type"] == "value"
+            and binding.get("source") == "entity"
+            and binding.get("field") == "active"
+            and catalog.get(entity, {}).get("openingSensor")
+        ):
+            openings.append(node["id"])
+    return openings
 
 
 def composable(view, theme):
@@ -40,12 +118,25 @@ def candidates(children, bindings):
     return eligible
 
 
-def apply_composition(view, theme, bindings, choice=None):
+def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=None):
     if not composable(view, theme):
         return
     choice = choice or {}
     children = view["root"]["children"]
     eligible = candidates(children, bindings)
+    layout = layout_hint(brief) or choice.get("layout")
+    openings = (
+        opening_candidates(children, bindings, catalog or {})
+        if OPEN_LIST.search(brief)
+        else []
+    )
+    if openings and len(openings) <= 16:
+        eligible["statusIds"] = [
+            card for card in eligible["statusIds"] if card not in openings
+        ]
+        layout = layout or "watch"
+    else:
+        openings = []
     hero = next((card["id"] for card in children if card.get("largeClock")), None)
     if hero is None:
         options = eligible["heroId"]
@@ -72,16 +163,29 @@ def apply_composition(view, theme, bindings, choice=None):
         )
     )[:3]
     view["composition"] = {
+        **({"layout": layout} if layout in LAYOUTS else {}),
+        **({"openingIds": openings} if openings else {}),
         **({"heroId": hero} if hero else {}),
         **({"featureId": feature} if feature else {}),
         "statusIds": statuses,
     }
 
 
-def validate_composition(view, theme, bindings, path):
+def validate_composition(view, theme, bindings, path, catalog):
     require(composable(view, theme), path, "Expected a plain themed view")
     composition = view["composition"]
-    record(composition, path, ("statusIds",), ("heroId", "featureId"))
+    record(
+        composition,
+        path,
+        ("statusIds",),
+        ("heroId", "featureId", "layout", "openingIds"),
+    )
+    if "layout" in composition:
+        require(
+            isinstance(composition["layout"], str) and composition["layout"] in LAYOUTS,
+            path + ".layout",
+            "Unknown dashboard layout",
+        )
     eligible = candidates(view["root"]["children"], bindings)
     selected = []
     for role in ("heroId", "featureId"):
@@ -102,4 +206,15 @@ def validate_composition(view, theme, bindings, path):
         "Use up to three eligible status cards in this view",
     )
     selected.extend(statuses)
+    if "openingIds" in composition:
+        openings = composition["openingIds"]
+        allowed = opening_candidates(view["root"]["children"], bindings, catalog)
+        require(
+            isinstance(openings, list)
+            and 0 < len(openings) <= 16
+            and all(card in allowed for card in openings),
+            path + ".openingIds",
+            "Expected approved opening sensor cards",
+        )
+        selected.extend(openings)
     require(len(selected) == len(set(selected)), path, "Assign each card once")

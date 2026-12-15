@@ -665,3 +665,28 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 雨幕、日暈與飄雪依即時天氣播放。雨幕 38 條、雪景 42 個不同尺寸的雪粒，採交錯時序。DOM 驗證切到系統減少動態或按下暫停都會停止動態，靜態插畫仍保留。已用正式發布快照核對 1280、768、390 px 的結構、天氣狀態、溫濕度及三日預報。實際瀏覽器的美觀、擷取輪廓與流暢度待監督者複驗。
 
 `make check` 通過，Python 107/107、DOM 44/44，lint、打包及 HA 整合通過。001–008 的 20 組構圖摘要與基線相符。18123 PID 98656，29 個非本次重跑的既有專案、原 Lovelace 設定和 OpenAI provider 均保留。[測試](../.cache/weather-layouts-check.log) · [八案基線](../.cache/weather-layouts/reference-regression.json) · [發布與 DOM 證據](../.cache/weather-layouts/evidence.json) · [擷取清單](../.cache/weather-layouts/capture-plan.json)
+
+## 十案通用構圖重跑
+
+把整頁構圖加到通用生成契約，讓 provider 從內容角色選取合適的讀值、主事件、圖表與操作。每種版型有不同的區域與閱讀順序，沿用原綁定、裝置權限和開關行為。安防案例補上即時開啟門窗清單，只列核准且開啟的感測器，缺值另行呈現。[規格](urdash-v3-spec.md#generated-dashboard-composition)
+
+同一組十個繁中提示及實體範圍，在 18123 用既有 OpenAI provider 重新生成並發布。十個 Lovelace 入口讀到十個新版本。核對要求的時鐘、趨勢圖、今日長條圖、三日預報、已核准實體與操作。第 06 案初次生成的警示提示與實際紅色主色不符。把主色與警示樣式能力帶入規劃後，以原提示再生成。
+
+| Lovelace | 新發布版本 | 秒數 | 構圖 |
+| --- | --- | ---: | --- |
+| `/prompt-test/test-01` | `214f98f8` | 12.81 | 科技控制台，大時鐘、天氣膠囊、燈光、空調及媒體控制 |
+| `/prompt-test/test-02` | `f2170bcd` | 16.16 | 北歐工作檯，短讀值架、購物清單及用水趨勢圖並列 |
+| `/prompt-test/test-03` | `cc001637` | 6.17 | 能源報告，今日長條圖優先，太陽能、電網、電價和電池讀值分列 |
+| `/prompt-test/test-04` | `83e26512` | 7.27 | 深藍床邊介面，置中抬頭、直列例行控制及溫濕度 |
+| `/prompt-test/test-05` | `b4ced77d` | 6.72 | 水藍儀表，熱水器主讀值、漏水與濕度帶、排風操作區 |
+| `/prompt-test/test-06` | `627e55ba` | 7.25 | 安防值勤頁，開啟門窗清單、攝影機詳情與警報、訪客操作區 |
+| `/prompt-test/test-07` | `6dd296f1` | 7.83 | 粉彩拼貼，夜燈、空氣與溫度讀值、故事播放操作 |
+| `/prompt-test/test-08` | `d78eef8f` | 6.15 | 白灰工作桌，行事曆下一事件、CO₂、色溫與工作控制區 |
+| `/prompt-test/test-09` | `6e5967c4` | 7.24 | 花園灌溉版，土壤濕度與灌溉操作同列，三日預報獨立展開 |
+| `/prompt-test/test-10` | `82884893` | 9.46 | 深色玻璃總覽，房間溫度、能源、天氣、安防及全屋照明控制 |
+
+第 06 案驗到側窗開啟、前門關閉，清單僅呈現側窗。第 08 案讀到 HA 行事曆的 Office focus block。十案顯示標籤均含繁中，HA 自帶事件名稱維持原值。
+
+部署到 18123，PID 5599。保留另外 24 個既有專案的草稿與發布指向，保留 OpenAI 設定與 Lovelace 原有對應。五張天氣卡的發布 ID、構圖、讀值與動畫 DOM 複核相符。[天氣卡複核](../.cache/dashboard-weather-preservation/verify.log)
+
+`make check` 全過，Python 108/108、DOM 45/45、lint、封包與 HA 整合通過。001–008 的 20 組寬度與基線一致。十個新頁已驗 1280／768／390 px 的發布快照與 DOM。美觀、留白及實際手機構圖待監督者截圖判定。[測試](../.cache/dashboard-layouts-final-check.log) · [八案基線](../.cache/dashboard-layouts/reference-regression.json) · [十案快照](../.cache/dashboard-layouts/evidence.json) · [擷取清單](../.cache/dashboard-layouts/capture-plan.json)

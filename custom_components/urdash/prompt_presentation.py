@@ -3,7 +3,7 @@
 import re
 
 from .contract import iter_nodes
-from .dashboard_composition import apply_composition
+from .dashboard_composition import apply_composition, layout_hint
 from .dashboard_theme import PRESET_FLAGS, apply_theme, chinese_locale, intent
 from .icon_catalog import add_bundled_icons
 from .weather_cards import WEATHER_CARD, weather_card
@@ -287,6 +287,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     locale = chinese_locale(brief)
     if not (
         locale
+        or layout_hint(brief)
         or intent(brief)["requested"]
         or any(cue.search(brief) for cue in (CLOCK, CHART, FORECAST, WEATHER_CARD))
     ):
@@ -302,7 +303,13 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     for view in doc["views"]:
         if "children" in view["root"]:
             place_required(view["root"])
-        apply_composition(view, doc["theme"], doc["bindings"])
+        apply_composition(
+            view,
+            doc["theme"],
+            doc["bindings"],
+            brief=brief if "weather" not in view else "",
+            catalog=catalog,
+        )
 
 
 def required_slots(slots):

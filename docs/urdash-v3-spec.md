@@ -234,6 +234,42 @@ on/off and value changes, units, focus order, missing states and preview safety.
 Compare all eight reference layouts to their previous DOM evidence. Final visual
 review uses actual browser captures of the published Lovelace views.
 
+A generic layout may also declare `composition.layout`. Treat it as an arrangement
+of actual readings and operations, independently of palette or card finish.
+Assign each available card exactly once and preserve the requested clocks,
+charts, forecasts and controls. Choose a layout from the supported set. An
+explicit layout or recognized design context takes precedence over fallback
+choices. Older documents without a layout continue to render as before.
+On small curated dashboards, keep relevant primary content together unless
+the prompt calls for separate views.
+
+| Layout | Content arrangement |
+| --- | --- |
+| `console` | Prominent clock stage, an adjacent conditions rail and a control deck. |
+| `counter` | Compact observation shelf, a checklist column and a wide history counter. |
+| `trends` | Chart-led full-width report, an adjacent key metric and a compact KPI strip. |
+| `rest` | Quiet centered headline and a single-column bedtime controls area. |
+| `waterline` | Prominent water reading, current conditions across a horizontal band and appliance controls alongside readouts. |
+| `watch` | Incident masthead, live contact list, camera/details and response controls in distinct regions. |
+| `mosaic` | Offset primary reading, staggered reading and control tiles, distinct surfaces from the pastel palette. |
+| `desk` | Compact status sidebar beside an agenda and task workspace. |
+| `garden` | Soil and irrigation overview, a broad forecast and secondary measurements. |
+| `rooms` | Whole-home summary over separate glass reading and control regions. |
+
+An explicitly requested open-door/window list may use optional
+`composition.openingIds`, up to 16 distinct approved opening sensor card IDs
+in the same view. It displays names of ready and open contacts, and reports
+unknown or revoked data separately. Do not substitute lock, alarm or other
+binary states for contact sensors. The list updates from the same bindings
+as the readings and introduces no new action. Distinguish an empty list with
+all contacts available from a list with missing readings.
+
+Verify ten original prompt scenarios at desktop, tablet and phone widths.
+Check distinct semantic composition arrangements, responsive reading order,
+required component and applicable device coverage, and localized states.
+Verify that the reference boards and published dedicated weather views are
+unaffected. Visual sign-off uses actual Lovelace captures.
+
 ### Bundled SVG icons
 
 A generated `text`, `clock`, `value`, `meter`, `switch`, `slider`, `select`, `chart`,
