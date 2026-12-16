@@ -4394,6 +4394,8 @@ summary.wide-volume-summary::-webkit-details-marker {
   display: block;
   font-size: .91rem;
   line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
   margin: 0 0 .38rem;
 }
 [data-prompt-theme] .reading-value {
@@ -4445,11 +4447,22 @@ summary.wide-volume-summary::-webkit-details-marker {
   outline-color: var(--prompt-text);
   box-shadow: 0 0 0 2px var(--prompt-secondary);
 }
+[data-prompt-theme] :is(.chart-axis, .chart-axis-label, .chart-gridline) {
+  color: var(--prompt-muted);
+}
+[data-prompt-theme] .chart-axis { opacity: .78; }
+[data-prompt-theme] .chart-gridline { opacity: .26; }
 [data-prompt-theme] .chart-bar { fill: var(--accent); }
 [data-prompt-theme] .chart-line { stroke: var(--prompt-secondary); }
 [data-prompt-theme] .chart-area { fill: color-mix(in srgb, var(--accent) 24%, transparent); }
 [data-prompt-theme] table { color: inherit; }
 [data-prompt-theme] tbody tr:nth-child(odd) { background: color-mix(in srgb, var(--prompt-secondary) 12%, transparent); }
+[data-prompt-theme][data-color-scheme="dark"] .dashboard-shell
+  :is(section.tile:not([data-generated-card]), .floor-plan, fieldset, pre) {
+  color: var(--prompt-text);
+  background-color: var(--prompt-card);
+  border-color: color-mix(in srgb, var(--prompt-secondary) 32%, transparent);
+}
 [data-prompt-theme] [data-large-clock] {
   display: grid;
   gap: .24rem;

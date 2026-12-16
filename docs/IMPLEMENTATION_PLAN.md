@@ -703,3 +703,23 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 18123 最終部署 PID 6960。十案發布快照通過 1280／768／390 px 的 DOM 核對。test-01、test-09、test-10 皆實際掛載有路徑的內建局部多雲 SVG，雙軸樣式上限 56 px，其餘七案沒有這類圖示。發布記錄只更新兩案，另外 32 個專案與 18123 的 OpenAI 設定保留。實際瀏覽器畫面待監督者重拍。[十案證據](../.cache/weather-badge-fix/evidence.json) · [擷取清單](../.cache/weather-badge-fix/capture-plan.json)
 
 `make check` 全過，Python 108/108、DOM 46/46，lint、封包及 HA 整合通過。參考 001–008 的 20 組寬度與基線一致，五張專用天氣卡的發布版、讀值、預報及動畫 DOM 均完成複查。[測試](../.cache/weather-badge-fix-final-check.log) · [八案比對](../.cache/weather-badge-fix/reference-regression.json) · [五張天氣卡驗證](../.cache/weather-badge-weather/verify.log)
+
+## 短提示的系統美術指導
+
+系統提示把場景短語視為完整需求，依核准的讀值與控制選用構圖和主題。規則包含主視覺、狀態膠囊、重點圖表、緊湊次卡、圖示底座、字級層次、繁中標籤、內層深色面板與紙本、粉彩、玻璃的實際表面差異。明確的風格指示優先。通用主題可由模型選擇整套處理方式。能源及廚房的短提示只在核准範圍內有唯一匹配的能源或用水來源時加入歷史圖表。圖表時間刻度使用來源時區，窄版減少刻度密度，表格支援繁中欄名。[規格](urdash-v3-spec.md#prompt-led-dashboard-themes-and-language)
+
+五案在 18123 透過既有 OpenAI provider 實際規劃、排版與發布。首輪 5/5 成功，修補 0 次。沿用核准的模擬實體，未手寫生成文件。
+
+| 短提示原文 | 生成秒數 | 發布版 | Lovelace | 生成構圖 |
+| --- | ---: | --- | --- | --- |
+| 客廳 | 12.32 | `05c6c8e7` | `/short-prompts/short-01` | 深色藍紫玻璃控制台，大時鐘、天氣狀態列、燈光、空調與媒體 |
+| 天氣卡 | 8.42 | `d02beba1` | `/short-prompts/short-02` | 黑白觀測欄格，即時天氣、溫度、濕度與三日預報 |
+| 能源 | 6.73 | `4b22d14a` | `/short-prompts/short-03` | 綠色漸層報表，近 24 小時的用電讀值長條圖、太陽能、電池、電網及電價 |
+| 廚房 | 8.90 | `20bb9599` | `/short-prompts/short-04` | 米白紙本工作檯，冰箱、烤箱、採買開關與用水趨勢 |
+| 兒童房 | 7.25 | `f6ffba64` | `/short-prompts/short-05` | 粉彩拼貼，室溫、PM2.5、夜燈調光與故事播放 |
+
+五個 Lovelace 路徑以監督者測試帳號核對發布版與實際讀值，並在 1280、768、390 px 的 DOM 核對構圖、標籤、控制與圖表。兩張 Recorder 圖各有 16 筆有效讀值，天氣卡有完整三日預報。**是否達到參考案例的美術水準待監督者截圖判定。** [生成與 DOM 證據](../.cache/short-prompts/evidence.json) · [擷取十張的清單](../.cache/short-prompts/capture-plan.json)
+
+`make check` 通過，Python 110/110、DOM 47/47、lint、封包及 HA 整合通過。參考 001–008 的 20 組版面比對通過。既有十個提示案與五張天氣卡另從 18123 的原發布版複查 DOM，五張天氣卡仍有三張動態及兩張靜態。M3 維持未簽收，實機與低配效能延後清單保留。[測試](../.cache/short-prompts-check.log) · [參考案比對](../.cache/short-prompts/reference-regression.json) · [既有十案](../.cache/short-existing-prompts/verify.log) · [既有天氣卡](../.cache/short-existing-weather/verify.log)
+
+最終封包部署至 18123，HA PID 25446。重啟前後 39 個專案的草稿與發布指向相符，OpenAI provider 仍啟用，且 `get_services` 成功。原十案與原五張天氣卡的 Lovelace 設定在生成前後相符。[部署紀錄](../.cache/short-prompts/final-deploy.log)

@@ -1103,6 +1103,28 @@ test("moving a price across a threshold changes its bar, label and no adjacent b
 });
 
 
+test("a generated energy plot keeps axes, readable ticks and time zone on narrow screens", () => {
+  const chart = { type: "chart", shape: "bars", axisLabels: true };
+  const series = {
+    status: "ready", unit: "kWh", timeZone: "Asia/Taipei",
+    points: [
+      { time: "2026-12-16T00:00:00Z", end: "2026-12-16T01:00:00Z", value: 1 },
+      { time: "2026-12-16T01:00:00Z", end: "2026-12-16T02:00:00Z", value: 3 },
+    ],
+  };
+  const host = document.createElement("div");
+  drawChart(host, chart, series, "zh-Hant", {}, { composed: true, width: 640 });
+  assert.equal(host.querySelectorAll(".chart-gridline").length, 4);
+  assert.equal(host.querySelectorAll(".chart-axis-label").length, 9);
+  assert.ok(host.querySelector(".chart-axis"));
+  assert.match(host.querySelector("tbody").textContent, /kWh/);
+  assert.deepEqual(Array.from(host.querySelectorAll("th"), th => th.textContent), ["時段", "讀值"]);
+  drawChart(host, chart, series, "zh-Hant", {}, { composed: true, width: 240, resizeOnly: true });
+  assert.deepEqual(Array.from(host.querySelectorAll(".chart-axis-label"), tick => tick.textContent),
+    ["0", "1", "2", "3", "08:00", "09:00", "10:00"]);
+  assert.equal(host.querySelectorAll(".chart-bar").length, 2);
+});
+
 test("generic weather badges keep their size and fall back for missing or broken vectors", async (t) => {
   const stylesheet = document.createElement("style");
   stylesheet.textContent = await readFile(new URL("panel.css", assets), "utf8");

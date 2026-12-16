@@ -640,7 +640,15 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const stroke = node.strokeGradient ? chartGradient(defs, node.strokeGradient, "time", bounds) : node.lineColor;
   const area = node.areaFill && chartGradient(defs, node.areaFill.stops, node.areaFill.direction ?? "down", bounds);
   if (defs.children.length) graph.append(defs);
-  gridlines(graph, bounds, node.gridlines);
+  const labeledComposition = node.axisLabels && options.composed;
+  gridlines(graph, bounds, node.gridlines ?? (labeledComposition
+    ? { horizontal: { ticks: 4, width: .7 } } : undefined));
+  if (labeledComposition) {
+    graph.append(svg("path", {
+      d: `M ${left} ${plotTop} V ${bottom} H ${right}`,
+      class: "chart-axis", stroke: "currentColor", fill: "none",
+    }));
+  }
   const format = new Intl.NumberFormat(locale);
   const text = (value, unit) => `${format.format(value)} ${unit}`.trim();
   if (node.axisLabels) {
@@ -652,10 +660,11 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
       label.textContent = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(level);
       graph.append(label);
     }
-    for (let i = 0; i < 5; i++) {
-      const stamp = start + Math.round(((end - start) * i) / 4);
-      const label = svg("text", { x: left + ((right - left) * i) / 4, y: bottom + 13,
-        "text-anchor": i === 0 ? "start" : i === 4 ? "end" : "middle", class: "chart-axis-label" });
+    const intervals = labeledComposition && right - left < 250 ? 2 : 4;
+    for (let i = 0; i <= intervals; i++) {
+      const stamp = start + Math.round(((end - start) * i) / intervals);
+      const label = svg("text", { x: left + ((right - left) * i) / intervals, y: bottom + 13,
+        "text-anchor": i === 0 ? "start" : i === intervals ? "end" : "middle", class: "chart-axis-label" });
       label.textContent = dateFormat.format(stamp);
       graph.append(label);
     }
@@ -722,7 +731,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   for (const title of ["Time interval", "Value"]) {
     const cell = document.createElement("th");
     cell.scope = "col";
-    cell.textContent = title;
+    cell.textContent = translated(locale, title);
     heading.append(cell);
   }
   head.append(heading);

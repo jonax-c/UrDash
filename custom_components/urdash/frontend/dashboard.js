@@ -537,7 +537,8 @@ export class Dashboard {
       const tile = el("section"),
         graph = el("div");
       tile.className = "tile";
-      if (node.axisLabels) tile.classList.add("board-history");
+      const referenceAxes = node.axisLabels && this.doc.theme.energyBoard;
+      if (referenceAxes) tile.classList.add("board-history");
       if (node.darkHours) tile.classList.add("dark-hourly-chart");
       if (node.widgetChart) tile.dataset.widgetChart = node.widgetChart.display;
       const heading = styleLabel(el("h3", node.label), node.typography);
@@ -556,7 +557,7 @@ export class Dashboard {
       let series, width;
       const render = (resizeOnly = false) => {
         if (showExtrema && !resizeOnly) showExtrema(series);
-        drawChart(graph, node, series, node.axisLabels ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed });
+        drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed });
       };
       const annotationObserver = node.annotations?.length || node.darkHours || this.composed
         ? new ResizeObserver(([entry]) => {

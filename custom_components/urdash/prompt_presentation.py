@@ -20,6 +20,20 @@ FORECAST = re.compile(
 )
 REQUIRED_IDS = ("prompt_clock", "prompt_history", "prompt_forecast")
 
+# Bare subjects get art direction, while catalog gates keep optional readings honest.
+SCENES = (
+    (r"客廳|客厅|起居室|living room", "科技風 深色藍紫漸層玻璃擬態 大時鐘", None),
+    (r"廚房|厨房|kitchen", "北歐 淺色米白木質紙本", "用水量趨勢圖"),
+    (r"能源|用電|用电|energy", "能源監控 綠色漸層", "用電長條圖"),
+    (r"臥室|卧室|bedroom", "臥室睡眠 深藍夜色漸層 大時鐘", None),
+    (r"浴室|bathroom", "水藍色漸層", "用水量趨勢圖"),
+    (r"玄關|玄关|安防|entry|security", "玄關安防 深灰紅色警示", None),
+    (r"兒童房|儿童房|kids room|playroom", "兒童房 粉彩貼紙拼貼", None),
+    (r"辦公室|办公室|office", "辦公室專注 簡潔白灰 大時鐘", None),
+    (r"花園|花园|garden", "花園灌溉 綠色自然風漸層", None),
+    (r"全屋|全家|whole home", "全屋總覽 深色漸層玻璃擬態", None),
+)
+
 LABEL_TERMS = {
     "living room": "客廳",
     "bedside": "床頭",
@@ -146,7 +160,7 @@ def prepare_localization(doc, catalog):
                 node["stateFormat"] = semantic
 
 
-def chart_sensor(brief, catalog):
+def chart_sensor(brief, catalog, *, match_family=False):
     numeric = {
         entity: item
         for entity, item in catalog.items()
@@ -176,7 +190,21 @@ def chart_sensor(brief, catalog):
         ]
         if len(matches) == 1:
             return matches[0]
+        if match_family:
+            return None
     return next(iter(numeric)) if len(numeric) == 1 else None
+
+
+def design_brief(brief, catalog):
+    subject = brief.strip().rstrip("。.!！")
+    for alias, direction, optional_chart in SCENES:
+        if re.fullmatch(alias, subject, re.IGNORECASE):
+            if optional_chart and chart_sensor(
+                optional_chart, catalog, match_family=True
+            ):
+                direction += " " + optional_chart
+            return f"{brief} — {direction}"
+    return brief
 
 
 def feature_cards(doc, brief, catalog, warnings, localized):
@@ -235,6 +263,7 @@ def feature_cards(doc, brief, catalog, warnings, localized):
                     "bindingId": "prompt_chart_series",
                     "shape": "bars" if bars else "line",
                     "label": title + suffix,
+                    "axisLabels": True,
                 }
             )
         else:
@@ -285,6 +314,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     if any(doc["theme"].get(flag) for flag in PRESET_FLAGS):
         return
     locale = chinese_locale(brief)
+    brief = design_brief(brief, catalog)
     if not (
         locale
         or layout_hint(brief)

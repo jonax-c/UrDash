@@ -163,6 +163,27 @@ A document without the optional theme fields retains its current rendering.
   cards, charts, controls, and visible keyboard focus. For themed documents validate at
   least 4.5:1 contrast for text against canvas stops and final card backgrounds, including
   the glass composite. Explicit safe card decoration continues to work.
+- The live system prompt treats a short scene name as a complete brief. Select a
+  supported layout from the scene and approved capabilities, then apply a complete
+  palette and surface treatment. Use a clock-led console for a bare living-room
+  subject, a warm editorial worktop for a kitchen, a chart-led report for energy,
+  and a pastel mosaic for a children's room. A bare weather-card prompt selects a
+  supported weather composition using the approved current conditions and forecast.
+  For an unstyled generic themed brief, the model may choose a supported layout
+  and a coordinated treatment (night glass, day glass, paper, pastel, forest or
+  slate) from the compiled capabilities. A chart or forecast requires its matching
+  approved data source. Style defaults
+  preserve explicit instructions and never expand the scope of approved entities.
+- For new generated dashboards, give one hero visual priority, group related
+  controls, and use compact secondary cards, round icon pedestals, tracked section
+  headings, and a distinct value/unit/label hierarchy. Use theme-consistent dark
+  surfaces for nested panels, and allow titles to wrap on phones. Requested
+  Recorder charts show both axes and readable ticks in the dashboard locale and
+  source time zone. Layout and weather art use supported renderer options.
+- Verify short-prompt generation through the configured provider and publication in
+  Lovelace. Check distinct compositions, ready scoped data, localized labels,
+  chart axes, and the presence of intended controls at desktop and mobile sizes.
+  Review screenshots for the visual quality of the draft and published layouts.
 - A style refinement can change the whole-dashboard appearance or colors. It does not
   change bindings, actions, entity scope or labels in style-only mode.
 - Recognize Traditional Chinese and English clock, chart and forecast requests for generic

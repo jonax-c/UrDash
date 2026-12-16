@@ -32,6 +32,15 @@ PALETTES = {
 }
 PASTELS = ["#EFE3FD", "#DDF4F6", "#FCE9DD", "#E4F0DF", "#FBE4ED"]
 
+TREATMENTS = {
+    "nightGlass": ("深色藍紫漸層玻璃擬態", "indigo night glass with a luminous rim"),
+    "dayGlass": ("淺色水藍漸層玻璃擬態", "cool, airy glass with a soft gradient"),
+    "paper": ("淺色北歐米白", "warm paper with restrained accents"),
+    "pastel": ("淺色粉彩", "alternating soft pastel surfaces and dark ink"),
+    "forest": ("淺色綠色漸層", "botanical greens with a layered gradient"),
+    "slate": ("簡潔白灰", "minimal off-white and slate"),
+}
+
 
 def intent(brief):
     text = brief.casefold()
@@ -116,6 +125,11 @@ def apply_theme(doc, brief, proposal=None):
     if any(theme.get(flag) for flag in PRESET_FLAGS):
         return
     request = intent(brief)
+    if not request["requested"] and (treatment := (proposal or {}).get("treatment")):
+        require(
+            treatment in TREATMENTS, "$.theme.treatment", "Choose a supported treatment"
+        )
+        request = intent(TREATMENTS[treatment][0])
     existing = theme.get("presentation")
     scheme = request["scheme"] or theme.get("colorScheme", "light")
     scheme_dark = scheme == "dark"

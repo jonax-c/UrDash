@@ -154,11 +154,123 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                         validate(wrong, contacts)
                 self.assertNotIn("openingIds", config if layout != "watch" else {})
 
+    def test_bare_scenes_infer_distinct_layouts_and_supported_features(self):
+        cases = (
+            ("客廳", "console", "dark", "glass", "prompt_clock"),
+            ("廚房", "counter", "light", "solid", "prompt_history"),
+            ("能源", "trends", "light", "solid", "prompt_history"),
+            ("兒童房", "mosaic", "light", "pastel", None),
+        )
+        for brief, layout, scheme, surface, feature in cases:
+            with self.subTest(brief=brief):
+                doc, _ = compose({"title": brief, "brief": brief}, CATALOG)
+                validate(doc, CATALOG)
+                theme = doc["theme"]
+                self.assertEqual(theme["locale"], "zh-Hant")
+                self.assertEqual(theme["colorScheme"], scheme)
+                self.assertEqual(theme["presentation"]["cardStyle"], surface)
+                self.assertEqual(doc["views"][0]["composition"]["layout"], layout)
+                if feature:
+                    self.assertIn(feature, nodes(doc))
+                if feature == "prompt_history":
+                    chart = nodes(doc)[feature]
+                    self.assertTrue(chart["axisLabels"])
+                    binding = doc["bindings"][chart["bindingId"]]
+                    self.assertEqual(binding["window"], "rolling")
+                    self.assertEqual(
+                        binding["entityId"],
+                        "sensor.energy" if brief == "能源" else "sensor.water",
+                    )
+
+        kitchen, warnings = compose(
+            {"title": "廚房", "brief": "廚房"},
+            {"sensor.energy": CATALOG["sensor.energy"]},
+        )
+        self.assertNotIn("prompt_history", nodes(kitchen))
+        self.assertFalse(warnings)
+        explicit, _ = compose({"title": "家", "brief": "客廳，淺色北歐。"}, CATALOG)
+        self.assertEqual(explicit["theme"]["colorScheme"], "light")
+        self.assertEqual(explicit["views"][0]["composition"]["layout"], "counter")
+
+    async def test_unstyled_live_brief_can_select_a_full_treatment(self):
+        class Provider:
+            provenance = "openai:test"
+
+            async def propose(self, name, instructions, context, schema):
+                if name == "urdash_plan":
+                    assert context["brief"] == "即時資訊"
+                    return {
+                        "views": [
+                            {
+                                "id": "metrics",
+                                "title": "資源讀值",
+                                "priority": 1,
+                                "readings": [
+                                    slot["id"]
+                                    for slot in context["slots"]
+                                    if slot["kind"] == "value"
+                                ],
+                                "controls": [],
+                            }
+                        ],
+                        "unresolved": [],
+                    }
+                assert "dayGlass" in context["treatments"]
+                assert "trends" in context["dashboardLayouts"]
+                group = context["plan"]["views"][0]
+                return {
+                    "theme": {
+                        "accentColor": "#16728D",
+                        "density": "compact",
+                        "secondaryColor": None,
+                        "treatment": "dayGlass",
+                    },
+                    "views": [
+                        {
+                            "id": "metrics",
+                            "columns": {"phone": 1, "tablet": 2, "desktop": 3},
+                            "gap": "small",
+                            "order": group["readings"],
+                        }
+                    ],
+                    "compositions": [
+                        {
+                            "viewId": "metrics",
+                            "layout": "trends",
+                            "heroId": group["readings"][0],
+                            "featureId": None,
+                            "statusIds": [],
+                        }
+                    ],
+                    "localizedLabels": [],
+                }
+
+        catalog = {key: CATALOG[key] for key in ("sensor.water", "sensor.energy")}
+        doc, _, _, _ = await generate(
+            Provider(), {"title": "家", "brief": "即時資訊"}, catalog, {}
+        )
+        theme = doc["theme"]
+        self.assertEqual(theme["colorScheme"], "light")
+        self.assertEqual(theme["presentation"]["cardStyle"], "glass")
+        self.assertEqual(theme["presentation"]["canvas"]["type"], "linear")
+        self.assertEqual(doc["views"][0]["composition"]["layout"], "trends")
+        self.assertEqual(
+            {binding["entityId"] for binding in doc["bindings"].values()},
+            catalog.keys(),
+        )
+
     async def test_live_generator_keeps_required_slots_despite_omissions(self):
         class Provider:
             provenance = "openai:test"
 
-            async def propose(self, name, _instructions, context, schema):
+            async def propose(self, name, instructions, context, schema):
+                for phrase in (
+                    "Art direction",
+                    "Wrap headings",
+                    "labeled axes",
+                    "Traditional",
+                ):
+                    assert phrase in instructions
                 if name == "urdash_plan":
                     assert context["appearance"]["cardStyle"] == "glass"
                     history = next(
