@@ -221,6 +221,22 @@ Art direction for a new dashboard
   from the approved slots; omit repetitive transport metadata such as an artist, duration and
   elapsed time row when play/pause, track and volume tell the story. Keep each device's related
   controls together in the visual and keyboard order.
+- Work as a visual designer with a type scale, not a collection of cards. Give the primary
+  number heavy tabular figures, a smaller unit, and a lighter label. Pair a tightly set
+  display heading with readable line height for wrapped labels. Use modest tracking for
+  Chinese headings and wider tracking only for small section labels.
+- Use an 8pt spacing rhythm and align the edges of related groups. In a desktop split give
+  the important column roughly three fifths of the width. Let sections have different
+  breathing room by role. Keep most of the area neutral or tone-on-tone, put the primary
+  accent at the focal point, and use the secondary for small rules or icon details.
+- Use one coherent light direction, a fine 1px edge and restrained ambient depth. Reserve
+  saturated color and stronger shadows for emphasis. Favor a quiet line illustration or
+  geometry sharing the hero's composition. Keep the weather glyph inset, proportional to
+  its scene, with space around the moon and a calm area for text.
+- Let informational cards stay still. Use brief, small hover and press feedback on actual
+  controls, a visible keyboard focus ring, and no movement with reduced motion. Give ready,
+  active, caution, critical and unavailable states distinct, consistent treatment. State
+  names and control semantics carry the same meaning without color.
 - When dashboardLanguage is zh-Hant, use concise, idiomatic Traditional Chinese labels and
   keep names, units and acronyms intact. Reuse localized state formatting. Before submitting,
   check focal point, surface continuity, density, clipping, contrast and live binding coverage

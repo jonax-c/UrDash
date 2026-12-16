@@ -133,5 +133,10 @@ function engravedCloud(glyph) {
 export function weatherGlyph(name, look, icons) {
   if (look === "storybook" && name === "sun") return stampedSun();
   if (look === "editorial" && ["cloud", "sunCloud"].includes(name)) return engravedCloud(name);
-  return bundledTileIcon(name, icons[name]);
+  const glyph = bundledTileIcon(name, icons[name]);
+  if (name === "moon") {
+    glyph.setAttribute("viewBox", "-4 -4 40 40");
+    glyph.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  }
+  return glyph;
 }

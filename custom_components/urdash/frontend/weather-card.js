@@ -47,8 +47,13 @@ function mountArt(host, {effect, look, layout}, icons, allowsMotion) {
     if (condition === current) return;
     current = condition;
     const name = Object.hasOwn(weatherIcons, condition) ? weatherIcons[condition] : null;
-    if (name) silhouette.replaceChildren(weatherGlyph(name, layout ? look : undefined, icons));
-    else silhouette.textContent = "—";
+    if (name) {
+      silhouette.dataset.weatherGlyph = name;
+      silhouette.replaceChildren(weatherGlyph(name, layout ? look : undefined, icons));
+    } else {
+      delete silhouette.dataset.weatherGlyph;
+      silhouette.textContent = "—";
+    }
     const next = CONDITIONS[effect]?.includes(condition) ? effect : undefined;
     if (next === active) return;
     active = next;

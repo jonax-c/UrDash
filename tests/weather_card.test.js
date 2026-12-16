@@ -151,3 +151,46 @@ test("weather compositions deliver unique regions, forecast structures and condi
     await env.happyDOM.close();
   }
 });
+
+test("moon art has a bounded inset in print and full-bleed scenes and follows live condition", async () => {
+  const env = new Window();
+  globalThis.document = env.document;
+  globalThis.matchMedia = () => ({matches: false, addEventListener() {}, removeEventListener() {}});
+  const styles = document.createElement("style");
+  styles.textContent = readFileSync(new URL("../custom_components/urdash/frontend/panel.css", import.meta.url), "utf8");
+  document.head.append(styles);
+  const roles = {conditionId:"condition", temperatureId:"temperature", humidityId:"humidity", forecastId:"forecast"};
+  const values = {temperature:ready(21,"°C"), humidity:ready(76,"%")};
+  const root = {children:Object.values(roles).map(id => ({id,bindingId:id}))};
+  try {
+    for (const [look,layout] of [["editorial","ledger"],["afterglow","panorama"],["nocturne","cinematic"]]) {
+      values.condition = ready("clear-night");
+      const binds = new Map();
+      const {card,painter} = renderWeatherCard({title:"夜間天氣", weather:{look,layout,effect:"none",...roles},root},{
+        read:key => values[key], bind:(key,update) => binds.set(key,update),
+        render:() => document.createElement("section"), icons:bundledIcons,
+        locale:"zh-Hant", allowsMotion:() => true,
+      });
+      document.body.append(card);
+      const holder = card.querySelector('.weather-silhouette[data-weather-glyph="moon"]');
+      const glyph = holder.querySelector('svg[data-icon="moon"]');
+      assert.equal(glyph.getAttribute("viewBox"), "-4 -4 40 40");
+      assert.equal(glyph.getAttribute("preserveAspectRatio"), "xMidYMid meet");
+      assert.equal(env.getComputedStyle(holder).inlineSize, "clamp(3rem, 11cqi, 7rem)");
+      assert.equal(env.getComputedStyle(holder).aspectRatio, "1 / 1");
+      assert.equal(env.getComputedStyle(glyph).overflow, "hidden");
+      values.condition = ready("cloudy");
+      binds.get("condition")();
+      assert.equal(holder.dataset.weatherGlyph, "cloud");
+      assert.equal(holder.querySelector("svg").dataset.icon, "cloud");
+      values.condition = {status:"unavailable"};
+      binds.get("condition")();
+      assert.equal(holder.hasAttribute("data-weather-glyph"), false);
+      assert.equal(holder.textContent, "—");
+      painter.dispose();
+      card.remove();
+    }
+  } finally {
+    await env.happyDOM.close();
+  }
+});

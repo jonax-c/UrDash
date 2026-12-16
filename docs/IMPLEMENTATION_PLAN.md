@@ -741,3 +741,23 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 監督者帳號的發布快照通過 1280／768／390 px DOM 核對。首案分區背景在 DOM 樣式中為透明，實際控制區採整列配置，卡面使用漸層。兩張 Recorder 圖表有刻度和有效讀值，天氣卡有三日預報。**實際光影、留白及是否達到參考案例的美術水準，待監督者重拍判定。** [實際生成與 DOM](../.cache/short-polish/evidence.json) · [擷取清單](../.cache/short-polish/capture-plan.json)
 
 `make check` 通過（Python 110/110、DOM 49/49、lint、封包及 HA 整合）。參考 001–008 的 20 組版面符合基線，原十案和五張天氣卡以原發布版複查。最終部署 PID 26388，重啟前後 39 個專案的草稿和發布指向一致。重跑時只更新五個短提示專案，其他 34 個專案與 OpenAI 設定保留。M3 延後清單與未簽收狀態保留。[測試](../.cache/short-polish/check.log) · [八案比對](../.cache/short-polish/reference-regression.json) · [既有十案](../.cache/short-polish-existing-prompts/verify.log) · [既有天氣卡](../.cache/short-polish-existing-weather/verify.log) · [部署](../.cache/short-polish/final-deploy.log)
+
+## 短提示排印、色彩與互動精修
+
+Chi 上輪評為約 80 分。本輪把字重、字距、行高、等寬數字、8 px 間距、主輔色與按鈕反饋納入系統提示和共用 renderer。桌面能源與廚房採約 1.62:1 的主次比例，窄版改為單欄。卡面使用 1 px 細框、統一光向與較克制的陰影。內建線稿與幾何線留在主視覺背後，圖示描邊和狀態色有一致規則。開門窗與未鎖使用警示色，漏水告警使用危急色，實際狀態文字與操作語意保留。互動控制有短 hover 和按壓回饋，系統減少動態停用位移與轉場。
+
+天氣月亮改用留邊的正方形 SVG 視窗、等比縮放與最大 112 CSS px 的尺寸。回歸測試涵蓋觀測欄格、晚霞與雨夜等圖框，以及即時切換到雲圖和缺值狀態。五案仍從核准的模擬實體取值。[規格](urdash-v3-spec.md#prompt-led-dashboard-themes-and-language)
+
+以 18123 原 OpenAI 設定重跑原五個短提示，首輪 5/5 成功、修補 0 次。更新同一批專案的發布版，Lovelace 配置與路徑維持 `/short-prompts/short-01` 至 `short-05`。
+
+| 原提示 | 秒數 | 新發布版 | 構圖 |
+| --- | ---: | --- | --- |
+| 客廳 | 10.71 | `ec403b76` | 藍紫時鐘主視覺，等寬數字、克制光線與整列控制 |
+| 天氣卡 | 9.05 | `173f2a40` | 黑白觀測版，即時溫濕度、三日預報、限制尺寸的月亮 |
+| 能源 | 6.15 | `4bb7ed96` | 綠色用電圖與即時主值，以約 1.62:1 並排 |
+| 廚房 | 6.15 | `819eec85` | 米白工作檯，採買欄與用水趨勢採不等寬布局 |
+| 兒童房 | 7.25 | `4a2d4b5a` | 粉彩拼貼，室溫主讀值、夜燈、PM2.5 與故事播放 |
+
+五案已以監督者帳號從原路徑核對發布快照與即時資料，並驗證 1280／768／390 px 的 DOM、排印與天氣月亮樣式。**美術等級、實際留白與質感待監督者重拍判定。** [生成與 DOM](../.cache/short-refined/evidence.json) · [十張擷取清單](../.cache/short-refined/capture-plan.json)
+
+`make check` 通過，Python 110/110、DOM 51/51、lint、封包與 HA 整合通過。八案 20 組寬度符合基線，既有十案和五張天氣卡的原發布版已複查，三張動態及兩張靜態保留。18123 PID 30759，重啟保留 39 個專案的草稿與發布指向，生成重跑只更新五個短提示專案。其他 34 個專案與 OpenAI 設定保留，M3 未簽收與延後清單保留。[測試](../.cache/short-refined/check.log) · [八案比對](../.cache/short-refined/reference-regression.json) · [原十案](../.cache/short-refined-existing-prompts/verify.log) · [原天氣卡](../.cache/short-refined-existing-weather/verify.log) · [部署](../.cache/short-refined/deploy.log)

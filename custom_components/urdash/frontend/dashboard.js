@@ -778,8 +778,12 @@ export class Dashboard {
               ? `${new Intl.NumberFormat(this.locale).format(displayed)} ${data.unit}`.trim()
               : stateText(this.locale, node.stateFormat, displayed);
       }
-      if (["door", "window", "lock", "moisture"].includes(node.stateFormat))
-        card.toggleAttribute("data-alert", ready && displayed === true);
+      if (["door", "window", "lock", "moisture"].includes(node.stateFormat)) {
+        const alert = ready && displayed === true;
+        card.toggleAttribute("data-alert", alert);
+        if (alert) card.dataset.alertLevel = node.stateFormat === "moisture" ? "critical" : "caution";
+        else delete card.dataset.alertLevel;
+      }
       if (ready && showFraction && data.parts) {
         const format = new Intl.NumberFormat(this.locale);
         value = data.parts.map((number) => format.format(number)).join("/");

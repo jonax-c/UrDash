@@ -189,6 +189,18 @@ A document without the optional theme fields retains its current rendering.
   focal value. Decorative art has no focus or pointer targets. A compact layout
   keeps scene-essential readings and explicitly requested cards. Earlier
   revisions retain their saved finish and supported layout.
+- The layered finish uses a type scale for titles, readings, units and labels.
+  Numeric readouts and chart ticks use tabular figures. Spacing follows an 8 CSS
+  px rhythm. Related desktop regions can use a split close to 1.62:1 and stack
+  on narrow screens. Use directional washes, 1 px edges, restrained shadows,
+  consistent radii, and line art behind the focal content. Decorative imagery
+  does not receive input. The weather moon has padded SVG bounds, a contained
+  aspect ratio, and at most 112 CSS px of inline space at desktop widths.
+- Interactive controls have visible focus and brief hover or press feedback.
+  Reduced motion disables feedback transitions and displacement. Active states
+  use a positive tone, open contacts and unlocked locks use caution, and an
+  active moisture alarm uses critical. Unavailable readings drop the state
+  accent. Keep the state words, accessible names and operation rules intact.
 - Verify short-prompt generation through the configured provider and publication in
   Lovelace. Check distinct compositions, ready scoped data, localized labels,
   chart axes, and the presence of intended controls at desktop and mobile sizes.

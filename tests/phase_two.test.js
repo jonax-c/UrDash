@@ -359,6 +359,44 @@ test("dark composition regions never inherit editor white and layered heroes kee
   }
 });
 
+test("refined dashboards distinguish active, caution, critical and unavailable readings", async (t) => {
+  const stylesheet = document.createElement("style");
+  stylesheet.textContent = await readFile(new URL(
+    "../custom_components/urdash/frontend/panel.css", import.meta.url,
+  ), "utf8");
+  document.head.append(stylesheet);
+  t.after(() => stylesheet.remove());
+  const nodes = [
+    {id:"power", type:"value", bindingId:"power", label:"燈光"},
+    {id:"door", type:"value", bindingId:"door", label:"門", stateFormat:"door"},
+    {id:"leak", type:"value", bindingId:"leak", label:"漏水", stateFormat:"moisture"},
+  ];
+  const view = mount(nodes, {
+    theme:{locale:"zh-Hant", presentation:{finish:"layered",cardStyle:"solid",
+      canvas:{type:"solid",color:"#F0F4F7"}, textColor:"#172034", mutedColor:"#48556B",
+      cardColor:"#FFFFFF", secondaryColor:"#38736C"}},
+    values:{power:ready(true), door:ready(true), leak:ready(true)},
+    composition:{statusIds:[]},
+  });
+  view.host.className = "stage";
+  t.after(view.dispose);
+  assert.equal(view.host.style.getPropertyValue("--accent"), "#195e64");
+  assert.equal(env.getComputedStyle(view.host).getPropertyValue("--space-1"), "8px");
+  assert.equal(env.getComputedStyle(view.host.querySelector(".reading-value")).fontVariantNumeric, "tabular-nums lining-nums");
+  assert.equal(view.host.querySelector('[data-card-id="power"] [data-reading-active]').hasAttribute("data-alert-level"),false);
+  assert.equal(view.host.querySelector('[data-alert-level="caution"]').textContent,"門已開啟");
+  assert.equal(view.host.querySelector('[data-alert-level="critical"]').textContent,"漏水偵測到漏水");
+  view.update({door:ready(false),leak:{status:"unavailable"}});
+  assert.equal(view.host.querySelector("[data-alert-level]"),null);
+  assert.equal(view.host.querySelector("[data-reading-unavailable] .reading-value").textContent,"無法取得");
+
+  const reduction = Array.from(stylesheet.sheet.cssRules).find(rule =>
+    rule.conditionText === "(prefers-reduced-motion: reduce)" && rule.cssText.includes("--control-press-offset"));
+  assert.ok(reduction);
+  assert.match(reduction.cssText, /--control-press-offset:\s*0px/);
+  assert.match(reduction.cssText, /transition:\s*none/);
+});
+
 test("a control-heavy console packs controls across the width and keeps reading order", () => {
   const nodes = [
     {id:"time", type:"clock"},
