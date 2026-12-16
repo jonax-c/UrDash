@@ -23,6 +23,7 @@ function foreground(hex) {
 export function applyPresentation(host, theme) {
   const style = theme.presentation;
   host.toggleAttribute("data-prompt-theme", Boolean(style));
+  host.toggleAttribute("data-layered-surfaces", style?.finish === "layered");
   for (const token of Object.values(TOKENS)) host.style.removeProperty(token);
   if (!style) {
     delete host.dataset.cardStyle;

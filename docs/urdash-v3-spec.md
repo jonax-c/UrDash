@@ -180,6 +180,15 @@ A document without the optional theme fields retains its current rendering.
   surfaces for nested panels, and allow titles to wrap on phones. Requested
   Recorder charts show both axes and readable ticks in the dashboard locale and
   source time zone. Layout and weather art use supported renderer options.
+- New prompt-generated themes use optional `presentation.finish: "layered"`.
+  Composition wrappers are transparent over a dark canvas. Nested controls and
+  cards keep the chosen theme and text contrast. The layered finish uses palette
+  tints, lit edges, and a solid fallback for frosted surfaces. It gives related
+  cards aligned edges within a row and lets sections grow with their own content.
+  A named layout can use decorative built-in SVG art behind the title and live
+  focal value. Decorative art has no focus or pointer targets. A compact layout
+  keeps scene-essential readings and explicitly requested cards. Earlier
+  revisions retain their saved finish and supported layout.
 - Verify short-prompt generation through the configured provider and publication in
   Lovelace. Check distinct compositions, ready scoped data, localized labels,
   chart axes, and the presence of intended controls at desktop and mobile sizes.

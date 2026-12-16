@@ -169,6 +169,7 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(theme["locale"], "zh-Hant")
                 self.assertEqual(theme["colorScheme"], scheme)
                 self.assertEqual(theme["presentation"]["cardStyle"], surface)
+                self.assertEqual(theme["presentation"]["finish"], "layered")
                 self.assertEqual(doc["views"][0]["composition"]["layout"], layout)
                 if feature:
                     self.assertIn(feature, nodes(doc))
@@ -266,8 +267,8 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
             async def propose(self, name, instructions, context, schema):
                 for phrase in (
                     "Art direction",
-                    "Wrap headings",
-                    "labeled axes",
+                    "nested surface",
+                    "focal point",
                     "Traditional",
                 ):
                     assert phrase in instructions

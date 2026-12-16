@@ -160,6 +160,8 @@ def apply_theme(doc, brief, proposal=None):
             "cardColor": blend(base_a, "#FFFFFF", 0.9) if scheme_dark else "#FFFFFF",
             "cardStyle": card_style,
         }
+        if existing and existing.get("finish"):
+            presentation["finish"] = existing["finish"]
         if card_style == "glass":
             # Contrast is checked on the least opaque supported surface as well.
             presentation.update(blur=14, opacity=0.68)
@@ -201,8 +203,12 @@ def validate_theme(theme):
             "cardColor",
             "cardStyle",
         ),
-        ("opacity", "blur", "cardPalette", "cardTextColor"),
+        ("opacity", "blur", "cardPalette", "cardTextColor", "finish"),
     )
+    if "finish" in style:
+        require(
+            style["finish"] == "layered", path + ".finish", "Unknown surface finish"
+        )
     paint(style["canvas"], path + ".canvas")
     require(
         style["canvas"]["type"] != "translucent",

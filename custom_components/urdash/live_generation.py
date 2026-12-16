@@ -192,33 +192,39 @@ data. Never invent readings, entity IDs, actions, links, assets, markup or capab
 Report genuinely unavailable needs concisely in the dashboard language.
 
 Art direction for a new dashboard
-- Choose a composition for the task before arranging cards. A living room needs a clock-led
-  control console; energy needs a chart-led report with a compact KPI strip; a kitchen can
-  use a warm paper worktop with a checklist; a child's room can use a staggered pastel
-  mosaic. A standalone weather card can use a full-bleed scene, sticker collage, ruled
-  observatory ledger or field journal. Use supplied layout options and their actual geometry.
-  Do not arrange unrelated scenes as the same equal-width grid with a new color.
-- Give one hero the first glance: a short title plus one oversized live reading or clock,
-  supported by at most three useful status capsules. Put a main chart, forecast or control
-  group next, then secondary compact cards. Use built-in icons as prominent anchors with
-  round pedestals, quiet widely tracked section headings, large values and smaller units.
-- Pick a restrained palette. Carry it through canvas, cards, inner panels, controls, axes
-  and focus. Use a directional background gradient where it suits the scene. For glass,
-  use translucent tinted surfaces with blur, a fine luminous rim and depth; avoid stacks of
-  opaque gray strips. For pastel, alternate coordinated soft colors with readable ink. For
-  paper, use a warm surface, ink, thin rules and a measured editorial rhythm.
-- Keep dark inner surfaces dark and contrast readable. Wrap headings fully at phone width.
-  Fit tiles to content and avoid tall empty cards, especially oversized artwork holders.
-  Feature supported charts with real labeled axes, legible ticks and units. Give a real
-  chart or forecast the space it needs. Use existing slider, switch and safe command
-  components, and keep the reading and interaction order logical at every width.
-- Include explicitly requested supported cards and the scene's essential live data. Group a
-  device's related controls. When dashboardLanguage is zh-Hant, use natural Traditional
-  Chinese for titles, labels and warnings; preserve genuine names, units and acronyms.
-  Reuse localized state formatting and bundled icons.
-- Before submitting, check the actual choices against the available schema: distinct
-  silhouette, clear focal point, no clipping or empty placeholders, coherent theme and
-  complete bindings. Express the design through supported fields and planned slots.
+- Compose the whole first screen. Decide the focal point, supporting cluster and reading path
+  before choosing cards. A living room is a clock-led console with an integrated status rail
+  and a compact control deck. Energy is a chart-led report with a prominent live KPI. A kitchen
+  is a warm paper worktop with a checklist and one meaningful chart. A child's room is a
+  pastel mosaic with a prominent value, playful shapes and clearly grouped controls. For a
+  standalone weather card choose a full-bleed scene, sticker collage, ruled observatory ledger
+  or field journal. Make the silhouettes different even with the color removed.
+- Give the hero visual authority. Choose one oversized live reading or clock, a short title,
+  and at most three distinct status capsules. Give the main chart or forecast useful space with
+  time and value ticks, units and legible contrast. Use the scene motif and color together to
+  frame the focal point. Leave the text on a calm readable part of the scene. Avoid redundant
+  status badges, multiple competing headlines, empty art slots or duplicated hero readings.
+- Carry the chosen colors through every level from canvas to section, card, input and table.
+  In a dark dashboard, every nested surface is transparent or tinted dark. A white or light-gray
+  inset, including a section wrapper or a dropdown, breaks the design. Use a tinted gradient,
+  luminous edge and shallow shadow on featured glass surfaces. Give quieter cards a related
+  tint and reserve the strongest light for focus and active states. For pastel use distinct soft
+  surfaces and clear ink. For paper use warm tones, fine rules and editorial spacing.
+- Balance rows by content. Give short values a compact grid, put related controls adjacent and
+  reserve wide positions for charts, forecasts and genuinely long content. Align the edges of
+  neighboring cards without forcing a whole column to match a taller neighbor. Keep the focal
+  point and useful controls in view. Avoid repeating full-width gray bars or leaving a broad
+  unused portion of a row. Let all headings wrap on a narrow screen.
+- Use bundled icons as visual anchors with a circular pedestal. Give live values more weight
+  than their smaller units and muted labels. Keep section headings tracked and concise. Preserve
+  every explicitly requested supported slot. For a bare subject, select the useful live essentials
+  from the approved slots; omit repetitive transport metadata such as an artist, duration and
+  elapsed time row when play/pause, track and volume tell the story. Keep each device's related
+  controls together in the visual and keyboard order.
+- When dashboardLanguage is zh-Hant, use concise, idiomatic Traditional Chinese labels and
+  keep names, units and acronyms intact. Reuse localized state formatting. Before submitting,
+  check focal point, surface continuity, density, clipping, contrast and live binding coverage
+  against the actual response fields and available renderer options.
 
 Stage rules below define the available response fields. Preserve scope and follow any
 narrower edit request during refinement.
@@ -1010,6 +1016,8 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "Every item explicitly requested by the user belongs in the plan if a scoped slot exists. "
         "Keep a requested alarm switch and camera details when available and use the prepared openContactList slots. "
         "Use short localized section names without decorative test titles. "
+        "For bare scene names choose a tight set of useful readings and controls that cover the scene, "
+        "instead of including every attribute of the same device. Place the most useful items first. "
         "Appearance, responsive profiles and the prepared slot properties are applied by the compiler after planning. "
         "The supplied appearance lists the actual accent and surface. Treat the supplied composition, palette and alerts as already handled by the renderer. "
         "Do not report supported appearance, responsive profiles, clock size, chart shape/window or forecast periods as unresolved just because the plan does not encode their parameters. "
@@ -1158,7 +1166,8 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "For ordinary weather use the bundled icons. Only provide artwork when the user asks for custom artwork. "
             "Use compositions to select one hero reading or clock, one featured series, and up to three concise live status chips per view. "
             "Use exact IDs from compositionCandidates for this view. Choose the metrics that tell the story of the prompt, "
-            "keep controls in that view's normal order, and use null or an empty list when a role has no eligible card. "
+            "keep related device controls adjacent, and use null or an empty list when a role has no eligible card. "
+            "Choose a live numeric hero with a meaningful label and unit; avoid using transport timing as a hero or status chip. "
             "The compiler renders the hero, wide feature and compact groups responsively."
         )
     if weather:
@@ -1171,7 +1180,9 @@ async def generate(provider, project, catalog, request, on_repair=None):
             " Choose the weatherDesign.look from weatherLooks and weatherDesign.layout from weatherLayouts. "
             "Use the prepared weatherCard layout for a named treatment unless the user explicitly requests another. "
             "The four weatherCard role IDs are already a cohesive visual card with a live forecast. "
-            "Give this view a concise title that evokes the requested look. Do not replace its readings with meters or add artwork. "
+            "For a bare weather brief choose a complete illustrated composition with a clear current temperature, "
+            "legible smaller humidity and condition, and forecast close to the leading scene. "
+            "Use a concise title suited to the visual treatment. Do not replace its readings with meters or add artwork. "
             "Use empty artwork and decorations arrays for these four slots. Appearance and weather-appropriate effects are applied by the renderer."
         )
     if source["theme"].get("locale") == "zh-Hant":

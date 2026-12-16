@@ -231,6 +231,8 @@ export class Dashboard {
       const {hero, body} = renderComposition(active, (node) => this.node(node), (label) => this.text(label), {
         read: (id) => this.values[id],
         bind: (id, update) => this.bind(id, update),
+        layered: this.doc.theme.presentation?.finish === "layered",
+        icons: this.contract.bundledIcons,
       });
       shell.append(hero);
       if (nav.childElementCount > 1) shell.append(nav);

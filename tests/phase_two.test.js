@@ -308,6 +308,72 @@ test("composed views mount live cards once and group keyboard switches and range
   assert.equal(liveToggle.checked, true);
 });
 
+test("dark composition regions never inherit editor white and layered heroes keep controls live", async (t) => {
+  const style = document.createElement("style");
+  style.textContent = await readFile(new URL(
+    "../custom_components/urdash/frontend/panel.css", import.meta.url,
+  ), "utf8");
+  document.head.append(style);
+  t.after(() => style.remove());
+  const nodes = [
+    {id:"clock", type:"clock", display:"time", label:"現在時間", largeClock:true},
+    {id:"outside", type:"value", label:"室外溫度", bindingId:"outside", bundledIcon:"temperature"},
+    {id:"humidity", type:"value", label:"濕度", bindingId:"humidity"},
+    {id:"power", type:"switch", label:"燈光", bindingId:"power", actionId:"lightPower", bundledIcon:"bulb"},
+  ];
+  for (const finish of [undefined, "layered"]) {
+    const live = mount(nodes, {
+      theme:{locale:"zh-Hant", colorScheme:"dark", accentColor:"#6B4DD0", presentation:{
+        canvas:{type:"solid", color:"#120E26"}, cardColor:"#2A2340", textColor:"#FFFFFF",
+        mutedColor:"#DAD2FB", secondaryColor:"#C0BAF0", cardStyle:"glass", finish,
+      }},
+      composition:{layout:"console", heroId:"clock", statusIds:["outside"]},
+      values:{outside:ready(22, "°C"), humidity:ready(68, "%"), power:ready(false)},
+      controls:{lightPower:{enabled:true}},
+    });
+    live.host.className = "stage";
+    t.after(live.dispose);
+    const sections = live.host.querySelectorAll(".composition-section");
+    assert.equal(sections.length,2);
+    for (const region of sections) assert.equal(env.getComputedStyle(region).backgroundColor, "transparent");
+    assert.equal(live.host.hasAttribute("data-layered-surfaces"), Boolean(finish));
+    assert.equal(live.host.querySelectorAll("[data-card-id]").length, nodes.length);
+    assert.ok(live.host.querySelector(".dashboard-masthead time"));
+    if (finish) {
+      const art = live.host.querySelector(".dashboard-masthead svg.dashboard-scene-art");
+      assert.equal(art?.dataset.icon, "sofa");
+      assert.equal(art.getAttribute("aria-hidden"), "true");
+      assert.equal(art.getAttribute("focusable"), "false");
+      assert.equal(live.host.querySelectorAll(".composition-statuses").length, 1);
+      assert.equal(live.host.querySelector(".dashboard-masthead .composition-unit").textContent.trim(), "°C");
+      assert.match(env.getComputedStyle(live.host.querySelector('[data-generated-card="switch"]')).background, /gradient/);
+      live.board.resize(390);
+      assert.equal(live.host.dataset.profile, "phone");
+    }
+    const toggle = live.host.querySelector('input[role="switch"]');
+    toggle.click();
+    await pause();
+    assert.deepEqual(live.calls, [["rev", "lightPower", true]]);
+    live.update({power: ready(true)});
+    assert.equal(toggle.checked, true);
+  }
+});
+
+test("a control-heavy console packs controls across the width and keeps reading order", () => {
+  const nodes = [
+    {id:"time", type:"clock"},
+    {id:"music", type:"value"},
+    ...["power", "brightness", "temperature", "volume"].map(id => ({id,type:"slider"})),
+  ];
+  const view = {id:"main", title:"Living", root:{children:nodes},
+    composition:{layout:"console", heroId:"time", statusIds:[]}};
+  const {body} = renderComposition(view, () => document.createElement("div"), label => label, {layered:true});
+  const deck = body.querySelector('[data-band="console-deck"]');
+  assert.equal(deck.dataset.flow, "stacked");
+  assert.deepEqual(Array.from(deck.querySelectorAll("[data-card-id]"), el => el.dataset.cardId),
+    ["power", "brightness", "temperature", "volume", "music"]);
+});
+
 test("named dashboard compositions keep distinct region order and authorized open contacts", () => {
   const cards = [
     {id:"clock", type:"clock"},

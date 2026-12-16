@@ -1,3 +1,7 @@
+import { bundledTileIcon } from "./status-tiles.js";
+
+const SCENE_ICONS = { console: "sofa", trends: "bolt", counter: "kitchen", mosaic: "book" };
+
 const LAYOUTS = {
   console: {
     head: ["title", "focus"],
@@ -41,19 +45,30 @@ const LAYOUTS = {
   },
 };
 
-export function arrangeDashboard(layout, regions) {
+export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy } = {}) {
   const blueprint = LAYOUTS[layout];
   const hero = document.createElement("header");
   hero.className = "composition-hero dashboard-masthead";
-  hero.append(...blueprint.head.map((name) => regions[name]).filter(Boolean));
+  const head = layered && layout === "console" ? [...blueprint.head, "statuses"]
+    : layered && layout === "mosaic" ? [...blueprint.head, "focus"] : blueprint.head;
+  hero.append(...head.map((name) => regions[name]).filter(Boolean));
+  const icon = layered && SCENE_ICONS[layout];
+  if (icon && icons && Object.hasOwn(icons, icon)) {
+    const art = bundledTileIcon(icon, icons[icon]);
+    art.classList.add("dashboard-scene-art");
+    art.setAttribute("aria-hidden", "true");
+    art.setAttribute("focusable", "false");
+    hero.prepend(art);
+  }
   const body = document.createElement("div");
   body.className = "dashboard-content composition-body dashboard-arrangement";
   for (const [name, ...roles] of blueprint.bands) {
-    const contents = roles.map((role) => regions[role]).filter(Boolean);
+    const contents = roles.filter((role) => !head.includes(role)).map((role) => regions[role]).filter(Boolean);
     if (!contents.length) continue;
     const band = document.createElement("div");
     band.className = "dashboard-band";
     band.dataset.band = name;
+    if (layered && controlHeavy && name === "console-deck") band.dataset.flow = "stacked";
     band.append(...contents);
     body.append(band);
   }

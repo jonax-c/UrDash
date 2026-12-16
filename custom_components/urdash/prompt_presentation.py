@@ -323,6 +323,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     ):
         return
     apply_theme(doc, brief)
+    doc["theme"]["presentation"]["finish"] = "layered"
     if locale:
         doc["theme"]["locale"] = locale
     feature_cards(doc, brief, catalog, warnings, bool(locale))

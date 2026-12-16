@@ -4550,6 +4550,15 @@ summary.wide-volume-summary::-webkit-details-marker {
   display: grid;
   gap: clamp(12px, 1.5cqi, 18px);
 }
+/* Composition regions are layout wrappers. The editor's generic section rule
+   otherwise paints them white between the themed canvas and the live cards. */
+[data-composed-view]:is([data-color-scheme="dark"], [data-layered-surfaces]) .composition-section {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
 [data-composed-view] .composition-heading {
   margin: 0;
   color: var(--prompt-muted);
@@ -5748,4 +5757,276 @@ summary.wide-volume-summary::-webkit-details-marker {
   [data-dashboard-layout] .dashboard-feature .chart-svg { max-height: 12rem; }
   [data-dashboard-layout] .dashboard-band .composition-grid > .composition-item { grid-column: auto; }
   [data-dashboard-layout] .dashboard-band .composition-grid > :is([data-part="wide"], :only-child) { grid-column: 1 / -1; }
+}
+
+/* Finishes for newly generated compositions, including a solid glass fallback. */
+[data-layered-surfaces][data-composed-view] {
+  --panel-light: color-mix(in srgb, var(--accent) 15%, transparent);
+  --panel-rim: color-mix(in srgb, var(--prompt-secondary) 33%, transparent);
+  --panel-depth: color-mix(in srgb, var(--accent) 25%, #111225);
+  --card-ground: var(--prompt-card);
+  --card-wash: radial-gradient(ellipse at 8% 0%, var(--panel-light), transparent 70%);
+}
+[data-layered-surfaces][data-composed-view][data-color-scheme="dark"] {
+  --panel-light: color-mix(in srgb, var(--accent) 26%, transparent);
+  --panel-rim: color-mix(in srgb, var(--prompt-secondary) 40%, transparent);
+}
+[data-layered-surfaces][data-composed-view][data-card-style="glass"] {
+  --card-wash: linear-gradient(128deg, var(--panel-light), transparent 64%);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-layered-surfaces][data-composed-view][data-card-style="glass"] {
+    --card-ground: var(--prompt-glass-color);
+  }
+}
+[data-layered-surfaces] .composition-item [data-generated-card] {
+  background: var(--card-wash), var(--prompt-card-tint, var(--card-ground));
+  border-color: var(--panel-rim);
+  box-shadow: inset 0 1px 0 #fff3, 0 10px 20px -14px var(--panel-depth);
+}
+[data-layered-surfaces][data-color-scheme="dark"] .composition-item [data-generated-card] :is(select, select option, button:not([aria-pressed="true"])) {
+  background: var(--prompt-card);
+  color: var(--prompt-text);
+}
+[data-layered-surfaces][data-color-scheme="dark"] .composition-item .tile tbody tr:nth-child(odd) {
+  background: color-mix(in srgb, var(--prompt-secondary) 12%, var(--prompt-card));
+}
+[data-layered-surfaces] .composition-item [data-generated-card] input[type="range"]:not(.slider-vertical) {
+  inline-size: 100%;
+}
+[data-layered-surfaces] .composition-item [data-generated-card][data-reading-active] {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--prompt-secondary));
+  box-shadow: inset 0 1px 0 #fff4, 0 0 1rem -7px var(--accent);
+}
+[data-layered-surfaces] .composition-heading {
+  display: flex;
+  align-items: center;
+  gap: .56rem;
+  padding: .12rem 0;
+}
+[data-layered-surfaces] .composition-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--panel-rim), transparent);
+}
+[data-layered-surfaces] .composition-grid {
+  align-items: stretch;
+  gap: clamp(.5rem, 1.25cqi, .92rem);
+}
+[data-layered-surfaces] .composition-grid > .composition-item {
+  display: grid;
+  align-self: stretch;
+}
+[data-layered-surfaces] .composition-item [data-generated-card] > :is(h3, strong) {
+  color: var(--prompt-muted);
+  gap: .45rem;
+}
+[data-layered-surfaces][data-card-style="pastel"] .composition-item [data-generated-card] > :is(h3, strong) {
+  color: var(--prompt-card-text);
+}
+[data-layered-surfaces] .composition-item .reading-value {
+  font-weight: 780;
+  letter-spacing: -.035em;
+}
+[data-layered-surfaces] .composition-icon {
+  background:
+    radial-gradient(circle at 27% 21%, var(--panel-light), transparent 79%),
+    color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: var(--panel-rim);
+}
+[data-layered-surfaces] .composition-item[data-part="status"] [data-generated-card] {
+  background: var(--card-wash), var(--prompt-card-tint, var(--card-ground));
+  box-shadow: none;
+  padding: .23rem .68rem .23rem .27rem;
+}
+[data-layered-surfaces] .composition-item[data-part="status"] .reading-value {
+  letter-spacing: 0;
+  font-weight: 700;
+}
+[data-layered-surfaces] .dashboard-feature > [data-generated-card] {
+  border-color: var(--panel-rim);
+  background:
+    radial-gradient(ellipse at 88% 0%, var(--panel-light), transparent 65%),
+    var(--card-ground);
+}
+
+/* A scene motif stays behind the actual title and readings. It has no hit area. */
+[data-layered-surfaces] .dashboard-masthead {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+.dashboard-scene-art {
+  position: absolute;
+  z-index: -1;
+  inset: 50% 26% auto auto;
+  width: clamp(3.8rem, 13cqi, 10rem);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(-50%) rotate(-9deg);
+  color: var(--prompt-secondary);
+  opacity: .32;
+  pointer-events: none;
+}
+.dashboard-scene-art .tile-icon-outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.16;
+}
+.dashboard-scene-art .tile-icon-solid { fill: none; }
+[data-layered-surfaces] [data-part="hero"] [data-generated-card] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-layered-surfaces] [data-part="hero"] :is(.reading-value, time) {
+  font-size: clamp(2.35rem, 7.1cqi, 5.6rem);
+  line-height: 1.04;
+}
+[data-layered-surfaces] [data-part="hero"] .clock-label { margin-bottom: .16rem; }
+[data-layered-surfaces] [data-part="hero"] .composition-unit { font-size: .43em; }
+
+[data-layered-surfaces][data-dashboard-layout="console"] .dashboard-masthead {
+  padding: clamp(.9rem, 2.65cqi, 2.2rem);
+  background:
+    radial-gradient(ellipse at 78% 8%, color-mix(in srgb, var(--prompt-secondary) 41%, transparent), transparent 64%),
+    repeating-linear-gradient(112deg, transparent 0 28px, #e5eaff10 29px 30px),
+    linear-gradient(134deg, var(--prompt-card) 12%, var(--panel-depth));
+  border-color: var(--panel-rim);
+  box-shadow: inset 0 1px 0 #d9d6ff5a, 0 14px 28px -19px var(--panel-depth);
+}
+[data-layered-surfaces][data-dashboard-layout="console"][data-color-scheme="light"] .dashboard-masthead {
+  background: radial-gradient(ellipse at 80% 2%, var(--panel-light), transparent 78%), var(--prompt-card);
+}
+[data-layered-surfaces][data-dashboard-layout="console"] .dashboard-masthead time {
+  font-size: clamp(2.6rem, 9cqi, 6.4rem);
+  letter-spacing: -.085em;
+}
+[data-layered-surfaces][data-dashboard-layout="console"] .composition-statuses {
+  border-top: 1px solid var(--panel-rim);
+  padding-top: clamp(.45rem, 1.3cqi, .85rem);
+}
+[data-layered-surfaces] [data-band="console-deck"]:not([data-flow="stacked"]):has(> [data-section="controls"]):has(> [data-section="readings"]) {
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr);
+}
+[data-layered-surfaces] [data-band="console-deck"] [data-section="details"] { grid-column: 1 / -1; }
+[data-layered-surfaces] [data-band="console-deck"] .composition-grid > [data-part="wide"] { grid-column: auto; }
+[data-layered-surfaces] [data-band="console-deck"] .composition-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+[data-layered-surfaces] [data-band="console-deck"][data-flow="stacked"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-layered-surfaces] [data-band="console-deck"][data-flow="stacked"] .composition-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+[data-layered-surfaces] [data-band="console-deck"][data-flow="stacked"] [data-section="controls"] .composition-item {
+  flex: 1 1 min(100%, max(9rem, calc(25% - .92rem)));
+}
+[data-layered-surfaces] [data-band="console-deck"][data-flow="stacked"] [data-section="readings"] .composition-item > .tile {
+  min-width: min(100%, 9rem);
+}
+[data-layered-surfaces] .composition-item:has(> .dashboard-icon) {
+  align-content: center;
+  justify-items: center;
+  border-radius: 12px;
+  background: var(--card-wash), var(--card-ground);
+  border: 1px solid var(--panel-rim);
+  padding: .25rem;
+}
+
+[data-layered-surfaces][data-dashboard-layout="trends"] .dashboard-masthead {
+  padding: clamp(.85rem, 2.5cqi, 1.6rem);
+  background:
+    radial-gradient(ellipse at 94% 0%, var(--panel-light), transparent 70%),
+    var(--prompt-card);
+  border: 1px solid var(--panel-rim);
+}
+[data-layered-surfaces][data-dashboard-layout="trends"] .dashboard-scene-art { inset-inline-end: 9%; opacity: .54; }
+[data-layered-surfaces] [data-band="trends-lead"] { align-items: stretch; }
+[data-layered-surfaces] [data-band="trends-lead"] > [data-part="hero"] {
+  display: grid;
+  align-self: stretch;
+  align-content: center;
+  background: var(--card-wash), var(--card-ground);
+  border-color: var(--panel-rim);
+}
+[data-layered-surfaces] [data-band="trends-lead"] [data-part="hero"] .reading-value {
+  font-size: clamp(1.8rem, 4.7cqi, 4.3rem);
+}
+[data-layered-surfaces] [data-band="trends-lead"] .chart-bar { fill: var(--accent); stroke: var(--panel-rim); }
+[data-layered-surfaces] [data-band="trends-kpis"] .composition-statuses { border: 0; padding: 0; }
+
+[data-layered-surfaces][data-dashboard-layout="counter"] .dashboard-masthead {
+  background: linear-gradient(90deg, var(--panel-light), transparent 75%);
+  padding: .7rem 1rem;
+  border-radius: 10px 10px 0 0;
+}
+[data-layered-surfaces][data-dashboard-layout="counter"] .dashboard-scene-art { inset-inline-end: 8%; width: clamp(3rem, 7cqi, 5rem); }
+[data-layered-surfaces] [data-band="counter-shelf"] {
+  padding: clamp(.55rem, 1.65cqi, 1.15rem);
+}
+[data-layered-surfaces] [data-band="counter-worktop"] {
+  align-items: stretch;
+}
+[data-layered-surfaces] [data-band="counter-worktop"] > .composition-section {
+  grid-template-rows: auto 1fr;
+}
+[data-layered-surfaces] [data-band="counter-worktop"] > .dashboard-feature { align-self: stretch; display: grid; }
+[data-layered-surfaces] [data-band="counter-worktop"] :is(.tile, [data-generated-card]) { border-radius: 8px 16px 16px 8px; }
+
+[data-layered-surfaces][data-dashboard-layout="mosaic"] .dashboard-masthead {
+  display: grid;
+  padding: clamp(.88rem, 2.9cqi, 2rem);
+  background:
+    radial-gradient(circle at 82% 105%, #fce9ddd9 0 28%, transparent 28.3%),
+    radial-gradient(circle at 93% 2%, #d8f1f2c2 0 23%, transparent 23.3%),
+    linear-gradient(125deg, #f1defc, #f9f0ff 48%, #edf2ff);
+}
+[data-layered-surfaces][data-dashboard-layout="mosaic"][data-color-scheme="dark"] .dashboard-masthead {
+  background: var(--card-wash), var(--prompt-card);
+}
+[data-layered-surfaces][data-dashboard-layout="mosaic"] .dashboard-scene-art {
+  inset-inline-end: 37%;
+  opacity: .46;
+  width: clamp(3.25rem, 10cqi, 8.5rem);
+}
+[data-layered-surfaces] [data-band="mosaic-stickers"] {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+[data-layered-surfaces] [data-band="mosaic-stickers"] .composition-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+[data-layered-surfaces] [data-band="mosaic-play"] .composition-grid > :is(:last-child:nth-child(odd), :only-child) { grid-column: 1 / -1; }
+
+/* Bring the short weather card's illustration into its paper or scene treatments. */
+[data-layered-surfaces] [data-weather-layout="ledger"] .weather-temperature {
+  font-size: clamp(1.95rem, 6.8cqi, 5.4rem);
+}
+[data-layered-surfaces] [data-weather-layout="ledger"] .weather-art {
+  background: radial-gradient(ellipse at 53% 56%, #cbbda340, transparent 68%);
+  border-radius: 50%;
+}
+[data-layered-surfaces] [data-weather-layout="ledger"] .weather-observation {
+  margin-block: clamp(.45rem, 1.9cqi, 1.25rem);
+}
+[data-layered-surfaces] [data-weather-layout="panorama"] .weather-full-scene {
+  min-height: clamp(220px, 37cqi, 380px);
+}
+@container (max-width: 590px) {
+  [data-layered-surfaces] [data-band="console-deck"]:not([data-flow="stacked"]):has(> [data-section="controls"]):has(> [data-section="readings"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-layered-surfaces] .dashboard-scene-art { inset-inline-end: 9%; opacity: .23; }
+  [data-layered-surfaces][data-dashboard-layout="mosaic"] .dashboard-masthead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-layered-surfaces] [data-band="console-deck"] .composition-grid > [data-part="wide"] { grid-column: 1 / -1; }
+}
+@media (forced-colors: active) {
+  .dashboard-scene-art { display: none; }
 }

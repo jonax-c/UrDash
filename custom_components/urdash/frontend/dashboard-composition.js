@@ -50,7 +50,7 @@ function openingRegion(view, cards, read, bind, translate) {
   return section;
 }
 
-export function renderComposition(view, render, translate, {read, bind} = {}) {
+export function renderComposition(view, render, translate, {read, bind, layered, icons} = {}) {
   const {heroId, featureId, statusIds, layout, openingIds = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
@@ -87,7 +87,7 @@ export function renderComposition(view, render, translate, {read, bind} = {}) {
       readings: group("readings", "Live readings", readings),
       controls: group("controls", "Device controls", controls),
       details: group("details", "Details", details),
-    });
+    }, {layered, icons, controlHeavy: controls.length > Math.max(2, readings.length * 2)});
   }
   if (focus) hero.append(focus);
   if (chips.childElementCount) hero.append(chips);

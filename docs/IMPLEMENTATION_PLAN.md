@@ -723,3 +723,21 @@ make check 退出 0，Python 82/82、DOM 27/27、lint、封包與八案 HA 整�
 `make check` 通過，Python 110/110、DOM 47/47、lint、封包及 HA 整合通過。參考 001–008 的 20 組版面比對通過。既有十個提示案與五張天氣卡另從 18123 的原發布版複查 DOM，五張天氣卡仍有三張動態及兩張靜態。M3 維持未簽收，實機與低配效能延後清單保留。[測試](../.cache/short-prompts-check.log) · [參考案比對](../.cache/short-prompts/reference-regression.json) · [既有十案](../.cache/short-existing-prompts/verify.log) · [既有天氣卡](../.cache/short-existing-weather/verify.log)
 
 最終封包部署至 18123，HA PID 25446。重啟前後 39 個專案的草稿與發布指向相符，OpenAI provider 仍啟用，且 `get_services` 成功。原十案與原五張天氣卡的 Lovelace 設定在生成前後相符。[部署紀錄](../.cache/short-prompts/final-deploy.log)
+
+## 短提示美術複驗修正
+
+監督者指出客廳畫面仍有白底分區、卡片重複及大面積空白。白底來自套在組合版型 `section` 容器上的編輯介面白底。深色版型的分區容器改用透明底，表格、選單與卡面使用主題色。新生成文件使用有漸層、細亮邊與陰影的卡面。客廳把狀態列收進時鐘主視覺，當控制數多於資訊列時，控制區獨立佔整列並依寬度換行。兒童房把主讀值移到拼貼主視覺。系統提示要求先確立第一屏主次、縮減重複的媒體細節、依內容安排卡寬與使用核准圖示。客廳由 18 張減至 12 張，兒童房由 12 張減至 9 張，核准實體和應有控制仍在。[規格](urdash-v3-spec.md#prompt-led-dashboard-themes-and-language)
+
+原五個短提示透過 18123 的 OpenAI provider 重新生成，首輪 5/5 成功、修補 0 次，發布到原 `/short-prompts/short-01` 至 `short-05`。
+
+| 原提示 | 秒數 | 發布版 | 構圖 |
+| --- | ---: | --- | --- |
+| 客廳 | 12.24 | `e8a44dd7` | 深色漸層玻璃時鐘主視覺、整合狀態列、跨列的燈光／空調／媒體控制 |
+| 天氣卡 | 7.84 | `3997db30` | 黑白觀測版，以即時氣溫為首，保留圖示、濕度與三日預報 |
+| 能源 | 6.13 | `a4311952` | 綠色漸層圖表與即時用電主值，太陽能、電網、電池與電價 |
+| 廚房 | 6.15 | `7dd3b5b9` | 米白紙本工作檯，分欄採買開關與用水趨勢 |
+| 兒童房 | 7.30 | `8e01f880` | 粉彩主視覺加入即時室溫，保留夜燈、PM2.5 和故事播放 |
+
+監督者帳號的發布快照通過 1280／768／390 px DOM 核對。首案分區背景在 DOM 樣式中為透明，實際控制區採整列配置，卡面使用漸層。兩張 Recorder 圖表有刻度和有效讀值，天氣卡有三日預報。**實際光影、留白及是否達到參考案例的美術水準，待監督者重拍判定。** [實際生成與 DOM](../.cache/short-polish/evidence.json) · [擷取清單](../.cache/short-polish/capture-plan.json)
+
+`make check` 通過（Python 110/110、DOM 49/49、lint、封包及 HA 整合）。參考 001–008 的 20 組版面符合基線，原十案和五張天氣卡以原發布版複查。最終部署 PID 26388，重啟前後 39 個專案的草稿和發布指向一致。重跑時只更新五個短提示專案，其他 34 個專案與 OpenAI 設定保留。M3 延後清單與未簽收狀態保留。[測試](../.cache/short-polish/check.log) · [八案比對](../.cache/short-polish/reference-regression.json) · [既有十案](../.cache/short-polish-existing-prompts/verify.log) · [既有天氣卡](../.cache/short-polish-existing-weather/verify.log) · [部署](../.cache/short-polish/final-deploy.log)
