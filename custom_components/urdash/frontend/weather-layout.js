@@ -15,7 +15,7 @@ function region(tag, name, ...items) {
   return node;
 }
 
-export function arrangeWeather(card, layout, parts, locale) {
+export function arrangeWeather(card, layout, parts, locale, layered) {
   const {title, description, temperature, humidity, art, forecast} = parts;
   const label = (text) => el("span", "weather-label", translated(locale, text));
   const temperatureMetric = () => region("div", "weather-metric weather-metric-temperature", label("Current temperature"), temperature);
@@ -33,8 +33,11 @@ export function arrangeWeather(card, layout, parts, locale) {
     for (const [term, reading] of [["Current conditions", description], ["Current temperature", temperature], ["Humidity", humidity]]) {
       facts.append(el("dt", undefined, translated(locale, term)), region("dd", "", reading));
     }
-    card.append(region("header", "weather-print-masthead", title),
-      region("div", "weather-observation", facts, art), forecast);
+    const heading = region("header", "weather-print-masthead", title);
+    if (layered) {
+      card.append(heading, region("div", "weather-observation",
+        region("div", "weather-ledger-current", facts, art), forecast));
+    } else card.append(heading, region("div", "weather-observation", facts, art), forecast);
   } else if (layout === "panorama") {
     const overlay = region("div", "weather-panorama-overlay", title, description, temperature, humidity);
     card.append(region("header", "weather-panorama weather-full-scene", art, overlay), forecast);

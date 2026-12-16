@@ -9,6 +9,52 @@ from .derived import binding_type
 STATUS_FIELDS = {"condition", "state", "hvac_mode", "camera_state"}
 FEATURES = ("chart", "seriesDay")
 
+MEDIA_FIELDS = ("media_title", "media_position", "media_duration", "state", "volume")
+MEDIA_ACTIONS = (
+    "play_media",
+    "pause_media",
+    "previous_track",
+    "next_track",
+    "set_volume",
+)
+
+
+def media_groups(children, bindings, actions):
+    """Return node roles for one player at a time, without publishing entity IDs."""
+    groups = {}
+    for node in children:
+        binding = bindings.get(node.get("bindingId"), {})
+        action = actions.get(node.get("actionId"), {})
+        target = action or binding
+        entity = target.get("entityId", "")
+        if not entity.startswith("media_player."):
+            continue
+        role = (
+            action.get("operation")
+            if action
+            else binding.get("field")
+            if binding.get("source") == "entity"
+            else None
+        )
+        if role in (*MEDIA_FIELDS, *MEDIA_ACTIONS):
+            groups.setdefault(entity, {}).setdefault(role, node["id"])
+    return [
+        roles
+        for roles in groups.values()
+        if len(roles) > 1
+        and any(role in roles for role in ("media_title", *MEDIA_ACTIONS))
+    ]
+
+
+def control_groups(children, actions):
+    groups = {}
+    for node in children:
+        action = actions.get(node.get("actionId"))
+        if action and not action["entityId"].startswith("media_player."):
+            groups.setdefault(action["entityId"], []).append(node["id"])
+    return [members for members in groups.values() if len(members) > 1]
+
+
 LAYOUTS = {
     "console": (
         "科技風|科技感|command deck|tech dashboard",
@@ -162,6 +208,9 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
             if key in eligible["statusIds"] and key != hero
         )
     )[:3]
+    if layout == "trends" and theme["presentation"].get("finish") == "layered":
+        # The report's comparison metrics belong next to the graph at readable size.
+        statuses = []
     view["composition"] = {
         **({"layout": layout} if layout in LAYOUTS else {}),
         **({"openingIds": openings} if openings else {}),

@@ -9,6 +9,7 @@ const ZH = {
   "Forecast unavailable": "無法取得天氣預報", "Weather unavailable": "無法取得天氣",
   "Forecast has no periods": "沒有可用的預報時段", "Missing": "缺值",
   "Live readings": "即時資訊", "Details": "詳情",
+  "Media": "媒體", "Media player": "播放器", "Playback progress": "播放進度",
   "Open doors and windows": "開啟中的門窗",
   "Some contact readings are unavailable": "部分門窗狀態無法取得",
   "All monitored contacts are closed": "監測中的門窗皆已關閉", "Device controls": "裝置控制",

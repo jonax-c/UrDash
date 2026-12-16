@@ -83,7 +83,7 @@ function mountArt(host, {effect, look, layout}, icons, allowsMotion) {
   };
 }
 
-export function renderWeatherCard(view, {read, bind, render, icons, locale, allowsMotion}) {
+export function renderWeatherCard(view, {read, bind, render, icons, locale, allowsMotion, layered}) {
   const configuration = view.weather;
   const nodes = new Map(view.root.children.map((node) => [node.id, node]));
   const role = (name) => nodes.get(configuration[name]);
@@ -102,7 +102,7 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   const forecast = el("div", "weather-forecast");
   forecast.append(render(role("forecastId"), layout));
   if (layout) {
-    arrangeWeather(card, layout, {title, description, temperature, humidity, art, forecast}, locale);
+    arrangeWeather(card, layout, {title, description, temperature, humidity, art, forecast}, locale, layered);
   } else {
     const top = el("header", "weather-top");
     const info = el("div", "weather-info");

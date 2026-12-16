@@ -2,10 +2,13 @@
 
 import unittest
 from copy import deepcopy
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from custom_components.urdash.contract import Problem, iter_nodes, validate
 from custom_components.urdash.generation import compose
-from custom_components.urdash.live_generation import generate
+from custom_components.urdash.live_generation import complete_plan, generate
+from custom_components.urdash.projection import project_view
 
 CATALOG = {
     "sensor.water": {
@@ -171,6 +174,8 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(theme["presentation"]["cardStyle"], surface)
                 self.assertEqual(theme["presentation"]["finish"], "layered")
                 self.assertEqual(doc["views"][0]["composition"]["layout"], layout)
+                if brief == "能源":
+                    self.assertEqual(doc["views"][0]["composition"]["statusIds"], [])
                 if feature:
                     self.assertIn(feature, nodes(doc))
                 if feature == "prompt_history":
@@ -192,6 +197,101 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
         explicit, _ = compose({"title": "家", "brief": "客廳，淺色北歐。"}, CATALOG)
         self.assertEqual(explicit["theme"]["colorScheme"], "light")
         self.assertEqual(explicit["views"][0]["composition"]["layout"], "counter")
+
+    def test_player_completion_and_projection_keep_authorized_players_separate(self):
+        scope = {
+            "media_player.living": {
+                "label": "Living player",
+                "fields": [
+                    "state",
+                    "media_title",
+                    "media_duration",
+                    "media_position",
+                    "volume",
+                ],
+                "operations": ["play_media", "pause_media", "set_volume"],
+                "controls": {"play_media": {}, "pause_media": {}, "set_volume": {}},
+            },
+            "media_player.denied": {
+                "label": "Denied player",
+                "fields": ["media_title"],
+                "operations": [],
+            },
+        }
+        doc, _ = compose({"title": "家", "brief": "客廳"}, scope)
+        view = doc["views"][0]
+        view["root"]["children"].extend(
+            card for rest in doc["views"][1:] for card in rest["root"]["children"]
+        )
+        doc["views"] = [view]
+        slots = {node["id"]: node for node in view["root"]["children"]}
+        roles = {
+            item["field"]: key
+            for key, node in slots.items()
+            if (item := doc["bindings"].get(node.get("bindingId")))
+            and item["entityId"] == "media_player.living"
+        } | {
+            item["operation"]: key
+            for key, node in slots.items()
+            if (item := doc["actions"].get(node.get("actionId")))
+        }
+        plan = {
+            "views": [
+                {
+                    "id": "scene",
+                    "title": "客廳",
+                    "priority": 1,
+                    "readings": [],
+                    "controls": [roles["play_media"]],
+                }
+            ],
+            "unresolved": [],
+        }
+        complete_plan(plan, slots, players=[roles])
+        self.assertIn(roles["pause_media"], plan["views"][0]["controls"])
+        self.assertIn(roles["set_volume"], plan["views"][0]["controls"])
+        self.assertIn(roles["media_duration"], plan["views"][0]["readings"])
+        self.assertIn(roles["media_position"], plan["views"][0]["readings"])
+        record = {
+            "owner": "owner",
+            "viewers": ["viewer"],
+            "published": "r",
+            "revisions": {"r": {"document": doc}},
+            "scope": list(scope),
+        }
+        caps = dict(scope["media_player.living"])
+        caps["controls"] = {"play_media": {}, "set_volume": {}}
+        with (
+            patch(
+                "custom_components.urdash.projection.catalog",
+                return_value={"media_player.living": caps},
+            ),
+            patch(
+                "custom_components.urdash.projection.permitted",
+                side_effect=lambda _, entity, _policy: entity == "media_player.living",
+            ),
+            patch(
+                "custom_components.urdash.projection.reading",
+                return_value={"status": "ready", "value": 5},
+            ),
+            patch(
+                "custom_components.urdash.projection.action_ready", return_value=True
+            ),
+        ):
+            snapshot, _ = project_view(
+                None,
+                {"p": record},
+                "p",
+                SimpleNamespace(id="viewer", is_active=True),
+                False,
+            )
+        groups = snapshot["document"]["views"][0]["composition"]["mediaGroups"]
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["media_title"], roles["media_title"])
+        self.assertEqual(groups[0]["play_media"], roles["play_media"])
+        self.assertNotIn("pause_media", groups[0])
+        self.assertNotIn("media_player.", repr(groups))
+        self.assertNotIn("mediaGroups", view["composition"])
 
     async def test_unstyled_live_brief_can_select_a_full_treatment(self):
         class Provider:

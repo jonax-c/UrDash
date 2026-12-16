@@ -169,9 +169,13 @@ test("moon art has a bounded inset in print and full-bleed scenes and follows li
       const {card,painter} = renderWeatherCard({title:"夜間天氣", weather:{look,layout,effect:"none",...roles},root},{
         read:key => values[key], bind:(key,update) => binds.set(key,update),
         render:() => document.createElement("section"), icons:bundledIcons,
-        locale:"zh-Hant", allowsMotion:() => true,
+        locale:"zh-Hant", allowsMotion:() => true, layered:true,
       });
       document.body.append(card);
+      if (layout === "ledger") {
+        assert.ok(card.querySelector(".weather-observation > .weather-ledger-current .weather-art"));
+        assert.ok(card.querySelector(".weather-observation > .weather-forecast"));
+      }
       const holder = card.querySelector('.weather-silhouette[data-weather-glyph="moon"]');
       const glyph = holder.querySelector('svg[data-icon="moon"]');
       assert.equal(glyph.getAttribute("viewBox"), "-4 -4 40 40");

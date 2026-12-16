@@ -5,7 +5,7 @@ const SCENE_ICONS = { console: "sofa", trends: "bolt", counter: "kitchen", mosai
 const LAYOUTS = {
   console: {
     head: ["title", "focus"],
-    bands: [["console-rail", "statuses"], ["console-deck", "controls", "details", "readings"], ["console-signal", "feature", "openings"]],
+    bands: [["console-rail", "statuses"], ["console-deck", "controls", "media", "details", "readings"], ["console-signal", "feature", "openings"]],
   },
   counter: {
     head: ["title"],
@@ -13,7 +13,7 @@ const LAYOUTS = {
   },
   trends: {
     head: ["title"],
-    bands: [["trends-lead", "feature", "focus", "details"], ["trends-kpis", "statuses", "readings"], ["trends-controls", "controls", "openings"]],
+    bands: [["trends-lead", "feature", "metrics", "focus", "details"], ["trends-kpis", "statuses", "readings"], ["trends-controls", "controls", "openings"]],
   },
   rest: {
     head: ["title", "statuses", "focus"],
@@ -29,7 +29,7 @@ const LAYOUTS = {
   },
   mosaic: {
     head: ["title"],
-    bands: [["mosaic-stickers", "focus", "readings", "statuses"], ["mosaic-play", "details", "controls", "feature", "openings"]],
+    bands: [["mosaic-stickers", "focus", "readings", "statuses"], ["mosaic-play", "media", "details", "controls", "feature", "openings"]],
   },
   desk: {
     head: ["title"],
@@ -58,7 +58,11 @@ export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy
     art.classList.add("dashboard-scene-art");
     art.setAttribute("aria-hidden", "true");
     art.setAttribute("focusable", "false");
-    hero.prepend(art);
+    const frame = document.createElement("span");
+    frame.className = "dashboard-scene-frame";
+    frame.setAttribute("aria-hidden", "true");
+    frame.append(art);
+    hero.prepend(frame);
   }
   const body = document.createElement("div");
   body.className = "dashboard-content composition-body dashboard-arrangement";

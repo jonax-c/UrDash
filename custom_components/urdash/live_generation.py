@@ -20,6 +20,7 @@ from .dashboard_composition import (
     apply_composition,
     candidates,
     layout_hint,
+    media_groups,
     opening_candidates,
 )
 from .dashboard_theme import TREATMENTS, apply_theme, intent
@@ -214,13 +215,20 @@ Art direction for a new dashboard
   reserve wide positions for charts, forecasts and genuinely long content. Align the edges of
   neighboring cards without forcing a whole column to match a taller neighbor. Keep the focal
   point and useful controls in view. Avoid repeating full-width gray bars or leaving a broad
-  unused portion of a row. Let all headings wrap on a narrow screen.
+  unused portion of a row. Size each surface by its content and its neighbors. Full-width
+  controls work when they serve the composition. Fill deliberate space with useful readings,
+  controls, or restrained illustration; reduce an unproductive surface. Let headings wrap.
 - Use bundled icons as visual anchors with a circular pedestal. Give live values more weight
   than their smaller units and muted labels. Keep section headings tracked and concise. Preserve
   every explicitly requested supported slot. For a bare subject, select the useful live essentials
   from the approved slots; omit repetitive transport metadata such as an artist, duration and
-  elapsed time row when play/pause, track and volume tell the story. Keep each device's related
-  controls together in the visual and keyboard order.
+  elapsed time row when it can be a real progress indicator in the player card. Compose controls
+  of one entity as one surface with their live context, such as track, transport, elapsed/
+  duration and volume for a player. Preserve the meaning and order of each control.
+- Keep solar, grid, stored energy and tariff values as peer metrics beside the energy graph.
+  Do not reduce important readings to status chips. Put the current temperature, forecast
+  and a bounded illustration in useful parts of the weather composition. Reserve a separate
+  safe area for decorative art so it never intersects the title or main value.
 - Work as a visual designer with a type scale, not a collection of cards. Give the primary
   number heavy tabular figures, a smaller unit, and a lighter label. Pair a tightly set
   display heading with readable line height for wrapped labels. Use modest tracking for
@@ -319,10 +327,12 @@ def plan_slots(plan, slots):
     return plan
 
 
-def complete_plan(plan, slots, weather=None, *, composition=None, openings=()):
+def complete_plan(
+    plan, slots, weather=None, *, composition=None, openings=(), players=()
+):
     plan_slots(plan, slots)
     required = [*required_slots(slots), *openings]
-    if not (required or weather or composition):
+    if not (required or weather or composition or players):
         return plan
     first = min(plan["views"], key=lambda view: view["priority"])
     for key in required:
@@ -343,6 +353,31 @@ def complete_plan(plan, slots, weather=None, *, composition=None, openings=()):
         if len(reads) + len(controls) <= 24:
             first["readings"], first["controls"] = reads, controls
             plan["views"] = [first]
+    for roles in players:
+        ids = set(roles.values())
+        view = next(
+            (view for view in plan["views"] if ids.intersection(view["controls"])),
+            None,
+        )
+        if view is None:
+            continue
+        for group in plan["views"]:
+            if group is not view:
+                group["readings"] = [key for key in group["readings"] if key not in ids]
+                group["controls"] = [key for key in group["controls"] if key not in ids]
+        for role in (
+            "media_title",
+            "state",
+            "media_position",
+            "media_duration",
+            "play_media",
+            "pause_media",
+            "set_volume",
+        ):
+            if card := roles.get(role):
+                group = "controls" if control_slot(slots[card]) else "readings"
+                if card not in view[group]:
+                    view[group].append(card)
     if weather:
         members = [weather[role] for role in ROLES]
         for view in plan["views"]:
@@ -1047,6 +1082,9 @@ async def generate(provider, project, catalog, request, on_repair=None):
             weather,
             composition=composition if not SEPARATE_VIEWS.search(brief) else None,
             openings=openings,
+            players=media_groups(slots.values(), source["bindings"], source["actions"])
+            if "sceneDirection" in context and composition
+            else (),
         ),
     )
     graphics = any(slot["type"] in ("chart", "icon") for slot in slots.values()) or any(
@@ -1183,6 +1221,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "Use compositions to select one hero reading or clock, one featured series, and up to three concise live status chips per view. "
             "Use exact IDs from compositionCandidates for this view. Choose the metrics that tell the story of the prompt, "
             "keep related device controls adjacent, and use null or an empty list when a role has no eligible card. "
+            "For the trends layout leave statusIds empty so energy comparisons keep their readable KPI surfaces. "
             "Choose a live numeric hero with a meaningful label and unit; avoid using transport timing as a hero or status chip. "
             "The compiler renders the hero, wide feature and compact groups responsively."
         )

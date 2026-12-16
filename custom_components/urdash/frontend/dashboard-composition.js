@@ -1,4 +1,5 @@
 import { arrangeDashboard } from "./dashboard-layouts.js";
+import { bundledTileIcon } from "./status-tiles.js";
 
 const CONTROLS = new Set(["switch", "slider", "select", "button"]);
 const WIDE_CARDS = new Set(["chart", "seriesDay", "slider", "select", "tabs", "floorPlan", "stack", "grid", "layer", "image", "flow", "details"]);
@@ -50,8 +51,83 @@ function openingRegion(view, cards, read, bind, translate) {
   return section;
 }
 
+function deviceCard(kind) {
+  const card = el("div", "composition-item composition-device-card");
+  card.dataset.part = "compound";
+  card.dataset.generatedCard = kind;
+  return card;
+}
+
+function memberItem(node, render, name) {
+  const item = el("div", name);
+  item.dataset.cardId = node.id;
+  item.append(render(node));
+  return item;
+}
+
+function playerProgress(position, duration, read, bind, translate) {
+  const line = el("div", "media-progress");
+  const meter = el("progress");
+  const time = el("span", "media-time");
+  meter.setAttribute("aria-label", translate("Playback progress"));
+  line.append(meter, time);
+  const clock = seconds => {
+    const whole = Math.floor(seconds);
+    return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+  };
+  const update = () => {
+    const elapsed = read(position.bindingId);
+    const total = read(duration.bindingId);
+    const ready = elapsed?.status === "ready" && total?.status === "ready"
+      && Number.isFinite(elapsed.value) && elapsed.value >= 0
+      && Number.isFinite(total.value) && total.value > 0;
+    line.hidden = !ready;
+    if (!ready) {
+      meter.removeAttribute("value");
+      meter.removeAttribute("aria-valuetext");
+      time.textContent = "";
+      return;
+    }
+    meter.max = total.value;
+    meter.value = Math.min(elapsed.value, total.value);
+    time.textContent = clock(meter.value) + " / " + clock(total.value);
+    meter.setAttribute("aria-valuetext", time.textContent);
+  };
+  bind(position.bindingId, update);
+  bind(duration.bindingId, update);
+  update();
+  return line;
+}
+
+function playerCard(roles, nodes, render, translate, {read, bind, icons}) {
+  const card = deviceCard("media");
+  const heading = el("h4", "media-heading");
+  if (icons?.music) heading.append(bundledTileIcon("music", icons.music));
+  heading.append(translate("Media player"));
+  card.append(heading);
+  for (const role of ["media_title", "state"]) {
+    if (roles[role]) {
+      card.append(memberItem(nodes.get(roles[role]), render, role === "media_title" ? "media-track" : "media-state"));
+    }
+  }
+  if (roles.media_position && roles.media_duration) {
+    card.append(playerProgress(nodes.get(roles.media_position), nodes.get(roles.media_duration), read, bind, translate));
+  } else {
+    const timing = roles.media_position || roles.media_duration;
+    if (timing) card.append(memberItem(nodes.get(timing), render, "media-timing"));
+  }
+  const transport = el("div", "media-transport");
+  for (const role of ["previous_track", "play_media", "pause_media", "next_track"]) {
+    if (roles[role]) transport.append(memberItem(nodes.get(roles[role]), render, "media-command"));
+  }
+  if (transport.childElementCount) card.append(transport);
+  const volume = roles.set_volume || roles.volume;
+  if (volume) card.append(memberItem(nodes.get(volume), render, "media-volume"));
+  return card;
+}
+
 export function renderComposition(view, render, translate, {read, bind, layered, icons} = {}) {
-  const {heroId, featureId, statusIds, layout, openingIds = []} = view.composition;
+  const {heroId, featureId, statusIds, layout, openingIds = [], mediaGroups = [], controlGroups = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
   title.textContent = view.title;
@@ -59,20 +135,35 @@ export function renderComposition(view, render, translate, {read, bind, layered,
 
   const chips = el("div", "composition-statuses");
   const primary = [], readings = [], controls = [], details = [], contacts = [];
+  const nodes = new Map(view.root.children.map(node => [node.id, node]));
+  const playerIds = new Set(mediaGroups.flatMap(group => Object.values(group)));
+  const players = mediaGroups.map(group => playerCard(group, nodes, render, translate, {read, bind, icons}));
+  const devices = new Map(controlGroups.flatMap(group => group.map(id => [id, group])));
   let focus;
   for (const node of view.root.children) {
+    if (playerIds.has(node.id)) continue;
+    if (devices.has(node.id)) {
+      const members = devices.get(node.id);
+      if (members[0] === node.id) {
+        const device = deviceCard("controls");
+        device.append(...members.map(id => memberItem(nodes.get(id), render, "device-control")));
+        controls.push(device);
+      }
+      continue;
+    }
+    const status = !(layered && layout === "trends") && statusIds.includes(node.id);
     const item = el("div", "composition-item");
     item.dataset.cardId = node.id;
     item.dataset.part = node.id === heroId ? "hero"
       : node.id === featureId ? "feature"
         : openingIds.includes(node.id) ? "opening"
-          : statusIds.includes(node.id) ? "status"
+          : status ? "status"
           : WIDE_CARDS.has(node.type) ? "wide" : "compact";
     item.append(render(node));
     if (node.id === heroId) focus = item;
     else if (node.id === featureId) primary.push(item);
     else if (openingIds.includes(node.id)) contacts.push({node, item});
-    else if (statusIds.includes(node.id)) chips.append(item);
+    else if (status) chips.append(item);
     else if (layout && node.type === "details") details.push(item);
     else (CONTROLS.has(node.type) ? controls : readings).push(item);
   }
@@ -80,14 +171,18 @@ export function renderComposition(view, render, translate, {read, bind, layered,
     const group = (kind, label, items) => items.length ? region(view, kind, translate(label), items) : null;
     const feature = primary[0];
     if (feature) feature.classList.add("dashboard-feature");
+    const sideBySide = layered && layout === "trends" && feature;
+    const dedicatedMedia = layout === "console" || layout === "mosaic";
     return arrangeDashboard(layout, {
-      title, focus, feature,
+      title, focus: sideBySide ? null : focus, feature,
+      metrics: sideBySide ? group("metrics", "Live readings", [focus, ...readings].filter(Boolean)) : null,
       statuses: chips.childElementCount ? chips : null,
       openings: openingRegion(view, contacts, read, bind, translate),
-      readings: group("readings", "Live readings", readings),
-      controls: group("controls", "Device controls", controls),
+      readings: sideBySide ? null : group("readings", "Live readings", readings),
+      controls: group("controls", "Device controls", dedicatedMedia ? controls : [...controls, ...players]),
+      media: dedicatedMedia ? group("media", "Media", players) : null,
       details: group("details", "Details", details),
-    }, {layered, icons, controlHeavy: controls.length > Math.max(2, readings.length * 2)});
+    }, {layered, icons, controlHeavy: !players.length && controls.length > Math.max(2, readings.length * 2)});
   }
   if (focus) hero.append(focus);
   if (chips.childElementCount) hero.append(chips);
@@ -95,7 +190,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
   const body = el("div", "dashboard-content composition-body");
   const live = primary.concat(readings);
   if (live.length) body.append(region(view, "readings", translate("Live readings"), live));
-  if (controls.length) body.append(region(view, "controls", translate("Device controls"), controls));
+  if (controls.length || players.length) body.append(region(view, "controls", translate("Device controls"), [...controls, ...players]));
   return {hero, body};
 }
 

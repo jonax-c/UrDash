@@ -217,6 +217,7 @@ export class Dashboard {
         icons: this.contract.bundledIcons ?? {},
         locale: this.locale,
         allowsMotion: () => !this.motionPaused,
+        layered: this.doc.theme.presentation?.finish === "layered",
       });
       this.icons.push(painter);
       const weatherIds = new Set(Object.values(active.weather));

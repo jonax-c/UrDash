@@ -761,3 +761,21 @@ Chi 上輪評為約 80 分。本輪把字重、字距、行高、等寬數字、
 五案已以監督者帳號從原路徑核對發布快照與即時資料，並驗證 1280／768／390 px 的 DOM、排印與天氣月亮樣式。**美術等級、實際留白與質感待監督者重拍判定。** [生成與 DOM](../.cache/short-refined/evidence.json) · [十張擷取清單](../.cache/short-refined/capture-plan.json)
 
 `make check` 通過，Python 110/110、DOM 51/51、lint、封包與 HA 整合通過。八案 20 組寬度符合基線，既有十案和五張天氣卡的原發布版已複查，三張動態及兩張靜態保留。18123 PID 30759，重啟保留 39 個專案的草稿與發布指向，生成重跑只更新五個短提示專案。其他 34 個專案與 OpenAI 設定保留，M3 未簽收與延後清單保留。[測試](../.cache/short-refined/check.log) · [八案比對](../.cache/short-refined/reference-regression.json) · [原十案](../.cache/short-refined-existing-prompts/verify.log) · [原天氣卡](../.cache/short-refined-existing-weather/verify.log) · [部署](../.cache/short-refined/deploy.log)
+
+## 短提示複合卡與構圖平衡
+
+本輪依 Chi 指示，卡片尺寸由內容、重要性與全頁構圖決定。整列寬度仍可用於適合的控制或讀值。系統提示要求讓空間承載讀值、控制或合宜的裝飾，並把同一裝置的核准操作與資料集中。複合卡分組由 HA 在權限投影後建立，使用已核准的節點 ID。播放器呈現曲目、播放／暫停、音量與有兩筆有效讀值時的唯讀進度。DOM 測試涵蓋個別指令、進度更新和預覽零指令，Python 測試涵蓋播放功能補齊與撤權後的分組。主視覺裝飾有獨立欄位，能源重要讀值使用圖旁 KPI，天氣以預報填入觀測版右欄。[規格](urdash-v3-spec.md#prompt-led-dashboard-themes-and-language)
+
+同五個原提示用既有 OpenAI provider 在 18123 重跑。首輪 5/5 成功、修補 0 次，已在同一批專案及 Lovelace 路徑 `/short-prompts/short-01` 至 `short-05` 發布。
+
+| 原提示 | 秒數 | 新發布版 | 構圖 |
+| --- | ---: | --- | --- |
+| 客廳 | 9.49 | `3a0387a3` | 保持時鐘主視覺。燈光、空調與播放器分成三個複合卡面。 |
+| 天氣卡 | 7.88 | `ff35b8ee` | 觀測欄格，左側即時溫濕度與月亮，右側三日預報。 |
+| 能源 | 6.70 | `b244d459` | 左側用電圖，右側今日用電、太陽能、電網、電池與電價。 |
+| 廚房 | 7.26 | `a8089d4a` | 米白工作檯保留採買開關及用水趨勢。 |
+| 兒童房 | 10.04 | `5a5ecf39` | 粉彩室溫主視覺，故事播放器與夜燈控制分區。 |
+
+以監督者帳號讀取五案正式快照並核對 1280／768／390 px DOM。客廳與兒童房各有一張播放器卡，測試當時的 HA 進度為 1:12／9:00。能源圖旁有五項完整 KPI，天氣右側三日預報就緒。**整體視覺等級、欄位比例與實際留白待監督者重拍判定。** [發布與 DOM](../.cache/short-balanced/evidence.json) · [十張擷取清單](../.cache/short-balanced/capture-plan.json)
+
+`make check` 通過，Python 111/111、DOM 53/53、lint、封包及 HA 整合通過。Reference 001–008 的 20 組版面符合基線，原十案和五張天氣卡的發布快照與 DOM 再次驗證成功。已部署至 18123（PID 31751）。重啟前後 39 個專案的草稿與發布版指向相符，重跑只變更五個短提示的版本，其他 34 個專案與 OpenAI 設定保留。M3 延後清單及未簽收狀態保留。[測試](../.cache/short-balanced/check.log) · [八案比對](../.cache/short-balanced/reference-regression.json) · [原十案](../.cache/short-balanced-existing-prompts/verify.log) · [原天氣卡](../.cache/short-balanced-existing-weather/verify.log) · [部署](../.cache/short-balanced/deploy.log)

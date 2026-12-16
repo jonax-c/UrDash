@@ -201,6 +201,19 @@ A document without the optional theme fields retains its current rendering.
   use a positive tone, open contacts and unlocked locks use caution, and an
   active moisture alarm uses critical. Unavailable readings drop the state
   accent. Keep the state words, accessible names and operation rules intact.
+- Match card width to content, hierarchy and neighboring regions. Full-width
+  surfaces remain available when they serve the composition. A bare scene
+  using an approved player can complete its track, transport, volume and
+  duration/elapsed slots once per player. After permission projection, group
+  related controls by entity. The renderer receives node IDs, without entity
+  IDs or new actions. Playback progress shows a bounded read-only value only
+  while both live timings are available. Unsupported or denied operations do
+  not enter the group.
+- In a layered energy report, compare solar, grid, battery and tariff readings
+  as full metrics beside the chart; the layout stacks on small screens.
+  A layered observatory puts the forecast alongside current facts and an inset
+  illustration. Scene decorations in generated heroes have a dedicated layout
+  region that does not overlap labels, values or controls.
 - Verify short-prompt generation through the configured provider and publication in
   Lovelace. Check distinct compositions, ready scoped data, localized labels,
   chart axes, and the presence of intended controls at desktop and mobile sizes.

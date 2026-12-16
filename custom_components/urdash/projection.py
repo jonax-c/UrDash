@@ -5,6 +5,7 @@ from copy import deepcopy
 from homeassistant.auth.permissions.const import POLICY_READ
 
 from .contract import CONTRACT, Problem, iter_nodes
+from .dashboard_composition import control_groups, media_groups
 from .derived import add_summaries
 from .devices import action_ready, catalog, permitted, reading
 from .measurement import DATA_SOURCES
@@ -226,7 +227,22 @@ def project_view(hass, records, pid, user, preview):
         key: deepcopy(doc[key])
         for key in ("schemaVersion", "theme", "title", "defaultViewId")
     }
-    public["views"] = [{**v, "root": redact(v["root"])} for v in doc["views"]]
+    public["views"] = []
+    layered = doc["theme"].get("presentation", {}).get("finish") == "layered"
+    visible_bindings = {key: doc["bindings"][key] for key in values}
+    visible_actions = {key: doc["actions"][key] for key in actions}
+    for view in doc["views"]:
+        projected = {**view, "root": redact(view["root"])}
+        if layered and "composition" in view and not view.get("weather"):
+            children = projected["root"]["children"]
+            projected["composition"] = {
+                **view["composition"],
+                "mediaGroups": media_groups(
+                    children, visible_bindings, visible_actions
+                ),
+                "controlGroups": control_groups(children, visible_actions),
+            }
+        public["views"].append(projected)
     if "assets" in doc:
         public["assets"] = deepcopy(doc["assets"])
     return {

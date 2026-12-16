@@ -397,6 +397,68 @@ test("refined dashboards distinguish active, caution, critical and unavailable r
   assert.match(reduction.cssText, /transition:\s*none/);
 });
 
+test("compound player preserves live progress, separate actions and preview simulation", async (t) => {
+  const theme = {locale:"zh-Hant", presentation:{finish:"layered",cardStyle:"solid",
+    canvas:{type:"solid",color:"#F0F4F7"}, textColor:"#172034", mutedColor:"#48556B",
+    cardColor:"#FFFFFF", secondaryColor:"#38736C"}};
+  const nodes = [
+    {id:"title", type:"value", bindingId:"title", label:"曲目"},
+    {id:"elapsed", type:"value", bindingId:"elapsed", label:"播放進度"},
+    {id:"duration", type:"value", bindingId:"duration", label:"總長"},
+    {id:"play", type:"button", actionId:"play", label:"播放"},
+    {id:"pause", type:"button", actionId:"pause", label:"暫停"},
+    {id:"volume", type:"slider", bindingId:"level", actionId:"volume", label:"音量"},
+  ];
+  const composition = {layout:"console", statusIds:[],mediaGroups:[{
+    media_title:"title",media_position:"elapsed",media_duration:"duration",
+    play_media:"play",pause_media:"pause",set_volume:"volume",
+  }]};
+  for (const preview of [false, true]) {
+    const fixture = mount(nodes, {preview,theme,composition,
+      values:{title:ready("Evening waves"),elapsed:ready(61,"s"),duration:ready(180,"s"),level:ready(55,"%")},
+      controls:{play:{enabled:true},pause:{enabled:true},volume:{enabled:true,min:0,max:100,step:1}},
+    });
+    t.after(fixture.dispose);
+    const player = fixture.host.querySelector('[data-generated-card="media"]');
+    assert.equal(fixture.host.querySelectorAll('[data-generated-card="media"]').length,1);
+    assert.match(player.textContent,/Evening waves/);
+    assert.equal(player.querySelector("progress").value,61);
+    assert.equal(player.querySelector(".media-time").textContent,"1:01 / 3:00");
+    const buttons = Array.from(player.querySelectorAll(".media-transport button"));
+    assert.deepEqual(buttons.map(b => b.textContent),["播放","暫停"]);
+    assert.equal(player.querySelector('input[type="range"]').value,"55");
+    buttons[0].click();
+    await pause();
+    buttons[1].click();
+    await pause();
+    assert.deepEqual(fixture.calls,preview ? [] : [["rev","play",null],["rev","pause",null]]);
+    if (preview) assert.match(fixture.messages.at(-1), /模擬/);
+    fixture.update({elapsed:ready(75,"s")});
+    assert.equal(player.querySelector("progress").value,75);
+    fixture.update({duration:{status:"unavailable"}});
+    assert.ok(player.querySelector(".media-progress").hidden);
+    assert.equal(player.querySelector("progress").getAttribute("aria-valuetext"),null);
+  }
+});
+
+test("energy comparisons stay as metrics next to the chart and artwork has a dedicated slot", () => {
+  const nodes = ["graph","total","solar","grid","battery","price"].map(id =>
+    ({id,type:id==="graph"?"chart":"value"}));
+  const view = {id:"energy",title:"能源",root:{children:nodes},
+    composition:{layout:"trends",heroId:"total",featureId:"graph",statusIds:["solar","battery","price"]}};
+  const {hero,body} = renderComposition(view, () => document.createElement("div"),
+    label=>label, {layered:true,icons:contract.bundledIcons});
+  const chart = body.querySelector('[data-band="trends-lead"]');
+  assert.ok(chart.querySelector('.dashboard-feature[data-card-id="graph"]'));
+  assert.deepEqual(Array.from(chart.querySelectorAll('[data-section="metrics"] [data-card-id]'),item=>item.dataset.cardId),
+    ["total","solar","grid","battery","price"]);
+  assert.equal(body.querySelectorAll('[data-part="status"]').length,0);
+  const frame = hero.querySelector(".dashboard-scene-frame");
+  assert.equal(frame.getAttribute("aria-hidden"),"true");
+  assert.ok(frame.querySelector('svg[data-icon="bolt"]'));
+  assert.notEqual(frame,hero.querySelector("h2"));
+});
+
 test("a control-heavy console packs controls across the width and keeps reading order", () => {
   const nodes = [
     {id:"time", type:"clock"},
