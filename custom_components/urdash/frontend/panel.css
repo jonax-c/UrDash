@@ -4683,31 +4683,56 @@ summary.wide-volume-summary::-webkit-details-marker {
   align-items: center;
   gap: .55rem;
 }
-[data-composed-view] [data-generated-card="switch"]:has(.composition-switch) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "name toggle" "value toggle";
-  column-gap: .5rem;
-  row-gap: .28rem;
+[data-composed-view] [data-generated-card="switch"]:has(> .composition-switch) {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
 }
-[data-composed-view] [data-generated-card="switch"] > strong { grid-area: name; margin: 0; }
-[data-composed-view] [data-generated-card="switch"] > .reading-value {
-  grid-area: value;
+[data-composed-view] .composition-switch-info {
+  display: flex;
+  flex: 1 1 7rem;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+[data-composed-view] .composition-switch-info > .composition-icon {
+  inline-size: 32px;
+  max-inline-size: 35%;
+}
+[data-composed-view] .composition-switch-copy {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+[data-composed-view] .composition-switch-copy strong {
+  font-size: .875rem;
+  font-weight: 610;
+  line-height: 1.4;
+  color: var(--prompt-muted);
+}
+[data-composed-view][data-card-style="pastel"] .composition-switch-copy strong {
+  color: var(--prompt-card-text);
+}
+[data-composed-view] .composition-switch-copy .reading-value {
   font-size: .92rem;
+  line-height: 1.4;
   letter-spacing: 0;
 }
-[data-composed-view] [data-generated-card="switch"]:has(.composition-switch) > .composition-switch { grid-area: toggle; }
 [data-composed-view] [data-generated-card="switch"][data-reading-active] {
   border-color: var(--accent);
 }
 [data-composed-view] .composition-switch {
   display: inline-grid;
   position: relative;
+  flex: 0 1 52px;
   width: 52px;
+  max-inline-size: 100%;
   height: 44px;
   align-items: center;
-  vertical-align: middle;
+  margin-inline-start: auto;
 }
 [data-composed-view] .composition-switch > input {
   position: absolute;
@@ -6193,7 +6218,7 @@ summary.wide-volume-summary::-webkit-details-marker {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 [data-layered-surfaces] [data-section="media"] .composition-grid > .composition-device-card { grid-column: auto; }
-[data-layered-surfaces] .composition-device-card [data-generated-card] {
+[data-layered-surfaces] .composition-item.composition-device-card [data-generated-card] {
   min-width: 0;
   background: transparent;
   border: 0;
@@ -6201,6 +6226,18 @@ summary.wide-volume-summary::-webkit-details-marker {
   padding: 0;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+[data-layered-surfaces] .composition-item.composition-device-card [data-generated-card]:is([data-reading-active], [data-alert-level]) {
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-layered-surfaces] .composition-grid > .composition-device-card:has(> .device-control [data-generated-card="switch"][data-reading-active]) {
+  border-color: color-mix(in srgb, var(--status-positive) 58%, var(--panel-rim));
+}
+[data-layered-surfaces] .device-control { min-inline-size: 0; }
+[data-layered-surfaces] .device-control + .device-control {
+  border-block-start: 1px solid var(--panel-rim);
+  padding-block-start: var(--space-1);
 }
 [data-layered-surfaces] .composition-device-card :is(.media-state, .media-volume) .reading-value {
   color: var(--prompt-muted);
@@ -6339,4 +6376,14 @@ summary.wide-volume-summary::-webkit-details-marker {
     border-top: 1px solid var(--weather-line);
     padding: var(--space-2) 0 0;
   }
+}
+
+/* The switch always keeps room for its focus ring. A compound card supplies its own inset. */
+[data-layered-surfaces] .composition-item:not(.composition-device-card) [data-generated-card="switch"] {
+  padding: 12px;
+}
+[data-composed-view] [data-generated-card="select"] > select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-block-start: .375rem;
 }

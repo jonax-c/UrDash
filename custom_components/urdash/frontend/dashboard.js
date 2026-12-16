@@ -307,7 +307,8 @@ export class Dashboard {
         base.className = "composition-icon";
         base.setAttribute("aria-hidden", "true");
         base.append(icon);
-        target.prepend(base);
+        const switchInfo = element.querySelector(":scope > .composition-switch-info");
+        (switchInfo ?? target).prepend(base);
       } else target.prepend(icon);
     }
     if (
@@ -708,7 +709,8 @@ export class Dashboard {
     card.className = "tile";
     const out = el("span");
     out.className = "reading-value";
-    card.append(styleLabel(el("strong", node.label), node.typography), out);
+    const heading = styleLabel(el("strong", node.label), node.typography);
+    card.append(heading, out);
     let pillIcon;
     if (node.kioskPill) {
       card.dataset.kioskPill = node.kioskPill;
@@ -1007,7 +1009,7 @@ export class Dashboard {
           }
         }
       };
-      if (this.composed) appendControl(card, input);
+      if (this.composed) appendControl(card, input, heading, out);
       else card.append(input);
     }
     if (powerButton) powerButton.onclick = async () => {

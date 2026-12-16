@@ -214,6 +214,11 @@ A document without the optional theme fields retains its current rendering.
   A layered observatory puts the forecast alongside current facts and an inset
   illustration. Scene decorations in generated heroes have a dedicated layout
   region that does not overlap labels, values or controls.
+- Keep the switch icon, label and status together beside a separate 44 CSS px
+  high hit target. Wrap the target below the text when the card becomes too
+  narrow. Apply the active frame to the compound card's padded boundary.
+  The inner control row stays borderless. Test both states at desktop and
+  phone widths, including long labels, keyboard focus, and stable input size.
 - Verify short-prompt generation through the configured provider and publication in
   Lovelace. Check distinct compositions, ready scoped data, localized labels,
   chart axes, and the presence of intended controls at desktop and mobile sizes.

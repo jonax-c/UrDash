@@ -397,6 +397,82 @@ test("refined dashboards distinguish active, caution, critical and unavailable r
   assert.match(reduction.cssText, /transition:\s*none/);
 });
 
+test("on and off switches keep padding, a wrapping text group, and their own touch target", async (t) => {
+  const styles = document.createElement("style");
+  styles.textContent = await readFile(new URL(
+    "../custom_components/urdash/frontend/panel.css", import.meta.url,
+  ), "utf8");
+  document.head.append(styles);
+  t.after(() => styles.remove());
+  const nodes = [
+    {id:"light",type:"switch",label:"客廳角落閱讀燈",bindingId:"light",actionId:"light",bundledIcon:"bulb"},
+    {id:"brightness",type:"slider",label:"亮度",bindingId:"brightness",actionId:"brightness"},
+    {id:"single",type:"switch",label:"庭院燈",bindingId:"single",actionId:"single",bundledIcon:"bulb"},
+    {id:"mode",type:"select",label:"冷氣模式",bindingId:"mode",actionId:"mode",stateFormat:"hvac"},
+  ];
+  const fixture = mount(nodes, {
+    theme:{locale:"zh-Hant",colorScheme:"dark",presentation:{finish:"layered",cardStyle:"glass",
+      canvas:{type:"solid",color:"#21172F"},textColor:"#F5F7FF",mutedColor:"#CAD3E6",
+      cardColor:"#373047",secondaryColor:"#AAB0F2"}},
+    composition:{layout:"console",statusIds:[],controlGroups:[["light","brightness"]]},
+    values:{light:ready(false),brightness:ready(28,"%"),single:ready(false),mode:ready("cool")},
+    controls:{light:{enabled:true},brightness:{enabled:true,min:0,max:100,step:1},
+      single:{enabled:true},mode:{enabled:true,options:["cool","heat"]}},
+  });
+  fixture.host.classList.add("stage");
+  t.after(fixture.dispose);
+  const deck = fixture.host.querySelector('[data-section="controls"]');
+  const compound = deck.querySelector(".composition-device-card");
+  const nested = compound.querySelector('[data-generated-card="switch"]');
+  const single = deck.querySelector('[data-card-id="single"] [data-generated-card="switch"]');
+  for (const width of [1280, 390]) {
+    fixture.board.resize(width);
+    fixture.host.style.width = width + "px";
+    assert.equal(fixture.host.dataset.profile, width===390 ? "phone" : "desktop");
+    for (const active of [false, true]) {
+      fixture.update({light:ready(active),single:ready(active)});
+      for (const card of [nested,single]) {
+        const info = card.querySelector(":scope > .composition-switch-info");
+        const toggle = card.querySelector(":scope > .composition-switch");
+        const input = toggle.querySelector('input[role="switch"]');
+        const css = env.getComputedStyle(card);
+        assert.equal(card.hasAttribute("data-reading-active"),active);
+        assert.equal(input.checked,active);
+        assert.equal(info.querySelector(".reading-value").textContent,active?"開啟":"關閉");
+        assert.ok(info.querySelector(":scope > .composition-icon svg"));
+        assert.ok(info.querySelector(":scope > .composition-switch-copy > strong").textContent);
+        assert.equal(css.display,"flex");
+        assert.equal(css.flexWrap,"wrap");
+        assert.equal(css.columnGap,"12px");
+        assert.equal(css.rowGap,"8px");
+        assert.equal(env.getComputedStyle(info).gap,"8px");
+        assert.equal(env.getComputedStyle(toggle).width,"52px");
+        assert.equal(env.getComputedStyle(toggle).height,"44px");
+        if (card === nested) {
+          assert.equal(css.boxShadow,"none");
+          assert.equal(css.paddingLeft,"0px");
+          assert.equal(env.getComputedStyle(compound).paddingLeft,"16px");
+        } else {
+          assert.equal(css.paddingLeft,"12px");
+          assert.equal(css.paddingRight,"12px");
+        }
+      }
+      const slider = compound.querySelector('input[type="range"]');
+      assert.equal(env.getComputedStyle(slider).minHeight,"44px");
+      assert.equal(slider.value,"28");
+      const select = deck.querySelector("select");
+      assert.equal(env.getComputedStyle(select).minHeight,"44px");
+      assert.equal(select.value,"cool");
+    }
+  }
+  const hit = nested.querySelector('input[role="switch"]');
+  hit.focus();
+  assert.equal(document.activeElement,hit);
+  hit.click();
+  await pause();
+  assert.deepEqual(fixture.calls,[["rev","light",false]]);
+});
+
 test("compound player preserves live progress, separate actions and preview simulation", async (t) => {
   const theme = {locale:"zh-Hant", presentation:{finish:"layered",cardStyle:"solid",
     canvas:{type:"solid",color:"#F0F4F7"}, textColor:"#172034", mutedColor:"#48556B",

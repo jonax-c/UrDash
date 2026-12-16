@@ -779,3 +779,13 @@ Chi 上輪評為約 80 分。本輪把字重、字距、行高、等寬數字、
 以監督者帳號讀取五案正式快照並核對 1280／768／390 px DOM。客廳與兒童房各有一張播放器卡，測試當時的 HA 進度為 1:12／9:00。能源圖旁有五項完整 KPI，天氣右側三日預報就緒。**整體視覺等級、欄位比例與實際留白待監督者重拍判定。** [發布與 DOM](../.cache/short-balanced/evidence.json) · [十張擷取清單](../.cache/short-balanced/capture-plan.json)
 
 `make check` 通過，Python 111/111、DOM 53/53、lint、封包及 HA 整合通過。Reference 001–008 的 20 組版面符合基線，原十案和五張天氣卡的發布快照與 DOM 再次驗證成功。已部署至 18123（PID 31751）。重啟前後 39 個專案的草稿與發布版指向相符，重跑只變更五個短提示的版本，其他 34 個專案與 OpenAI 設定保留。M3 延後清單及未簽收狀態保留。[測試](../.cache/short-balanced/check.log) · [八案比對](../.cache/short-balanced/reference-regression.json) · [原十案](../.cache/short-balanced-existing-prompts/verify.log) · [原天氣卡](../.cache/short-balanced-existing-weather/verify.log) · [部署](../.cache/short-balanced/deploy.log)
+
+## 短提示開關內框與間距修正
+
+Chi 在客廳燈光開啟後看到亮線貼住圖示、狀態字與切換器。複合卡會清除內列的框線和內距以共享外框，但通用已啟用樣式以較高選擇器優先順序在內列加回內陰影。新版讓複合卡的亮邊留在帶 16 px 內距的外框，獨立開關四周保留 12 px。圖示與文字留 8 px，文字組與切換器留 12 px。窄列可以將 52 × 44 px 的切換目標移到下一列。開關的原生輸入、鍵盤焦點與 HA 動作仍保留。[規格](urdash-v3-spec.md#prompt-led-dashboard-themes-and-language)
+
+短提示 01、04、05 使用原生成修訂重發，依序為 `3a0387a3`、`a8089d4a`、`5a5ecf39`。其餘 36 個專案的版本、草稿與發布指向一致。Lovelace 原路徑及 OpenAI 設定仍在。18123 已部署修正封包，PID 32767。[部署](../.cache/short-control-spacing/deploy.log) · [重發](../.cache/short-control-spacing/republish.log)
+
+以監督者帳號複查五個實際發布快照，並用 1280／768／390 px 的 DOM 及樣式檢查五個開關的開、關狀態共 30 組，以及五個滑桿的兩端、一個選單的所有選項和四個按鈕。狀態替換僅用於測試 DOM。另準備受影響三案的桌面與手機雙狀態擷取清單和瀏覽器幾何量測函式。**實際像素邊距與重拍待監督者複驗。** [控件證據](../.cache/short-control-spacing/evidence.json) · [擷取清單](../.cache/short-control-spacing/capture-plan.json) · [瀏覽器量測函式](../.cache/short-control-spacing/geometry-check.mjs)
+
+`make check` 通過，Python 111/111、DOM 54/54、lint、封包及 HA 整合通過。參考 001–008 的 20 組版面符合基線，原十案與五張天氣卡通過發布版及 DOM 複查。M3 未簽收與延後清單保留。[測試](../.cache/short-control-spacing/check.log) · [八案基線](../.cache/short-control-spacing/reference-regression.json) · [原十案](../.cache/short-control-spacing-existing-prompts/verify.log) · [原天氣卡](../.cache/short-control-spacing-existing-weather/verify.log)

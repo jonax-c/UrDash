@@ -194,16 +194,20 @@ export function renderComposition(view, render, translate, {read, bind, layered,
   return {hero, body};
 }
 
-export function appendControl(card, input) {
+export function appendControl(card, input, heading, value) {
   if (input.type !== "checkbox") {
     card.append(input);
     return;
   }
+  const info = el("span", "composition-switch-info");
+  const copy = el("span", "composition-switch-copy");
+  copy.append(heading, value);
+  info.append(copy);
   const space = el("span", "composition-switch");
   const track = el("span", "composition-switch-track");
   track.setAttribute("aria-hidden", "true");
   space.append(input, track);
-  card.append(space);
+  card.append(info, space);
 }
 
 export function updateRange(input) {
