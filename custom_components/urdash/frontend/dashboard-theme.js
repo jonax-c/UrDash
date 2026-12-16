@@ -24,6 +24,12 @@ export function applyPresentation(host, theme) {
   const style = theme.presentation;
   host.toggleAttribute("data-prompt-theme", Boolean(style));
   host.toggleAttribute("data-layered-surfaces", style?.finish === "layered");
+  for (const [name, dataKey] of [
+    ["typography", "referenceTypography"], ["icons", "referenceIcons"], ["corners", "referenceCorners"],
+  ]) {
+    if (style?.reference?.[name]) host.dataset[dataKey] = style.reference[name];
+    else delete host.dataset[dataKey];
+  }
   for (const token of Object.values(TOKENS)) host.style.removeProperty(token);
   if (!style) {
     delete host.dataset.cardStyle;

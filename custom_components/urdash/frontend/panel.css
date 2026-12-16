@@ -6387,3 +6387,31 @@ summary.wide-volume-summary::-webkit-details-marker {
   min-inline-size: 0;
   margin-block-start: .375rem;
 }
+
+/* Reference inputs become style tokens. The original raster never supplies a card background. */
+[data-reference-typography="editorial"] .composition-title {
+  font-family: Georgia, "Songti TC", "Noto Serif TC", serif;
+  letter-spacing: -.02em;
+}
+[data-reference-typography="restrained"] .composition-title { font-size: clamp(1.6rem, 3.45cqi, 2.5rem); }
+[data-reference-typography="display"] .composition-title { font-size: clamp(1.8rem, 5cqi, 3.8rem); }
+[data-reference-icons="outline"] .composition-icon {
+  background: transparent;
+  border-color: transparent;
+}
+[data-reference-icons="disc"] .composition-icon {
+  background: color-mix(in srgb, var(--accent) 18%, var(--prompt-card));
+  color: var(--prompt-text);
+}
+.stage[data-reference-corners="tight"] { --radius-card: 9px; --radius-hero: 14px; }
+.stage[data-reference-corners="rounded"] { --radius-card: 16px; --radius-hero: 24px; }
+.stage[data-reference-corners="soft"] { --radius-card: 24px; --radius-hero: 30px; }
+[data-reference-typography] .weather-card {
+  --weather-ink: var(--prompt-text);
+  --weather-muted: var(--prompt-muted);
+  --weather-artwork: var(--accent);
+  --weather-line: color-mix(in srgb, var(--accent) 35%, transparent);
+  --weather-panel: var(--prompt-card);
+  --weather-surface: var(--prompt-canvas);
+  --weather-radius: var(--radius-hero);
+}

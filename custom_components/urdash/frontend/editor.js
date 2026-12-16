@@ -62,6 +62,82 @@ export function scopePicker(parent, catalog, selected = []) {
   return chosen;
 }
 
+export function referencePicker(parent) {
+  const picker = el("div");
+  picker.className = "studio-reference";
+  const label = el("label", "Reference image (optional)");
+  const upload = el("input");
+  upload.type = "file";
+  upload.accept = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
+  upload.setAttribute("aria-describedby", "reference-image-hint");
+  label.append(upload);
+  const hint = el("p", "Drop a JPEG, PNG or WebP, up to 8 MiB. Only sent to your configured provider for this generation.");
+  hint.id = "reference-image-hint";
+  const preview = el("div");
+  preview.className = "studio-reference-preview";
+  preview.hidden = true;
+  const thumbnail = el("img");
+  thumbnail.alt = "Selected reference preview";
+  const name = el("span");
+  const remove = el("button", "Remove");
+  remove.type = "button";
+  remove.setAttribute("aria-label", "Remove reference image");
+  const error = el("p");
+  error.className = "studio-form-error";
+  error.setAttribute("role", "alert");
+  preview.append(thumbnail, name, remove);
+  picker.append(label, hint, preview, error);
+  parent.append(picker);
+  let selected, url;
+  function clear() {
+    if (url) URL.revokeObjectURL(url);
+    url = undefined;
+    selected = undefined;
+    upload.value = "";
+    thumbnail.removeAttribute("src");
+    name.textContent = "";
+    preview.hidden = true;
+    error.textContent = "";
+  }
+  const choose = files => {
+    if (!files?.length) return;
+    const { length } = files;
+    const file = files[0];
+    clear();
+    const allowed = file.type ? ["image/jpeg", "image/png", "image/webp"].includes(file.type)
+      : /\.(?:jpe?g|png|webp)$/i.test(file.name);
+    if (length !== 1 || !allowed || file.size === 0 || file.size > 8 * 1024 ** 2) {
+      error.textContent = "Choose one JPEG, PNG or WebP image of up to 8 MiB.";
+      return;
+    }
+    url = URL.createObjectURL(file);
+    selected = file;
+    thumbnail.src = url;
+    name.textContent = file.name;
+    preview.hidden = false;
+  };
+  remove.onclick = () => { clear(); upload.focus(); };
+  upload.onchange = () => choose(upload.files);
+  picker.ondragover = (event) => {
+    event.preventDefault();
+    picker.classList.add("studio-drop-active");
+  };
+  picker.ondragleave = (event) => {
+    if (!picker.contains(event.relatedTarget)) picker.classList.remove("studio-drop-active");
+  };
+  picker.ondrop = (event) => {
+    event.preventDefault();
+    picker.classList.remove("studio-drop-active");
+    choose(event.dataTransfer?.files);
+  };
+  thumbnail.onerror = () => {
+    if (!selected) return;
+    clear();
+    error.textContent = "Could not preview this image. Choose a valid JPEG, PNG or WebP.";
+  };
+  return { get file() { return selected; }, clear };
+}
+
 function option(select, label, value) {
   const item = el("option", label);
   item.value = value;
@@ -436,7 +512,22 @@ export async function projectTools(panel, project, container) {
     );
     container.append(history);
   }
-  container.append(settings);
+  const reference = disclosure("Generate from a reference");
+  if (provider.name !== "openai") {
+    reference.append(el("p", "Configure an image-capable model in UrDash integration settings."));
+  }
+  const direction = field(reference, "Optional prompt", "textarea");
+  direction.rows = 3;
+  direction.maxLength = 4000;
+  direction.placeholder = "Keep the dark palette, with more emphasis on energy.";
+  const image = referencePicker(reference);
+  panel.releaseReference = image.clear;
+  reference.append(panel.button("Generate with reference", async () => {
+    if (!image.file) throw new Error("Choose a reference image.");
+    const job = await panel.startReference({ ...base, brief: direction.value.trim() }, image.file);
+    if (epoch === panel.epoch) await panel.generate(projectId, expectedVersion, {}, job.jobId);
+  }, true));
+  container.append(reference, settings);
   if (draft) floorPlanTools(panel, base, draft, container);
   if (project.published) {
     const lovelace = disclosure("Lovelace card configuration");

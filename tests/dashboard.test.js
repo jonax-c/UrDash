@@ -594,6 +594,69 @@ test("workspace finds existing projects and recovers from generation failures wi
   assert.equal(calls.filter(c => c.type === "urdash/projects/create").length,0);
 });
 
+test("reference upload previews, removes, and submits an image-only generation", async (t) => {
+  const revoked = [];
+  t.mock.method(URL, "createObjectURL", () => "blob:reference-test");
+  t.mock.method(URL, "revokeObjectURL", (url) => revoked.push(url));
+  const original = globalThis.FormData;
+  globalThis.FormData = window.FormData;
+  t.after(() => { globalThis.FormData = original; });
+  const panel = document.createElement("urdash-panel");
+  const uploads = [];
+  panel.hass = {
+    connection: {},
+    locale: { language: "zh-Hant" },
+    callWS: async (msg) => {
+      switch (msg.type) {
+        case "urdash/projects/list":
+        case "urdash/revisions/list":
+          return [];
+        case "urdash/capabilities/list":
+          return { "light.kitchen": { label: "Kitchen light" } };
+        case "urdash/projects/get":
+          return { id: "reference", title: "Reference", brief: "", version: 2,
+            scope: ["light.kitchen"], viewers: [], draft: null, diagnostics: [] };
+        case "urdash/generation/provider":
+          return { name: "openai" };
+        case "urdash/generation/status":
+          assert.equal(msg.jobId, "image-job");
+          return { status: "failed", diagnostic: { message: "The provider timed out." } };
+        default: assert.fail(msg.type);
+      }
+    },
+    fetchWithAuth: async (url, options) => {
+      assert.equal(url, "/api/urdash/reference-generation");
+      assert.equal(options.method, "POST");
+      uploads.push({ request: JSON.parse(options.body.get("request")), file: options.body.get("image") });
+      return {ok: true, json: async () => ({projectId: "reference",jobId: "image-job"})};
+    },
+  };
+  document.body.append(panel);
+  t.after(() => panel.remove());
+  await new Promise(resolve => setImmediate(resolve));
+  const root = panel.shadowRoot;
+  const form = root.querySelector("form");
+  const picker = form.querySelector(".studio-reference");
+  const drop = file => picker.ondrop({preventDefault() {}, dataTransfer: {files: [file]}});
+  const invalid = new window.File(["x"], "malformed.svg", {type: "image/svg+xml"});
+  const valid = new window.File(["bytes"], "reference.jpg", {type: "image/jpeg"});
+  drop(invalid);
+  assert.match(picker.querySelector("[role=alert]").textContent, /JPEG, PNG or WebP/);
+  drop(valid);
+  assert.equal(picker.querySelector("img").getAttribute("src"), "blob:reference-test");
+  button(picker, "Remove").click();
+  assert.ok(picker.querySelector(".studio-reference-preview").hidden);
+  assert.deepEqual(revoked, ["blob:reference-test"]);
+  drop(valid);
+  form.querySelector("input").value = "Reference";
+  form.querySelector("[type=checkbox]").click();
+  await form.onsubmit({preventDefault() {}});
+  assert.equal(uploads.length,1);
+  assert.deepEqual(uploads[0].request, {title:"Reference",brief:"",scope:["light.kitchen"],locale:"zh-Hant"});
+  assert.equal(uploads[0].file.name,"reference.jpg");
+  assert.deepEqual(revoked, ["blob:reference-test","blob:reference-test"]);
+  assert.match(root.querySelector(".studio-notice").textContent, /Choose the reference again/);
+});
 test("water and utility meters update together and signed flow changes direction", () => {
   const host = document.createElement("section");
   const view = new Dashboard(host, spec, assert.fail, assert.fail, true, "en");

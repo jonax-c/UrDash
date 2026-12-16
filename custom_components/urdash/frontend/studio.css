@@ -460,3 +460,42 @@ main[data-studio] {
   [data-studio] :is(.studio-actions, .studio-examples, .studio-tool) button:enabled:active { translate: none; }
   [data-studio] .studio-progress-track::before { animation: none; }
 }
+
+[data-studio] .studio-reference {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px dashed #c4b7e2;
+  border-radius: 13px;
+  background: #faf8ff;
+}
+[data-studio] .studio-reference.studio-drop-active {
+  background: var(--studio-tint);
+  border-color: var(--studio-accent);
+}
+[data-studio] .studio-reference label { margin: 0; }
+[data-studio] .studio-reference input[type="file"] { width: 100%; }
+[data-studio] .studio-reference > p:not(.studio-form-error) {
+  margin: 8px 0 0;
+  color: var(--studio-muted);
+  font-size: .82rem;
+}
+[data-studio] .studio-reference-preview:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px;
+  border: 1px solid var(--studio-rule);
+  border-radius: 10px;
+  background: var(--studio-paper);
+}
+[data-studio] .studio-reference-preview img {
+  width: 72px;
+  height: 58px;
+  object-fit: contain;
+  background: var(--studio-tint);
+  border-radius: 6px;
+}
+[data-studio] .studio-reference-preview span { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+[data-studio] .studio-reference-preview button { min-height: 44px; }

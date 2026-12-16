@@ -15,6 +15,7 @@ from .images import UrDashImages
 from .jobs import GenerationJobs
 from .projects import Projects
 from .provider import DEFAULT_MODEL, OpenAIProvider
+from .reference_upload import UrDashReferenceGeneration
 from .transfer import UrDashTransfer
 from .websocket import StateWatches, register
 
@@ -39,6 +40,7 @@ async def async_setup(hass, config):
     )
     register(hass)
     hass.http.register_view(UrDashImages)
+    hass.http.register_view(UrDashReferenceGeneration)
     hass.http.register_view(UrDashTransfer)
     return True
 

@@ -22,7 +22,7 @@ PIXELS = 16_000_000
 FORMATS = ("JPEG", "PNG", "WEBP")
 
 
-def decode_image(data):
+def clean_image(data):
     if not 0 < len(data) <= IMAGE_BYTES:
         raise ValueError("Choose an image no larger than 8 MiB.")
     try:
@@ -34,11 +34,15 @@ def decode_image(data):
                 raise ValueError("Choose a still image of at most 16 megapixels.")
             source.load()
             oriented = ImageOps.exif_transpose(source).convert("RGBA")
-            clean = Image.frombytes("RGBA", oriented.size, oriented.tobytes())
-            output = BytesIO()
-            clean.save(output, format="WEBP", quality=88, method=2)
+            return Image.frombytes("RGBA", oriented.size, oriented.tobytes())
     except (OSError, UnidentifiedImageError, Image.DecompressionBombError, SyntaxError):
         raise ValueError("Choose a valid JPEG, PNG, or WebP image.") from None
+
+
+def decode_image(data):
+    clean = clean_image(data)
+    output = BytesIO()
+    clean.save(output, format="WEBP", quality=88, method=2)
     value = output.getvalue()
     if len(value) > IMAGE_BYTES:
         raise ValueError("The processed image exceeds 8 MiB.")

@@ -799,3 +799,11 @@ Chi 在客廳燈光開啟後看到亮線貼住圖示、狀態字與切換器。�
 18123 使用既有 OpenAI 設定生成私有複驗專案「UrDash Studio · 介面複驗」。提示為「客廳」，經 queued、running、completed 後生成草稿 `b6f83c4c`，耗時 11.89 秒。實際 HA 資料的 DOM 核對涵蓋 40 個可見專案、模擬預覽、四種尺寸及修訂、歷史、核准與分享工具。原 39 個專案及三組 Lovelace 設定保留。最終部署後 PID 34371，重啟前後 40 個專案的草稿和發布指向一致。**已準備 1440／390 px 的首頁、範例與核准、生成進度及預覽擷取，實際畫面與美術水準待監督者判定。** [QA 證據](../.cache/studio-review/evidence.json) · [擷取清單](../.cache/studio-review/capture-plan.json) · [部署](../.cache/studio-review/final-deploy.log)
 
 `make check` 通過，Python 111/111、DOM 55/55、lint、封包及 HA 整合通過。Reference 001–008 的 20 組版面符合基線，既有十個提示案、五張天氣卡及五個短提示案通過發布版複查。M3 未簽收及延後清單保留。[測試](../.cache/studio-review/check.log) · [八案比對](../.cache/studio-review/reference-regression.json) · [既有十案](../.cache/studio-review-regression-prompts/verify.log) · [五張天氣卡](../.cache/studio-review-regression-weather/verify.log) · [五個短提示](../.cache/studio-review-regression-short/verify.log)
+
+## 參考圖生成
+
+新專案表單與既有專案的 **Generate from a reference** 可選檔或拖入一張靜態 JPEG、PNG、WebP，顯示縮圖、檔名、移除按鈕與格式錯誤。可只用圖，也可加文字指定內容。核准實體及預覽、發布、撤權沿用既有流程。HA 驗證登入、專案寫入權限、版本與實體 scope，套用 8 MiB／1600 萬像素上限。傳給已設定端點的只有去中繼資料的縮圖，限當次解析且請求使用 `store: false`。後續生成只接收受限的構圖、配色、字體、卡面、圖示與密度等風格資料。參考圖及檔名不存入專案、修訂、匯出、發布資產或日誌。供應商的資料及保存條款仍適用。[規格](urdash-v3-spec.md#reference-image-input)
+
+18123 沿用原 OpenAI 設定，用 Reference 007 完成兩次真實生成。純圖片發布為 `8b65b641`，13.81 秒，產生深色漸層、琥珀主色、玻璃卡面與兩個核准的燈光控制。同專案加入文字指定今日用電長條圖後發布為 `57db8903`，10.78 秒。新版有 7 項即時值、2 個控制，Recorder 圖表 19 桶中有 9 桶實測值。API 驗證了匿名上傳拒絕和發布讀取，DOM 以真實快照驗證了預覽及發布在 1280／390 px 的主題、圖表和控制。**與 Reference 007 的並排視覺判定待監督者。** [純圖證據](../.cache/reference-upload-review/image-only.json) · [圖加文字證據](../.cache/reference-upload-review/evidence.json) · [DOM 核對](../.cache/reference-upload-review/verify.log) · [擷取清單](../.cache/reference-upload-review/capture-plan.json)
+
+`make check` 通過，Python 114/114、DOM 56/56、lint、封包及 HA 整合通過。Reference 001–008 的 20 組版面符合既有基線。十個提示案、五張天氣卡、五個短提示案的原 Lovelace 設定及發布 revision 複核通過。新版部署重啟後 PID 37885，40 個既有專案的草稿與發布指向一致。M3 未簽收及延後清單保留。[測試](../.cache/reference-upload-review/check.log) · [部署](../.cache/reference-upload-review/deploy.log) · [八案比對](../.cache/reference-upload-review/reference-regression.json) · [既有十案](../.cache/reference-upload-regression-prompts/verify.log) · [五張天氣卡](../.cache/reference-upload-regression-weather/verify.log) · [五個短提示](../.cache/reference-upload-regression-short/verify.log)

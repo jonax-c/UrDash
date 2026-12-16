@@ -7,6 +7,10 @@ from .layout_contract import color, paint
 
 SCHEMES = ("light", "dark")
 CARDS = ("solid", "glass", "pastel")
+REFERENCE_TYPOGRAPHY = ("restrained", "editorial", "display")
+REFERENCE_ICONS = ("outline", "disc")
+REFERENCE_CORNERS = ("tight", "rounded", "soft")
+
 PRESET_FLAGS = (
     "energyBoard",
     "widgetBoard",
@@ -162,6 +166,8 @@ def apply_theme(doc, brief, proposal=None):
         }
         if existing and existing.get("finish"):
             presentation["finish"] = existing["finish"]
+        if existing and existing.get("reference"):
+            presentation["reference"] = existing["reference"]
         if card_style == "glass":
             # Contrast is checked on the least opaque supported surface as well.
             presentation.update(blur=14, opacity=0.68)
@@ -203,12 +209,25 @@ def validate_theme(theme):
             "cardColor",
             "cardStyle",
         ),
-        ("opacity", "blur", "cardPalette", "cardTextColor", "finish"),
+        ("opacity", "blur", "cardPalette", "cardTextColor", "finish", "reference"),
     )
     if "finish" in style:
         require(
             style["finish"] == "layered", path + ".finish", "Unknown surface finish"
         )
+    if "reference" in style:
+        details = style["reference"]
+        record(details, path + ".reference", ("typography", "icons", "corners"))
+        for name, valid in (
+            ("typography", REFERENCE_TYPOGRAPHY),
+            ("icons", REFERENCE_ICONS),
+            ("corners", REFERENCE_CORNERS),
+        ):
+            require(
+                details[name] in valid,
+                path + ".reference." + name,
+                "Unknown reference style",
+            )
     paint(style["canvas"], path + ".canvas")
     require(
         style["canvas"]["type"] != "translucent",

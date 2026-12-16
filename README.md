@@ -54,6 +54,12 @@ cp tests/ha/configuration.yaml .ha-preview/
 3. 在 **Refine draft** 選 **Whole dashboard**、一個 view 或一個元件。勾選 **Style only** 後要求調整色彩、密度或版面；要改單一元件標籤，選該元件並清除 **Style only**。生成會建立新 draft，既有發布版保留。等待期間可按 **Cancel**。
 4. 在 **Revision history** 選前後版本，按 **Compare revisions** 並展開項目查看差異。**Checkout selected draft** 改 owner 的草稿指標；**Restore selected publication** 使所選已驗證 revision 在原發布路徑生效。保留最近 25 個 revisions，另保留現行草稿與發布版本。
 
+### 用參考圖生成
+
+在 UrDash 首頁的 **Reference image (optional)** 選檔或拖入一張 JPEG、PNG 或 WebP，確認縮圖後核准實體，再按 **Create and generate**。可留空描述直接使用圖片，也可以用文字指定內容或補充風格。已有專案可從 **Generate from a reference** 產生新草稿。圖檔上限是 8 MiB、1600 萬像素，限靜態圖。若選錯圖，可按 **Remove**。
+
+此功能需要支援圖片輸入與 Structured Outputs 的 OpenAI Responses 模型。UrDash 移除圖片中繼資料，只在當次風格解析送出縮圖。後續生成使用結構化風格和核准的實體能力。UrDash 不保存參考圖，供應商的資料保留條款仍適用。解析失敗或取消後，要再次選圖才能重試。[規格與保存策略](docs/urdash-v3-spec.md#reference-image-input)
+
 ### 測試 OpenAI 連線
 
 在「設定 → 裝置與服務 → UrDash → 設定」填入 OpenAI 連線資料後，按 **Next → Test connection（測試連線）**。測試已儲存的設定時，重新開啟選項並讓 API key 欄位留空，即可沿用原金鑰。測試後同一個選單提供 **Edit settings**、再次測試與 **Save settings**。只有選擇 **Save settings** 才會儲存及重載。

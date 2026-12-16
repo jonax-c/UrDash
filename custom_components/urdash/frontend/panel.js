@@ -1,5 +1,5 @@
 import { Dashboard, el } from "./dashboard.js";
-import { field, operationId, projectTools, scopePicker, transferImport } from "./editor.js";
+import { field, operationId, projectTools, referencePicker, scopePicker, transferImport } from "./editor.js";
 import { projectLibrary, promptExamples, studioElement, studioHeader, studioHeading, studioLink, studioProgress } from "./studio.js";
 
 const contract = fetch(new URL("./contract.json", import.meta.url)).then(
@@ -30,6 +30,8 @@ export class UrDashPanel extends HTMLElement {
   }
   reset() {
     this.epoch++;
+    this.releaseReference?.();
+    this.releaseReference = null;
     this.dashboard?.dispose();
     this.dashboard = null;
     this.unsubscribe?.().catch(() => {});
@@ -139,13 +141,14 @@ export class UrDashPanel extends HTMLElement {
     const title = field(form, "Project name");
     const brief = field(form, "Describe your dashboard", "textarea");
     title.required = true;
-    brief.required = true;
     title.placeholder = "Kitchen";
     brief.placeholder = "Show kitchen temperature and give me a quick way to dim the lights.";
     title.maxLength = 160;
     brief.maxLength = 4000;
     brief.rows = 4;
     form.append(promptExamples(title, brief, this.ha.locale?.language));
+    const image = referencePicker(form);
+    this.releaseReference = image.clear;
     const chosen = scopePicker(form, catalog);
     const actions = studioElement("div", "studio-actions");
     const create = studioElement("button", "primary", "Create and generate");
@@ -156,21 +159,23 @@ export class UrDashPanel extends HTMLElement {
     form.append(actions);
     form.onsubmit = async (event) => {
       event.preventDefault();
-      if (!title.value.trim() || !brief.value.trim() || !chosen.size) {
-        problem.textContent = !title.value.trim() || !brief.value.trim()
-          ? "Enter a project name and describe your dashboard."
-          : "Approve at least one entity to continue.";
+      if (!title.value.trim() || (!brief.value.trim() && !image.file) || !chosen.size) {
+        problem.textContent = !title.value.trim()
+          ? "Enter a project name."
+          : !brief.value.trim() && !image.file
+            ? "Describe your dashboard or choose a reference image."
+            : "Approve at least one entity to continue.";
         return;
       }
       problem.textContent = "";
       create.disabled = true;
       try {
-        const p = await this.ws("projects/create", {
-          title: title.value.trim(),
-          brief: brief.value.trim(),
-          scope: [...chosen],
-        });
-        if (epoch === this.epoch) await this.generate(p.projectId, p.version);
+        const fields = { title: title.value.trim(), brief: brief.value.trim(), scope: [...chosen] };
+        const file = image.file;
+        const p = file
+          ? await this.startReference(fields, file)
+          : await this.ws("projects/create", fields);
+        if (epoch === this.epoch) await this.generate(p.projectId, p.version, {}, p.jobId);
       } catch (e) {
         if (epoch === this.epoch) problem.textContent = e.message || "Could not create the project.";
       } finally {
@@ -185,26 +190,42 @@ export class UrDashPanel extends HTMLElement {
     layout.append(form, library);
     loading.panel.replaceWith(layout);
   }
-  async generate(pid, version, refinement = {}) {
+  async startReference(fields, file) {
+    const body = new FormData();
+    const language = this.ha.locale?.language ?? "";
+    const locale = /^zh[-_](?:Hant|TW|HK)\b/i.test(language) ? "zh-Hant" : undefined;
+    body.append("request", JSON.stringify({ ...fields, ...(locale && { locale }) }));
+    body.append("image", file);
+    const result = await this.ha.fetchWithAuth("/api/urdash/reference-generation", { method: "POST", body });
+    const data = await result.json();
+    if (!result.ok) throw new Error(data.message || "Could not start generation from the reference.");
+    return data;
+  }
+  async generate(pid, version, refinement = {}, existingJob) {
     const title = refinement.baseRevisionId ? "Refining your draft" : "Generating your dashboard";
     const epoch = this.frame(title, { page: "generate" });
     this.focusHeading();
-    const work = studioProgress("Starting generation", "Preparing the brief and approved entities.");
+    const work = studioProgress("Starting generation", existingJob
+      ? "Analyzing the reference and preparing a dashboard from approved entities."
+      : "Preparing the brief and approved entities.");
     this.main.append(work.panel);
-    let jobId;
+    let jobId = existingJob;
     const issue = async (message, failed) => {
       if (epoch !== this.epoch) return;
       await this.edit(pid);
       if (this.editing !== pid) return;
-      this.status(message, failed ? "error" : "info");
-      if (failed)
+      this.status(
+        failed && existingJob ? message + " Choose the reference again to retry." : message,
+        failed ? "error" : "info",
+      );
+      if (failed && !existingJob)
         this.notice.append(" ", this.button("Retry generation", async () => {
           const project = await this.ws("projects/get", { projectId: pid });
           await this.generate(pid, project.version, refinement);
         }));
     };
     try {
-      ({ jobId } = await this.ws("generation/start", {
+      if (!jobId) ({ jobId } = await this.ws("generation/start", {
         projectId: pid,
         expectedVersion: version,
         ...refinement,
@@ -244,7 +265,8 @@ export class UrDashPanel extends HTMLElement {
       }
       const message = job.status === "queued"
         ? "Waiting for the generation service."
-        : "Building the layout and checking its bindings. Your preview will open when it’s ready.";
+        : existingJob ? "Analyzing the reference and building a layout from approved entities."
+          : "Building the layout and checking its bindings. Your preview will open when it’s ready.";
       if (!cancelling && work.description.textContent !== message) {
         work.heading.textContent = job.status === "queued" ? "In queue" : "Building the preview";
         work.description.textContent = message;
@@ -303,8 +325,8 @@ export class UrDashPanel extends HTMLElement {
     } else {
       const empty = studioElement("div", "studio-preview-empty");
       empty.append(el("h3", "No draft yet"),
-        el("p", "Generate a draft from this project’s brief. You can try its controls before publishing."),
-        this.button("Generate again", () => this.generate(pid, p.version), true));
+        el("p", "Generate a draft from a prompt or reference. You can try its controls before publishing."));
+      if (p.brief?.trim()) empty.append(this.button("Generate again", () => this.generate(pid, p.version), true));
       preview.append(bar, empty);
     }
 
@@ -334,7 +356,7 @@ export class UrDashPanel extends HTMLElement {
     const toolLoad = projectTools(this, p, inspector).then(() => {
       if (epoch !== this.epoch) return;
       inspector.append(sharing);
-      if (p.draft) inspector.append(this.button("Generate again", () => this.generate(pid, p.version)));
+      if (p.draft && p.brief?.trim()) inspector.append(this.button("Generate again", () => this.generate(pid, p.version)));
     }).catch((error) => {
       if (epoch !== this.epoch) return;
       inspector.append(sharing, studioElement("p", "studio-warning", error.message || "Could not load project tools."),

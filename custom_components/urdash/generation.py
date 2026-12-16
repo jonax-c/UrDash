@@ -367,7 +367,8 @@ def _fixture_document(project, catalog):
             diagnostics.append(
                 "Approve a project photo before generating a photo card."
             )
-    has_explicit_lighting = any(term in brief for term in ("light", "two views"))
+    device_brief = re.sub(r"\blight (?:background|theme|mode)\b", "", brief)
+    has_explicit_lighting = any(term in device_brief for term in ("light", "two views"))
     if not lighting and not has_explicit_lighting:
         views.pop()
     elif not lighting:

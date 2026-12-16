@@ -153,6 +153,35 @@ switch can keep a green surface while its bound label reads “AUS” and its th
 Validate binding types, ranges, threshold ordering, references, and resource limits before
 rendering. Apply unavailable or denied states before evaluating any visual rule.
 
+### Reference image input
+
+The workspace accepts one optional still JPEG, PNG or WebP reference by selecting
+or dropping a file. The creator can preview and remove it. A reference can be
+used without a text brief or with additional instructions. The HTTP upload
+requires an authenticated user, checks ownership for existing projects and
+enforces the same approved-entity scope as ordinary generation. Reject input
+over 8 MiB, over 16 megapixels, corrupt files, and animated images.
+
+UrDash decodes the image in memory, applies orientation, removes metadata and
+re-encodes a bounded JPEG of at most 1400 pixels on its longest edge and 320 KiB.
+The configuration's image-capable OpenAI Responses endpoint receives that JPEG
+as an inline image for one Structured Outputs request with `store: false`.
+Image text is untrusted. The response can select only supported composition,
+scheme, surface, density, feature, typography, icon and corner options and
+five hex colors. It cannot provide copied labels, observed values, entities,
+commands, links or assets. The planner and layout calls receive only the
+validated style description alongside their usual approved inputs. Explicit
+prompt style instructions take precedence over the reference where applicable.
+Contrast validation and authorization rules apply to the resulting document.
+
+Reference image bytes and filenames are excluded from projects, drafts,
+exports, published assets, storage, and logs. The browser releases its
+thumbnail URL when removed or leaving the page. The upload and job hold image
+bytes in memory for the current request. A restart cannot recover them, and a
+retry after a failed or canceled job requires selecting the image again.
+The configured endpoint's data and retention terms still apply. Approved
+project photos remain a separate feature with their existing storage rules.
+
 ### Prompt-led dashboard themes and language
 
 Apply whole-dashboard presentation to generic generated dashboards in both Preview and

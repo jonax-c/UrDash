@@ -31,7 +31,8 @@ VERSION = vol.All(int, vol.Range(min=1))
 PID = {"projectId": ID}
 WRITE = {**PID, "expectedVersion": VERSION}
 SCOPE = vol.All([ID], vol.Length(min=1, max=128))
-PROJECT_FIELDS = {"title": SHORT, "brief": BRIEF, "scope": SCOPE}
+PROJECT_BRIEF = vol.All(str, vol.Strip, vol.Length(max=4000))
+PROJECT_FIELDS = {"title": SHORT, "brief": PROJECT_BRIEF, "scope": SCOPE}
 PUBLISH = {**WRITE, "revisionId": ID, "operationId": ID}
 COMMANDS = {
     "capabilities/list": {

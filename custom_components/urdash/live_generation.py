@@ -35,6 +35,7 @@ from .prompt_presentation import (
     place_required,
     required_slots,
 )
+from .reference_style import analyze_reference, apply_reference_style, reference_brief
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
@@ -469,7 +470,7 @@ def decoration_nodes(proposal, slots):
     return appearances, assets
 
 
-def build_document(source, plan, proposal, slots, catalog, brief):
+def build_document(source, plan, proposal, slots, catalog, brief, reference=None):
     groups = {view["id"]: view for view in plan["views"]}
     layouts = {view["id"]: view for view in proposal["views"]}
     require(
@@ -704,6 +705,8 @@ def build_document(source, plan, proposal, slots, catalog, brief):
     }
     if source["theme"].get("presentation"):
         apply_theme(document, brief, proposal["theme"])
+        if reference:
+            apply_reference_style(document, *reference)
         for view in views:
             place_required(view["root"])
             if not source["views"][0].get("weather"):
@@ -828,10 +831,21 @@ def apply_patch(base, proposal, request, catalog):
     return doc
 
 
-async def generate(provider, project, catalog, request, on_repair=None):
-    source, warnings = fixture_document(
-        {**project, "brief": request.get("brief", project["brief"])}, catalog
-    )
+async def generate(
+    provider, project, catalog, request, on_repair=None, *, reference=None
+):
+    authored = request.get("brief", project["brief"])
+    effective = authored
+    style = None
+    if reference is not None:
+        style = await analyze_reference(provider, reference)
+        reference = None
+        effective = reference_brief(authored, style, catalog, request.get("locale"))
+    source, warnings = fixture_document({**project, "brief": effective}, catalog)
+    if style:
+        if request.get("locale"):
+            source["theme"]["locale"] = request["locale"]
+        apply_reference_style(source, style, authored)
     if provider is None:
         if request.get("baseRevisionId"):
             raise Problem(
@@ -868,9 +882,11 @@ async def generate(provider, project, catalog, request, on_repair=None):
             return accept(proposal), proposal
 
     context = {
-        "brief": request.get("brief", project["brief"]),
+        "brief": authored or "Arrange the approved entities in the reference style.",
         "profiles": list(PROFILES),
     }
+    if style:
+        context["referenceStyle"] = style
     if revision_id := request.get("baseRevisionId"):
         base = project["revisions"][revision_id]["document"]
         validate(base, catalog)
@@ -1012,7 +1028,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         prior = project["revisions"][project["draft"]]["document"]
         if prior.get("schemaVersion") == CONTRACT["version"]:
             context["priorViewIds"] = [view["id"] for view in prior["views"]]
-    brief = design_brief(context["brief"], catalog)
+    brief = design_brief(effective, catalog)
     if brief != context["brief"]:
         context["sceneDirection"] = brief
     brief = brief.casefold()
@@ -1063,6 +1079,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
         "switch, slider, select, tabs, floorPlan and button slots in controls. Include all requested supported slots and list unsupported needs. "
         "Use requiredSlots whenever supplied and keep the requested clock in the first view. Write view titles and unsupported needs in dashboardLanguage when supplied. "
         "Use sceneDirection when supplied as default art direction, not as a claim that the user requested more devices. "
+        "referenceStyle is a visual recipe only. Use only the approved slots and do not copy reference content. "
         "On dashboardComposition prompts keep related controls and readings together in one polished overview. "
         "Every item explicitly requested by the user belongs in the plan if a scoped slot exists. "
         "Keep a requested alarm switch and camera details when available and use the prepared openContactList slots. "
@@ -1177,7 +1194,7 @@ async def generate(provider, project, catalog, request, on_repair=None):
             "suggests an icon for that card. Return an empty array if no changes are needed."
         )
     if source["theme"].get("presentation"):
-        choose_treatment = not weather and not intent(brief)["requested"]
+        choose_treatment = not style and not weather and not intent(brief)["requested"]
         theme_schema = (
             object_schema(**PROMPT_THEME["properties"], treatment=TEXT)
             if choose_treatment
@@ -1259,7 +1276,15 @@ async def generate(provider, project, catalog, request, on_repair=None):
         + visual_prompt,
         {**context, "plan": plan, **detail_context},
         schema,
-        lambda proposal: build_document(source, plan, proposal, slots, catalog, brief),
+        lambda proposal: build_document(
+            source,
+            plan,
+            proposal,
+            slots,
+            catalog,
+            brief,
+            (style, authored) if style else None,
+        ),
     )
     notices = list(
         dict.fromkeys([*context.get("unavailableTileSlots", []), *plan["unresolved"]])

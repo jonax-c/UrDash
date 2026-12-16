@@ -27,6 +27,8 @@ def build():
             "manifest.json",
             "frontend/panel.js",
             "frontend/studio.js",
+            "reference_upload.py",
+            "reference_style.py",
             "frontend/studio.css",
             "frontend/phase-two.js",
             "frontend/series-cards.js",

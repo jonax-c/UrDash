@@ -7,7 +7,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .contract import Problem
 from .live_generation import generate
-from .projects import ACTIVE, job_record
+from .projects import ACTIVE, access, job_record
 
 DEADLINE_SECONDS = 120
 
@@ -33,7 +33,12 @@ class GenerationJobs:
                     ).diagnostic,
                 )
 
-    async def start(self, pid, actor, request, catalog):
+    async def start(self, pid, actor, request, catalog, *, reference=None):
+        project = access(self.projects.records, pid, actor, write=True)
+        if reference is None and not request.get("brief", project["brief"]).strip():
+            raise Problem(
+                "invalid_input", "Enter a prompt or choose a reference image."
+            )
         job, project = await self.projects.start_job(
             pid,
             actor,
@@ -42,10 +47,13 @@ class GenerationJobs:
             time() + DEADLINE_SECONDS,
         )
         job_id = job["jobId"]
-        self.tasks[job_id] = self.spawn(self.run(project, job, request, catalog))
+        self.tasks[job_id] = self.spawn(
+            self.run(project, job, request, catalog, reference)
+        )
+        self.tasks[job_id].add_done_callback(lambda _: self.tasks.pop(job_id, None))
         return {"jobId": job_id}
 
-    async def run(self, project, job, request, catalog):
+    async def run(self, project, job, request, catalog, reference=None):
         pid, actor, job_id = project["id"], job["actor"], job["jobId"]
         repairs = 0
 
@@ -60,8 +68,14 @@ class GenerationJobs:
             scoped = catalog(project["scope"])
             async with asyncio.timeout(max(0, job["deadline"] - time())):
                 result = await generate(
-                    self.provider, project, scoped, request, count_repair
+                    self.provider,
+                    project,
+                    scoped,
+                    request,
+                    count_repair,
+                    **({"reference": reference} if reference is not None else {}),
                 )
+            reference = None
             await self.projects.save_draft(
                 pid, actor, job_id, *result, catalog, repairs=repairs
             )
@@ -79,8 +93,6 @@ class GenerationJobs:
             except Problem as transition_error:
                 if transition_error.code != "not_found":
                     raise
-        finally:
-            self.tasks.pop(job_id, None)
 
     async def cancel(self, pid, actor, job_id):
         result = await self.projects.transition_job(pid, actor, job_id, "canceled")

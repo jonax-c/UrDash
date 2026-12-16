@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+from base64 import b64encode
 from urllib.parse import urlsplit, urlunsplit
 
 from aiohttp import ClientError
@@ -220,6 +221,37 @@ class OpenAIProvider:
     async def propose(self, name, instructions, context, schema):
         payload = self._payload(name, instructions, encode(context), schema, 8192)
         return structured_result(await self._request(payload))
+
+    async def describe_reference(self, image, instructions, schema):
+        prompt = [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": "Describe the visual treatment using the schema.",
+                    },
+                    {
+                        "type": "input_image",
+                        "image_url": "data:image/jpeg;base64,"
+                        + b64encode(image).decode("ascii"),
+                        "detail": "high",
+                    },
+                ],
+            }
+        ]
+        payload = self._payload(
+            "urdash_reference_style", instructions, prompt, schema, 1536
+        )
+        try:
+            return structured_result(await self._request(payload))
+        except Problem as error:
+            if error.code == "invalid_document":
+                raise
+            raise Problem(
+                "reference_provider_unavailable",
+                "The configured provider could not analyze the reference. Check that the model accepts images and structured output.",
+            ) from None
 
     async def test_connection(self):
         payload = self._payload(
