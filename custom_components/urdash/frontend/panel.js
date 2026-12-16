@@ -1,5 +1,6 @@
 import { Dashboard, el } from "./dashboard.js";
 import { field, operationId, projectTools, scopePicker, transferImport } from "./editor.js";
+import { projectLibrary, promptExamples, studioElement, studioHeader, studioHeading, studioLink, studioProgress } from "./studio.js";
 
 const contract = fetch(new URL("./contract.json", import.meta.url)).then(
   (response) => response.json(),
@@ -39,18 +40,22 @@ export class UrDashPanel extends HTMLElement {
   ws(name, fields = {}) {
     return this.ha.callWS({ type: "urdash/" + name, ...fields });
   }
-  status(message) {
-    if (this.notice) this.notice.textContent = message;
+  status(message, tone = "info") {
+    if (this.notice) {
+      this.notice.dataset.tone = tone;
+      this.notice.textContent = message;
+    }
   }
   button(text, fn, primary = false) {
     const btn = el("button", text);
+    btn.type = "button";
     if (primary) btn.className = "primary";
     btn.onclick = async () => {
       btn.disabled = true;
       try {
         await fn();
       } catch (err) {
-        this.status(err.message || "Connection lost. Reload to refresh.");
+        this.status(err.message || "Connection lost. Reload to refresh.", "error");
         if (err.code === "stale_revision" && this.editing) {
           this.notice.append(
             " ",
@@ -63,20 +68,35 @@ export class UrDashPanel extends HTMLElement {
     };
     return btn;
   }
-  frame(title) {
+  frame(title, { page, description } = {}) {
     this.reset();
     this.editing = null;
     const css = el("link");
     css.rel = "stylesheet";
     css.href = new URL("./panel.css", import.meta.url);
     this.main = el("main");
-    const header = el("header");
-    header.append(el("h1", title));
     this.notice = el("div");
     this.notice.setAttribute("role", "status");
-    this.main.append(header, this.notice);
-    this.shadowRoot.replaceChildren(css, this.main);
+    this.toggleAttribute("data-urdash-studio", Boolean(page));
+    if (page) {
+      const style = el("link");
+      style.rel = "stylesheet";
+      style.href = new URL("./studio.css", import.meta.url);
+      this.main.dataset.studio = page;
+      this.pageHeading = studioHeading(title, description, page === "library" ? "studio-hero" : undefined);
+      this.notice.className = "studio-notice";
+      this.main.append(studioHeader(this), this.pageHeading, this.notice);
+      this.shadowRoot.replaceChildren(css, style, this.main);
+    } else {
+      const header = el("header");
+      header.append(el("h1", title));
+      this.main.append(header, this.notice);
+      this.shadowRoot.replaceChildren(css, this.main);
+    }
     return this.epoch;
+  }
+  focusHeading() {
+    this.pageHeading?.querySelector("h1")?.focus();
   }
   async navigate() {
     await this.openPublished(location.pathname.split("/")[2]);
@@ -86,71 +106,103 @@ export class UrDashPanel extends HTMLElement {
       if (pid) {
         this.frame("Published dashboard");
         await this.watch(pid, false);
-      } else await this.home();
+      } else await this.home(false);
     } catch (e) {
       this.status(e.message || "Unable to open dashboard.");
     }
   }
-  async home() {
-    const epoch = this.frame("UrDash");
-    const [projects, catalog] = await Promise.all([
-      this.ws("projects/list"),
-      this.ws("capabilities/list"),
-    ]);
-    if (this.epoch !== epoch) return;
-    const list = el("section");
-    list.append(el("h2", "Projects"));
-    for (const p of projects) {
-      const row = el("div");
-      if (p.owner) row.append(this.button(p.title, () => this.edit(p.id)));
-      if (p.published) {
-        const link = el("a", p.owner ? "Open published dashboard" : p.title);
-        link.href = "/urdash/" + p.id;
-        row.append(link);
-      }
-      list.append(row);
+  async home(focus = true) {
+    const epoch = this.frame("Build a Home Assistant dashboard", {
+      page: "library",
+      description: "Describe your dashboard, choose the Home Assistant entities it can use, and preview before publishing.",
+    });
+    if (focus) this.focusHeading();
+    const loading = studioProgress("Loading your workspace", "Getting projects and available entities from Home Assistant.");
+    this.main.append(loading.panel);
+    let projects, catalog;
+    try {
+      [projects, catalog] = await Promise.all([
+        this.ws("projects/list"),
+        this.ws("capabilities/list"),
+      ]);
+    } catch (error) {
+      if (this.epoch !== epoch) return;
+      loading.panel.remove();
+      this.status(error.message || "Could not load your workspace.", "error");
+      this.notice.append(" ", this.button("Try again", () => this.home()));
+      return;
     }
-    if (!projects.length)
-      list.append(el("p", "Your projects will appear here."));
-    const form = el("form");
-    form.append(el("h2", "Create a project"));
-    const title = field(form, "Project name"),
-      brief = field(form, "Describe your dashboard", "textarea");
+    if (this.epoch !== epoch) return;
+    const layout = studioElement("div", "studio-home-grid");
+    const form = studioElement("form", "studio-surface studio-composer");
+    form.append(el("h2", "New project"));
+    const title = field(form, "Project name");
+    const brief = field(form, "Describe your dashboard", "textarea");
     title.required = true;
     brief.required = true;
+    title.placeholder = "Kitchen";
+    brief.placeholder = "Show kitchen temperature and give me a quick way to dim the lights.";
     title.maxLength = 160;
     brief.maxLength = 4000;
+    brief.rows = 4;
+    form.append(promptExamples(title, brief, this.ha.locale?.language));
     const chosen = scopePicker(form, catalog);
-    const create = el("button", "Create and generate");
-    create.className = "primary";
-    form.append(create);
+    const actions = studioElement("div", "studio-actions");
+    const create = studioElement("button", "primary", "Create and generate");
+    create.type = "submit";
+    const problem = studioElement("p", "studio-form-error");
+    problem.setAttribute("role", "alert");
+    actions.append(problem, create);
+    form.append(actions);
     form.onsubmit = async (event) => {
       event.preventDefault();
-      if (!chosen.size) {
-        this.status("Select at least one entity.");
+      if (!title.value.trim() || !brief.value.trim() || !chosen.size) {
+        problem.textContent = !title.value.trim() || !brief.value.trim()
+          ? "Enter a project name and describe your dashboard."
+          : "Approve at least one entity to continue.";
         return;
       }
+      problem.textContent = "";
       create.disabled = true;
       try {
         const p = await this.ws("projects/create", {
-          title: title.value,
-          brief: brief.value,
+          title: title.value.trim(),
+          brief: brief.value.trim(),
           scope: [...chosen],
         });
-        await this.generate(p.projectId, p.version);
+        if (epoch === this.epoch) await this.generate(p.projectId, p.version);
       } catch (e) {
-        this.status(e.message || "Could not generate dashboard.");
+        if (epoch === this.epoch) problem.textContent = e.message || "Could not create the project.";
       } finally {
         create.disabled = false;
       }
     };
-    const section = el("section");
-    section.append(form);
-    this.main.append(list, section, transferImport(this, catalog));
+    const library = studioElement("aside", "studio-library-column");
+    library.append(projectLibrary(this, projects));
+    const importer = transferImport(this, catalog);
+    importer.className = "studio-surface studio-import";
+    library.append(importer);
+    layout.append(form, library);
+    loading.panel.replaceWith(layout);
   }
   async generate(pid, version, refinement = {}) {
-    const epoch = this.frame("Generating dashboard");
+    const title = refinement.baseRevisionId ? "Refining your draft" : "Generating your dashboard";
+    const epoch = this.frame(title, { page: "generate" });
+    this.focusHeading();
+    const work = studioProgress("Starting generation", "Preparing the brief and approved entities.");
+    this.main.append(work.panel);
     let jobId;
+    const issue = async (message, failed) => {
+      if (epoch !== this.epoch) return;
+      await this.edit(pid);
+      if (this.editing !== pid) return;
+      this.status(message, failed ? "error" : "info");
+      if (failed)
+        this.notice.append(" ", this.button("Retry generation", async () => {
+          const project = await this.ws("projects/get", { projectId: pid });
+          await this.generate(pid, project.version, refinement);
+        }));
+    };
     try {
       ({ jobId } = await this.ws("generation/start", {
         projectId: pid,
@@ -158,139 +210,179 @@ export class UrDashPanel extends HTMLElement {
         ...refinement,
       }));
     } catch (error) {
-      if (epoch === this.epoch) await this.edit(pid);
-      throw error;
+      await issue(error.message || "Could not start generation.", true);
+      return;
     }
     if (epoch !== this.epoch) return;
-    this.main.append(
-      this.button("Cancel", () =>
-        this.ws("generation/cancel", { projectId: pid, jobId }),
-      ),
-    );
+    let cancelling = false;
+    const cancel = this.button("Cancel", async () => {
+      await this.ws("generation/cancel", { projectId: pid, jobId });
+      cancelling = true;
+      work.heading.textContent = "Canceling generation";
+      work.description.textContent = "Returning to the project when generation stops.";
+    });
+    work.panel.append(cancel);
     while (epoch === this.epoch) {
-      const job = await this.ws("generation/status", { projectId: pid, jobId });
+      let job;
+      try {
+        job = await this.ws("generation/status", { projectId: pid, jobId });
+      } catch {
+        if (epoch !== this.epoch) return;
+        const reconnecting = "Connection interrupted. Waiting for an update on this generation.";
+        if (work.description.textContent !== reconnecting) work.description.textContent = reconnecting;
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        continue;
+      }
       if (epoch !== this.epoch) return;
-      this.status(job.status);
       if (job.status === "completed") {
         await this.edit(pid);
         return;
       }
       if (job.status === "failed" || job.status === "canceled") {
-        await this.edit(pid);
-        const message =
-          job.diagnostic?.message ||
-          (job.status === "canceled"
-            ? "Generation canceled."
-            : "Generation failed.");
-        this.status(message);
-        if (job.status === "failed")
-          this.notice.append(
-            " ",
-            this.button("Retry generation", async () => {
-              const project = await this.ws("projects/get", { projectId: pid });
-              await this.generate(pid, project.version, refinement);
-            }),
-          );
+        await issue(job.diagnostic?.message || (job.status === "failed" ? "Generation failed." : "Generation canceled."), job.status === "failed");
         return;
+      }
+      const message = job.status === "queued"
+        ? "Waiting for the generation service."
+        : "Building the layout and checking its bindings. Your preview will open when it’s ready.";
+      if (!cancelling && work.description.textContent !== message) {
+        work.heading.textContent = job.status === "queued" ? "In queue" : "Building the preview";
+        work.description.textContent = message;
       }
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
   }
   async edit(pid) {
-    const epoch = this.frame("Dashboard editor");
+    const epoch = this.frame("Opening project", { page: "editor" });
     this.editing = pid;
-    const p = await this.ws("projects/get", { projectId: pid });
+    const loading = studioProgress("Loading project", "Getting the draft and publication details from Home Assistant.");
+    this.main.append(loading.panel);
+    let p;
+    try {
+      p = await this.ws("projects/get", { projectId: pid });
+    } catch (error) {
+      if (epoch !== this.epoch) return;
+      loading.panel.remove();
+      this.status(error.message || "Could not open the project.", "error");
+      this.notice.append(" ", this.button("Try again", () => this.edit(pid)));
+      return;
+    }
     if (epoch !== this.epoch) return;
-    const tools = el("div");
-    tools.className = "tools";
-    tools.append(
-      this.button("Projects", () => this.home()),
-      this.button("Generate again", () => this.generate(pid, p.version)),
-    );
+    this.pageHeading.querySelector("h1").textContent = p.title;
+    this.focusHeading();
+    const tools = studioElement("div", "studio-actions studio-project-actions");
+    tools.append(this.button("Projects", () => this.home()));
     if (p.draft) {
       const op = operationId();
-      tools.append(
-        this.button(
-          "Publish revision",
-          async () => {
-            const result = await this.ws("publication/publish", {
-              projectId: pid,
-              expectedVersion: p.version,
-              revisionId: p.draft,
-              operationId: op,
-            });
-            await this.edit(pid);
-            this.status("Published revision " + result.revisionId);
-          },
-          true,
-        ),
-      );
-    }
-    if (p.published) {
-      const link = el("a", "Open published dashboard");
-      link.href = "/urdash/" + pid;
-      tools.append(link);
-    }
-    this.main.append(tools);
-    const sharing = el(
-      "label",
-      "Viewer Home Assistant user IDs (comma-separated)",
-    );
-    const users = el("input");
-    users.value = p.viewers.join(", ");
-    sharing.append(users);
-    this.main.append(
-      sharing,
-      this.button("Save viewers", async () => {
-        await this.ws("projects/share", {
+      tools.append(this.button("Publish revision", async () => {
+        await this.ws("publication/publish", {
           projectId: pid,
           expectedVersion: p.version,
-          viewers: users.value
-            .split(",")
-            .map((v) => v.trim())
-            .filter(Boolean),
+          revisionId: p.draft,
+          operationId: op,
         });
         await this.edit(pid);
-        this.status("Viewer access updated.");
-      }),
-    );
-    if (p.draft) {
-      this.main.append(
-        el("p", `Draft ${p.draft} · Preview controls are simulated.`),
-      );
-      for (const warning of p.diagnostics)
-        this.main.append(el("p", warning.message || warning));
-      await this.watch(pid, true);
+        this.status("Dashboard published.", "success");
+      }, true));
     }
-    if (epoch === this.epoch) await projectTools(this, p);
+    if (p.published) tools.append(studioLink("Open published dashboard", "/urdash/" + pid));
+    this.pageHeading.append(tools);
+
+    const layout = studioElement("div", "studio-editor-grid");
+    const preview = studioElement("section", "studio-surface studio-preview");
+    const bar = studioElement("div", "studio-preview-heading");
+    const title = el("h2", "Preview");
+    title.id = "studio-preview-heading";
+    preview.setAttribute("aria-labelledby", title.id);
+    bar.append(title);
+    if (p.draft) {
+      bar.append(studioElement("span", "studio-preview-mode", "Simulated controls"));
+      preview.append(bar);
+      for (const warning of p.diagnostics ?? [])
+        preview.append(studioElement("p", "studio-warning", warning.message || warning));
+    } else {
+      const empty = studioElement("div", "studio-preview-empty");
+      empty.append(el("h3", "No draft yet"),
+        el("p", "Generate a draft from this project’s brief. You can try its controls before publishing."),
+        this.button("Generate again", () => this.generate(pid, p.version), true));
+      preview.append(bar, empty);
+    }
+
+    const inspector = studioElement("aside", "studio-inspector");
+    inspector.setAttribute("aria-label", "Project tools");
+    inspector.tabIndex = -1;
+    const jump = this.button("Project tools", () => inspector.focus());
+    jump.className = "studio-jump-tools";
+    tools.append(jump);
+    const inspectorLoading = studioElement("p", "studio-surface", "Loading project tools…");
+    inspectorLoading.setAttribute("role", "status");
+    inspector.append(inspectorLoading);
+    layout.append(preview, inspector);
+    loading.panel.replaceWith(layout);
+    const sharing = studioElement("details", "studio-tool");
+    sharing.append(el("summary", "Share with viewers"));
+    const users = field(sharing, "Viewer Home Assistant user IDs (comma-separated)");
+    users.value = (p.viewers ?? []).join(", ");
+    sharing.append(this.button("Save viewers", async () => {
+      await this.ws("projects/share", {
+        projectId: pid, expectedVersion: p.version,
+        viewers: users.value.split(",").map((value) => value.trim()).filter(Boolean),
+      });
+      await this.edit(pid);
+      this.status("Viewer access updated.", "success");
+    }));
+    const toolLoad = projectTools(this, p, inspector).then(() => {
+      if (epoch !== this.epoch) return;
+      inspector.append(sharing);
+      if (p.draft) inspector.append(this.button("Generate again", () => this.generate(pid, p.version)));
+    }).catch((error) => {
+      if (epoch !== this.epoch) return;
+      inspector.append(sharing, studioElement("p", "studio-warning", error.message || "Could not load project tools."),
+        this.button("Reload project", () => this.edit(pid)));
+    }).finally(() => inspectorLoading.remove());
+    const previewLoad = p.draft && this.watch(pid, true, preview).catch((error) => {
+      if (epoch !== this.epoch) return;
+      preview.querySelector(".viewport")?.remove();
+      preview.append(studioElement("p", "studio-warning", error.message || "Could not load the preview."),
+        this.button("Reload project", () => this.edit(pid)));
+    });
+    await Promise.all([previewLoad, toolLoad]);
   }
-  async watch(pid, preview) {
+  async watch(pid, preview, container = this.main) {
     const epoch = this.epoch,
       rules = await contract;
     if (epoch !== this.epoch) return;
     const host = el("section");
     host.className = "stage";
+    const viewport = el("div");
+    viewport.className = "viewport";
     if (preview) {
-      const tools = el("nav");
+      const tools = studioElement("div", "studio-preview-sizes");
+      tools.setAttribute("role", "group");
       tools.setAttribute("aria-label", "Preview width");
       for (const [name, width] of [
+        ["Fit", null],
         ["Phone", 390],
         ["Tablet", 768],
         ["Desktop", 1152],
       ]) {
-        tools.append(
-          this.button(name, () => {
-            host.style.width = width + "px";
-            host.style.maxWidth = "none";
-          }),
-        );
+        const button = el("button", name);
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(width === null));
+        button.onclick = () => {
+          host.style.width = width ? width + "px" : "";
+          host.style.maxWidth = width ? "none" : "";
+          viewport.scrollLeft = 0;
+          for (const choice of tools.children) choice.setAttribute("aria-pressed", String(choice === button));
+        };
+        tools.append(button);
       }
-      this.main.append(tools);
+      container.append(tools);
+      viewport.setAttribute("aria-busy", "true");
+      host.append(studioElement("p", "studio-preview-placeholder", "Loading preview…"));
     }
-    const viewport = el("div");
-    viewport.className = "viewport";
     viewport.append(host);
-    this.main.append(viewport);
+    container.append(viewport);
     const view = new Dashboard(
       host,
       rules,
@@ -367,10 +459,14 @@ export class UrDashPanel extends HTMLElement {
         if (epoch !== this.epoch) return;
         if (event.kind === "closed") {
           view.dispose();
-          this.status("Dashboard unavailable.");
+          viewport.removeAttribute("aria-busy");
+          this.status("Dashboard unavailable.", "error");
           return;
         }
-        if (event.kind === "snapshot" && !view.revision) this.status("");
+        if (event.kind === "snapshot" && !view.revision) {
+          viewport.removeAttribute("aria-busy");
+          this.status("");
+        }
         view.event(event);
       },
       { type: "urdash/dashboard/subscribe", projectId: pid, preview },

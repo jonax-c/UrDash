@@ -377,7 +377,8 @@ test("prompt form through generated preview and publication uses the HA command 
   }
   const calls = [];
   let published = false,
-    closed = 0;
+    closed = 0,
+    polls = 0;
   const ha = {
     connection: {
       addEventListener() {},
@@ -391,6 +392,7 @@ test("prompt form through generated preview and publication uses the HA command 
       },
     },
     locale: { language: "en" },
+    user: { name: "Studio test", is_admin: true },
     callWS: async (msg) => {
       calls.push(msg);
       switch (msg.type) {
@@ -403,7 +405,7 @@ test("prompt form through generated preview and publication uses the HA command 
         case "urdash/generation/start":
           return { jobId: "job" };
         case "urdash/generation/status":
-          return { status: "completed" };
+          return { status: polls++ === 0 ? "queued" : "completed" };
         case "urdash/projects/get":
           return {
             id: "kitchen",
@@ -449,16 +451,49 @@ test("prompt form through generated preview and publication uses the HA command 
   document.body.append(panel);
   await new Promise((resolve) => setImmediate(resolve));
   const root = panel.shadowRoot;
+  assert.equal(root.querySelector("main").dataset.studio, "library");
+  assert.ok(root.querySelector('a[href="/config/integrations/dashboard"]'));
+  assert.match(root.querySelector(".studio-library").textContent, /Your projects will appear here/);
   const form = root.querySelector("form");
+  button(form, "Living room").click();
+  assert.match(form.querySelector("textarea").value, /living room dashboard/);
+  assert.equal(form.querySelector("input").value, "Living room");
+  assert.equal(root.activeElement, form.querySelector("textarea"));
+  assert.equal(form.querySelector("[type=checkbox]").checked, false);
+  assert.ok(!calls.some(c => c.type === "urdash/projects/create"));
   form.querySelector("input").value = "Kitchen";
   form.querySelector("textarea").value = "Show temperature and lights.";
   form.querySelector("[type=checkbox]").click();
-  await form.onsubmit({ preventDefault() {} });
+  const search = form.querySelector("[type=search]");
+  search.value = "missing";
+  search.dispatchEvent(new window.Event("input"));
+  assert.match(form.textContent, /No entities match/);
+  search.value = "";
+  search.dispatchEvent(new window.Event("input"));
+  assert.ok(form.querySelector("[type=checkbox]").checked);
+  const create = form.onsubmit({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(root.querySelector("main").dataset.studio, "generate");
+  assert.ok(root.querySelector("[role=progressbar]"));
+  assert.match(root.querySelector(".studio-progress").textContent, /In queue/);
+  assert.ok(button(root, "Cancel"));
+  await create;
   assert.deepEqual(
     calls.find((c) => c.type === "urdash/projects/create").scope,
     ["light.kitchen"],
   );
+  assert.equal(root.querySelector("main").dataset.studio, "editor");
   assert.match(root.textContent, /22.5 °C/);
+  assert.match(root.querySelector(".studio-preview").textContent, /Simulated controls/);
+  const phone = button(root, "Phone");
+  phone.click();
+  assert.equal(phone.getAttribute("aria-pressed"), "true");
+  assert.equal(root.querySelector(".stage").style.width, "390px");
+  button(root, "Fit").click();
+  assert.equal(phone.getAttribute("aria-pressed"), "false");
+  assert.equal(root.querySelector(".stage").style.width, "");
+  await button(root, "Project tools").onclick();
+  assert.equal(root.activeElement, root.querySelector(".studio-inspector"));
   button(root, "Lighting").click();
   const power = root.querySelector("[role=switch]");
   power.checked = true;
@@ -469,7 +504,7 @@ test("prompt form through generated preview and publication uses the HA command 
     0,
   );
   await button(root, "Publish revision").onclick();
-  assert.equal(root.querySelector("a").getAttribute("href"), "/urdash/kitchen");
+  assert.ok(root.querySelector('.studio-project-actions a[href="/urdash/kitchen"]'));
   const command = calls.find((c) => c.type === "urdash/publication/publish");
   assert.equal(command.expectedVersion, 2);
   assert.equal(command.revisionId, "r1");
@@ -505,6 +540,58 @@ test("prompt form through generated preview and publication uses the HA command 
   );
   panel.remove();
   assert.equal(closed, 5);
+});
+
+test("workspace finds existing projects and recovers from generation failures without a second project", async (t) => {
+  const calls = [];
+  let job = 0;
+  const panel = document.createElement("urdash-panel");
+  panel.hass = {
+    connection: {},
+    callWS: async (msg) => {
+      calls.push(msg);
+      switch (msg.type) {
+        case "urdash/projects/list":
+          return [
+            { id: "kitchen", title: "Kitchen", owner: true },
+            { id: "energy", title: "Energy", owner: false, published: "live" },
+          ];
+        case "urdash/capabilities/list":
+          return { "light.kitchen": { label: "Kitchen light" } };
+        case "urdash/projects/get":
+          return { id: "kitchen", title: "Kitchen", brief: "Lights", version: 2,
+            scope: ["light.kitchen"], viewers: [], draft: null, diagnostics: [] };
+        case "urdash/revisions/list":
+          return [];
+        case "urdash/generation/provider":
+          return { name: "openai" };
+        case "urdash/generation/start":
+          return { jobId: String(++job) };
+        case "urdash/generation/status":
+          return job === 1 ? {status:"failed",diagnostic:{message:"The provider timed out."}} : {status:"canceled"};
+        default: assert.fail(msg.type);
+      }
+    },
+  };
+  document.body.append(panel);
+  t.after(() => panel.remove());
+  await new Promise(resolve => setImmediate(resolve));
+  const root = panel.shadowRoot;
+  const input = root.querySelector('[aria-label="Search projects"]');
+  input.value = "kit";
+  input.dispatchEvent(new window.Event("input"));
+  assert.equal(root.querySelectorAll(".studio-project:not([hidden])").length,1);
+  input.value = "missing";
+  input.dispatchEvent(new window.Event("input"));
+  assert.match(root.querySelector(".studio-library [role=status]").textContent,/No projects match/);
+  await panel.edit("kitchen");
+  assert.match(root.querySelector(".studio-preview-empty").textContent,/No draft yet/);
+  await button(root, "Generate again").onclick();
+  assert.match(root.querySelector('.studio-notice[data-tone="error"]').textContent,/timed out/);
+  await button(root, "Retry generation").onclick();
+  assert.match(root.querySelector(".studio-notice").textContent,/Generation canceled/);
+  assert.equal(calls.filter(c => c.type === "urdash/generation/start").length,2);
+  assert.equal(calls.filter(c => c.type === "urdash/projects/create").length,0);
 });
 
 test("water and utility meters update together and signed flow changes direction", () => {

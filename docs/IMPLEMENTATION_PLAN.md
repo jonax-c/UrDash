@@ -789,3 +789,13 @@ Chi 在客廳燈光開啟後看到亮線貼住圖示、狀態字與切換器。�
 以監督者帳號複查五個實際發布快照，並用 1280／768／390 px 的 DOM 及樣式檢查五個開關的開、關狀態共 30 組，以及五個滑桿的兩端、一個選單的所有選項和四個按鈕。狀態替換僅用於測試 DOM。另準備受影響三案的桌面與手機雙狀態擷取清單和瀏覽器幾何量測函式。**實際像素邊距與重拍待監督者複驗。** [控件證據](../.cache/short-control-spacing/evidence.json) · [擷取清單](../.cache/short-control-spacing/capture-plan.json) · [瀏覽器量測函式](../.cache/short-control-spacing/geometry-check.mjs)
 
 `make check` 通過，Python 111/111、DOM 54/54、lint、封包及 HA 整合通過。參考 001–008 的 20 組版面符合基線，原十案與五張天氣卡通過發布版及 DOM 複查。M3 未簽收與延後清單保留。[測試](../.cache/short-control-spacing/check.log) · [八案基線](../.cache/short-control-spacing/reference-regression.json) · [原十案](../.cache/short-control-spacing-existing-prompts/verify.log) · [原天氣卡](../.cache/short-control-spacing-existing-weather/verify.log)
+
+## UrDash 工作介面改版
+
+工作介面以 UrDash 品牌列、藍紫主視覺、淺色表單及可搜尋專案庫建立首頁層次。建立流程包含專案名稱、可一鍵填入的場景提示、實體搜尋、持續保留的勾選及核准計數。範例只填文字，核准與生成仍由使用者操作。載入、排隊、生成、取消、重試、空狀態與錯誤各有提示，進度來自實際工作狀態。
+
+編輯器把可切換 Fit、Phone、Tablet、Desktop 的模擬預覽放在主區域，並把修訂、歷史、設定、實體核准、分享、匯出、照片與刪除集中在工具側欄。發布與開啟正式儀表板留在專案標題旁。管理員可從品牌列開啟 Home Assistant 整合設定。窄版依 UrDash 容器寬度堆疊，可由 Project tools 將鍵盤焦點移到工具區。工作介面 CSS 使用獨立入口，已發布儀表板與 Lovelace 卡沿用原 renderer。[規格](urdash-v3-spec.md#2-user-workflow)
+
+18123 使用既有 OpenAI 設定生成私有複驗專案「UrDash Studio · 介面複驗」。提示為「客廳」，經 queued、running、completed 後生成草稿 `b6f83c4c`，耗時 11.89 秒。實際 HA 資料的 DOM 核對涵蓋 40 個可見專案、模擬預覽、四種尺寸及修訂、歷史、核准與分享工具。原 39 個專案及三組 Lovelace 設定保留。最終部署後 PID 34371，重啟前後 40 個專案的草稿和發布指向一致。**已準備 1440／390 px 的首頁、範例與核准、生成進度及預覽擷取，實際畫面與美術水準待監督者判定。** [QA 證據](../.cache/studio-review/evidence.json) · [擷取清單](../.cache/studio-review/capture-plan.json) · [部署](../.cache/studio-review/final-deploy.log)
+
+`make check` 通過，Python 111/111、DOM 55/55、lint、封包及 HA 整合通過。Reference 001–008 的 20 組版面符合基線，既有十個提示案、五張天氣卡及五個短提示案通過發布版複查。M3 未簽收及延後清單保留。[測試](../.cache/studio-review/check.log) · [八案比對](../.cache/studio-review/reference-regression.json) · [既有十案](../.cache/studio-review-regression-prompts/verify.log) · [五張天氣卡](../.cache/studio-review-regression-weather/verify.log) · [五個短提示](../.cache/studio-review-regression-short/verify.log)

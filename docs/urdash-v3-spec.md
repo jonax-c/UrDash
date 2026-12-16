@@ -51,6 +51,18 @@ are checked separately for reads and actions. New projects are private to their 
    available at the stable dashboard route. The owner can choose viewers and restore an
    earlier valid revision through the publication flow.
 
+The UrDash sidebar opens a workspace with a searchable project library and a
+prompt composer. Example prompts fill the name when blank and the editable
+brief. They do not approve entities or start generation. Entity search keeps
+checked selections and displays the approval count. Generation shows the
+reported queue or running state without inventing a completion percentage.
+Cancellation and retry keep the project. The editor offers fit, phone, tablet
+and desktop preview widths, with simulated controls labeled in the preview.
+Project tools include refinement, history, approval, sharing, and a Home
+Assistant integration settings link for administrators. At narrow widths the
+workspace stacks and can jump to project tools by keyboard. The workspace
+style does not apply to a published dashboard or its Lovelace card.
+
 **Example.** A kitchen tablet shows the room temperature beside a lighting panel. On a phone,
 the same dashboard stacks those sections with the main light switch near the top. A dimmable
 light gets brightness control. A switch-only light gets power control. When a light becomes

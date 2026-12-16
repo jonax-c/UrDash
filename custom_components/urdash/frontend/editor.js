@@ -9,37 +9,55 @@ export function field(parent, name, tag = "input") {
 }
 
 export function scopePicker(parent, catalog, selected = []) {
-  const search = field(parent, "Find an entity, area or device");
   const scope = el("fieldset");
+  scope.className = "studio-scope";
   scope.append(el("legend", "Approved entities"));
+  const search = field(scope, "Find an entity, area or device");
+  search.type = "search";
+  search.placeholder = "Search entities";
+  const count = el("p");
+  count.className = "studio-scope-count";
+  count.setAttribute("role", "status");
   const chosen = new Set(selected);
   const options = el("div");
+  options.className = "studio-entity-list";
   const all = { ...catalog };
   for (const entity of selected) {
     if (!Object.hasOwn(all, entity))
       all[entity] = { label: "Unavailable approved entity" };
   }
   const items = Object.entries(all).sort(([a], [b]) => a.localeCompare(b));
+  const updateCount = () => { count.textContent = chosen.size + " approved"; };
   const render = () => {
     options.replaceChildren();
+    const query = search.value.trim().toLocaleLowerCase();
     for (const [id, capability] of items) {
-      const text = [capability.area, capability.device, capability.label, id]
-        .filter(Boolean)
-        .join(" · ");
-      if (!text.toLowerCase().includes(search.value.toLowerCase())) continue;
+      const where = [capability.area, capability.device].filter(Boolean).join(" · ");
+      const name = capability.label || id;
+      const meta = [where, id].filter(Boolean).join(" · ");
+      if (![name, meta].join(" ").toLocaleLowerCase().includes(query)) continue;
       const label = el("label");
-      label.className = "option";
+      label.className = "option studio-entity";
       const box = el("input");
       box.type = "checkbox";
       box.checked = chosen.has(id);
-      box.onchange = () => (box.checked ? chosen.add(id) : chosen.delete(id));
-      label.append(box, document.createTextNode(text));
+      box.onchange = () => {
+        if (box.checked) chosen.add(id);
+        else chosen.delete(id);
+        updateCount();
+      };
+      const text = el("span");
+      text.append(el("strong", name), el("small", meta));
+      label.append(box, text);
       options.append(label);
     }
+    if (!options.childElementCount)
+      options.append(el("p", items.length ? "No entities match your search." : "No eligible Home Assistant entities are available."));
   };
   search.oninput = render;
+  updateCount();
   render();
-  scope.append(options);
+  scope.append(count, options);
   parent.append(scope);
   return chosen;
 }
@@ -52,6 +70,7 @@ function option(select, label, value) {
 
 function disclosure(title) {
   const details = el("details");
+  details.className = "studio-tool";
   details.append(el("summary", title));
   return details;
 }
@@ -113,7 +132,7 @@ function floorPlans(node) {
   return (node.children ?? (node.panels ?? []).map(({ root }) => root)).flatMap(floorPlans);
 }
 
-function floorPlanTools(panel, base, draft) {
+function floorPlanTools(panel, base, draft, container) {
   const plans = draft.document.views.flatMap(({ root }) => floorPlans(root));
   for (const plan of plans) {
     const details = disclosure("Arrange " + plan.label);
@@ -143,7 +162,7 @@ function floorPlanTools(panel, base, draft) {
       await panel.edit(base.projectId);
       panel.status("Room positions saved as a new draft.");
     }));
-    panel.main.append(details);
+    container.append(details);
   }
 }
 
@@ -222,7 +241,7 @@ export function compareDocuments(before, after) {
   );
 }
 
-export async function projectTools(panel, project) {
+export async function projectTools(panel, project, container) {
   const epoch = panel.epoch;
   const projectId = project.id,
     expectedVersion = project.version;
@@ -309,10 +328,9 @@ export async function projectTools(panel, project) {
       panel.status("Project deleted.");
     }),
   );
-  panel.main.append(settings);
   if (draft) {
-    floorPlanTools(panel, base, draft);
     const refinement = disclosure("Refine draft");
+    refinement.open = true;
     if (provider.name !== "openai")
       refinement.append(
         el(
@@ -344,7 +362,7 @@ export async function projectTools(panel, project) {
         });
       }),
     );
-    panel.main.append(refinement);
+    container.append(refinement);
   }
   if (revisions.length) {
     const history = disclosure("Revision history");
@@ -416,21 +434,25 @@ export async function projectTools(panel, project) {
       }),
       report,
     );
-    panel.main.append(history);
+    container.append(history);
   }
+  container.append(settings);
+  if (draft) floorPlanTools(panel, base, draft, container);
   if (project.published) {
     const lovelace = disclosure("Lovelace card configuration");
     lovelace.append(
       el("p", "Add /urdash-assets/lovelace.js as a JavaScript module resource, then use this card configuration."),
       el("pre", `type: custom:urdash-dashboard\nproject: ${projectId}`),
     );
-    panel.main.append(lovelace);
+    container.append(lovelace);
   }
   if (draft?.visualChecks) {
     const checks = Object.entries(draft.visualChecks).map(
       ([name, state]) => name + " " + state,
     );
-    panel.main.append(el("p", "Visual checks: " + checks.join(" · ")));
+    const validation = disclosure("Visual checks");
+    validation.append(el("p", checks.join(" · ")));
+    container.append(validation);
   }
-  panel.main.append(images, deletion);
+  container.append(images, deletion);
 }
