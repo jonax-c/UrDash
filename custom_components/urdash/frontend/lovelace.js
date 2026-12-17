@@ -3,7 +3,7 @@ import { UrDashPanel } from "./panel.js";
 class UrDashDashboardCard extends UrDashPanel {
   setConfig(config) {
     if (typeof config?.project !== "string" || !/^[a-f0-9]{32}$/.test(config.project))
-      throw new Error("Enter the ID of a published UrDash project.");
+      throw new Error("請輸入已發布的 UrDash 專案 ID。");
     if (this.projectId === config.project) return;
     this.projectId = config.project;
     if (this.isConnected && this.ha) void this.navigate();

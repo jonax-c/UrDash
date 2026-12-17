@@ -1,4 +1,6 @@
 import { el } from "./dashboard.js";
+import { bundledTileIcon } from "./status-tiles.js";
+import { studioError } from "./studio.js";
 
 export function field(parent, name, tag = "input") {
   const label = el("label", name);
@@ -11,10 +13,10 @@ export function field(parent, name, tag = "input") {
 export function scopePicker(parent, catalog, selected = []) {
   const scope = el("fieldset");
   scope.className = "studio-scope";
-  scope.append(el("legend", "Approved entities"));
-  const search = field(scope, "Find an entity, area or device");
+  scope.append(el("legend", "核准的實體"));
+  const search = field(scope, "搜尋實體、區域或裝置");
   search.type = "search";
-  search.placeholder = "Search entities";
+  search.placeholder = "搜尋實體";
   const count = el("p");
   count.className = "studio-scope-count";
   count.setAttribute("role", "status");
@@ -24,10 +26,10 @@ export function scopePicker(parent, catalog, selected = []) {
   const all = { ...catalog };
   for (const entity of selected) {
     if (!Object.hasOwn(all, entity))
-      all[entity] = { label: "Unavailable approved entity" };
+      all[entity] = { label: "已核准但目前無法使用的實體" };
   }
   const items = Object.entries(all).sort(([a], [b]) => a.localeCompare(b));
-  const updateCount = () => { count.textContent = chosen.size + " approved"; };
+  const updateCount = () => { count.textContent = `已核准 ${chosen.size} 個實體`; };
   const render = () => {
     options.replaceChildren();
     const query = search.value.trim().toLocaleLowerCase();
@@ -52,7 +54,7 @@ export function scopePicker(parent, catalog, selected = []) {
       options.append(label);
     }
     if (!options.childElementCount)
-      options.append(el("p", items.length ? "No entities match your search." : "No eligible Home Assistant entities are available."));
+      options.append(el("p", items.length ? "沒有符合的實體。" : "目前沒有可用的 Home Assistant 實體。"));
   };
   search.oninput = render;
   updateCount();
@@ -65,30 +67,60 @@ export function scopePicker(parent, catalog, selected = []) {
 export function referencePicker(parent) {
   const picker = el("div");
   picker.className = "studio-reference";
-  const label = el("label", "Reference image (optional)");
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-labelledby", "reference-image-label");
+  const heading = el("div");
+  heading.className = "studio-reference-heading";
+  const title = el("strong", "參考圖");
+  title.id = "reference-image-label";
+  heading.append(title, el("small", "選填"));
+
   const upload = el("input");
   upload.type = "file";
   upload.accept = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
-  upload.setAttribute("aria-describedby", "reference-image-hint");
-  label.append(upload);
-  const hint = el("p", "Drop a JPEG, PNG or WebP, up to 8 MiB. Only sent to your configured provider for this generation.");
+  upload.hidden = true;
+  const open = el("button");
+  open.type = "button";
+  open.className = "studio-reference-drop";
+  open.setAttribute("aria-describedby", "reference-image-hint");
+  const mark = el("span");
+  mark.className = "studio-reference-mark";
+  mark.append(bundledTileIcon("add"));
+  const instructions = el("span");
+  instructions.className = "studio-reference-instructions";
+  instructions.append(el("strong", "拖放圖片至此"), el("small", "JPEG、PNG、WebP · 最高 8 MiB"));
+  const select = el("span", "選擇圖片");
+  select.className = "studio-reference-select";
+  open.setAttribute("aria-label", select.textContent);
+  open.append(mark, instructions, select);
+  open.onclick = () => upload.click();
+
+  const hint = el("p", "圖片只用於本次風格解析。可以單獨使用圖片，也可以搭配文字提示。");
   hint.id = "reference-image-hint";
   const preview = el("div");
   preview.className = "studio-reference-preview";
   preview.hidden = true;
   const thumbnail = el("img");
-  thumbnail.alt = "Selected reference preview";
+  thumbnail.alt = "參考圖縮圖";
   const name = el("span");
-  const remove = el("button", "Remove");
+  const remove = el("button", "移除");
   remove.type = "button";
-  remove.setAttribute("aria-label", "Remove reference image");
+  remove.setAttribute("aria-label", "移除參考圖");
+  const status = el("p");
+  status.className = "studio-reference-status";
+  status.setAttribute("role", "status");
   const error = el("p");
   error.className = "studio-form-error";
   error.setAttribute("role", "alert");
   preview.append(thumbnail, name, remove);
-  picker.append(label, hint, preview, error);
+  picker.append(heading, upload, open, hint, preview, status, error);
   parent.append(picker);
   let selected, url;
+
+  function updateLabel(text) {
+    select.textContent = text;
+    open.setAttribute("aria-label", text);
+  }
   function clear() {
     if (url) URL.revokeObjectURL(url);
     url = undefined;
@@ -97,7 +129,9 @@ export function referencePicker(parent) {
     thumbnail.removeAttribute("src");
     name.textContent = "";
     preview.hidden = true;
+    status.textContent = "";
     error.textContent = "";
+    updateLabel("選擇圖片");
   }
   const choose = files => {
     if (!files?.length) return;
@@ -107,7 +141,7 @@ export function referencePicker(parent) {
     const allowed = file.type ? ["image/jpeg", "image/png", "image/webp"].includes(file.type)
       : /\.(?:jpe?g|png|webp)$/i.test(file.name);
     if (length !== 1 || !allowed || file.size === 0 || file.size > 8 * 1024 ** 2) {
-      error.textContent = "Choose one JPEG, PNG or WebP image of up to 8 MiB.";
+      error.textContent = "請選擇一張不超過 8 MiB 的 JPEG、PNG 或 WebP 圖片。";
       return;
     }
     url = URL.createObjectURL(file);
@@ -115,10 +149,17 @@ export function referencePicker(parent) {
     thumbnail.src = url;
     name.textContent = file.name;
     preview.hidden = false;
+    updateLabel("更換圖片");
+    status.textContent = "已選擇參考圖。";
   };
-  remove.onclick = () => { clear(); upload.focus(); };
+  remove.onclick = () => {
+    clear();
+    open.focus();
+    status.textContent = "已移除參考圖。";
+  };
   upload.onchange = () => choose(upload.files);
   picker.ondragover = (event) => {
+    if (!Array.from(event.dataTransfer?.types ?? []).includes("Files")) return;
     event.preventDefault();
     picker.classList.add("studio-drop-active");
   };
@@ -133,7 +174,7 @@ export function referencePicker(parent) {
   thumbnail.onerror = () => {
     if (!selected) return;
     clear();
-    error.textContent = "Could not preview this image. Choose a valid JPEG, PNG or WebP.";
+    error.textContent = "無法預覽圖片。請選擇有效的 JPEG、PNG 或 WebP 圖片。";
   };
   return { get file() { return selected; }, clear };
 }
@@ -154,9 +195,9 @@ function disclosure(title) {
 const transferLimit = 24 * 1024 ** 2;
 
 export function transferImport(panel, catalog) {
-  const details = disclosure("Import a project revision");
-  details.append(el("p", "The file creates a private draft. Approve the referenced entities again before importing."));
-  const file = field(details, "UrDash project JSON");
+  const details = disclosure("匯入專案修訂");
+  details.append(el("p", "匯入會建立私人草稿。請先重新核准所需實體。"));
+  const file = field(details, "UrDash 專案 JSON");
   file.type = "file";
   file.accept = ".json,application/json";
   const approvals = el("div");
@@ -165,16 +206,16 @@ export function transferImport(panel, catalog) {
   details.ontoggle = () => {
     if (details.open && !selected) selected = scopePicker(approvals, catalog);
   };
-  details.append(panel.button("Import private draft", async () => {
+  details.append(panel.button("匯入為私人草稿", async () => {
     const source = file.files?.[0];
     if (!source || source.size > transferLimit)
-      throw new Error("Choose an UrDash project file no larger than 24 MiB.");
-    if (!selected?.size) throw new Error("Select the entities to approve for this draft.");
+      throw new Error("請選擇不超過 24 MiB 的 UrDash 專案檔。");
+    if (!selected?.size) throw new Error("請選擇要為此草稿核准的實體。");
     let bundle;
     try {
       bundle = JSON.parse(await source.text());
     } catch {
-      throw new Error("Choose a valid UrDash project JSON file.");
+      throw new Error("請選擇有效的 UrDash 專案 JSON。");
     }
     const result = await panel.ha.fetchWithAuth("/api/urdash/project-import", {
       method: "POST",
@@ -182,16 +223,16 @@ export function transferImport(panel, catalog) {
       body: JSON.stringify({ scope: [...selected], bundle }),
     });
     const response = await result.json();
-    if (!result.ok) throw new Error(response.message || "Could not import this revision.");
+    if (!result.ok) throw new Error(studioError(response, "無法匯入此修訂。"));
     await panel.edit(response.projectId);
-    panel.status("Imported as a private draft. Review it before publishing.");
+    panel.status("已匯入為私人草稿，請確認後再發布。");
   }));
   return details;
 }
 
 async function exportRevision(panel, projectId, revisionId) {
   const result = await panel.ha.fetchWithAuth(`/api/urdash/projects/${projectId}/export/${revisionId}`);
-  if (!result.ok) throw new Error((await result.json()).message || "Could not export this revision.");
+  if (!result.ok) throw new Error(studioError(await result.json(), "無法匯出此修訂。"));
   const url = URL.createObjectURL(await result.blob());
   const link = el("a");
   link.download = "urdash-project.json";
@@ -200,7 +241,7 @@ async function exportRevision(panel, projectId, revisionId) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
-  panel.status("Revision exported.");
+  panel.status("已匯出修訂。");
 }
 
 function floorPlans(node) {
@@ -211,12 +252,12 @@ function floorPlans(node) {
 function floorPlanTools(panel, base, draft, container) {
   const plans = draft.document.views.flatMap(({ root }) => floorPlans(root));
   for (const plan of plans) {
-    const details = disclosure("Arrange " + plan.label);
+    const details = disclosure("調整平面圖：" + plan.label);
     const parts = Object.fromEntries(plan.panels.map(({ id, label, region }) => {
       const group = el("fieldset");
       group.append(el("legend", label));
       details.append(group);
-      return [id, Object.fromEntries(Object.entries({ x: "Left (%)", y: "Top (%)", width: "Width (%)", height: "Height (%)" }).map(([key, label]) => {
+      return [id, Object.fromEntries(Object.entries({ x: "左側（%）", y: "頂端（%）", width: "寬度（%）", height: "高度（%）" }).map(([key, label]) => {
         const input = field(group, label);
         input.type = "number";
         input.min = key === "width" ? 12 : key === "height" ? 16 : 0;
@@ -227,16 +268,16 @@ function floorPlanTools(panel, base, draft, container) {
         return [key, input];
       }))];
     }));
-    details.append(panel.button("Save room positions", async () => {
+    details.append(panel.button("儲存房間位置", async () => {
       const regions = Object.fromEntries(Object.entries(parts).map(([id, inputs]) => [id,
         Object.fromEntries(Object.entries(inputs).map(([key, input]) => {
-          if (!input.reportValidity()) throw new Error("Enter valid room coordinates and dimensions.");
+          if (!input.reportValidity()) throw new Error("請輸入有效的房間座標與尺寸。");
           return [key, input.valueAsNumber];
         }))
       ]));
       await panel.ws("revisions/floor_plan", { ...base, revisionId: draft.id, nodeId: plan.id, regions });
       await panel.edit(base.projectId);
-      panel.status("Room positions saved as a new draft.");
+      panel.status("已將房間位置儲存為新草稿。");
     }));
     container.append(details);
   }
@@ -245,7 +286,7 @@ function floorPlanTools(panel, base, draft, container) {
 function appendTargets(select, view) {
   const group = el("optgroup");
   group.label = view.title;
-  option(group, "Whole view: " + view.title, "view:" + view.id);
+  option(group, "整個分頁：" + view.title, "view:" + view.id);
   function visit(node) {
     option(
       group,
@@ -270,10 +311,10 @@ export function compareDocuments(before, after) {
     const items = new Map();
     function visit(node, parent, order) {
       const { children, panels, ...props } = node;
-      items.set("Component " + node.id, { ...props, parent, order });
+      items.set("元件 " + node.id, { ...props, parent, order });
       children?.forEach((child, index) => visit(child, node.id, index));
       panels?.forEach((panel, index) => {
-        items.set("Panel " + node.id + "/" + panel.id, {
+        items.set("面板 " + node.id + "/" + panel.id, {
           label: panel.label,
           index,
         });
@@ -281,14 +322,14 @@ export function compareDocuments(before, after) {
       });
     }
     for (const key of ["title", "theme", "defaultViewId"])
-      items.set(key, doc[key]);
+      items.set({ title: "標題", theme: "主題", defaultViewId: "預設分頁" }[key], doc[key]);
     doc.views.forEach((view, order) => {
-      items.set("View " + view.id, { title: view.title, order });
+      items.set("分頁 " + view.id, { title: view.title, order });
       visit(view.root, view.id, 0);
     });
     for (const group of ["bindings", "actions"]) {
       for (const [id, definition] of Object.entries(doc[group]))
-        items.set(group + " " + id, definition);
+        items.set((group === "bindings" ? "資料綁定 " : "操作 ") + id, definition);
     }
     return items;
   };
@@ -304,13 +345,13 @@ export function compareDocuments(before, after) {
   };
   return Array.from(new Set([...previous.keys(), ...current.keys()])).flatMap(
     (key) => {
-      if (!previous.has(key)) return [["Added", key, null, current.get(key)]];
-      if (!current.has(key)) return [["Removed", key, previous.get(key), null]];
+      if (!previous.has(key)) return [["新增", key, null, current.get(key)]];
+      if (!current.has(key)) return [["移除", key, previous.get(key), null]];
       if (
         JSON.stringify(canonical(previous.get(key))) !==
         JSON.stringify(canonical(current.get(key)))
       ) {
-        return [["Changed", key, previous.get(key), current.get(key)]];
+        return [["變更", key, previous.get(key), current.get(key)]];
       }
       return [];
     },
@@ -332,17 +373,17 @@ export async function projectTools(panel, project, container) {
     ? await panel.ws("revisions/get", { projectId, revisionId: project.draft })
     : null;
   if (epoch !== panel.epoch) return;
-  const settings = disclosure("Project brief and approved entities");
-  const title = field(settings, "Project name");
-  const brief = field(settings, "Generation brief", "textarea");
+  const settings = disclosure("專案提示與核准實體");
+  const title = field(settings, "專案名稱");
+  const brief = field(settings, "生成提示", "textarea");
   title.value = project.title;
   title.maxLength = 160;
   brief.value = project.brief;
   brief.maxLength = 4000;
   const chosen = scopePicker(settings, catalog, project.scope);
   settings.append(
-    panel.button("Save project settings", async () => {
-      if (!chosen.size) throw new Error("Select at least one approved entity.");
+    panel.button("儲存專案設定", async () => {
+      if (!chosen.size) throw new Error("請至少核准一個實體。");
       await panel.ws("projects/update", {
         ...base,
         title: title.value,
@@ -351,84 +392,84 @@ export async function projectTools(panel, project, container) {
       });
       await panel.edit(projectId);
       panel.status(
-        "Project settings saved. Generate again to use the updated brief and scope.",
+        "已儲存專案設定。再次生成時會使用新的提示與核准範圍。",
       );
     }),
   );
-  const images = disclosure("Approved project photos");
-  const file = field(images, "Photo", "input");
+  const images = disclosure("核准的專案照片");
+  const file = field(images, "照片", "input");
   file.type = "file";
   file.accept = "image/jpeg,image/png,image/webp";
-  const description = field(images, "Photo description for the dashboard");
+  const description = field(images, "照片的替代文字");
   description.maxLength = 120;
   const approved = el("ul");
   for (const image of project.images ?? [])
     approved.append(el("li", image.label));
   images.append(
-    panel.button("Approve photo", async () => {
+    panel.button("核准照片", async () => {
       const photo = file.files?.[0];
       const label = description.value.trim();
       if (!photo || !label)
-        throw new Error("Choose a photo and enter its description.");
+        throw new Error("請選擇照片並輸入替代文字。");
       if (photo.size > 8 * 1024 * 1024)
-        throw new Error("Choose an image no larger than 8 MiB.");
+        throw new Error("請選擇不超過 8 MiB 的圖片。");
       const result = await panel.ha.fetchWithAuth(
         `/api/urdash/images/${projectId}?${new URLSearchParams({ label })}`,
         { method: "POST", body: photo },
       );
       if (!result.ok)
         throw new Error(
-          (await result.json()).message || "Could not approve this photo.",
+          studioError(await result.json(), "無法核准這張照片。"),
         );
       await panel.edit(projectId);
       panel.status(
-        "Photo approved. Include ‘photo’ in the generation brief to use it.",
+        "已核准照片。若要在生成時使用，請在提示中加入 photo。",
       );
     }),
     approved,
   );
-  const deletion = disclosure("Delete project");
+  const deletion = disclosure("刪除專案");
   deletion.append(
     el(
       "p",
-      "This removes the dashboard, published route, and revision history.",
+      "這將刪除儀表板、發布連結與修訂紀錄。",
     ),
   );
-  const confirm = field(deletion, "Type the exact project name to confirm");
+  const confirm = field(deletion, "請輸入完整的專案名稱以確認");
   deletion.append(
-    panel.button("Delete project and revisions", async () => {
+    panel.button("刪除專案及修訂", async () => {
       if (confirm.value !== project.title)
-        throw new Error("Enter the project name to confirm deletion.");
+        throw new Error("請輸入專案名稱以確認刪除。");
       await panel.ws("projects/delete", base);
       await panel.home();
-      panel.status("Project deleted.");
+      panel.status("已刪除專案。");
     }),
   );
   if (draft) {
-    const refinement = disclosure("Refine draft");
+    const refinement = disclosure("修訂草稿");
     refinement.open = true;
     if (provider.name !== "openai")
       refinement.append(
         el(
           "p",
-          "Configure OpenAI in the UrDash integration options to refine this draft.",
+          "請在 UrDash 整合設定中設定 OpenAI，以修訂這份草稿。",
         ),
       );
-    const target = field(refinement, "Refinement target", "select");
-    option(target, "Whole dashboard", "");
+    const target = field(refinement, "修訂範圍", "select");
+    option(target, "整個儀表板", "");
     draft.document.views.forEach((view) => appendTargets(target, view));
-    const instruction = field(refinement, "Describe the change", "textarea");
+    const instruction = field(refinement, "描述要調整的內容", "textarea");
     instruction.maxLength = 4000;
-    const styleOnly = field(refinement, "Style only");
+    const styleOnly = field(refinement, "只調整風格");
     styleOnly.type = "checkbox";
     refinement.append(
-      panel.button("Generate refinement", async () => {
+      panel.button("生成修訂", async () => {
         if (provider.name !== "openai")
           throw new Error(
-            "Configure OpenAI in the UrDash integration options.",
+            "請先在 UrDash 整合設定中設定 OpenAI。",
           );
         if (!instruction.value.trim())
-          throw new Error("Describe a change first.");
+          throw new Error("請先描述要調整的內容。");
         const [kind, id] = target.value.split(":");
         await panel.generate(projectId, expectedVersion, {
           baseRevisionId: project.draft,
@@ -441,15 +482,15 @@ export async function projectTools(panel, project, container) {
     container.append(refinement);
   }
   if (revisions.length) {
-    const history = disclosure("Revision history");
-    const from = field(history, "Compare from", "select");
-    const to = field(history, "Compare to or select revision", "select");
+    const history = disclosure("修訂紀錄");
+    const from = field(history, "比較起始版本", "select");
+    const to = field(history, "比較目標或選擇修訂", "select");
     for (const revision of revisions) {
       const label = [
         revision.id.slice(0, 8),
         revision.created,
-        ...(revision.id === project.draft ? ["draft"] : []),
-        ...(revision.id === project.published ? ["published"] : []),
+        ...(revision.id === project.draft ? ["草稿"] : []),
+        ...(revision.id === project.published ? ["已發布"] : []),
       ].join(" · ");
       option(from, label, revision.id);
       option(to, label, revision.id);
@@ -463,9 +504,9 @@ export async function projectTools(panel, project, container) {
     const report = el("div");
     const restoreId = operationId();
     history.append(
-      el("p", "Export includes this revision’s approved photos and entity references. Keep the file private."),
-      panel.button("Export selected revision", () => exportRevision(panel, projectId, to.value)),
-      panel.button("Compare revisions", async () => {
+      el("p", "匯出檔包含此修訂的核准照片與實體參照，請妥善保管。"),
+      panel.button("匯出選取的修訂", () => exportRevision(panel, projectId, to.value)),
+      panel.button("比較修訂", async () => {
         const [previous, current] = await Promise.all(
           [from.value, to.value].map((revisionId) =>
             panel.ws("revisions/get", { projectId, revisionId }),
@@ -476,16 +517,16 @@ export async function projectTools(panel, project, container) {
           el(
             "p",
             changes.length
-              ? `${changes.length} changes`
-              : "No document changes.",
+              ? `共 ${changes.length} 項變更`
+              : "儀表板內容沒有變更。",
           ),
         );
         const list = el("ul");
         for (const [verb, target, before, after] of changes) {
-          const detail = disclosure(`${verb}: ${target}`);
+          const detail = disclosure(`${verb}：${target}`);
           const values = el(
             "pre",
-            `Before\n${JSON.stringify(before, null, 2)}\n\nAfter\n${JSON.stringify(after, null, 2)}`,
+            `變更前\n${JSON.stringify(before, null, 2)}\n\n變更後\n${JSON.stringify(after, null, 2)}`,
           );
           detail.append(values);
           const row = el("li");
@@ -494,54 +535,55 @@ export async function projectTools(panel, project, container) {
         }
         report.append(list);
       }),
-      panel.button("Checkout selected draft", async () => {
+      panel.button("切換到選取的草稿", async () => {
         await panel.ws("revisions/checkout", { ...base, revisionId: to.value });
         await panel.edit(projectId);
-        panel.status("Draft revision checked out.");
+        panel.status("已切換到選取的草稿。");
       }),
-      panel.button("Restore selected publication", async () => {
+      panel.button("還原選取的發布版本", async () => {
         await panel.ws("publication/restore", {
           ...base,
           revisionId: to.value,
           operationId: restoreId,
         });
         await panel.edit(projectId);
-        panel.status("Published dashboard restored.");
+        panel.status("已還原發布版本。");
       }),
       report,
     );
     container.append(history);
   }
-  const reference = disclosure("Generate from a reference");
+  const reference = disclosure("從參考圖生成");
   if (provider.name !== "openai") {
-    reference.append(el("p", "Configure an image-capable model in UrDash integration settings."));
+    reference.append(el("p", "請在 UrDash 整合設定中選擇支援圖片的模型。"));
   }
-  const direction = field(reference, "Optional prompt", "textarea");
+  const direction = field(reference, "補充提示（選填）", "textarea");
   direction.rows = 3;
   direction.maxLength = 4000;
-  direction.placeholder = "Keep the dark palette, with more emphasis on energy.";
+  direction.placeholder = "例如：保留深色配色，並突顯用電資訊。";
   const image = referencePicker(reference);
   panel.releaseReference = image.clear;
-  reference.append(panel.button("Generate with reference", async () => {
-    if (!image.file) throw new Error("Choose a reference image.");
+  reference.append(panel.button("使用參考圖生成", async () => {
+    if (!image.file) throw new Error("請選擇一張參考圖。");
     const job = await panel.startReference({ ...base, brief: direction.value.trim() }, image.file);
     if (epoch === panel.epoch) await panel.generate(projectId, expectedVersion, {}, job.jobId);
   }, true));
   container.append(reference, settings);
   if (draft) floorPlanTools(panel, base, draft, container);
   if (project.published) {
-    const lovelace = disclosure("Lovelace card configuration");
+    const lovelace = disclosure("Lovelace 卡片設定");
     lovelace.append(
-      el("p", "Add /urdash-assets/lovelace.js as a JavaScript module resource, then use this card configuration."),
+      el("p", "將 /urdash-assets/lovelace.js 新增為 JavaScript 模組資源，再使用下方的卡片設定。"),
       el("pre", `type: custom:urdash-dashboard\nproject: ${projectId}`),
     );
     container.append(lovelace);
   }
   if (draft?.visualChecks) {
+    const profiles = { phone: "手機", tablet: "平板", desktop: "桌面" };
     const checks = Object.entries(draft.visualChecks).map(
-      ([name, state]) => name + " " + state,
+      ([name, state]) => `${profiles[name] ?? name}：${state === "unevaluated" ? "尚未驗證" : state}`,
     );
-    const validation = disclosure("Visual checks");
+    const validation = disclosure("視覺檢查");
     validation.append(el("p", checks.join(" · ")));
     container.append(validation);
   }

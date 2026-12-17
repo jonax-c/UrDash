@@ -193,7 +193,7 @@ test("Lovelace card subscribes only to the selected publication and clears revok
     globalThis.fetch = original;
   }
   const element = document.createElement("urdash-dashboard");
-  assert.throws(() => element.setConfig({ project: "https://outside.invalid" }), /published UrDash/);
+  assert.throws(() => element.setConfig({ project: "https://outside.invalid" }), /已發布的 UrDash 專案/);
   const project = "a".repeat(32);
   const requests = [];
   let receive, unsubscribed = 0;
@@ -218,7 +218,7 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   assert.equal(requests[1].projectId, project);
   assert.equal(requests[1].revisionId, "r1");
   receive({ kind: "closed", code: "not_found" });
-  assert.match(element.shadowRoot.textContent, /Dashboard unavailable/);
+  assert.match(element.shadowRoot.textContent, /無法開啟儀表板/);
   assert.equal(element.shadowRoot.querySelector("input"), null);
   element.remove();
   assert.equal(unsubscribed, 1);
@@ -452,12 +452,13 @@ test("prompt form through generated preview and publication uses the HA command 
   await new Promise((resolve) => setImmediate(resolve));
   const root = panel.shadowRoot;
   assert.equal(root.querySelector("main").dataset.studio, "library");
-  assert.ok(root.querySelector('a[href="/config/integrations/dashboard"]'));
-  assert.match(root.querySelector(".studio-library").textContent, /Your projects will appear here/);
+  assert.equal(root.querySelector("main").lang, "zh-Hant");
+  assert.equal(root.querySelector('a[href="/config/integrations/dashboard"]').textContent, "整合設定");
+  assert.match(root.querySelector(".studio-library").textContent, /草稿會保存在這裡/);
   const form = root.querySelector("form");
-  button(form, "Living room").click();
-  assert.match(form.querySelector("textarea").value, /living room dashboard/);
-  assert.equal(form.querySelector("input").value, "Living room");
+  button(form, "客廳").click();
+  assert.match(form.querySelector("textarea").value, /沉靜的客廳儀表板/);
+  assert.equal(form.querySelector("input").value, "客廳");
   assert.equal(root.activeElement, form.querySelector("textarea"));
   assert.equal(form.querySelector("[type=checkbox]").checked, false);
   assert.ok(!calls.some(c => c.type === "urdash/projects/create"));
@@ -467,7 +468,7 @@ test("prompt form through generated preview and publication uses the HA command 
   const search = form.querySelector("[type=search]");
   search.value = "missing";
   search.dispatchEvent(new window.Event("input"));
-  assert.match(form.textContent, /No entities match/);
+  assert.match(form.textContent, /沒有符合的實體/);
   search.value = "";
   search.dispatchEvent(new window.Event("input"));
   assert.ok(form.querySelector("[type=checkbox]").checked);
@@ -475,8 +476,8 @@ test("prompt form through generated preview and publication uses the HA command 
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(root.querySelector("main").dataset.studio, "generate");
   assert.ok(root.querySelector("[role=progressbar]"));
-  assert.match(root.querySelector(".studio-progress").textContent, /In queue/);
-  assert.ok(button(root, "Cancel"));
+  assert.match(root.querySelector(".studio-progress").textContent, /排隊中/);
+  assert.ok(button(root, "取消"));
   await create;
   assert.deepEqual(
     calls.find((c) => c.type === "urdash/projects/create").scope,
@@ -484,26 +485,26 @@ test("prompt form through generated preview and publication uses the HA command 
   );
   assert.equal(root.querySelector("main").dataset.studio, "editor");
   assert.match(root.textContent, /22.5 °C/);
-  assert.match(root.querySelector(".studio-preview").textContent, /Simulated controls/);
-  const phone = button(root, "Phone");
+  assert.match(root.querySelector(".studio-preview").textContent, /模擬控制/);
+  const phone = button(root, "手機");
   phone.click();
   assert.equal(phone.getAttribute("aria-pressed"), "true");
   assert.equal(root.querySelector(".stage").style.width, "390px");
-  button(root, "Fit").click();
+  button(root, "符合容器").click();
   assert.equal(phone.getAttribute("aria-pressed"), "false");
   assert.equal(root.querySelector(".stage").style.width, "");
-  await button(root, "Project tools").onclick();
+  await button(root, "專案工具").onclick();
   assert.equal(root.activeElement, root.querySelector(".studio-inspector"));
   button(root, "Lighting").click();
   const power = root.querySelector("[role=switch]");
   power.checked = true;
   await power.onchange();
-  assert.match(root.querySelector("[role=status]").textContent, /Simulated/);
+  assert.match(root.querySelector("[role=status]").textContent, /模擬/);
   assert.equal(
     calls.filter((c) => c.type === "urdash/actions/invoke").length,
     0,
   );
-  await button(root, "Publish revision").onclick();
+  await button(root, "發布此修訂").onclick();
   assert.ok(root.querySelector('.studio-project-actions a[href="/urdash/kitchen"]'));
   const command = calls.find((c) => c.type === "urdash/publication/publish");
   assert.equal(command.expectedVersion, 2);
@@ -511,7 +512,7 @@ test("prompt form through generated preview and publication uses the HA command 
   assert.ok(command.operationId);
   assert.equal(closed, 1);
   const refinement = [...root.querySelectorAll("details")].find((item) =>
-    item.textContent.startsWith("Refine draft"),
+    item.textContent.startsWith("修訂草稿"),
   );
   const target = refinement.querySelector("select");
   const light = [...target.options].find(
@@ -519,17 +520,17 @@ test("prompt form through generated preview and publication uses the HA command 
   );
   target.value = light.value;
   refinement.querySelector("textarea").value = "Rename this control";
-  await button(refinement, "Generate refinement").onclick();
+  await button(refinement, "生成修訂").onclick();
   const request = calls
     .filter((call) => call.type === "urdash/generation/start")
     .at(-1);
   assert.equal(request.baseRevisionId, "r1");
   assert.equal(request.nodeId, light.value.slice("node:".length));
   assert.equal(request.brief, "Rename this control");
-  await button(root, "Compare revisions").onclick();
-  assert.match(root.textContent, /Changed: theme/);
-  await button(root, "Checkout selected draft").onclick();
-  await button(root, "Restore selected publication").onclick();
+  await button(root, "比較修訂").onclick();
+  assert.match(root.textContent, /變更：主題/);
+  await button(root, "切換到選取的草稿").onclick();
+  await button(root, "還原選取的發布版本").onclick();
   assert.equal(
     calls.find((call) => call.type === "urdash/revisions/checkout").revisionId,
     "r1",
@@ -568,7 +569,7 @@ test("workspace finds existing projects and recovers from generation failures wi
         case "urdash/generation/start":
           return { jobId: String(++job) };
         case "urdash/generation/status":
-          return job === 1 ? {status:"failed",diagnostic:{message:"The provider timed out."}} : {status:"canceled"};
+          return job === 1 ? {status:"failed",diagnostic:{code:"generation_timeout",message:"The provider timed out."}} : {status:"canceled"};
         default: assert.fail(msg.type);
       }
     },
@@ -577,19 +578,19 @@ test("workspace finds existing projects and recovers from generation failures wi
   t.after(() => panel.remove());
   await new Promise(resolve => setImmediate(resolve));
   const root = panel.shadowRoot;
-  const input = root.querySelector('[aria-label="Search projects"]');
+  const input = root.querySelector('[aria-label="搜尋專案"]');
   input.value = "kit";
   input.dispatchEvent(new window.Event("input"));
   assert.equal(root.querySelectorAll(".studio-project:not([hidden])").length,1);
   input.value = "missing";
   input.dispatchEvent(new window.Event("input"));
-  assert.match(root.querySelector(".studio-library [role=status]").textContent,/No projects match/);
+  assert.match(root.querySelector(".studio-library [role=status]").textContent,/沒有符合的專案/);
   await panel.edit("kitchen");
-  assert.match(root.querySelector(".studio-preview-empty").textContent,/No draft yet/);
-  await button(root, "Generate again").onclick();
-  assert.match(root.querySelector('.studio-notice[data-tone="error"]').textContent,/timed out/);
-  await button(root, "Retry generation").onclick();
-  assert.match(root.querySelector(".studio-notice").textContent,/Generation canceled/);
+  assert.match(root.querySelector(".studio-preview-empty").textContent,/尚無草稿/);
+  await button(root, "再次生成").onclick();
+  assert.match(root.querySelector('.studio-notice[data-tone="error"]').textContent,/生成逾時/);
+  await button(root, "重新生成").onclick();
+  assert.match(root.querySelector(".studio-notice").textContent,/已取消生成/);
   assert.equal(calls.filter(c => c.type === "urdash/generation/start").length,2);
   assert.equal(calls.filter(c => c.type === "urdash/projects/create").length,0);
 });
@@ -620,7 +621,7 @@ test("reference upload previews, removes, and submits an image-only generation",
           return { name: "openai" };
         case "urdash/generation/status":
           assert.equal(msg.jobId, "image-job");
-          return { status: "failed", diagnostic: { message: "The provider timed out." } };
+          return { status: "failed", diagnostic: { code: "generation_timeout", message: "The provider timed out." } };
         default: assert.fail(msg.type);
       }
     },
@@ -637,14 +638,45 @@ test("reference upload previews, removes, and submits an image-only generation",
   const root = panel.shadowRoot;
   const form = root.querySelector("form");
   const picker = form.querySelector(".studio-reference");
+  const native = picker.querySelector('input[type="file"]');
+  const select = picker.querySelector(".studio-reference-drop");
+  assert.ok(native.hidden);
+  assert.equal(select.type, "button");
+  assert.equal(select.getAttribute("aria-label"), "選擇圖片");
+  for (const file of ["panel.css", "studio.css"]) {
+    const style = document.createElement("style");
+    style.textContent = await readFile(new URL(file, assets), "utf8");
+    root.append(style);
+  }
+  const dropStyle = window.getComputedStyle(select);
+  assert.equal(dropStyle.flexWrap, "wrap");
+  assert.equal(dropStyle.minHeight, "44px");
+  assert.equal(dropStyle.gap, "12px");
+  assert.equal(dropStyle.width, "100%");
+  const activatePicker = t.mock.method(native, "click", () => {});
+  select.focus();
+  assert.equal(root.activeElement, select);
+  select.click();
+  assert.equal(activatePicker.mock.callCount(), 1);
+
   const drop = file => picker.ondrop({preventDefault() {}, dataTransfer: {files: [file]}});
+  let overPrevented = false;
+  picker.ondragover({preventDefault() { overPrevented = true; }, dataTransfer: {types: ["Files"]}});
+  assert.ok(overPrevented);
+  assert.ok(picker.classList.contains("studio-drop-active"));
   const invalid = new window.File(["x"], "malformed.svg", {type: "image/svg+xml"});
   const valid = new window.File(["bytes"], "reference.jpg", {type: "image/jpeg"});
   drop(invalid);
-  assert.match(picker.querySelector("[role=alert]").textContent, /JPEG, PNG or WebP/);
-  drop(valid);
+  assert.ok(!picker.classList.contains("studio-drop-active"));
+  assert.match(picker.querySelector("[role=alert]").textContent, /JPEG、PNG 或 WebP/);
+  Object.defineProperty(native, "files", { value: [valid] });
+  native.onchange();
+  assert.equal(select.getAttribute("aria-label"), "更換圖片");
+  assert.equal(picker.querySelector("[role=status]").textContent, "已選擇參考圖。");
   assert.equal(picker.querySelector("img").getAttribute("src"), "blob:reference-test");
-  button(picker, "Remove").click();
+  button(picker, "移除").click();
+  assert.equal(root.activeElement, select);
+  assert.equal(select.getAttribute("aria-label"), "選擇圖片");
   assert.ok(picker.querySelector(".studio-reference-preview").hidden);
   assert.deepEqual(revoked, ["blob:reference-test"]);
   drop(valid);
@@ -655,7 +687,7 @@ test("reference upload previews, removes, and submits an image-only generation",
   assert.deepEqual(uploads[0].request, {title:"Reference",brief:"",scope:["light.kitchen"],locale:"zh-Hant"});
   assert.equal(uploads[0].file.name,"reference.jpg");
   assert.deepEqual(revoked, ["blob:reference-test","blob:reference-test"]);
-  assert.match(root.querySelector(".studio-notice").textContent, /Choose the reference again/);
+  assert.match(root.querySelector(".studio-notice").textContent, /請重新選擇參考圖/);
 });
 test("water and utility meters update together and signed flow changes direction", () => {
   const host = document.createElement("section");

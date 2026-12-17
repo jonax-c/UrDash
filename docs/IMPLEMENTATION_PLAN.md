@@ -807,3 +807,13 @@ Chi 在客廳燈光開啟後看到亮線貼住圖示、狀態字與切換器。�
 18123 沿用原 OpenAI 設定，用 Reference 007 完成兩次真實生成。純圖片發布為 `8b65b641`，13.81 秒，產生深色漸層、琥珀主色、玻璃卡面與兩個核准的燈光控制。同專案加入文字指定今日用電長條圖後發布為 `57db8903`，10.78 秒。新版有 7 項即時值、2 個控制，Recorder 圖表 19 桶中有 9 桶實測值。API 驗證了匿名上傳拒絕和發布讀取，DOM 以真實快照驗證了預覽及發布在 1280／390 px 的主題、圖表和控制。**與 Reference 007 的並排視覺判定待監督者。** [純圖證據](../.cache/reference-upload-review/image-only.json) · [圖加文字證據](../.cache/reference-upload-review/evidence.json) · [DOM 核對](../.cache/reference-upload-review/verify.log) · [擷取清單](../.cache/reference-upload-review/capture-plan.json)
 
 `make check` 通過，Python 114/114、DOM 56/56、lint、封包及 HA 整合通過。Reference 001–008 的 20 組版面符合既有基線。十個提示案、五張天氣卡、五個短提示案的原 Lovelace 設定及發布 revision 複核通過。新版部署重啟後 PID 37885，40 個既有專案的草稿與發布指向一致。M3 未簽收及延後清單保留。[測試](../.cache/reference-upload-review/check.log) · [部署](../.cache/reference-upload-review/deploy.log) · [八案比對](../.cache/reference-upload-review/reference-regression.json) · [既有十案](../.cache/reference-upload-regression-prompts/verify.log) · [五張天氣卡](../.cache/reference-upload-regression-weather/verify.log) · [五個短提示](../.cache/reference-upload-regression-short/verify.log)
+
+## 繁中工作區與參考圖複驗
+
+UrDash 工作區的專案庫、實體核准、生成進度、預覽工具、修訂、發布與分享使用繁體中文。整合選項透過 Home Assistant 載入繁中表單。參考圖上傳以可鍵盤操作的「選擇圖片」按鈕搭配拖放，顯示格式、容量、縮圖、移除和重新選圖的狀態。移除後焦點回到選檔按鈕。公開儀表板內容維持修訂自身的語言。[規格](urdash-v3-spec.md#2-user-workflow)
+
+18123 上的 Reference 007 複驗專案已分享給 `urdash-prompt-review`。該帳號可看到發布修訂 `57db8903` 與 7 項即時讀值，私有修訂仍回傳 `forbidden`。部署以新封包重啟（PID `66246`），41 個專案的草稿、發布指向及檢視權限均核對一致，原 OpenAI provider 設定保留。HA 的翻譯 API 已回傳「OpenAI API 金鑰」與「測試連線」。[分享與翻譯](../.cache/studio-zh-review/sharing.json) · [部署](../.cache/studio-zh-review/deploy.log) · [工作區 DOM](../.cache/studio-zh-review/workspace.log)
+
+以實際快照檢查 1280／390 px 的控件。Reference 007 預覽／發布的開關共 8 組狀態通過 CSS 間距斷言，複合外框保留 16 px 內距，文字組與切換器橫向留 12 px，換行留 8 px，切換目標為 52 × 44 px。五個短提示另通過這兩種寬度的 20 組開關狀態與滑桿、選單、按鈕檢查。開關狀態以 DOM 模擬。監督者可用擷取清單對照實際像素、拖放區外觀及原圖 007。[Reference 007 間距](../.cache/studio-zh-review/reference-controls.log) · [短提示間距](../.cache/studio-zh-regression-short/evidence.json) · [擷取清單](../.cache/studio-zh-review/capture-plan.json)
+
+`make check` 全過，Python 114/114、DOM 56/56、lint、封包與 HA 整合通過。八案 20 組版面符合基線，天氣五案、提示十案與短提示五案的原 Lovelace 發布版通過 API／DOM 複查。僅補入兩個模擬用電／用水感測器當日空白 Recorder 時段，以便重驗圖表。M3 延後驗收仍在案。[測試](../.cache/studio-zh-review/check.log) · [八案比對](../.cache/studio-zh-review/reference-regression.json) · [天氣卡](../.cache/studio-zh-regression-weather/verify.log) · [十個提示](../.cache/studio-zh-regression-prompts/verify.log) · [五個短提示](../.cache/studio-zh-regression-short/verify.log) · [模擬圖表資料](../.cache/studio-zh-review/recorder-fixtures.log)

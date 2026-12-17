@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "設定 UrDash",
+        "description": "UrDash 預設使用本機範例生成器。可在整合選項中設定 OpenAI。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "UrDash 已設定。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "生成服務",
+        "description": "開始生成時，OpenAI 會收到提示、核准的實體能力及選取的草稿內容。API 金鑰留空會沿用這次填入或已儲存的金鑰。端點留空會使用 https://api.openai.com/v1。請輸入該端點支援 Responses 和 Structured Outputs 的模型 ID。切換至本機範例生成器將移除已儲存的金鑰。選擇下一步即可測試或儲存。",
+        "data": {
+          "provider": "服務供應商",
+          "model": "OpenAI 模型 ID",
+          "base_url": "OpenAI API 端點（基礎網址）",
+          "api_key": "OpenAI API 金鑰"
+        }
+      },
+      "review": {
+        "title": "確認生成服務設定",
+        "description": "可測試 OpenAI 連線或儲存此設定。連線測試只會送出小型請求，無儀表板內容或裝置資料。",
+        "menu_options": {
+          "test_connection": "測試連線",
+          "save": "儲存設定",
+          "edit": "編輯設定"
+        }
+      },
+      "test_result": {
+        "title": "連線測試結果",
+        "description": "{result}",
+        "menu_options": {
+          "test_connection": "測試連線",
+          "save": "儲存設定",
+          "edit": "編輯設定"
+        }
+      }
+    },
+    "error": {
+      "invalid_key": "請輸入 OpenAI API 金鑰。",
+      "invalid_model": "請輸入有效的模型 ID。",
+      "invalid_base_url": "請輸入有效的 HTTP 或 HTTPS 基礎網址。省略帳密、查詢字串、片段與尾端的 /responses。"
+    }
+  }
+}

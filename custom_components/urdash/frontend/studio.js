@@ -1,5 +1,37 @@
 import { el } from "./dashboard.js";
 
+const ERRORS = {
+  stale_revision: "專案已有新版本，請重新載入後再試。",
+  forbidden: "此操作需要專案擁有者權限。",
+  not_found: "找不到該專案、修訂或生成工作。",
+  capability_unavailable: "有實體已無法使用。請重新載入並檢查核准範圍。",
+  operation_conflict: "已有生成工作正在進行，請稍後再試。",
+  provider_unavailable: "生成服務無法完成請求。請檢查 UrDash 整合設定後再試。",
+  generation_timeout: "生成逾時，請再試一次。",
+  generation_interrupted: "Home Assistant 重新啟動，請重新生成。",
+  invalid_document: "生成結果未通過驗證。請調整提示後再試。",
+  asset_limit: "此專案的照片已達容量上限。",
+};
+
+const REQUEST_ERRORS = {
+  "Reference upload timed out.": "參考圖上傳逾時，請再試一次。",
+  "Choose a reference image no larger than 8 MiB.": "請選擇不超過 8 MiB 的參考圖。",
+  "Choose an image no larger than 8 MiB.": "請選擇不超過 8 MiB 的圖片。",
+  "Choose a still image of at most 16 megapixels.": "請選擇不超過 1,600 萬像素的靜態圖片。",
+  "Choose a valid JPEG, PNG, or WebP image.": "請選擇有效的 JPEG、PNG 或 WebP 圖片。",
+  "The reference has too much detail. Choose a smaller image.": "參考圖細節過多，請改用較小的圖片。",
+  "Configure an image-capable OpenAI model in UrDash integration settings.": "請在 UrDash 整合設定中選擇支援圖片的模型。",
+  "Reload the project before generating again.": ERRORS.stale_revision,
+  "Refresh the entity list.": ERRORS.capability_unavailable,
+};
+
+export function studioError(problem, fallback) {
+  const message = problem?.message;
+  if (Object.hasOwn(ERRORS, problem?.code)) return ERRORS[problem.code];
+  if (Object.hasOwn(REQUEST_ERRORS, message)) return REQUEST_ERRORS[message];
+  return message && /[\p{Script=Han}]/u.test(message) ? message : fallback;
+}
+
 export function studioElement(tag, className, text) {
   const element = el(tag, text);
   element.className = className;
@@ -16,13 +48,13 @@ export function studioHeader(panel) {
   const bar = studioElement("header", "studio-bar");
   const home = panel.button("UrDash", () => panel.home());
   home.className = "studio-brand";
-  home.setAttribute("aria-label", "UrDash projects");
+  home.setAttribute("aria-label", "UrDash 專案");
   const mark = studioElement("span", "studio-mark");
   mark.setAttribute("aria-hidden", "true");
   home.prepend(mark);
   bar.append(home);
   if (panel.ha?.user?.is_admin) {
-    const settings = studioLink("Integration settings", "/config/integrations/dashboard");
+    const settings = studioLink("整合設定", "/config/integrations/dashboard");
     settings.classList.add("studio-settings");
     bar.append(settings);
   }
@@ -41,39 +73,22 @@ export function studioHeading(title, copy, className = "studio-page-heading") {
 }
 
 const EXAMPLES = [
-  {
-    name: "Living room",
-    prompt: "A calm living room dashboard with a clock, lighting controls and current temperature.",
-    zhName: "客廳",
-    zhPrompt: "做一個沉靜的客廳儀表板，顯示時鐘、室溫與燈光控制。",
-  },
-  {
-    name: "Energy",
-    prompt: "An energy dashboard that shows today's usage, solar generation and battery level.",
-    zhName: "能源",
-    zhPrompt: "做一個能源儀表板，呈現今日用電、太陽能發電與電池電量。",
-  },
-  {
-    name: "Weather",
-    prompt: "A weather card showing current conditions, humidity and a three-day forecast.",
-    zhName: "天氣",
-    zhPrompt: "做一張天氣卡，顯示目前天氣、濕度與三日預報。",
-  },
+  ["客廳", "做一個沉靜的客廳儀表板，顯示時鐘、室溫與燈光控制。"],
+  ["能源", "做一個能源儀表板，呈現今日用電、太陽能發電與電池電量。"],
+  ["天氣", "做一張天氣卡，顯示目前天氣、濕度與三日預報。"],
 ];
 
-export function promptExamples(title, brief, language) {
+export function promptExamples(title, brief) {
   const group = studioElement("div", "studio-examples");
   group.setAttribute("role", "group");
-  group.setAttribute("aria-label", "Example prompts");
-  group.append(studioElement("span", "studio-caption", "Try an example"));
-  const zh = /^zh[-_](?:Hant|TW|HK)\b/i.test(language || "");
-  for (const example of EXAMPLES) {
-    const name = zh ? example.zhName : example.name;
+  group.setAttribute("aria-label", "提示範例");
+  group.append(studioElement("span", "studio-caption", "套用範例"));
+  for (const [name, prompt] of EXAMPLES) {
     const button = studioElement("button", "studio-example", name);
     button.type = "button";
     button.onclick = () => {
       if (!title.value.trim()) title.value = name;
-      brief.value = zh ? example.zhPrompt : example.prompt;
+      brief.value = prompt;
       brief.focus();
       brief.setSelectionRange(brief.value.length, brief.value.length);
     };
@@ -84,21 +99,21 @@ export function promptExamples(title, brief, language) {
 
 export function projectLibrary(panel, projects) {
   const library = studioElement("section", "studio-surface studio-library");
-  const heading = el("h2", "Projects");
+  const heading = el("h2", "專案");
   heading.id = "studio-projects-heading";
   library.setAttribute("aria-labelledby", heading.id);
   library.append(heading);
   if (!projects.length) {
-    const empty = studioElement("p", "studio-empty", "Your projects will appear here. Create one to save a draft and come back to it later.");
+    const empty = studioElement("p", "studio-empty", "建立專案後，草稿會保存在這裡，方便稍後繼續編輯。");
     library.append(empty);
     return library;
   }
   const filter = studioElement("input", "studio-project-search");
   filter.type = "search";
-  filter.placeholder = "Search projects";
-  filter.setAttribute("aria-label", "Search projects");
+  filter.placeholder = "搜尋專案";
+  filter.setAttribute("aria-label", "搜尋專案");
   const list = studioElement("ul", "studio-projects");
-  const noResults = studioElement("p", "studio-empty", "No projects match your search.");
+  const noResults = studioElement("p", "studio-empty", "沒有符合的專案。");
   noResults.setAttribute("role", "status");
   noResults.hidden = true;
   const entries = [...projects].reverse();
@@ -108,13 +123,13 @@ export function projectLibrary(panel, projects) {
       ? panel.button(project.title, () => panel.edit(project.id))
       : studioLink(project.title, "/urdash/" + project.id);
     name.className = "studio-project-name";
-    const state = project.published ? "Published" : project.draft ? "Draft" : "Ready to generate";
+    const state = project.published ? "已發布" : project.draft ? "草稿" : "待生成";
     const badge = studioElement("span", "studio-project-state", state);
     badge.dataset.state = project.published ? "published" : "draft";
     item.append(name, badge);
     if (project.owner && project.published) {
-      const preview = studioLink("Open dashboard", "/urdash/" + project.id);
-      preview.setAttribute("aria-label", "Open published dashboard: " + project.title);
+      const preview = studioLink("開啟儀表板", "/urdash/" + project.id);
+      preview.setAttribute("aria-label", "開啟已發布的儀表板：" + project.title);
       item.append(preview);
     }
     list.append(item);

@@ -1,6 +1,7 @@
+import { translated } from "./dashboard-language.js";
 import { Dashboard, el } from "./dashboard.js";
 import { field, operationId, projectTools, referencePicker, scopePicker, transferImport } from "./editor.js";
-import { projectLibrary, promptExamples, studioElement, studioHeader, studioHeading, studioLink, studioProgress } from "./studio.js";
+import { projectLibrary, promptExamples, studioElement, studioError, studioHeader, studioHeading, studioLink, studioProgress } from "./studio.js";
 
 const contract = fetch(new URL("./contract.json", import.meta.url)).then(
   (response) => response.json(),
@@ -57,11 +58,11 @@ export class UrDashPanel extends HTMLElement {
       try {
         await fn();
       } catch (err) {
-        this.status(err.message || "Connection lost. Reload to refresh.", "error");
+        this.status(studioError(err, "連線中斷，請重新載入。"), "error");
         if (err.code === "stale_revision" && this.editing) {
           this.notice.append(
             " ",
-            this.button("Reload project", () => this.edit(this.editing)),
+            this.button("重新載入專案", () => this.edit(this.editing)),
           );
         }
       } finally {
@@ -77,6 +78,7 @@ export class UrDashPanel extends HTMLElement {
     css.rel = "stylesheet";
     css.href = new URL("./panel.css", import.meta.url);
     this.main = el("main");
+    this.main.lang = "zh-Hant";
     this.notice = el("div");
     this.notice.setAttribute("role", "status");
     this.toggleAttribute("data-urdash-studio", Boolean(page));
@@ -106,20 +108,20 @@ export class UrDashPanel extends HTMLElement {
   async openPublished(pid) {
     try {
       if (pid) {
-        this.frame("Published dashboard");
+        this.frame("已發布的儀表板");
         await this.watch(pid, false);
       } else await this.home(false);
     } catch (e) {
-      this.status(e.message || "Unable to open dashboard.");
+      this.status(studioError(e, "無法開啟儀表板。"));
     }
   }
   async home(focus = true) {
-    const epoch = this.frame("Build a Home Assistant dashboard", {
+    const epoch = this.frame("打造你的智慧家庭儀表板", {
       page: "library",
-      description: "Describe your dashboard, choose the Home Assistant entities it can use, and preview before publishing.",
+      description: "描述想要的儀表板，選擇可使用的 Home Assistant 實體，再預覽並發布。",
     });
     if (focus) this.focusHeading();
-    const loading = studioProgress("Loading your workspace", "Getting projects and available entities from Home Assistant.");
+    const loading = studioProgress("正在載入工作區", "正在從 Home Assistant 取得專案和可用實體。");
     this.main.append(loading.panel);
     let projects, catalog;
     try {
@@ -130,28 +132,28 @@ export class UrDashPanel extends HTMLElement {
     } catch (error) {
       if (this.epoch !== epoch) return;
       loading.panel.remove();
-      this.status(error.message || "Could not load your workspace.", "error");
-      this.notice.append(" ", this.button("Try again", () => this.home()));
+      this.status(studioError(error, "無法載入工作區。"), "error");
+      this.notice.append(" ", this.button("再試一次", () => this.home()));
       return;
     }
     if (this.epoch !== epoch) return;
     const layout = studioElement("div", "studio-home-grid");
     const form = studioElement("form", "studio-surface studio-composer");
-    form.append(el("h2", "New project"));
-    const title = field(form, "Project name");
-    const brief = field(form, "Describe your dashboard", "textarea");
+    form.append(el("h2", "新增專案"));
+    const title = field(form, "專案名稱");
+    const brief = field(form, "描述你的儀表板", "textarea");
     title.required = true;
-    title.placeholder = "Kitchen";
-    brief.placeholder = "Show kitchen temperature and give me a quick way to dim the lights.";
+    title.placeholder = "廚房";
+    brief.placeholder = "例如：顯示廚房溫度，並提供燈光調光。";
     title.maxLength = 160;
     brief.maxLength = 4000;
     brief.rows = 4;
-    form.append(promptExamples(title, brief, this.ha.locale?.language));
+    form.append(promptExamples(title, brief));
     const image = referencePicker(form);
     this.releaseReference = image.clear;
     const chosen = scopePicker(form, catalog);
     const actions = studioElement("div", "studio-actions");
-    const create = studioElement("button", "primary", "Create and generate");
+    const create = studioElement("button", "primary", "建立並生成");
     create.type = "submit";
     const problem = studioElement("p", "studio-form-error");
     problem.setAttribute("role", "alert");
@@ -161,10 +163,10 @@ export class UrDashPanel extends HTMLElement {
       event.preventDefault();
       if (!title.value.trim() || (!brief.value.trim() && !image.file) || !chosen.size) {
         problem.textContent = !title.value.trim()
-          ? "Enter a project name."
+          ? "請輸入專案名稱。"
           : !brief.value.trim() && !image.file
-            ? "Describe your dashboard or choose a reference image."
-            : "Approve at least one entity to continue.";
+            ? "請描述想要的儀表板，或選擇一張參考圖。"
+            : "請至少核准一個實體。";
         return;
       }
       problem.textContent = "";
@@ -177,7 +179,7 @@ export class UrDashPanel extends HTMLElement {
           : await this.ws("projects/create", fields);
         if (epoch === this.epoch) await this.generate(p.projectId, p.version, {}, p.jobId);
       } catch (e) {
-        if (epoch === this.epoch) problem.textContent = e.message || "Could not create the project.";
+        if (epoch === this.epoch) problem.textContent = studioError(e, "無法建立專案。");
       } finally {
         create.disabled = false;
       }
@@ -192,22 +194,21 @@ export class UrDashPanel extends HTMLElement {
   }
   async startReference(fields, file) {
     const body = new FormData();
-    const language = this.ha.locale?.language ?? "";
-    const locale = /^zh[-_](?:Hant|TW|HK)\b/i.test(language) ? "zh-Hant" : undefined;
-    body.append("request", JSON.stringify({ ...fields, ...(locale && { locale }) }));
+    const locale = fields.brief?.trim() ? {} : { locale: "zh-Hant" };
+    body.append("request", JSON.stringify({ ...fields, ...locale }));
     body.append("image", file);
     const result = await this.ha.fetchWithAuth("/api/urdash/reference-generation", { method: "POST", body });
     const data = await result.json();
-    if (!result.ok) throw new Error(data.message || "Could not start generation from the reference.");
+    if (!result.ok) throw new Error(studioError(data, "無法開始參考圖生成。"));
     return data;
   }
   async generate(pid, version, refinement = {}, existingJob) {
-    const title = refinement.baseRevisionId ? "Refining your draft" : "Generating your dashboard";
+    const title = refinement.baseRevisionId ? "正在修訂草稿" : "正在生成儀表板";
     const epoch = this.frame(title, { page: "generate" });
     this.focusHeading();
-    const work = studioProgress("Starting generation", existingJob
-      ? "Analyzing the reference and preparing a dashboard from approved entities."
-      : "Preparing the brief and approved entities.");
+    const work = studioProgress("準備生成", existingJob
+      ? "正在分析參考圖，並以核准的實體規劃儀表板。"
+      : "正在準備提示與核准的實體。");
     this.main.append(work.panel);
     let jobId = existingJob;
     const issue = async (message, failed) => {
@@ -215,11 +216,11 @@ export class UrDashPanel extends HTMLElement {
       await this.edit(pid);
       if (this.editing !== pid) return;
       this.status(
-        failed && existingJob ? message + " Choose the reference again to retry." : message,
+        failed && existingJob ? message + "請重新選擇參考圖再試一次。" : message,
         failed ? "error" : "info",
       );
       if (failed && !existingJob)
-        this.notice.append(" ", this.button("Retry generation", async () => {
+        this.notice.append(" ", this.button("重新生成", async () => {
           const project = await this.ws("projects/get", { projectId: pid });
           await this.generate(pid, project.version, refinement);
         }));
@@ -231,16 +232,16 @@ export class UrDashPanel extends HTMLElement {
         ...refinement,
       }));
     } catch (error) {
-      await issue(error.message || "Could not start generation.", true);
+      await issue(studioError(error, "無法開始生成。"), true);
       return;
     }
     if (epoch !== this.epoch) return;
     let cancelling = false;
-    const cancel = this.button("Cancel", async () => {
+    const cancel = this.button("取消", async () => {
       await this.ws("generation/cancel", { projectId: pid, jobId });
       cancelling = true;
-      work.heading.textContent = "Canceling generation";
-      work.description.textContent = "Returning to the project when generation stops.";
+      work.heading.textContent = "正在取消生成";
+      work.description.textContent = "生成停止後將返回專案。";
     });
     work.panel.append(cancel);
     while (epoch === this.epoch) {
@@ -249,7 +250,7 @@ export class UrDashPanel extends HTMLElement {
         job = await this.ws("generation/status", { projectId: pid, jobId });
       } catch {
         if (epoch !== this.epoch) return;
-        const reconnecting = "Connection interrupted. Waiting for an update on this generation.";
+        const reconnecting = "連線中斷，正在等待生成狀態更新。";
         if (work.description.textContent !== reconnecting) work.description.textContent = reconnecting;
         await new Promise((resolve) => setTimeout(resolve, 1500));
         continue;
@@ -260,24 +261,24 @@ export class UrDashPanel extends HTMLElement {
         return;
       }
       if (job.status === "failed" || job.status === "canceled") {
-        await issue(job.diagnostic?.message || (job.status === "failed" ? "Generation failed." : "Generation canceled."), job.status === "failed");
+        await issue(studioError(job.diagnostic, job.status === "failed" ? "生成失敗。" : "已取消生成。"), job.status === "failed");
         return;
       }
       const message = job.status === "queued"
-        ? "Waiting for the generation service."
-        : existingJob ? "Analyzing the reference and building a layout from approved entities."
-          : "Building the layout and checking its bindings. Your preview will open when it’s ready.";
+        ? "正在等待生成服務。"
+        : existingJob ? "正在分析參考圖並為核准的實體排版。"
+          : "正在排版並檢查資料綁定，完成後會開啟預覽。";
       if (!cancelling && work.description.textContent !== message) {
-        work.heading.textContent = job.status === "queued" ? "In queue" : "Building the preview";
+        work.heading.textContent = job.status === "queued" ? "排隊中" : "正在建立預覽";
         work.description.textContent = message;
       }
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
   }
   async edit(pid) {
-    const epoch = this.frame("Opening project", { page: "editor" });
+    const epoch = this.frame("正在開啟專案", { page: "editor" });
     this.editing = pid;
-    const loading = studioProgress("Loading project", "Getting the draft and publication details from Home Assistant.");
+    const loading = studioProgress("正在載入專案", "正在從 Home Assistant 取得草稿與發布資訊。");
     this.main.append(loading.panel);
     let p;
     try {
@@ -285,18 +286,18 @@ export class UrDashPanel extends HTMLElement {
     } catch (error) {
       if (epoch !== this.epoch) return;
       loading.panel.remove();
-      this.status(error.message || "Could not open the project.", "error");
-      this.notice.append(" ", this.button("Try again", () => this.edit(pid)));
+      this.status(studioError(error, "無法開啟專案。"), "error");
+      this.notice.append(" ", this.button("再試一次", () => this.edit(pid)));
       return;
     }
     if (epoch !== this.epoch) return;
     this.pageHeading.querySelector("h1").textContent = p.title;
     this.focusHeading();
     const tools = studioElement("div", "studio-actions studio-project-actions");
-    tools.append(this.button("Projects", () => this.home()));
+    tools.append(this.button("專案", () => this.home()));
     if (p.draft) {
       const op = operationId();
-      tools.append(this.button("Publish revision", async () => {
+      tools.append(this.button("發布此修訂", async () => {
         await this.ws("publication/publish", {
           projectId: pid,
           expectedVersion: p.version,
@@ -304,69 +305,69 @@ export class UrDashPanel extends HTMLElement {
           operationId: op,
         });
         await this.edit(pid);
-        this.status("Dashboard published.", "success");
+        this.status("已發布儀表板。", "success");
       }, true));
     }
-    if (p.published) tools.append(studioLink("Open published dashboard", "/urdash/" + pid));
+    if (p.published) tools.append(studioLink("開啟已發布的儀表板", "/urdash/" + pid));
     this.pageHeading.append(tools);
 
     const layout = studioElement("div", "studio-editor-grid");
     const preview = studioElement("section", "studio-surface studio-preview");
     const bar = studioElement("div", "studio-preview-heading");
-    const title = el("h2", "Preview");
+    const title = el("h2", "預覽");
     title.id = "studio-preview-heading";
     preview.setAttribute("aria-labelledby", title.id);
     bar.append(title);
     if (p.draft) {
-      bar.append(studioElement("span", "studio-preview-mode", "Simulated controls"));
+      bar.append(studioElement("span", "studio-preview-mode", "模擬控制"));
       preview.append(bar);
       for (const warning of p.diagnostics ?? [])
         preview.append(studioElement("p", "studio-warning", warning.message || warning));
     } else {
       const empty = studioElement("div", "studio-preview-empty");
-      empty.append(el("h3", "No draft yet"),
-        el("p", "Generate a draft from a prompt or reference. You can try its controls before publishing."));
-      if (p.brief?.trim()) empty.append(this.button("Generate again", () => this.generate(pid, p.version), true));
+      empty.append(el("h3", "尚無草稿"),
+        el("p", "使用文字提示或參考圖生成草稿，發布前可以試用控制項。"));
+      if (p.brief?.trim()) empty.append(this.button("再次生成", () => this.generate(pid, p.version), true));
       preview.append(bar, empty);
     }
 
     const inspector = studioElement("aside", "studio-inspector");
-    inspector.setAttribute("aria-label", "Project tools");
+    inspector.setAttribute("aria-label", "專案工具");
     inspector.tabIndex = -1;
-    const jump = this.button("Project tools", () => inspector.focus());
+    const jump = this.button("專案工具", () => inspector.focus());
     jump.className = "studio-jump-tools";
     tools.append(jump);
-    const inspectorLoading = studioElement("p", "studio-surface", "Loading project tools…");
+    const inspectorLoading = studioElement("p", "studio-surface", "正在載入專案工具…");
     inspectorLoading.setAttribute("role", "status");
     inspector.append(inspectorLoading);
     layout.append(preview, inspector);
     loading.panel.replaceWith(layout);
     const sharing = studioElement("details", "studio-tool");
-    sharing.append(el("summary", "Share with viewers"));
-    const users = field(sharing, "Viewer Home Assistant user IDs (comma-separated)");
+    sharing.append(el("summary", "分享給檢視者"));
+    const users = field(sharing, "檢視者的 Home Assistant 使用者 ID（以逗號分隔）");
     users.value = (p.viewers ?? []).join(", ");
-    sharing.append(this.button("Save viewers", async () => {
+    sharing.append(this.button("儲存檢視權限", async () => {
       await this.ws("projects/share", {
         projectId: pid, expectedVersion: p.version,
         viewers: users.value.split(",").map((value) => value.trim()).filter(Boolean),
       });
       await this.edit(pid);
-      this.status("Viewer access updated.", "success");
+      this.status("已更新檢視權限。", "success");
     }));
     const toolLoad = projectTools(this, p, inspector).then(() => {
       if (epoch !== this.epoch) return;
       inspector.append(sharing);
-      if (p.draft && p.brief?.trim()) inspector.append(this.button("Generate again", () => this.generate(pid, p.version)));
+      if (p.draft && p.brief?.trim()) inspector.append(this.button("再次生成", () => this.generate(pid, p.version)));
     }).catch((error) => {
       if (epoch !== this.epoch) return;
-      inspector.append(sharing, studioElement("p", "studio-warning", error.message || "Could not load project tools."),
-        this.button("Reload project", () => this.edit(pid)));
+      inspector.append(sharing, studioElement("p", "studio-warning", studioError(error, "無法載入專案工具。")),
+        this.button("重新載入專案", () => this.edit(pid)));
     }).finally(() => inspectorLoading.remove());
     const previewLoad = p.draft && this.watch(pid, true, preview).catch((error) => {
       if (epoch !== this.epoch) return;
       preview.querySelector(".viewport")?.remove();
-      preview.append(studioElement("p", "studio-warning", error.message || "Could not load the preview."),
-        this.button("Reload project", () => this.edit(pid)));
+      preview.append(studioElement("p", "studio-warning", studioError(error, "無法載入預覽。")),
+        this.button("重新載入專案", () => this.edit(pid)));
     });
     await Promise.all([previewLoad, toolLoad]);
   }
@@ -381,12 +382,12 @@ export class UrDashPanel extends HTMLElement {
     if (preview) {
       const tools = studioElement("div", "studio-preview-sizes");
       tools.setAttribute("role", "group");
-      tools.setAttribute("aria-label", "Preview width");
+      tools.setAttribute("aria-label", "預覽寬度");
       for (const [name, width] of [
-        ["Fit", null],
-        ["Phone", 390],
-        ["Tablet", 768],
-        ["Desktop", 1152],
+        ["符合容器", null],
+        ["手機", 390],
+        ["平板", 768],
+        ["桌面", 1152],
       ]) {
         const button = el("button", name);
         button.type = "button";
@@ -401,7 +402,7 @@ export class UrDashPanel extends HTMLElement {
       }
       container.append(tools);
       viewport.setAttribute("aria-busy", "true");
-      host.append(studioElement("p", "studio-preview-placeholder", "Loading preview…"));
+      host.append(studioElement("p", "studio-preview-placeholder", "正在載入預覽…"));
     }
     viewport.append(host);
     container.append(viewport);
@@ -413,7 +414,7 @@ export class UrDashPanel extends HTMLElement {
         try {
           if (risk === "confirm") {
             const request = await this.ws("actions/prepare", command);
-            if (!globalThis.confirm(`Start ${request.device}?`))
+            if (!globalThis.confirm(`要啟動「${request.device}」嗎？`))
               return { status: "canceled" };
             command.confirmation = request.confirmation;
           }
@@ -423,7 +424,9 @@ export class UrDashPanel extends HTMLElement {
           throw e;
         }
       },
-      (message) => this.status(message),
+      (message) => this.status(translated("zh-Hant", message)
+        .replace(/^Simulated · /, "模擬 · ")
+        .replace(" · Live use requires confirmation", " · 正式操作時須確認")),
       preview,
       this.ha.locale?.language,
       (revisionId, bindingId) =>
@@ -443,7 +446,7 @@ export class UrDashPanel extends HTMLElement {
           `/api/urdash/images/${pid}/${assetId}?${query}`,
           { signal },
         );
-        if (!result.ok) throw new Error("Image unavailable.");
+        if (!result.ok) throw new Error("無法取得圖片。");
         return result.blob();
       },
       (revisionId, bindingId) =>
@@ -471,7 +474,7 @@ export class UrDashPanel extends HTMLElement {
     const connection = this.ha.connection;
     const offline = () => {
       view.clear();
-      this.status("Connection lost. Waiting for a fresh dashboard snapshot.");
+      this.status("連線中斷，正在等待儀表板重新載入。");
     };
     connection.addEventListener("disconnected", offline);
     this.removeDisconnectListener = () =>
@@ -482,7 +485,7 @@ export class UrDashPanel extends HTMLElement {
         if (event.kind === "closed") {
           view.dispose();
           viewport.removeAttribute("aria-busy");
-          this.status("Dashboard unavailable.", "error");
+          this.status("無法開啟儀表板。", "error");
           return;
         }
         if (event.kind === "snapshot" && !view.revision) {

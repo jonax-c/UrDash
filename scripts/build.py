@@ -64,6 +64,7 @@ def build():
             "frontend/panel.css",
             "frontend/contract.json",
             "translations/en.json",
+            "translations/zh-Hant.json",
         ):
             assert "custom_components/urdash/" + name in archive.namelist()
     return output

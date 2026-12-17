@@ -61,7 +61,12 @@ and desktop preview widths, with simulated controls labeled in the preview.
 Project tools include refinement, history, approval, sharing, and a Home
 Assistant integration settings link for administrators. At narrow widths the
 workspace stacks and can jump to project tools by keyboard. The workspace
-style does not apply to a published dashboard or its Lovelace card.
+style does not apply to a published dashboard or its Lovelace card. The UrDash
+workspace uses Traditional Chinese for navigation, forms, progress, and system
+feedback. Reference-only generation from the workspace defaults to Traditional
+Chinese when the author provides no prompt language. Saved dashboard labels and
+live entity names retain their own language. Home Assistant integration forms
+follow the Home Assistant language selection.
 
 **Example.** A kitchen tablet shows the room temperature beside a lighting panel. On a phone,
 the same dashboard stacks those sections with the main light switch near the top. A dimmable
@@ -156,7 +161,10 @@ rendering. Apply unavailable or denied states before evaluating any visual rule.
 ### Reference image input
 
 The workspace accepts one optional still JPEG, PNG or WebP reference by selecting
-or dropping a file. The creator can preview and remove it. A reference can be
+or dropping a file into the workspace's upload surface. A keyboard-accessible
+button opens the file chooser. The creator can replace the image or remove it
+and return focus to the picker. Announce errors and selection changes and wrap
+the upload controls at narrow widths. A reference can be
 used without a text brief or with additional instructions. The HTTP upload
 requires an authenticated user, checks ownership for existing projects and
 enforces the same approved-entity scope as ordinary generation. Reject input
