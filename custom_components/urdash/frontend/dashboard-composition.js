@@ -126,15 +126,16 @@ function playerCard(roles, nodes, render, translate, {read, bind, icons}) {
   return card;
 }
 
-export function renderComposition(view, render, translate, {read, bind, layered, icons} = {}) {
-  const {heroId, featureId, statusIds, layout, openingIds = [], mediaGroups = [], controlGroups = []} = view.composition;
+export function renderComposition(view, render, translate, {read, bind, layered, icons, reference} = {}) {
+  const {heroId, featureId, statusIds, layout, openingIds = [], roomIds = [], mediaGroups = [], controlGroups = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
   title.textContent = view.title;
   hero.append(title);
 
   const chips = el("div", "composition-statuses");
-  const primary = [], readings = [], controls = [], details = [], contacts = [];
+  const compact = reference?.arrangement === "bands";
+  const primary = [], readings = [], controls = [], details = [], contacts = [], rooms = [];
   const nodes = new Map(view.root.children.map(node => [node.id, node]));
   const playerIds = new Set(mediaGroups.flatMap(group => Object.values(group)));
   const players = mediaGroups.map(group => playerCard(group, nodes, render, translate, {read, bind, icons}));
@@ -151,7 +152,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       }
       continue;
     }
-    const status = !(layered && layout === "trends") && statusIds.includes(node.id);
+    const status = !compact && !(layered && layout === "trends") && statusIds.includes(node.id);
     const item = el("div", "composition-item");
     item.dataset.cardId = node.id;
     item.dataset.part = node.id === heroId ? "hero"
@@ -163,9 +164,28 @@ export function renderComposition(view, render, translate, {read, bind, layered,
     if (node.id === heroId) focus = item;
     else if (node.id === featureId) primary.push(item);
     else if (openingIds.includes(node.id)) contacts.push({node, item});
+    else if (compact && roomIds.includes(node.id)) rooms.push(item);
     else if (status) chips.append(item);
     else if (layout && node.type === "details") details.push(item);
     else (CONTROLS.has(node.type) ? controls : readings).push(item);
+  }
+  if (compact) {
+    hero.classList.add("reference-lead");
+    const heading = el("div", "reference-lead-copy");
+    heading.append(title);
+    if (focus) heading.append(focus);
+    hero.append(heading, ...primary);
+    const body = el("div", "dashboard-content reference-bands");
+    for (const [kind, label, cards] of [
+      ["controls", "Favorites", [...controls, ...players]],
+      ["status", "Status", [...readings, ...details]],
+      ["rooms", "Rooms", rooms],
+    ]) {
+      if (cards.length) body.append(region(view, kind, translate(label), cards));
+    }
+    const openings = openingRegion(view, contacts, read, bind, translate);
+    if (openings) body.append(openings);
+    return {hero, body};
   }
   if (layout) {
     const group = (kind, label, items) => items.length ? region(view, kind, translate(label), items) : null;

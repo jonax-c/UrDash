@@ -118,7 +118,7 @@ export class UrDashPanel extends HTMLElement {
   async home(focus = true) {
     const epoch = this.frame("打造你的智慧家庭儀表板", {
       page: "library",
-      description: "描述想要的儀表板，選擇可使用的 Home Assistant 實體，再預覽並發布。",
+      description: "描述你想要的儀表板，核准可用裝置。預覽完成後即可發布。",
     });
     if (focus) this.focusHeading();
     const loading = studioProgress("正在載入工作區", "正在從 Home Assistant 取得專案和可用實體。");

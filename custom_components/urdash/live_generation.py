@@ -1080,6 +1080,7 @@ async def generate(
         "Use requiredSlots whenever supplied and keep the requested clock in the first view. Write view titles and unsupported needs in dashboardLanguage when supplied. "
         "Use sceneDirection when supplied as default art direction, not as a claim that the user requested more devices. "
         "referenceStyle is a visual recipe only. Use only the approved slots and do not copy reference content. "
+        "If referenceStyle.arrangement is bands, prefer one overview with an appropriate short title. Include the requested controls, relevant status readings, and scoped room measurements where available. Avoid duplicate attributes and do not invent room readings. "
         "On dashboardComposition prompts keep related controls and readings together in one polished overview. "
         "Every item explicitly requested by the user belongs in the plan if a scoped slot exists. "
         "Keep a requested alarm switch and camera details when available and use the prepared openContactList slots. "

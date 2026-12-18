@@ -597,3 +597,65 @@ test("named dashboard compositions keep distinct region order and authorized ope
   }
   assert.equal(signatures.size,10);
 });
+
+test("Reference bands apply independent column limits, semantic icon tones, and measured bar colors", async (t) => {
+  const styles = document.createElement("style");
+  styles.textContent = await readFile(new URL("../custom_components/urdash/frontend/panel.css", import.meta.url), "utf8");
+  document.head.append(styles);
+  t.after(() => styles.remove());
+  const barColors = ["#5E9A66", "#C69339", "#C5775A"];
+  const reference = {
+    arrangement:"bands", cardShape:"capsule", typography:"restrained", icons:"disc",
+    corners:"rounded", controlTone:"accent", iconColoring:"roles",
+    controlColumns:3, statusColumns:5, roomColumns:6,
+    glowColors:["#243754", "#392E4C"], iconColors:["#6DAAC5", "#CA6D58"], barColors,
+  };
+  const start = Date.UTC(2026, 0, 1);
+  const points = [2, 7, null, 3, 4, 6, 9].map((value, index) => ({
+    time:new Date(start + index * 3600000).toISOString(),
+    end:new Date(start + (index + 1) * 3600000).toISOString(),
+    value,
+  }));
+  const fixture = mount([
+    {id:"power", type:"chart", label:"今日用電", bindingId:"history", shape:"bars", axisLabels:true},
+    {id:"lights", type:"switch", label:"客廳燈光", bindingId:"lights", actionId:"lights", bundledIcon:"bulb"},
+    {id:"outside", type:"value", label:"天氣", bindingId:"condition", bundledIcon:"cloud"},
+    {id:"inside", type:"value", label:"客廳溫度", bindingId:"temp", bundledIcon:"thermometer"},
+  ], {
+    theme:{accentColor:"#C69339", locale:"zh-Hant", colorScheme:"dark", presentation:{
+      finish:"layered", cardStyle:"glass", cardColor:"#282422", textColor:"#F5F7FF",
+      mutedColor:"#CCD2E6", secondaryColor:"#8596B0", canvas:{type:"solid", color:"#151925"}, reference,
+    }},
+    composition:{layout:"console", featureId:"power", statusIds:["outside"], roomIds:["inside"]},
+    configure:board => { board.fetchHistory = async () => ({status:"ready", points, unit:"kWh"}); },
+    values:{lights:ready(false), condition:ready("晴"), temp:ready(22,"°C")},
+    controls:{lights:{enabled:true}},
+  });
+  fixture.host.classList.add("stage");
+  t.after(fixture.dispose);
+  await pause();
+  const {host,board} = fixture;
+  assert.equal(host.querySelector(".dashboard-scene-frame"), null);
+  assert.equal(host.querySelector(".reference-lead .chart-svg").getAttribute("viewBox").split(" ").at(-1), "105");
+  assert.deepEqual(new Set([...host.querySelectorAll(".chart-bar")].map(bar => bar.style.fill)), new Set(barColors));
+  assert.equal(host.querySelectorAll(".chart-bar").length, 6);
+  assert.ok(host.querySelector(".chart-axis"));
+  assert.equal(host.style.getPropertyValue("--reference-glow-one"), "#243754");
+  assert.equal(host.style.getPropertyValue("--reference-icon-cool-color"), "#6DAAC5");
+  assert.equal(host.querySelectorAll('[data-section="rooms"] [data-card-id="inside"]').length, 1);
+  assert.equal(host.querySelector('[data-section="status"] svg').dataset.icon, "cloud");
+  for (const [width, columns] of [[1280,[3,5,6]], [768,[3,3,3]], [390,[1,2,2]]]) {
+    board.resize(width);
+    assert.deepEqual(["controls","status","rooms"].map(role =>
+      Number(host.style.getPropertyValue("--reference-" + role))), columns);
+    for (const on of [false, true]) {
+      fixture.update({lights:ready(on)});
+      const toggle = host.querySelector('.composition-switch input[role="switch"]');
+      const css = env.getComputedStyle(toggle.parentElement);
+      assert.equal(toggle.checked,on);
+      assert.equal(css.height,"44px");
+      assert.equal(css.width,"52px");
+    }
+  }
+  assert.equal(env.getComputedStyle(host).getPropertyValue("--status-positive"), "#C69339");
+});

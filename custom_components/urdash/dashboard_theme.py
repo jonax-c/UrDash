@@ -10,6 +10,15 @@ CARDS = ("solid", "glass", "pastel")
 REFERENCE_TYPOGRAPHY = ("restrained", "editorial", "display")
 REFERENCE_ICONS = ("outline", "disc")
 REFERENCE_CORNERS = ("tight", "rounded", "soft")
+REFERENCE_TREATMENTS = {
+    "arrangement": ("scene", "bands"),
+    "cardShape": ("tile", "capsule"),
+    "iconColoring": ("uniform", "roles"),
+    "controlTone": ("semantic", "accent"),
+}
+REFERENCE_COLUMNS = ("controlColumns", "statusColumns", "roomColumns")
+REFERENCE_PALETTES = {"glowColors": 2, "barColors": 3, "iconColors": 2}
+
 
 PRESET_FLAGS = (
     "energyBoard",
@@ -217,17 +226,41 @@ def validate_theme(theme):
         )
     if "reference" in style:
         details = style["reference"]
-        record(details, path + ".reference", ("typography", "icons", "corners"))
+        record(
+            details,
+            path + ".reference",
+            ("typography", "icons", "corners"),
+            (*REFERENCE_TREATMENTS, *REFERENCE_COLUMNS, *REFERENCE_PALETTES),
+        )
         for name, valid in (
             ("typography", REFERENCE_TYPOGRAPHY),
             ("icons", REFERENCE_ICONS),
             ("corners", REFERENCE_CORNERS),
+            *REFERENCE_TREATMENTS.items(),
         ):
             require(
-                details[name] in valid,
+                name not in details or details[name] in valid,
                 path + ".reference." + name,
                 "Unknown reference style",
             )
+        for name in REFERENCE_COLUMNS:
+            if name in details:
+                count = details[name]
+                require(
+                    type(count) is int and 1 <= count <= 6,
+                    path + ".reference." + name,
+                    "Expected a desktop column limit from 1 to 6",
+                )
+        for name, size in REFERENCE_PALETTES.items():
+            if name in details:
+                palette = details[name]
+                require(
+                    isinstance(palette, list)
+                    and len(palette) == size
+                    and all(color(value) for value in palette),
+                    path + ".reference." + name,
+                    "Expected a bounded reference palette of hex colors",
+                )
     paint(style["canvas"], path + ".canvas")
     require(
         style["canvas"]["type"] != "translucent",

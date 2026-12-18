@@ -10,7 +10,7 @@ import {
 import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-board.js";
 import { applyLayout } from "./layout.js";
 import { stateText, translated } from "./dashboard-language.js";
-import { applyPresentation, styleGeneratedCard } from "./dashboard-theme.js";
+import { applyPresentation, sizeReferenceBands, styleGeneratedCard } from "./dashboard-theme.js";
 import { renderWeatherCard } from "./weather-card.js";
 import { renderWeatherForecast } from "./weather-layout.js";
 import { appendControl, renderComposition, renderReading, updateRange } from "./dashboard-composition.js";
@@ -234,6 +234,7 @@ export class Dashboard {
         bind: (id, update) => this.bind(id, update),
         layered: this.doc.theme.presentation?.finish === "layered",
         icons: this.contract.bundledIcons,
+        reference: this.doc.theme.presentation?.reference,
       });
       shell.append(hero);
       if (nav.childElementCount > 1) shell.append(nav);
@@ -287,6 +288,7 @@ export class Dashboard {
     this.width = width;
     const device = profile(width, this.contract.breakpoints);
     this.host.dataset.profile = device;
+    sizeReferenceBands(this.host, this.doc?.theme.presentation?.reference, device);
     if (this.shell)
       this.shell.dataset.navigation =
         this.doc?.theme.navigation?.[device] || "bar";
@@ -306,9 +308,12 @@ export class Dashboard {
         const base = el("span");
         base.className = "composition-icon";
         base.setAttribute("aria-hidden", "true");
+        base.dataset.iconCategory = icons[node.bundledIcon].category;
         base.append(icon);
         const switchInfo = element.querySelector(":scope > .composition-switch-info");
-        (switchInfo ?? target).prepend(base);
+        const compactReading = node.type === "value"
+          && this.doc.theme.presentation?.reference?.arrangement === "bands";
+        (switchInfo ?? (compactReading ? element : target)).prepend(base);
       } else target.prepend(icon);
     }
     if (
@@ -559,9 +564,12 @@ export class Dashboard {
       const revision = this.revision;
       let open = true;
       let series, width;
+      const reference = this.doc.theme.presentation?.reference;
+      const compactBars = reference?.arrangement === "bands"
+        && this.doc.views.find(view => view.id === this.view)?.composition?.featureId === node.id;
       const render = (resizeOnly = false) => {
         if (showExtrema && !resizeOnly) showExtrema(series);
-        drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed });
+        drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed, compactBars, barColors: reference?.barColors });
       };
       const annotationObserver = node.annotations?.length || node.darkHours || this.composed
         ? new ResizeObserver(([entry]) => {

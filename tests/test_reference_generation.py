@@ -14,8 +14,10 @@ from homeassistant.components.http import KEY_HASS, KEY_HASS_USER
 from PIL import Image
 
 from custom_components.urdash.contract import Problem, validate
+from custom_components.urdash.dashboard_composition import apply_composition
 from custom_components.urdash.live_generation import generate
 from custom_components.urdash.provider import OpenAIProvider
+from custom_components.urdash.reference_style import analyze_reference
 from custom_components.urdash.reference_upload import (
     IMAGE_BYTES,
     UrDashReferenceGeneration,
@@ -36,6 +38,22 @@ STYLE = {
     "card": "#272322",
     "accent": "#C69339",
     "secondary": "#8596B0",
+    "atmosphere": "glows",
+    "arrangement": "bands",
+    "cardShape": "capsule",
+    "iconColoring": "roles",
+    "controlTone": "accent",
+    "barColoring": "relative",
+    "glowPrimary": "#203C5A",
+    "glowSecondary": "#39304D",
+    "barLow": "#5E9A66",
+    "barMid": "#C69339",
+    "barHigh": "#C5775A",
+    "iconCool": "#6DAAC5",
+    "iconWarm": "#CA6D58",
+    "controlColumns": 3,
+    "statusColumns": 5,
+    "roomColumns": 6,
 }
 CATALOG = {
     "sensor.power": {
@@ -170,6 +188,18 @@ class ReferenceGenerationTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(
                     doc["views"][0]["composition"]["featureId"], "prompt_history"
                 )
+                appearance = doc["theme"]["presentation"]["reference"]
+                self.assertEqual(appearance["arrangement"], "bands")
+                self.assertEqual(appearance["controlTone"], "accent")
+                self.assertEqual(appearance["roomColumns"], 6)
+                self.assertEqual(
+                    appearance["barColors"],
+                    [STYLE[k] for k in ("barLow", "barMid", "barHigh")],
+                )
+                self.assertEqual(
+                    appearance["iconColors"], [STYLE["iconCool"], STYLE["iconWarm"]]
+                )
+                self.assertEqual(len(appearance["glowColors"]), 2)
                 self.assertNotIn("assets", doc)
                 self.assertEqual(
                     {entry["entityId"] for entry in doc["bindings"].values()},
@@ -178,6 +208,29 @@ class ReferenceGenerationTest(unittest.IsolatedAsyncioTestCase):
                 if scheme == "dark":
                     self.assertEqual(doc["theme"]["accentColor"], STYLE["accent"])
                 validate(doc, CATALOG)
+
+    async def test_band_columns_are_bounded_and_room_readings_remain_live(self):
+        provider = SimpleNamespace(
+            describe_reference=AsyncMock(return_value={**STYLE, "roomColumns": 9})
+        )
+        with self.assertRaises(Problem):
+            await analyze_reference(provider, b"jpeg")
+        theme = {"presentation": {"reference": {"arrangement": "bands"}}}
+        readings = [
+            {"id": "energy", "type": "value", "bindingId": "one"},
+            {"id": "inside", "type": "value", "bindingId": "two"},
+        ]
+        bindings = {
+            "one": {"source": "entity", "entityId": "sensor.energy", "field": "value"},
+            "two": {"source": "entity", "entityId": "sensor.inside", "field": "value"},
+        }
+        catalog = {"sensor.energy": {"unit": "kWh"}, "sensor.inside": {"unit": "°C"}}
+        view = {"root": {"type": "grid", "children": readings}}
+        apply_composition(view, theme, bindings, {"heroId": "inside"}, catalog=catalog)
+        self.assertNotIn("heroId", view["composition"])
+        self.assertIn("energy", view["composition"]["statusIds"])
+        self.assertEqual(view["composition"]["roomIds"], ["inside"])
+        self.assertNotIn("inside", view["composition"]["statusIds"])
 
     async def test_upload_rejects_images_and_denied_projects_before_start(self):
         mock_projects = SimpleNamespace(

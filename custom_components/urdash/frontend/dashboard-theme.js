@@ -11,6 +11,13 @@ const TOKENS = {
   glassBlur: "--prompt-glass-blur",
   glassColor: "--prompt-glass-color",
   onAccent: "--prompt-on-accent",
+  glowOne: "--reference-glow-one",
+  glowTwo: "--reference-glow-two",
+  iconCool: "--reference-icon-cool-color",
+  iconWarm: "--reference-icon-warm-color",
+  controls: "--reference-controls",
+  status: "--reference-status",
+  rooms: "--reference-rooms",
 };
 
 function foreground(hex) {
@@ -26,10 +33,13 @@ export function applyPresentation(host, theme) {
   host.toggleAttribute("data-layered-surfaces", style?.finish === "layered");
   for (const [name, dataKey] of [
     ["typography", "referenceTypography"], ["icons", "referenceIcons"], ["corners", "referenceCorners"],
+    ["arrangement", "referenceArrangement"], ["cardShape", "referenceCardShape"],
+    ["iconColoring", "referenceIconColoring"], ["controlTone", "referenceControlTone"],
   ]) {
     if (style?.reference?.[name]) host.dataset[dataKey] = style.reference[name];
     else delete host.dataset[dataKey];
   }
+  host.toggleAttribute("data-reference-glows", Boolean(style?.reference?.glowColors));
   for (const token of Object.values(TOKENS)) host.style.removeProperty(token);
   if (!style) {
     delete host.dataset.cardStyle;
@@ -45,7 +55,19 @@ export function applyPresentation(host, theme) {
     glassColor: background({type: "translucent", color: style.cardColor, alpha}),
     onAccent: foreground(theme.accentColor ?? "#195e64"),
   };
+  if (style.reference?.glowColors) [values.glowOne, values.glowTwo] = style.reference.glowColors;
+  if (style.reference?.iconColors) [values.iconCool, values.iconWarm] = style.reference.iconColors;
   for (const [key, value] of Object.entries(values)) host.style.setProperty(TOKENS[key], value);
+}
+
+export function sizeReferenceBands(host, style, profile) {
+  if (style?.arrangement !== "bands") return;
+  for (const [role, field, fallback] of [
+    ["controls", "controlColumns", 3], ["status", "statusColumns", 4], ["rooms", "roomColumns", 4],
+  ]) {
+    const limit = profile === "desktop" ? 6 : profile === "tablet" ? 3 : role === "controls" ? 1 : 2;
+    host.style.setProperty(TOKENS[role], Math.min(style[field] ?? fallback, limit));
+  }
 }
 
 export function styleGeneratedCard(element, node, paint, setIndex) {

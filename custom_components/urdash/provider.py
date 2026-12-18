@@ -241,7 +241,7 @@ class OpenAIProvider:
             }
         ]
         payload = self._payload(
-            "urdash_reference_style", instructions, prompt, schema, 1536
+            "urdash_reference_style", instructions, prompt, schema, 3072
         )
         try:
             return structured_result(await self._request(payload))

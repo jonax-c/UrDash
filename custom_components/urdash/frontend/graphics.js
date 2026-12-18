@@ -589,12 +589,19 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   }
   const expanded = node.darkHours || options.composed;
   const width = expanded ? Math.max(230, options.width || host.clientWidth || 640) : 320;
-  const defaultHeight = activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
+  const compactBars = options.compactBars && node.shape === "bars";
+  const barColors = node.shape === "bars" && !node.thresholds?.length && !series.published
+    ? options.barColors : null;
+  const ranked = barColors && [...new Set(measured.map(point => point.value))].sort((a, b) => a - b);
+  const tones = ranked && new Map(ranked.map((value, index) => [
+    value, barColors[ranked.length < 3 ? 1 : Math.floor(index * 3 / ranked.length)],
+  ]));
+  const defaultHeight = compactBars ? 105 : activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
   const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 }
     : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight }
       : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 }
-        : options.composed ? { ...plot, right: width - 9, bottom: 136 } : { ...plot };
+        : options.composed ? { ...plot, right: width - 9, bottom: compactBars ? 83 : 136 } : { ...plot };
   if (node.axisLabels) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {
@@ -782,7 +789,8 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
         rx: track ? track.fillRadius ?? 3 : 2,
         class: "chart-bar",
       });
-      if (threshold) bar.style.fill = threshold.color;
+      const color = threshold?.color ?? tones?.get(point.value);
+      if (color) bar.style.fill = color;
       if (point.tariffPhase) bar.dataset.tariffPhase = point.tariffPhase;
       graph.append(bar);
     } else {

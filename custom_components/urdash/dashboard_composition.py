@@ -164,12 +164,36 @@ def candidates(children, bindings):
     return eligible
 
 
+def room_readings(children, bindings, catalog):
+    rooms = []
+    for node in children:
+        if node["type"] != "value":
+            continue
+        binding = bindings[node["bindingId"]]
+        capability = catalog.get(binding.get("entityId"), {})
+        if capability.get("area") or (
+            binding.get("field") in ("value", "current_temperature", "humidity")
+            and (
+                capability.get("deviceClass") in ("temperature", "humidity")
+                or capability.get("unit") in ("°C", "°F")
+                or binding.get("field") in ("current_temperature", "humidity")
+            )
+        ):
+            rooms.append(node["id"])
+    return rooms
+
+
 def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=None):
     if not composable(view, theme):
         return
     choice = choice or {}
     children = view["root"]["children"]
     eligible = candidates(children, bindings)
+    bands = theme["presentation"].get("reference", {}).get("arrangement") == "bands"
+    rooms = room_readings(children, bindings, catalog or {}) if bands else []
+    if rooms:
+        for role in ("heroId", "statusIds"):
+            eligible[role] = [key for key in eligible[role] if key not in rooms]
     layout = layout_hint(brief) or choice.get("layout")
     openings = (
         opening_candidates(children, bindings, catalog or {})
@@ -180,11 +204,16 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
         eligible["statusIds"] = [
             card for card in eligible["statusIds"] if card not in openings
         ]
+        rooms = [card for card in rooms if card not in openings]
         layout = layout or "watch"
     else:
         openings = []
     hero = next((card["id"] for card in children if card.get("largeClock")), None)
-    if hero is None:
+    if bands and hero is None:
+        hero = next(
+            (card["id"] for card in children if card.get("display") == "greeting"), None
+        )
+    elif hero is None:
         options = eligible["heroId"]
         hero = (
             choice.get("heroId")
@@ -214,6 +243,7 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
     view["composition"] = {
         **({"layout": layout} if layout in LAYOUTS else {}),
         **({"openingIds": openings} if openings else {}),
+        **({"roomIds": rooms} if rooms else {}),
         **({"heroId": hero} if hero else {}),
         **({"featureId": feature} if feature else {}),
         "statusIds": statuses,
@@ -227,7 +257,7 @@ def validate_composition(view, theme, bindings, path, catalog):
         composition,
         path,
         ("statusIds",),
-        ("heroId", "featureId", "layout", "openingIds"),
+        ("heroId", "featureId", "layout", "openingIds", "roomIds"),
     )
     if "layout" in composition:
         require(
@@ -266,4 +296,18 @@ def validate_composition(view, theme, bindings, path, catalog):
             "Expected approved opening sensor cards",
         )
         selected.extend(openings)
+    if "roomIds" in composition:
+        rooms = composition["roomIds"]
+        readings = {
+            node["id"] for node in view["root"]["children"] if node["type"] == "value"
+        }
+        require(
+            theme["presentation"].get("reference", {}).get("arrangement") == "bands"
+            and isinstance(rooms, list)
+            and 0 < len(rooms) <= len(readings)
+            and all(isinstance(key, str) and key in readings for key in rooms),
+            path + ".roomIds",
+            "Expected room readings in a compact composition",
+        )
+        selected.extend(rooms)
     require(len(selected) == len(set(selected)), path, "Assign each card once")

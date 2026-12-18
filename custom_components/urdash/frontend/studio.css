@@ -131,7 +131,11 @@ main[data-studio] {
   line-height: 1.62;
   color: var(--studio-muted);
 }
-[data-studio] .studio-hero .studio-heading-copy p { color: #e5def6; }
+[data-studio] .studio-hero .studio-heading-copy p {
+  max-inline-size: 37ic;
+  color: #e5def6;
+  text-wrap: balance;
+}
 [data-studio] .studio-page-heading .studio-heading-copy h1 { font-size: clamp(1.8rem, 3.6vw, 3.4rem); }
 [data-studio] .studio-home-grid, [data-studio] .studio-editor-grid {
   display: grid;

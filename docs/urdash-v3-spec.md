@@ -190,6 +190,28 @@ retry after a failed or canceled job requires selecting the image again.
 The configured endpoint's data and retention terms still apply. Approved
 project photos remain a separate feature with their existing storage rules.
 
+#### Reference atmosphere and compact boards
+
+The style analysis distinguishes flat and atmospheric canvases, tall hero
+layouts and compact bands, rounded tiles and capsule-like rows, monochrome
+and role-colored icon discs, and semantic or accent-colored active controls.
+For compact bands it estimates desktop columns independently for controls,
+status and rooms, from 1 through 6. It samples two glow colors and can sample
+three colors for visually tiered bars. All output uses closed choices and hex
+colors. No source text, device choices, or layout images are retained.
+
+Compact bands put real title/readings alongside a featured live chart if
+available, without a decorative hero illustration. Controls, status and room
+readings have separate grids. Room readings originate from the approved
+catalog's areas or environmental sensor capabilities. Count limits are
+responsive and empty groups are omitted. Native controls retain 44 px targets,
+focus and authorization. Active controls can use the dashboard accent, while
+critical and caution states keep their semantic colors. Relative bar tiers
+use the measured distribution. Declared thresholds and published tariffs
+keep their existing meaning. Missing buckets stay missing. Explicit layout
+directions take precedence. Saved documents without the new tokens retain
+their existing appearance.
+
 ### Prompt-led dashboard themes and language
 
 Apply whole-dashboard presentation to generic generated dashboards in both Preview and

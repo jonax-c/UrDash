@@ -817,3 +817,11 @@ UrDash 工作區的專案庫、實體核准、生成進度、預覽工具、修�
 以實際快照檢查 1280／390 px 的控件。Reference 007 預覽／發布的開關共 8 組狀態通過 CSS 間距斷言，複合外框保留 16 px 內距，文字組與切換器橫向留 12 px，換行留 8 px，切換目標為 52 × 44 px。五個短提示另通過這兩種寬度的 20 組開關狀態與滑桿、選單、按鈕檢查。開關狀態以 DOM 模擬。監督者可用擷取清單對照實際像素、拖放區外觀及原圖 007。[Reference 007 間距](../.cache/studio-zh-review/reference-controls.log) · [短提示間距](../.cache/studio-zh-regression-short/evidence.json) · [擷取清單](../.cache/studio-zh-review/capture-plan.json)
 
 `make check` 全過，Python 114/114、DOM 56/56、lint、封包與 HA 整合通過。八案 20 組版面符合基線，天氣五案、提示十案與短提示五案的原 Lovelace 發布版通過 API／DOM 複查。僅補入兩個模擬用電／用水感測器當日空白 Recorder 時段，以便重驗圖表。M3 延後驗收仍在案。[測試](../.cache/studio-zh-review/check.log) · [八案比對](../.cache/studio-zh-review/reference-regression.json) · [天氣卡](../.cache/studio-zh-regression-weather/verify.log) · [十個提示](../.cache/studio-zh-regression-prompts/verify.log) · [五個短提示](../.cache/studio-zh-regression-short/verify.log) · [模擬圖表資料](../.cache/studio-zh-review/recorder-fixtures.log)
+
+## Reference 007 風格分析複驗
+
+參考圖分析可獨立擷取雙色光暈、緊湊分區與三組桌面欄數、膠囊列、有色圓形圖示、主色開關與三色柱狀圖。編譯使用已核准實體的分類及區域資料，圖表色階依實際已量測值分組，原有門檻與公布電價保留。緊湊分區改為短標題與置於上方的圖表，空區略過。工作區副標改寫並套用平衡換行。[規格](urdash-v3-spec.md#reference-atmosphere-and-compact-boards)
+
+同一張 Reference 007 經既有 OpenAI provider 重生 20.46 秒，獨立專案發布修訂 `11347b6e`，已分享給 `urdash-prompt-review`。檢視帳號訂閱實際發布快照並取得 14 項即時讀值、3 個控制和 23 根實驗用 Recorder 用電柱，私有修訂回傳 `forbidden`。桌面 DOM 展開為 3／5／6 欄，768 px 為 3／3／3 欄，390 px 為 1／2／2 欄。檢查確認藍紫光暈、彩色圖示、琥珀開關、三色柱以及 52 × 44 px 原生控制目標。**實際像素外觀及與原圖並排判定待監督者。** [發布證據](../.cache/reference-bands-review/evidence.json) · [DOM](../.cache/reference-bands-review/dom.log) · [擷取清單](../.cache/reference-bands-review/capture-plan.json)
+
+`make check` 全過，Python 115/115、DOM 57/57、lint、封包及 HA 整合通過。八案 20 組 DOM 版面符合基線，原五張天氣卡、十個提示案及五個短提示案的已發布結果通過 API／DOM 複查。18123 以 PID `78824` 重啟，41 個原專案含原 Reference 007 複驗專案的版本指向、授權與 OpenAI 設定保留。回歸所需樣本僅補兩個專用模擬感測器的空白 Recorder 時段。M3 延後驗收清單仍在案。[測試](../.cache/reference-bands-review/check.log) · [部署](../.cache/reference-bands-review/deploy.log) · [八案比對](../.cache/reference-bands-review/reference-regression.json) · [天氣卡](../.cache/reference-bands-regression-weather/verify.log) · [十個提示](../.cache/reference-bands-regression-prompts/verify.log) · [五個短提示](../.cache/reference-bands-regression-short/verify.log)
