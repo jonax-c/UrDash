@@ -6550,3 +6550,104 @@ summary.wide-volume-summary::-webkit-details-marker {
   --status-positive: var(--accent);
   --status-knob: var(--prompt-on-accent);
 }
+
+/* The live lead and touch tiles are opt-in details of compact references. */
+[data-reference-arrangement="bands"][data-reference-lead-content="live"] .reference-lead {
+  align-items: start;
+}
+[data-reference-lead-content="live"] .reference-lead-copy {
+  display: grid;
+  gap: 6px;
+  align-self: center;
+}
+[data-reference-lead-content="live"] .reference-lead:has([data-part="hero"]) .composition-title {
+  font-size: .84rem;
+  font-weight: 620;
+  color: var(--prompt-muted);
+}
+[data-reference-lead-content="live"] .reference-lead [data-part="hero"] time {
+  display: block;
+  margin: 0;
+  font-size: clamp(1.24rem, 2.12cqi, 1.65rem);
+  font-weight: 735;
+  line-height: 1.17;
+}
+.reference-lead-weather,
+.reference-lead-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--prompt-muted);
+  font-size: .83rem;
+}
+.reference-lead-weather[hidden], .reference-lead-chip[hidden] { display: none; }
+.reference-lead-weather svg, .reference-lead-chip svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75px;
+}
+.reference-lead-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 7px;
+  border: 1px solid color-mix(in srgb, var(--prompt-secondary) 32%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--prompt-card) 72%, transparent);
+  font-size: .73rem;
+}
+.reference-lead-chip svg { color: var(--accent); }
+.reference-plot-time { position: relative; }
+.reference-plot-time .chart-svg {
+  display: block;
+  width: 100%;
+  height: clamp(56px, 5.7cqi, 70px);
+}
+.reference-plot-time details > summary {
+  width: fit-content;
+  min-height: 24px;
+  margin-inline-start: auto;
+  padding-block: 3px;
+  color: var(--prompt-muted);
+  font-size: .72rem;
+  cursor: pointer;
+}
+[data-reference-favorites="tiles"] .reference-bands [data-generated-card="switch"]:has(> .composition-switch) {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  min-height: 50px;
+  padding: 6px 26px 6px 9px;
+}
+[data-reference-favorites="tiles"] .reference-bands .composition-switch-copy { gap: 1px; }
+[data-reference-favorites="tiles"] .reference-bands .composition-switch {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  align-content: center;
+  justify-content: end;
+  margin: 0;
+}
+[data-reference-favorites="tiles"] .reference-bands .composition-switch-track {
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 10px;
+  pointer-events: none;
+}
+[data-reference-favorites="tiles"] .reference-bands .composition-switch-track::before { display: none; }
+[data-reference-favorites="tiles"] .reference-bands [data-generated-card="switch"]:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-reference-favorites="tiles"] .reference-bands .composition-switch > input:focus-visible + .composition-switch-track {
+  outline: none;
+}
+[data-reference-icon-coloring="roles"][data-reference-icon-intensity="vivid"] .composition-icon {
+  color: var(--prompt-text);
+  background: color-mix(in srgb, var(--reference-icon-tone) 62%, var(--prompt-card));
+  border-color: color-mix(in srgb, var(--reference-icon-tone) 65%, var(--prompt-card));
+}

@@ -35,7 +35,12 @@ from .prompt_presentation import (
     place_required,
     required_slots,
 )
-from .reference_style import analyze_reference, apply_reference_style, reference_brief
+from .reference_style import (
+    analyze_reference,
+    apply_reference_style,
+    prepare_reference_lead,
+    reference_brief,
+)
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
@@ -201,9 +206,10 @@ Art direction for a new dashboard
   pastel mosaic with a prominent value, playful shapes and clearly grouped controls. For a
   standalone weather card choose a full-bleed scene, sticker collage, ruled observatory ledger
   or field journal. Make the silhouettes different even with the color removed.
-- Give the hero visual authority. Choose one oversized live reading or clock, a short title,
-  and at most three distinct status capsules. Give the main chart or forecast useful space with
-  time and value ticks, units and legible contrast. Use the scene motif and color together to
+- Give the focal element visual authority. A scene-led hero can use one oversized live reading
+  or clock, a short title and distinct status capsules. A compact control board can pair a
+  small live summary with a short chart. Give charts the plot height, labels and contrast
+  that their purpose requires. Use the scene motif and color together to
   frame the focal point. Leave the text on a calm readable part of the scene. Avoid redundant
   status badges, multiple competing headlines, empty art slots or duplicated hero readings.
 - Carry the chosen colors through every level from canvas to section, card, input and table.
@@ -250,6 +256,24 @@ Art direction for a new dashboard
   keep names, units and acronyms intact. Reuse localized state formatting. Before submitting,
   check focal point, surface continuity, density, clipping, contrast and live binding coverage
   against the actual response fields and available renderer options.
+
+Before returning a plan or layout, check these five points against the selected scene and
+available renderer options. Use them to balance the composition, not as universal limits:
+1. Hero proportion. Does the lead earn its share of the first screen? A dense control board
+   often needs only a short opening band (around one sixth when the reference suggests it),
+   while a weather scene or single primary reading can benefit from a taller lead.
+2. Hero information density. Check the balance of live context and chart weight. Pair a
+   useful short greeting, approved current weather or status chips with supporting content
+   where they add meaning. Shrink an empty area rather than stretching art or filler.
+3. Chart scaffolding. A shallow bar strip can use time markers and an accessible exact-value
+   table without value ticks, axis strokes or gridlines. Keep meaningful axes and guides if
+   the task calls for comparison, unit interpretation or detailed analysis.
+4. Visible controls. Count the distinct useful authorized controls a person can reach in the
+   opening area. Choose a close, low tile grid when that helps expose priority controls.
+   Avoid duplicates, invented devices or a forced tile count. Preserve native semantics.
+5. Icon pedestal saturation. Check that the chosen icon bases have sufficient chroma and
+   separation from their card. Use rich role tints where they clarify scanning and temper
+   them in quiet scenes. Keep glyph contrast and the meaning of alert colors.
 
 Stage rules below define the available response fields. Preserve scope and follow any
 narrower edit request during refinement.
@@ -329,11 +353,11 @@ def plan_slots(plan, slots):
 
 
 def complete_plan(
-    plan, slots, weather=None, *, composition=None, openings=(), players=()
+    plan, slots, weather=None, *, composition=None, openings=(), players=(), lead=()
 ):
     plan_slots(plan, slots)
     required = [*required_slots(slots), *openings]
-    if not (required or weather or composition or players):
+    if not (required or weather or composition or players or lead):
         return plan
     first = min(plan["views"], key=lambda view: view["priority"])
     for key in required:
@@ -343,6 +367,13 @@ def complete_plan(
             first["readings"].insert(0, key)
         elif not any(key in view["readings"] for view in plan["views"]):
             first["readings"].append(key)
+    if lead:
+        for view in plan["views"]:
+            view["readings"] = [slot for slot in view["readings"] if slot not in lead]
+        first["readings"] = [*lead, *first["readings"]]
+        plan["views"] = [
+            view for view in plan["views"] if view["readings"] or view["controls"]
+        ]
     if composition:
         groups = sorted(plan["views"], key=lambda view: view["priority"])
         reads = list(
@@ -846,6 +877,7 @@ async def generate(
         if request.get("locale"):
             source["theme"]["locale"] = request["locale"]
         apply_reference_style(source, style, authored)
+    lead = prepare_reference_lead(source) if style else ()
     if provider is None:
         if request.get("baseRevisionId"):
             raise Problem(
@@ -1044,8 +1076,8 @@ async def generate(
         or any(requested(brief, assignments(brief)))
     ):
         context["unavailableTileSlots"] = warnings
-    if required:
-        context["requiredSlots"] = required
+    if required or lead:
+        context["requiredSlots"] = [*required, *lead]
     if locale := source["theme"].get("locale"):
         context["dashboardLanguage"] = locale
     if weather := source["views"][0].get("weather"):
@@ -1060,7 +1092,7 @@ async def generate(
         contacts = opening_candidates(slots.values(), source["bindings"], catalog)
         if 0 < len(contacts) <= 16:
             openings = tuple(contacts)
-            context["requiredSlots"] = [*required, *openings]
+            context["requiredSlots"] = [*required, *lead, *openings]
             context["openContactList"] = list(openings)
     if composition:
         context["dashboardComposition"] = composition
@@ -1100,6 +1132,7 @@ async def generate(
             weather,
             composition=composition if not SEPARATE_VIEWS.search(brief) else None,
             openings=openings,
+            lead=lead,
             players=media_groups(slots.values(), source["bindings"], source["actions"])
             if "sceneDirection" in context and composition
             else (),

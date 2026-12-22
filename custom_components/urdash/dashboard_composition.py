@@ -164,6 +164,27 @@ def candidates(children, bindings):
     return eligible
 
 
+def weather_readings(children, bindings):
+    groups = {}
+    fields = ("condition", "current_temperature")
+    for node in children:
+        if node["type"] != "value":
+            continue
+        binding = bindings[node["bindingId"]]
+        entity = binding.get("entityId", "")
+        field = binding.get("field")
+        if (
+            binding.get("source") == "entity"
+            and entity.startswith("weather.")
+            and field in fields
+        ):
+            groups.setdefault(entity, {}).setdefault(field, node["id"])
+    if not groups:
+        return []
+    group = groups[min(groups, key=lambda entity: (-len(groups[entity]), entity))]
+    return [group[field] for field in fields if field in group]
+
+
 def room_readings(children, bindings, catalog):
     rooms = []
     for node in children:
@@ -189,11 +210,20 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
     choice = choice or {}
     children = view["root"]["children"]
     eligible = candidates(children, bindings)
-    bands = theme["presentation"].get("reference", {}).get("arrangement") == "bands"
+    reference = theme["presentation"].get("reference", {})
+    bands = reference.get("arrangement") == "bands"
+    weather = (
+        weather_readings(children, bindings)
+        if bands and reference.get("leadContent") == "live"
+        else []
+    )
     rooms = room_readings(children, bindings, catalog or {}) if bands else []
-    if rooms:
+    rooms = [key for key in rooms if key not in weather]
+    if rooms or weather:
         for role in ("heroId", "statusIds"):
-            eligible[role] = [key for key in eligible[role] if key not in rooms]
+            eligible[role] = [
+                key for key in eligible[role] if key not in rooms and key not in weather
+            ]
     layout = layout_hint(brief) or choice.get("layout")
     openings = (
         opening_candidates(children, bindings, catalog or {})
@@ -237,13 +267,18 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
             if key in eligible["statusIds"] and key != hero
         )
     )[:3]
-    if layout == "trends" and theme["presentation"].get("finish") == "layered":
+    if (
+        not bands
+        and layout == "trends"
+        and theme["presentation"].get("finish") == "layered"
+    ):
         # The report's comparison metrics belong next to the graph at readable size.
         statuses = []
     view["composition"] = {
         **({"layout": layout} if layout in LAYOUTS else {}),
         **({"openingIds": openings} if openings else {}),
         **({"roomIds": rooms} if rooms else {}),
+        **({"leadWeatherIds": weather} if weather else {}),
         **({"heroId": hero} if hero else {}),
         **({"featureId": feature} if feature else {}),
         "statusIds": statuses,
@@ -257,7 +292,7 @@ def validate_composition(view, theme, bindings, path, catalog):
         composition,
         path,
         ("statusIds",),
-        ("heroId", "featureId", "layout", "openingIds", "roomIds"),
+        ("heroId", "featureId", "layout", "openingIds", "roomIds", "leadWeatherIds"),
     )
     if "layout" in composition:
         require(
@@ -310,4 +345,17 @@ def validate_composition(view, theme, bindings, path, catalog):
             "Expected room readings in a compact composition",
         )
         selected.extend(rooms)
+    if "leadWeatherIds" in composition:
+        weather = composition["leadWeatherIds"]
+        reference = theme["presentation"].get("reference", {})
+        require(
+            reference.get("arrangement") == "bands"
+            and reference.get("leadContent") == "live"
+            and isinstance(weather, list)
+            and bool(weather)
+            and weather == weather_readings(view["root"]["children"], bindings),
+            path + ".leadWeatherIds",
+            "Expected approved live weather readings",
+        )
+        selected.extend(weather)
     require(len(selected) == len(set(selected)), path, "Assign each card once")

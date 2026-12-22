@@ -43,6 +43,10 @@ STYLE = {
     "cardShape": "capsule",
     "iconColoring": "roles",
     "controlTone": "accent",
+    "leadContent": "live",
+    "barAxes": "time",
+    "favorites": "tiles",
+    "iconIntensity": "vivid",
     "barColoring": "relative",
     "glowPrimary": "#203C5A",
     "glowSecondary": "#39304D",
@@ -100,6 +104,15 @@ class ReferenceGenerationTest(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("base64", str(payload))
                 self.assertEqual(context["referenceStyle"], STYLE)
                 self.assertEqual(context["dashboardComposition"], "trends")
+                self.assertIn("reference_greeting", context["requiredSlots"])
+                for check in (
+                    "Hero proportion",
+                    "Hero information density",
+                    "Chart scaffolding",
+                    "Visible controls",
+                    "Icon pedestal saturation",
+                ):
+                    self.assertIn(check, payload["instructions"])
                 if schema["name"] == "urdash_plan":
                     reading = next(
                         slot["id"]
@@ -192,6 +205,11 @@ class ReferenceGenerationTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(appearance["arrangement"], "bands")
                 self.assertEqual(appearance["controlTone"], "accent")
                 self.assertEqual(appearance["roomColumns"], 6)
+                self.assertEqual(appearance["barAxes"], "time")
+                self.assertEqual(appearance["favorites"], "tiles")
+                self.assertEqual(
+                    doc["views"][0]["composition"]["heroId"], "reference_greeting"
+                )
                 self.assertEqual(
                     appearance["barColors"],
                     [STYLE[k] for k in ("barLow", "barMid", "barHigh")],

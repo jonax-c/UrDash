@@ -659,3 +659,81 @@ test("Reference bands apply independent column limits, semantic icon tones, and 
   }
   assert.equal(env.getComputedStyle(host).getPropertyValue("--status-positive"), "#C69339");
 });
+
+test("Live reference lead uses approved weather and chips, compact bars and whole-tile switches", async (t) => {
+  const styles = document.createElement("style");
+  styles.textContent = await readFile(new URL("../custom_components/urdash/frontend/panel.css", import.meta.url), "utf8");
+  document.head.append(styles);
+  t.after(() => styles.remove());
+  const barColors = ["#629856", "#D3A246", "#BC6054"];
+  const start = Date.UTC(2026, 0, 1);
+  const points = [1,5,3,null].map((value, index) => ({
+    time:new Date(start + index * 3600000).toISOString(),
+    end:new Date(start + (index + 1) * 3600000).toISOString(),
+    value,
+  }));
+  const favorites = Array.from({length:7}, (_, i) => ({
+    id:"switch"+i, type:"switch", label:"模擬控制 "+i, bundledIcon:"bulb",
+    bindingId:"switch"+i, actionId:"switch"+i,
+  }));
+  const fixture = mount([
+    {id:"greeting",type:"clock",display:"greeting",label:"問候",viewerName:true},
+    {id:"energy",type:"chart",bindingId:"energyHistory",label:"用電",shape:"bars",axisLabels:true,
+      gridlines:{horizontal:{ticks:4}}},
+    {id:"condition",type:"value",bindingId:"condition",label:"天氣",bundledIcon:"cloud"},
+    {id:"outside",type:"value",bindingId:"outside",label:"室外",bundledIcon:"thermometer"},
+    {id:"lock",type:"value",bindingId:"lock",label:"前門",stateFormat:"door",bundledIcon:"door"},
+    ...favorites,
+  ], {
+    preview:true,
+    theme:{accentColor:"#C69339", locale:"zh-Hant", colorScheme:"dark", presentation:{
+      finish:"layered", cardStyle:"glass", cardColor:"#282422", textColor:"#F5F7FF",
+      mutedColor:"#CCD2E6", secondaryColor:"#8596B0", canvas:{type:"solid", color:"#151925"},
+      reference:{arrangement:"bands",cardShape:"capsule",leadContent:"live",barAxes:"time",
+        favorites:"tiles",iconColoring:"roles",iconIntensity:"vivid",barColors,controlColumns:3},
+    }},
+    composition:{layout:"console", heroId:"greeting", featureId:"energy", statusIds:["lock"],
+      leadWeatherIds:["condition","outside"]},
+    configure:board => {
+      board.fetchHistory = async () => ({status:"ready", points, unit:"kWh"});
+      board.setViewerName("小林");
+    },
+    values:{condition:ready("partlycloudy"),outside:ready(21.5,"°C"),lock:ready(false),
+      ...Object.fromEntries(favorites.map(node => [node.id,ready(false)]))},
+    controls:Object.fromEntries(favorites.map(node => [node.id,{enabled:true}])),
+  });
+  t.after(fixture.dispose);
+  const {host,board} = fixture;
+  host.classList.add("stage");
+  await pause();
+  assert.match(host.querySelector(".reference-lead time").textContent,/小林/);
+  assert.match(host.querySelector(".reference-lead-weather").textContent,/局部多雲.*21.5 °C/);
+  assert.match(host.querySelector(".reference-lead-chip").textContent,/前門.*已關閉/);
+  fixture.update({condition:{status:"unavailable"},outside:{status:"unavailable"},lock:ready(true)});
+  assert.ok(host.querySelector(".reference-lead-weather").hidden);
+  assert.match(host.querySelector(".reference-lead-chip").textContent,/已開啟/);
+  const plot = host.querySelector(".reference-plot-time");
+  assert.equal(plot.querySelector("svg").getAttribute("viewBox").split(" ").at(-1),"76");
+  assert.equal(plot.querySelector(".chart-axis, .chart-gridline"),null);
+  assert.deepEqual([...plot.querySelectorAll(".chart-axis-label")],[...plot.querySelectorAll(".chart-time-label")]);
+  assert.ok(plot.querySelector(".chart-time-label"));
+  assert.equal(plot.querySelectorAll("tbody tr").length,4);
+  assert.deepEqual(new Set([...plot.querySelectorAll(".chart-bar")].map(bar => bar.style.fill)),new Set(barColors));
+  assert.equal(host.dataset.referenceIconIntensity,"vivid");
+  assert.match(styles.textContent,/--reference-icon-tone\) 62%/);
+  for (const width of [1280,390]) {
+    board.resize(width);
+    assert.equal(host.style.getPropertyValue("--reference-controls"),width===1280?"3":"1");
+    const controls = host.querySelectorAll('[data-section="controls"] input[role="switch"]');
+    assert.equal(controls.length,7);
+    const toggle = controls[0];
+    const tile = toggle.closest(".tile");
+    assert.equal(env.getComputedStyle(tile).minHeight,"50px");
+    assert.equal(env.getComputedStyle(toggle.parentElement).position,"absolute");
+    toggle.focus();
+    assert.equal(document.activeElement,toggle);
+    toggle.click();
+    assert.equal(toggle.checked,width===1280);
+  }
+  assert.deepEqual(fixture.calls,[]);
+});

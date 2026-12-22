@@ -590,19 +590,21 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const expanded = node.darkHours || options.composed;
   const width = expanded ? Math.max(230, options.width || host.clientWidth || 640) : 320;
   const compactBars = options.compactBars && node.shape === "bars";
+  const timeOnly = compactBars && options.timeOnly;
   const barColors = node.shape === "bars" && !node.thresholds?.length && !series.published
     ? options.barColors : null;
   const ranked = barColors && [...new Set(measured.map(point => point.value))].sort((a, b) => a - b);
   const tones = ranked && new Map(ranked.map((value, index) => [
     value, barColors[ranked.length < 3 ? 1 : Math.floor(index * 3 / ranked.length)],
   ]));
-  const defaultHeight = compactBars ? 105 : activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
+  const defaultHeight = timeOnly ? 76 : compactBars ? 105 : activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
   const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 }
     : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight }
       : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 }
-        : options.composed ? { ...plot, right: width - 9, bottom: compactBars ? 83 : 136 } : { ...plot };
-  if (node.axisLabels) bounds.left = 42;
+        : timeOnly ? { left: 5, right: width - 5, top: 2, bottom: 55 }
+          : options.composed ? { ...plot, right: width - 9, bottom: compactBars ? 83 : 136 } : { ...plot };
+  if (node.axisLabels && !timeOnly) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {
     const stacked = rule.content === "both" && rule.stack !== "horizontal";
@@ -648,9 +650,9 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const area = node.areaFill && chartGradient(defs, node.areaFill.stops, node.areaFill.direction ?? "down", bounds);
   if (defs.children.length) graph.append(defs);
   const labeledComposition = node.axisLabels && options.composed;
-  gridlines(graph, bounds, node.gridlines ?? (labeledComposition
+  if (!timeOnly) gridlines(graph, bounds, node.gridlines ?? (labeledComposition
     ? { horizontal: { ticks: 4, width: .7 } } : undefined));
-  if (labeledComposition) {
+  if (labeledComposition && !timeOnly) {
     graph.append(svg("path", {
       d: `M ${left} ${plotTop} V ${bottom} H ${right}`,
       class: "chart-axis", stroke: "currentColor", fill: "none",
@@ -658,10 +660,10 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   }
   const format = new Intl.NumberFormat(locale);
   const text = (value, unit) => `${format.format(value)} ${unit}`.trim();
-  if (node.axisLabels) {
+  if (node.axisLabels || timeOnly) {
     const ticks = node.gridlines?.horizontal?.ticks ?? 4;
     const dateFormat = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: series.timeZone });
-    for (let i = 0; i < ticks; i++) {
+    for (let i = 0; !timeOnly && i < ticks; i++) {
       const level = low + ((high - low) * i) / (ticks - 1);
       const label = svg("text", { x: left - 7, y: y(level) + 4, "text-anchor": "end", class: "chart-axis-label" });
       label.textContent = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(level);
@@ -671,7 +673,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     for (let i = 0; i <= intervals; i++) {
       const stamp = start + Math.round(((end - start) * i) / intervals);
       const label = svg("text", { x: left + ((right - left) * i) / intervals, y: bottom + 13,
-        "text-anchor": i === 0 ? "start" : i === intervals ? "end" : "middle", class: "chart-axis-label" });
+        "text-anchor": i === 0 ? "start" : i === intervals ? "end" : "middle", class: "chart-axis-label chart-time-label" });
       label.textContent = dateFormat.format(stamp);
       graph.append(label);
     }
@@ -887,7 +889,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const axis = document.createElement("p");
   axis.textContent = series.published && !measured.length ? "" : text(low, series.unit) + " – " + text(high, series.unit);
   host.append(graph);
-  if (!node.sensorCard) host.append(axis);
+  if (!node.sensorCard && !timeOnly) host.append(axis);
   if (node.showExtrema && series.extrema && !node.sensorCard) {
     const extrema = document.createElement("p");
     extrema.textContent = ["min", "max"]

@@ -35,6 +35,8 @@ export function applyPresentation(host, theme) {
     ["typography", "referenceTypography"], ["icons", "referenceIcons"], ["corners", "referenceCorners"],
     ["arrangement", "referenceArrangement"], ["cardShape", "referenceCardShape"],
     ["iconColoring", "referenceIconColoring"], ["controlTone", "referenceControlTone"],
+    ["leadContent", "referenceLeadContent"], ["barAxes", "referenceBarAxes"],
+    ["favorites", "referenceFavorites"], ["iconIntensity", "referenceIconIntensity"],
   ]) {
     if (style?.reference?.[name]) host.dataset[dataKey] = style.reference[name];
     else delete host.dataset[dataKey];

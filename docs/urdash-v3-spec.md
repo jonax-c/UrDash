@@ -212,6 +212,21 @@ keep their existing meaning. Missing buckets stay missing. Explicit layout
 directions take precedence. Saved documents without the new tokens retain
 their existing appearance.
 
+For a compact status-led reference, carry an optional live lead with a
+time-of-day greeting, an approved weather summary and short live status chips.
+A short chart beside it can keep time labels while dropping axis strokes, value
+ticks and gridlines. The accessible table still provides exact values and units.
+Favorites can use low touchable tiles for distinct approved controls. Expose
+useful controls at first glance and retain native keyboard and state semantics.
+Colored discs may use a stronger tint where the reference and contrast allow.
+These options do not change saved references that omit them.
+
+The generator self-checks the hero proportion, density of useful live content,
+how much chart scaffolding is needed, how many useful controls are visible, and
+the chroma of icon pedestals. Each is a compositional check against the task,
+approved data, and legibility at the target width. Neither a fixed hero
+percentage nor a fixed control count applies across dashboards.
+
 ### Prompt-led dashboard themes and language
 
 Apply whole-dashboard presentation to generic generated dashboards in both Preview and

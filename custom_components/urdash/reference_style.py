@@ -1,7 +1,7 @@
 """Reduce a reference image to allowed visual choices before dashboard generation."""
 
 from .contract import Problem, record, require
-from .dashboard_composition import LAYOUTS, layout_hint
+from .dashboard_composition import LAYOUTS, composable, layout_hint, weather_readings
 from .dashboard_theme import (
     CARDS,
     PRESET_FLAGS,
@@ -66,7 +66,12 @@ names, logos, artwork, codes or links. Do not infer devices or operations from t
 Look at the whole image before choosing the visual roles. Describe structure separately from palette.
 Select bands when rows of short, wide controls and status tiles repeat below an understated
 header; this is a horizontal dense dashboard even if it looks technical. Select scene only
-for a prominent hero or a composition built around taller cards. In bands count the maximum
+for a prominent hero or a composition built around taller cards. If the short lead packs
+greeting, live weather or status chips beside a chart, select live leadContent. Choose time
+barAxes when the small bars have time markers but no value ticks, axis rules or guide grid.
+Choose tiles for short Favorites rows with icon, label and state treated as the control itself.
+Choose vivid iconIntensity for clearly colored solid or tinted icon discs, not muted grey rings.
+In bands count the maximum
 number of visible desktop columns in each controls, status and rooms group independently
 (1–6) and choose capsule when the horizontal rows have strongly rounded shells. Choose the
 closest neutral semantic layout separately. A short top chart alongside a greeting is bars
@@ -133,6 +138,38 @@ def reference_brief(brief, style, catalog, locale):
     ):
         text += " forecast"
     return text
+
+
+def prepare_reference_lead(document):
+    """Prepare a greeting and select live weather from the already approved slots."""
+    theme = document["theme"]
+    reference = theme.get("presentation", {}).get("reference", {})
+    if (
+        reference.get("arrangement") != "bands"
+        or reference.get("leadContent") != "live"
+    ):
+        return ()
+    views = [
+        view
+        for view in document["views"]
+        if composable(view, theme) and not view.get("weather")
+    ]
+    if not views:
+        return ()
+    children = [node for view in views for node in view["root"]["children"]]
+    greeting = next(
+        (node for node in children if node.get("display") == "greeting"), None
+    )
+    if greeting is None:
+        greeting = {
+            "id": "reference_greeting",
+            "type": "clock",
+            "label": "問候" if theme.get("locale") == "zh-Hant" else "Greeting",
+            "display": "greeting",
+            "viewerName": True,
+        }
+        views[0]["root"]["children"].append(greeting)
+    return (greeting["id"], *weather_readings(children, document["bindings"]))
 
 
 def apply_reference_style(document, style, brief):

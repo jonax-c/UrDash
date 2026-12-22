@@ -15,6 +15,10 @@ REFERENCE_TREATMENTS = {
     "cardShape": ("tile", "capsule"),
     "iconColoring": ("uniform", "roles"),
     "controlTone": ("semantic", "accent"),
+    "leadContent": ("title", "live"),
+    "barAxes": ("full", "time"),
+    "favorites": ("switches", "tiles"),
+    "iconIntensity": ("muted", "vivid"),
 }
 REFERENCE_COLUMNS = ("controlColumns", "statusColumns", "roomColumns")
 REFERENCE_PALETTES = {"glowColors": 2, "barColors": 3, "iconColors": 2}

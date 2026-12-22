@@ -1,5 +1,6 @@
 import { arrangeDashboard } from "./dashboard-layouts.js";
 import { bundledTileIcon } from "./status-tiles.js";
+import { stateText, weatherIcons } from "./dashboard-language.js";
 
 const CONTROLS = new Set(["switch", "slider", "select", "button"]);
 const WIDE_CARDS = new Set(["chart", "seriesDay", "slider", "select", "tabs", "floorPlan", "stack", "grid", "layer", "image", "flow", "details"]);
@@ -126,8 +127,55 @@ function playerCard(roles, nodes, render, translate, {read, bind, icons}) {
   return card;
 }
 
-export function renderComposition(view, render, translate, {read, bind, layered, icons, reference} = {}) {
-  const {heroId, featureId, statusIds, layout, openingIds = [], roomIds = [], mediaGroups = [], controlGroups = []} = view.composition;
+function appendLiveSummary(heading, weatherIds, statusIds, nodes, {read, bind, icons, locale}) {
+  const format = new Intl.NumberFormat(locale);
+  const value = node => read(node?.bindingId);
+  const text = (node, reading, formatType = node.stateFormat) => typeof reading.value === "number"
+    ? (format.format(reading.value) + " " + (reading.unit ?? "")).trim()
+    : stateText(locale, formatType, reading.value);
+  const weather = el("div", "reference-lead-weather");
+  const fields = weatherIds.map(id => nodes.get(id));
+  const updateWeather = () => {
+    const ready = fields.filter(node => value(node)?.status === "ready");
+    weather.replaceChildren();
+    weather.hidden = !ready.length;
+    const condition = ready.find(node => typeof value(node).value === "string");
+    const glyph = weatherIcons[value(condition)?.value];
+    if (glyph && icons?.[glyph]) weather.append(bundledTileIcon(glyph, icons[glyph]));
+    if (ready.length) {
+      const label = el("span");
+      label.textContent = ready.map(node => text(node, value(node), node === condition ? "condition" : undefined)).join(" · ");
+      weather.append(label);
+    }
+  };
+  if (fields.length) {
+    heading.append(weather);
+    for (const node of fields) if (node?.bindingId) bind(node.bindingId, updateWeather);
+    updateWeather();
+  }
+  const chips = el("div", "reference-lead-chips");
+  for (const id of statusIds) {
+    const node = nodes.get(id);
+    if (!node?.bindingId) continue;
+    const chip = el("span", "reference-lead-chip");
+    const glyph = node.bundledIcon;
+    if (glyph && icons?.[glyph]) chip.append(bundledTileIcon(glyph, icons[glyph]));
+    const label = el("span");
+    chip.append(label);
+    const update = () => {
+      const reading = value(node);
+      chip.hidden = reading?.status !== "ready";
+      label.textContent = chip.hidden ? "" : node.label + " · " + text(node, reading);
+    };
+    bind(node.bindingId, update);
+    update();
+    chips.append(chip);
+  }
+  if (chips.childElementCount) heading.append(chips);
+}
+
+export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale} = {}) {
+  const {heroId, featureId, statusIds, layout, openingIds = [], roomIds = [], leadWeatherIds = [], mediaGroups = [], controlGroups = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
   title.textContent = view.title;
@@ -141,8 +189,9 @@ export function renderComposition(view, render, translate, {read, bind, layered,
   const players = mediaGroups.map(group => playerCard(group, nodes, render, translate, {read, bind, icons}));
   const devices = new Map(controlGroups.flatMap(group => group.map(id => [id, group])));
   let focus;
+  const liveLead = compact && reference.leadContent === "live";
   for (const node of view.root.children) {
-    if (playerIds.has(node.id)) continue;
+    if (playerIds.has(node.id) || (liveLead && leadWeatherIds.includes(node.id))) continue;
     if (devices.has(node.id)) {
       const members = devices.get(node.id);
       if (members[0] === node.id) {
@@ -174,6 +223,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
     const heading = el("div", "reference-lead-copy");
     heading.append(title);
     if (focus) heading.append(focus);
+    if (liveLead) appendLiveSummary(heading, leadWeatherIds, statusIds, nodes, {read, bind, icons, locale});
     hero.append(heading, ...primary);
     const body = el("div", "dashboard-content reference-bands");
     for (const [kind, label, cards] of [

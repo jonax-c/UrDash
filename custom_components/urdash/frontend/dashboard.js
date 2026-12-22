@@ -235,6 +235,7 @@ export class Dashboard {
         layered: this.doc.theme.presentation?.finish === "layered",
         icons: this.contract.bundledIcons,
         reference: this.doc.theme.presentation?.reference,
+        locale: this.locale,
       });
       shell.append(hero);
       if (nav.childElementCount > 1) shell.append(nav);
@@ -567,9 +568,11 @@ export class Dashboard {
       const reference = this.doc.theme.presentation?.reference;
       const compactBars = reference?.arrangement === "bands"
         && this.doc.views.find(view => view.id === this.view)?.composition?.featureId === node.id;
+      const timeOnly = compactBars && node.shape === "bars" && reference.barAxes === "time";
+      if (timeOnly) graph.classList.add("reference-plot-time");
       const render = (resizeOnly = false) => {
         if (showExtrema && !resizeOnly) showExtrema(series);
-        drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed, compactBars, barColors: reference?.barColors });
+        drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed, compactBars, timeOnly, barColors: reference?.barColors });
       };
       const annotationObserver = node.annotations?.length || node.darkHours || this.composed
         ? new ResizeObserver(([entry]) => {
