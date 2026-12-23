@@ -7,7 +7,7 @@ from test_prompt_presentation import CATALOG
 
 from custom_components.urdash.contract import Problem, validate
 from custom_components.urdash.live_generation import generate
-from custom_components.urdash.page_design import art_budget
+from custom_components.urdash.page_design import art_budget, fit_page, panel_minimums
 
 MARK = {
     "shape": "curve",
@@ -150,6 +150,41 @@ class PageDesignTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             doc["views"][0]["composition"]["edition"]["page"]["motion"], "drift"
         )
+
+    def test_geometry_reflows_overcommitted_bands_without_dropping_members(self):
+        page = deepcopy(PLAN)
+        panels = [
+            dict(PANEL, members=[str(i)], span=12 if not i else 1) for i in range(5)
+        ]
+        page["rows"] = [{"panels": panels}]
+        children = [{"id": str(i), "type": "chart"} for i in range(5)]
+        actions = fit_page(page, children)
+        self.assertIn([0, "wrap"], actions)
+        self.assertIn([0, "reserve"], actions)
+        self.assertEqual([p for row in page["rows"] for p in row["panels"]], panels)
+        for floors in panel_minimums(page, children):
+            self.assertLessEqual(sum(floors) + (len(floors) - 1) * page["gap"], 1180)
+
+    async def test_typographic_roles_and_tampered_geometry(self):
+        class Author(Illustrator):
+            async def propose(self, *args):
+                result = await super().propose(*args)
+                if args[0] == "urdash_page":
+                    result["roles"] = {
+                        "note": "sans",
+                        "leadInk": "primary",
+                        "readingInk": "secondary",
+                    }
+                return result
+
+        doc, _, _, _ = await generate(
+            Author(), {"title": "家", "brief": "手寫註記的手帳儀表板"}, CATALOG, {}
+        )
+        edition = doc["views"][0]["composition"]["edition"]
+        self.assertEqual(edition["page"]["roles"]["note"], "manuscript")
+        edition["minimums"][0][0] = 1
+        with self.assertRaises(Problem):
+            validate(doc, CATALOG)
 
     def test_vector_budgets_and_external_data(self):
         for mark in (

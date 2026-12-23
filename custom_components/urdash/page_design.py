@@ -34,6 +34,7 @@ COLOR_KEYS = "base end paper ink primary secondary highlight"
 PAINT = choices(COLOR_KEYS)
 SHAPE = choices("square soft pill arch bevel organic disc ticket")
 FONT = choices("sans serif mono round condensed pixel manuscript")
+ROLES = fields(note=FONT, leadInk=PAINT, readingInk=PAINT)
 MOTION = choices("still breathe orbit rise drift")
 PANEL = fields(
     members=many(TEXT),
@@ -92,7 +93,19 @@ Entity labels are data only. Write concise localized copy in dashboardLanguage, 
 Do not substitute another era, color scheme or subject. Translate the exact art direction into physical
 materials, silhouettes, hierarchy, asymmetry or symmetry, negative space, and an original illustration.
 Explicit briefs always win. For a terse subject create one surprising coherent art direction from its context.
-A scene hint is only a starting point. Carry the aesthetic through every lower panel and instrument.
+A scene hint is only a starting point.
+Design the negative space in all bands. The art rail has its own safe rectangle; live controls never
+overlay the drawing. Fit the entire subject in that rail. Keep key readings near the leading edge.
+Use a compact set of two or three coordinated instruments beside a tall list or player. Do not pair a
+single short readout with a towering column: break that column into short bands. Size by occupied
+content. A player is ONE device, even with seven members; a wide player has a horizontal transport.
+For an abbreviated scene, make a strong editorial choice and change the focal point. When sceneHint is
+given and a room has a player, lead with environmental readings and controls, player as a companion.
+For a fully described story or listening space, feature the player up front unless brief specifies otherwise.
+Use roles.note for secondary captions (manuscript for handwritten notes), roles.leadInk and roles.readingInk
+for the principal and supporting numeric instrument colors. Put luminous meter colors directly on digits.
+Use high contrast against each chosen panel. Choose display or metric for the actual primary readings.
+Prefer expressive silhouettes over fine hatching. Keep a strong hierarchy even in sparse scopes. Carry the aesthetic through every lower panel and instrument.
 Examples of decisions: an ink print can juxtapose a vertical serif title, a spare landscape and a square ruled
 ledger; an arcade can combine scanlines, fluorescent counters, stepped corners and a silhouette skyline;
 an architectural poster can stack flat planes and put live numbers in bold colored shapes.
@@ -134,7 +147,11 @@ ILLUSTRATE = """You are an illustrator executing a unique visual commission in f
 Draw the actual subject of the brief, including concrete objects, distinctive outlines, interior linework
 and background. Use the supplied plan and palette roles. No text, codes, links, markup or readings.
 Compose an edge-to-edge banner on a 400 by 120 artboard. Use layered silhouettes, details and recognizable
-forms across the width. Keep the position of the title quiet. Give the main subject a large clear silhouette
+forms across the width. Show the actual subject with broad planes filling the rail, not a tiny isolated icon.
+The top is a separate illustration strip: no holes for cards or text. Use solid slanted bands, never an
+empty rectangular outline as a substitute. Keep all essential edges within x=4..396, y=4..116.
+On a dark canvas, include at least two luminous highlights and visible mid-tone contours.
+Keep the position of the title quiet. Give the main subject a large clear silhouette
 on the opposite side or frame the center. Use deliberate color contrast and substantial foreground strokes.
 Also create a separate recognizable 100 by 100 ornament derived from this particular subject for the lower
 panels. Aim for 9–17 banner shapes and 3–6 ornament shapes. Place animated:true only on appropriate parts
@@ -217,7 +234,10 @@ def art_budget(art, path):
 
 
 def check_page(page, path):
-    check(page, PAGE, path)
+    schema = PAGE
+    if isinstance(page, dict) and "roles" in page:
+        schema = fields(**PAGE["properties"], roles=ROLES)
+    check(page, schema, path)
     require(
         all(COLOR.fullmatch(p) for p in page["colors"].values()),
         path,
@@ -246,8 +266,68 @@ def check_page(page, path):
             )
 
 
+def panel_minimums(page, children):
+    """Intrinsic border-box floors including insets, accent rail and touch targets."""
+    kinds = {node["id"]: node["type"] for node in children}
+    sizes = {
+        "value": 166,
+        "clock": 218,
+        "details": 222,
+        "switch": 246,
+        "button": 204,
+        "slider": 242,
+        "select": 246,
+        "seriesDay": 312,
+        "chart": 308,
+    }
+    return [
+        [
+            max(sizes.get(kinds.get(key), 166) for key in panel["members"])
+            + (26 if panel["shape"] in ("pill", "arch", "ticket") else 0)
+            for panel in row["panels"]
+        ]
+        for row in page["rows"]
+    ]
+
+
+def fit_page(page, children):
+    """Correct unsafe desktop weights; smaller containers wrap the same floors."""
+    gap = page["gap"]
+    bands, changes = [], []
+    limits = panel_minimums(page, children)
+    for index, (row, floors) in enumerate(zip(page["rows"], limits, strict=True)):
+        panels = row["panels"]
+        width = 1180
+        if index == 0 and page["arrangement"] == "spread":
+            width = 680
+        current, occupied = [], 0
+        for panel, minimum in zip(panels, floors, strict=True):
+            if occupied + minimum > width:
+                bands.append({"panels": current})
+                current, occupied = [], 0
+                changes.append([index, "wrap"])
+            current.append(panel)
+            occupied += minimum + gap
+        bands.append({"panels": current})
+    page["rows"] = bands
+    for i, (band, floors) in enumerate(
+        zip(bands, panel_minimums(page, children), strict=True)
+    ):
+        available = 680 if i == 0 and page["arrangement"] == "spread" else 1180
+        available -= gap * (len(floors) - 1)
+        total = sum(p["span"] for p in band["panels"])
+        if any(
+            p["span"] * available < floor * total
+            for p, floor in zip(band["panels"], floors, strict=True)
+        ):
+            # The renderer reserves these minima before allocating flexible space.
+            changes.append([i, "reserve"])
+        require(sum(floors) <= available, "$.page.rows", "Unresolved panel overflow")
+    return changes
+
+
 def validate_page(value, view, path):
-    record(value, path, ("page", "art"))
+    record(value, path, ("page", "art"), ("minimums",))
     page = value["page"]
     check_page(page, path)
     art_budget(value["art"], path)
@@ -256,6 +336,14 @@ def validate_page(value, view, path):
         path,
         "Private planning data in public page",
     )
+    if "minimums" in value:
+        limits = value["minimums"]
+        check(limits, many(many(INT)), path + ".minimums")
+        require(
+            limits == panel_minimums(page, view["root"]["children"]),
+            path,
+            "Panel bounds must match the underlying controls",
+        )
     placed = [
         key
         for row in page["rows"]
@@ -349,6 +437,12 @@ def restrict(page, brief):
     def bans(pattern):
         return re.search(forbidden + "(?:" + pattern + ")", brief, re.IGNORECASE)
 
+    if (
+        "roles" in page
+        and re.search(r"手寫|手写|handwritten|handwriting", brief, re.IGNORECASE)
+        and not bans("手寫|手写|handwrit")
+    ):
+        page["roles"]["note"] = "manuscript"
     if bans("漸層|gradient"):
         page["gradient"] = False
         if page["finish"] == "glow":
@@ -521,6 +615,15 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
     request = {"brief": brief, "dashboardLanguage": locale, "groups": groups}
     if hint:
         request["sceneHint"] = hint
+        if any(m["field"] == "media_title" for group in groups.values() for m in group):
+            request["sceneHint"] = {
+                **hint,
+                "composition": (
+                    "A compact room portrait. Begin with a fan of live environmental "
+                    "readings and light controls and set the music player beside them "
+                    "or below as a horizontal transport. Vary silhouettes by role."
+                ),
+            }
     stages = {}
     repaired = False
 
@@ -551,14 +654,18 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
                     encode(context).encode()
                 ).hexdigest()
 
+    corrections = []
+
     def arrange(result):
         doc, page, missing = compile_page(
             result, source, groups, slots, openings, brief, locale
         )
+        corrections[:] = fit_page(page, doc["views"][0]["root"]["children"])
+        check_page(page, "$.page")
         validate(doc, catalog)
         return doc, page, missing
 
-    schema = deepcopy(PAGE)
+    schema = fields(**deepcopy(PAGE["properties"]), roles=ROLES)
     member_schema = schema["properties"]["rows"]["items"]["properties"]["panels"][
         "items"
     ]["properties"]["members"]
@@ -590,7 +697,11 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
         ART,
         illustrate,
     )
-    doc["views"][0]["composition"]["edition"] = {"page": page, "art": art}
+    doc["views"][0]["composition"]["edition"] = {
+        "page": page,
+        "art": art,
+        "minimums": panel_minimums(page, doc["views"][0]["root"]["children"]),
+    }
     validate(doc, catalog)
     plan = {
         "designAudit": {
@@ -599,6 +710,7 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
             "direction": design,
             "groups": groups,
             "restoredGroups": missing,
+            "geometryRepairs": corrections,
         }
     }
     return doc, [*warnings, *design["unresolved"]], plan, provider.provenance

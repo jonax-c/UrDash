@@ -5,7 +5,7 @@ const faces = {
   round: 'ui-rounded, "Hiragino Maru Gothic ProN", "PingFang TC", sans-serif',
   condensed: '"Avenir Next Condensed", "Arial Narrow", "PingFang TC", sans-serif',
   mono: 'ui-monospace, "SFMono-Regular", Consolas, monospace',
-  manuscript: '"Kaiti TC", "DFKai-SB", KaiTi, cursive',
+  manuscript: '"Kaiti TC", "BiauKai", "DFKai-SB", "STKaiti", "KaiTi", "Bradley Hand", cursive',
   pixel: '"Courier New", ui-monospace, monospace',
 };
 
@@ -79,7 +79,100 @@ function setTokens(node, tokens) {
   for (const [key,value] of Object.entries(tokens)) node.style.setProperty("--ed-" + key, value);
 }
 
-function panelFrame(panel, page, cards, art) {
+// Allocate relative tracks only after reserving the intrinsic width of each
+// panel. A narrow container wraps in source order. Never stretch row heights.
+export function trackPlan(panels, width, gap) {
+  const tracks = [];
+  let row = [], used = 0;
+  for (const panel of panels) {
+    const floor = Math.min(width, panel.minimum);
+    if (row.length && used + floor > width) {
+      tracks.push(row);
+      row = [];
+      used = 0;
+    }
+    row.push({floor, weight:panel.span});
+    used += floor + gap;
+  }
+  if (row.length) tracks.push(row);
+  return tracks.flatMap((items, line) => {
+    let free = width - gap * (items.length - 1);
+    let weight = items.reduce((sum,t)=>sum+t.weight,0);
+    for (const item of [...items].sort((a,b)=>b.floor/b.weight-a.floor/a.weight)) {
+      item.width = Math.max(item.floor, Math.floor(free * item.weight / weight));
+      free -= item.width;
+      weight -= item.weight;
+    }
+    let left = 0;
+    return items.map(item=>{
+      const result = {line,left,width:item.width};
+      left += item.width + gap;
+      return result;
+    });
+  });
+}
+
+// Recheck the actual line boxes after layout. A fallback changes only the
+// offending band, preserves DOM/focus order, and retries tracks at a new width.
+export function checkBand(band) {
+  const bounds = band.getBoundingClientRect();
+  if (!bounds.width) return;
+  const boxes = [];
+  let violation = false;
+  for (const panel of band.children) {
+    const rect = panel.getBoundingClientRect();
+    if (!rect.width) continue;
+    if (rect.left < bounds.left-1 || rect.right > bounds.right+1 ||
+        boxes.some(p=>p.right>rect.left+1 && rect.right>p.left+1 && p.bottom>rect.top+1 && rect.bottom>p.top+1)) {
+      violation = true;
+    }
+    boxes.push(rect);
+    const cells = panel.querySelector(".edition-cells");
+    if (cells && cells.scrollWidth > cells.clientWidth+2) {
+      panel.dataset.reflow = "";
+      violation = true;
+    }
+  }
+  if (violation) band.dataset.reflow = "";
+}
+
+export function sizePage(sheet, width) {
+  if (!sheet || width <= 0) return;
+  for (const band of sheet.querySelectorAll(".edition-band")) {
+    const panels = [...band.children];
+    const available = band.clientWidth || Math.max(1,Math.floor(width-48));
+    if (band.dataset.measuredWidth !== String(available)) {
+      band.dataset.measuredWidth = available;
+      delete band.dataset.reflow;
+      for (const panel of panels) delete panel.dataset.reflow;
+    }
+    const tracks = trackPlan(panels.map(p => ({
+      minimum:Number(p.dataset.minimum),span:Number(p.dataset.span),
+    })), available, Number(sheet.dataset.gap));
+    for (const [i,panel] of panels.entries()) {
+      const track = tracks[i];
+      panel.dataset.line = track.line;
+      panel.style.setProperty("--ed-fit",track.width+"px");
+    }
+  }
+  for (const band of sheet.querySelectorAll(".edition-band")) checkBand(band);
+}
+
+// Retain the selected hue as far as text contrast allows.
+function legibleInk(surface, requested, fallback) {
+  if (foreground(surface,requested) === requested) return requested;
+  for (let i=1;i<10;i++) {
+    const ink = "#" + [1,3,5].map(offset => {
+      const from = parseInt(requested.slice(offset,offset+2),16);
+      const to = parseInt(fallback.slice(offset,offset+2),16);
+      return Math.round(from+(to-from)*i/10).toString(16).padStart(2,"0");
+    }).join("");
+    if (foreground(surface,ink) === ink) return ink;
+  }
+  return fallback;
+}
+
+function panelFrame(panel, page, cards, art, minimum) {
   const frame = element("div","edition-panel");
   const {shape, align, emphasis, paint} = panel;
   Object.assign(frame.dataset, {shape, align, emphasis, paint, frame:panel.frame});
@@ -89,58 +182,80 @@ function panelFrame(panel, page, cards, art) {
   const hasComplex = cards.some(card => card.matches(".composition-device-card, .composition-section")
     || card.querySelector('input, select, button, .chart-svg, [data-generated-card="seriesDay"], [data-generated-card="chart"]'));
   if (hasComplex) frame.dataset.interactive = "";
+  frame.dataset.span = panel.span;
+  frame.dataset.minimum = minimum ?? (hasComplex ? 250 : 166);
   const columns = Math.min(panel.columns, cards.length);
+  const roles = page.roles;
+  const numeric = page.colors[roles?.readingInk] ?? page.colors.ink;
+  const lead = page.colors[roles?.leadInk] ?? numeric;
+  if (cards.length === 1) frame.dataset.single = "";
+  if (cards.some(c=>c.dataset.generatedCard==="media")) frame.dataset.player = "";
   // A panel can use the accent itself as its background. Resolve chart ink
   // against the local surface; explicit per-sample fills still take precedence.
   const plot = foreground(color, page.colors.primary, 3);
   setTokens(frame, {
     span:panel.span, columns, surface:color, text, plot, trim:page.colors[page.edge],
+    metric:legibleInk(color,numeric,text),lead:legibleInk(color,lead,text),
     "on-highlight":foreground(page.colors.highlight, page.colors.ink),
   });
   for (const card of cards) {
     card.classList.add("edition-cell");
     interior.append(card);
   }
-  frame.append(drawing(art.ornament, "ornament", page.colors), interior);
+  const margin = element("div","edition-margin");
+  margin.setAttribute("aria-hidden","true");
+  margin.append(drawing(art.ornament, "ornament", page.colors));
+  frame.append(margin,interior);
   return frame;
 }
 
 export function renderPage(view, cards) {
-  const {page, art} = view.composition.edition;
+  const {page, art, minimums} = view.composition.edition;
   const sheet = element("div","edition");
   Object.assign(sheet.dataset, {
     titlePosition:page.titlePosition, finish:page.finish, shadow:page.shadow,
     arrangement:page.arrangement, ornament:page.ornamentPlacement,
     heading:page.heading, figures:page.figures, motion:page.motion,
+    note:page.roles?.note ?? page.heading,gap:page.gap,
   });
   setTokens(sheet, {
-    heading:faces[page.heading], digits:faces[page.figures], weight:page.weight,
+    note:faces[page.roles?.note ?? page.heading], heading:faces[page.heading], digits:faces[page.figures], weight:page.weight,
     tracking:page.tracking / 100 + "em", gap:page.gap + "px", radius:page.radius + "px",
     border:page.border + "px", edge:page.colors[page.edge], ...page.colors,
   });
   const mast = element("header","edition-mast");
   const title = element("h2","composition-title");
   title.textContent = view.title;
-  mast.append(drawing(art.banner,"banner",page.colors),title);
+  const plate = element("div","edition-plate");
+  plate.append(drawing(art.banner,"banner",page.colors),title);
+  mast.append(plate);
   sheet.append(mast);
   let serial = 0;
   for (const [index, row] of page.rows.entries()) {
     const band = element("div","edition-band");
-    for (const panel of row.panels) {
+    for (const [ordinal,panel] of row.panels.entries()) {
       const units = panel.members.map(key => cards.get(key)).filter(Boolean);
       if (!units.length) continue;
-      const frame = panelFrame(panel,page,units,art);
+      const frame = panelFrame(panel,page,units,art,minimums?.[index]?.[ordinal]);
       if (page.numbering) {
         const number = element("span","edition-index");
         number.setAttribute("aria-hidden","true");
         number.textContent = String(++serial).padStart(2,"0");
-        frame.prepend(number);
+        frame.querySelector(".edition-margin").prepend(number);
       }
       band.append(frame);
     }
     if (!band.childElementCount) continue;
     if (index === 0 && page.arrangement === "surround") mast.append(band);
     else sheet.append(band);
+  }
+  // A frieze leaves room for a companion rail. Keep authored order and
+  // let narrow containers fall back to reading consecutive bands.
+  const bands = sheet.querySelectorAll(".edition-band");
+  if (page.arrangement === "frieze" && bands.length === 2
+    && bands[0].childElementCount === 2 && bands[1].childElementCount === 1
+    && bands[1].firstElementChild.matches("[data-player][data-single]")) {
+    sheet.dataset.playerRail = "";
   }
   return sheet;
 }

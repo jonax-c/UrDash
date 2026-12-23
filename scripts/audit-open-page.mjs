@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
+import { trackPlan } from "../custom_components/urdash/frontend/page-design.js";
 import { Dashboard } from "../custom_components/urdash/frontend/dashboard.js";
 
 const { URL, process, console, setImmediate, structuredClone } = globalThis;
@@ -77,6 +78,29 @@ async function inspect(record, width, replay) {
         }
       }
     } else assert.ok(host.querySelector("[data-weather-layout]"));
+    const diagrams = [...host.querySelectorAll(".chart-svg")];
+    for (const graph of diagrams) assert.equal(graph.querySelectorAll(".chart-axis,.chart-axis-label,.chart-gridline").length,0);
+    const playerRail = page?.hasAttribute("data-player-rail") && width >= 900;
+    const tracks = [...host.querySelectorAll(".edition-band")].map((band,ordinal)=>{
+      const bounds = [...band.children].map(p=>({minimum:Number(p.dataset.minimum), span:Number(p.dataset.span)}));
+      const gap = Number(page.dataset.gap);
+      const safeWidth = playerRail
+        ? Math.floor((width-48-gap) * (ordinal === 0 ? .425 : .575))
+        : width-48;
+      if (playerRail && ordinal === 0) {
+        return bounds.map((_,line)=>({line,left:0,width:safeWidth}));
+      }
+      const plan = trackPlan(bounds,safeWidth,gap);
+      for (const [i,box] of plan.entries()) {
+        assert.ok(box.left+box.width <= safeWidth && box.width >= Math.min(bounds[i].minimum,safeWidth));
+        if (i && plan[i-1].line===box.line) assert.ok(box.left>=plan[i-1].left+plan[i-1].width+gap);
+      }
+      return plan;
+    });
+    if (page) {
+      assert.equal(panels.length,host.querySelectorAll(".edition-margin + .edition-cells").length);
+      assert.equal(host.querySelectorAll(".edition-cells [data-illustration],.edition-plate .edition-panel").length,0);
+    }
     const bars = [...host.querySelectorAll(".chart-bar")];
     for (const bar of bars) {
       const svg = bar.closest("svg");
@@ -88,10 +112,11 @@ async function inspect(record, width, replay) {
     const geometry = view.composition?.edition?.art.banner.map(({shape,points,copies,dx,dy,turn}) =>
       [shape,points,copies,dx,dy,turn]);
     return {
-      width, revision:snapshot.revisionId, page:page ? {...page.dataset} : null,
+      width, tracks, playerRail:Boolean(playerRail), diagrams:diagrams.length, historyStatus:host.querySelectorAll(".edition-history-status svg").length,
+      revision:snapshot.revisionId, page:page ? {...page.dataset} : null,
       geometry:geometry && createHash("sha256").update(JSON.stringify(geometry)).digest("hex"),
       marks:art?.querySelectorAll("g > *").length,
-      panels:panels.map(p=>({...p.dataset})),
+      panels:panels.map(p=>({...p.dataset,soloPlayer:p.matches("[data-player][data-single]")})),
       clock:host.querySelectorAll('time[data-generated-card="clock"]').length,
       forecast:host.querySelectorAll(".series-day,.weather-forecast table tbody tr").length,
       bars:bars.length, replay:Boolean(replay),
@@ -109,6 +134,9 @@ for (const record of records) {
   const series = record.series.prompt_chart_series;
   for (const width of [1280,768,390]) {
     const live = await inspect(record,width);
+    if (record.case === "short-05" && live.page?.arrangement === "frieze"
+      && live.panels.length === 3 && live.tracks.length === 2 && live.tracks[1].length === 1
+      && live.panels.at(-1).soloPlayer) assert.equal(live.playerRail,width>=900);
     if (["style-01","style-03","style-04","style-09"].includes(record.case)) assert.equal(live.clock,1);
     if (["style-05","style-07"].includes(record.case)) assert.equal(live.forecast,3);
     if (["style-02","style-08"].includes(record.case)) {

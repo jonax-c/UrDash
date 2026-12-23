@@ -135,6 +135,11 @@ def weather_style(roles, brief, proposal=None):
     )
     return {
         **{key: roles[key] for key in ROLES},
+        **(
+            {"compactLedger": True}
+            if layout == "ledger" and not look and not explicit
+            else {}
+        ),
         "look": palette,
         "layout": layout,
         "effect": effect,
@@ -165,7 +170,13 @@ def validate_weather_card(view, theme, bindings, path):
         "Expected a themed grid or stack",
     )
     card = view["weather"]
-    record(card, path, ("look", "effect", *ROLES), ("layout",))
+    record(card, path, ("look", "effect", *ROLES), ("layout", "compactLedger"))
+    if "compactLedger" in card:
+        require(
+            card["compactLedger"] is True and card.get("layout") == "ledger",
+            path,
+            "Expected compact ledger",
+        )
     if "layout" in card:
         require(
             isinstance(card["layout"], str) and card["layout"] in WEATHER_LAYOUTS,

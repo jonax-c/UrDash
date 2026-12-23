@@ -263,8 +263,8 @@ A document without the optional theme fields retains its current rendering.
 - For new generated dashboards, give one hero visual priority, group related
   controls, and use compact secondary cards, round icon pedestals, tracked section
   headings, and a distinct value/unit/label hierarchy. Use theme-consistent dark
-  surfaces for nested panels, and allow titles to wrap on phones. Requested
-  Recorder charts show both axes and readable ticks in the dashboard locale and
+  surfaces for nested panels, and allow titles to wrap on phones. Recorder charts with explicit
+  labels show both axes and readable ticks in the dashboard locale and
   source time zone. Layout and weather art use supported renderer options.
 - New prompt-generated themes use optional `presentation.finish: "layered"`.
   Composition wrappers are transparent over a dark canvas. Nested controls and
@@ -339,10 +339,9 @@ previous DOM summaries. Use the capture handoff to evaluate aesthetics in a real
 
 New generic themed generations opt in to `presentation.defaults = "content-fit"`.
 Dedicated weather, preset boards and reference-image layouts retain their styling.
-When axis labels are omitted, bars and featured charts use time labels with no
-default value axis or guide grid. Explicit axis labels and gridlines are honored
-independently. Other trends use rounded numeric ticks. Exact values remain in
-the chart table.
+When labels are omitted, charts have no axis strokes, tick text or default
+guide grid. Honor explicit axes and gridlines independently. Labelled trends use
+rounded numeric ticks. Exact values and timestamps remain in the chart table.
 
 Cards size to content, and the renderer omits empty regions and standalone
 redundant artwork. `presentation.equalHeight: true` restores matching card
@@ -444,6 +443,29 @@ color roles across live controls and lower regions. Verify against the original
 brief independently of the model's description. The existing composition
 contract below remains supported for explicit recipes, dedicated cards and
 stored revisions.
+
+#### Adaptive panel geometry and information density
+
+Before publication validate the ordered bands against intrinsic widths for the
+actual authorized members. Reflow overfull bands and reserve space for small
+tracks before distributing the remainder. Report deterministic layout corrections
+separately from provider retries. Verify the resulting rectangles on desktop,
+tablet and phone. Keep primary artwork and panel ornaments in dedicated regions
+outside control and label bounds. Preserve reading order on reflow. Measure
+density after grouping related controls. A full-row player can use its width for
+transport, track, progress and volume. Full-width groups remain valid.
+
+Use a separate note font, lead numeric ink and supporting numeric ink. Follow
+explicit handwriting and panel colors subject to contrast. Keep previously
+published pages without those roles readable. Bare room prompts can foreground
+environmental controls and treat a player as a companion. Compare those against
+more detailed commissions for the same devices.
+
+For content-fit charts, omit implicit axis paths, tick labels on both axes and
+gridlines for lines, areas, bars and ranges. Preserve explicit axes and gridlines
+and the time-only mode of named references. Keep values and times accessible
+in the data table. For insufficient history show a compact status with an icon
+and localized explanation. Do not fabricate points or change the requested window.
 
 #### Prompt art brief and conformance for named recipes
 

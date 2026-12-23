@@ -89,6 +89,7 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   const role = (name) => nodes.get(configuration[name]);
   const card = el("article", "weather-card");
   card.dataset.weatherLook = configuration.look;
+  if (configuration.compactLedger) card.dataset.editionLedger = "";
   const layout = configuration.layout;
   if (layout) card.dataset.weatherLayout = layout;
   const title = el("h2", "weather-title", view.title);

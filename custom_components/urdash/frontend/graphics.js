@@ -593,6 +593,16 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
       (series.status === "loading"
         ? "Loading history…"
         : "History unavailable"));
+    if (options.contentFit) {
+      // A calendar/wait glyph conveys the pending state without inventing samples.
+      const icon = svg("svg", {viewBox:"0 0 32 32",width:32,height:32,fill:"none",
+        stroke:"currentColor","stroke-width":1.7,"stroke-linecap":"round","aria-hidden":true});
+      icon.append(svg("path",{d:"M15 25H5V6H25V13 M5 11H25 M10 3V8 M20 3V8 M23 18V22L26 24"}),
+        svg("circle",{cx:23,cy:22,r:8}));
+      status.prepend(icon);
+      status.className = "edition-history-status";
+      status.setAttribute("role","status");
+    }
     host.append(status);
     return;
   }
@@ -600,11 +610,14 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const width = expanded ? Math.max(230, options.width || host.clientWidth || 640) : 320;
   const compactBars = options.compactBars && node.shape === "bars";
   const timeOnly = compactBars && options.timeOnly;
-  const quiet = options.contentFit && (node.shape === "bars" || options.featured);
+  const quiet = options.contentFit;
   const defaultQuiet = quiet && node.axisLabels === undefined;
-  const showY = !timeOnly && (node.axisLabels ?? (options.contentFit && !quiet));
-  const showTime = showY || timeOnly || defaultQuiet;
-  const lowPlot = timeOnly || defaultQuiet;
+  const showY = !timeOnly && node.axisLabels === true;
+  const showTime = showY || timeOnly;
+  const singleBucket = quiet && !showTime && node.shape === "bars" && points.length === 1
+    && measured.length === 1 && !node.barTrack && !node.annotations?.length
+    && !node.gridlines && !node.markers && !activity && !node.darkHours && !node.sensorCard;
+  const lowPlot = singleBucket || timeOnly || (defaultQuiet && options.featured);
   const barColors = node.shape === "bars" && !node.thresholds?.length && !series.published
     ? options.barColors : null;
   const ranked = barColors && [...new Set(measured.map(point => point.value))].sort((a, b) => a - b);
@@ -617,7 +630,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight }
       : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 }
         : timeOnly ? { left: 5, right: width - 5, top: 2, bottom: 55 }
-          : defaultQuiet ? { left: 6, right: width - 6, top: 4, bottom: 56 }
+          : lowPlot ? { left: 6, right: width - 6, top: 4, bottom: 70 }
           : options.composed ? { ...plot, right: width - 9, bottom: compactBars ? 83 : 136 } : { ...plot };
   if (showY) bounds.left = 42;
   let roomBelow = 0;
@@ -801,10 +814,14 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
       );
       const base =
         node.shape === "range" ? y(point.low ?? point.value) : baseline;
+      // Early in a time window one bar must not read as a solid background.
+      const natural = Math.max(1, bucket * (node.darkHours ? .74 : 1) - 2);
+      const barWidth = track ? share(track.fillWidth ?? 0.56)
+        : singleBucket ? Math.min(36,natural) : natural;
       const bar = svg("rect", {
-        x: track ? middle - share(track.fillWidth ?? 0.56) / 2 : from + 1,
+        x: singleBucket ? left : track ? middle - barWidth / 2 : from + 1,
         y: Math.min(top, base),
-        width: track ? share(track.fillWidth ?? 0.56) : Math.max(1, bucket * (node.darkHours ? .74 : 1) - 2),
+        width: barWidth,
         height: Math.max(1, Math.abs(base - top)),
         rx: track ? track.fillRadius ?? 3 : 2,
         class: "chart-bar",
@@ -813,6 +830,12 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
       if (color) bar.style.fill = color;
       if (point.tariffPhase) bar.dataset.tariffPhase = point.tariffPhase;
       graph.append(bar);
+      if (singleBucket) {
+        const label = svg("text", {x:left + barWidth + 12,y:42,fill:"currentColor",
+          class:"chart-single-value","font-size":19,"font-weight":650});
+        label.textContent = text(point.value,series.unit);
+        graph.append(label);
+      }
     } else {
       run.push([middle, y(point.value)]);
       if (threshold)
@@ -907,7 +930,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const axis = document.createElement("p");
   axis.textContent = series.published && !measured.length ? "" : text(low, series.unit) + " – " + text(high, series.unit);
   host.append(graph);
-  if (!node.sensorCard && !timeOnly) host.append(axis);
+  if (!node.sensorCard && !timeOnly && (!quiet || showY)) host.append(axis);
   if (node.showExtrema && series.extrema && !node.sensorCard) {
     const extrema = document.createElement("p");
     extrema.textContent = ["min", "max"]

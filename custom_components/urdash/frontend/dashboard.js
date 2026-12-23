@@ -1,3 +1,4 @@
+import { sizePage } from "./page-design.js";
 import {
   drawChart,
   drawVector,
@@ -340,6 +341,7 @@ export class Dashboard {
     const device = profile(width, this.contract.breakpoints);
     this.host.dataset.profile = device;
     sizeReferenceBands(this.host, this.doc?.theme.presentation?.reference, device);
+    if (this.host.hasAttribute("data-edition")) sizePage(this.shell?.querySelector(".edition"),width);
     if (this.shell)
       this.shell.dataset.navigation =
         this.doc?.theme.navigation?.[device] || "bar";

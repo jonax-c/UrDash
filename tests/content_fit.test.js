@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Window } from "happy-dom";
+import { checkBand, renderPage, trackPlan } from "../custom_components/urdash/frontend/page-design.js";
 import { Dashboard } from "../custom_components/urdash/frontend/dashboard.js";
 import { drawChart } from "../custom_components/urdash/frontend/graphics.js";
 
@@ -40,7 +41,7 @@ function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "c
   return {host, board, actions, close: () => {board.dispose(); host.remove();}};
 }
 
-test("content-fit chart defaults hide bar and featured Y axes and preserve explicit axes and grids", () => {
+test("content-fit charts hide all implicit scaffolding and preserve explicit axes and grids", () => {
   const host = document.createElement("div");
   const node = {type: "chart", shape: "bars"};
   const points = [35, 41, 46].map((value, i) => ({
@@ -53,7 +54,7 @@ test("content-fit chart defaults hide bar and featured Y axes and preserve expli
   drawChart(host, node, series, "en", {}, options);
   assert.equal(yLabels().length, 0);
   assert.equal(host.querySelectorAll(".chart-gridline").length, 0);
-  assert.equal(host.querySelectorAll(".chart-time-label").length, 5);
+  assert.equal(host.querySelectorAll(".chart-time-label").length, 0);
   assert.match(host.querySelector("tbody").textContent, /41 W/);
   drawChart(host, {...node, gridlines: {horizontal: {ticks: 3, pattern: "dotted"}}}, series, "en", {}, options);
   assert.equal(yLabels().length, 0);
@@ -62,7 +63,18 @@ test("content-fit chart defaults hide bar and featured Y axes and preserve expli
   assert.ok(yLabels().length > 0);
   drawChart(host, {...node, shape: "line"}, series, "en", {}, {...options, featured: true});
   assert.equal(yLabels().length, 0);
-  drawChart(host, {...node, shape: "line"}, series, "en", {}, options);
+  for (const shape of ["line","area","range","bars"]) {
+    drawChart(host,{...node,shape},series,"en",{},options);
+    assert.equal(host.querySelectorAll(".chart-axis-label,.chart-gridline,.chart-axis").length,0);
+    drawChart(host,{...node,shape},{status:"unavailable"},"en",{},options);
+    assert.ok(host.querySelector(".edition-history-status[role=status] svg"));
+    assert.ok(host.textContent.trim());
+  }
+  drawChart(host,node,{...series,points:points.slice(0,1)},"en",{},options);
+  assert.equal(host.querySelector(".chart-single-value").textContent,"35 W");
+  assert.ok(Number(host.querySelector(".chart-bar").getAttribute("width")) <= 36);
+  assert.equal(host.querySelector(".chart-svg + p"),null);
+  drawChart(host, {...node, shape: "line",axisLabels:true}, series, "en", {}, options);
   assert.deepEqual(yLabels().map(label => label.textContent), ["35", "40", "45", "50"]);
 });
 
@@ -376,6 +388,7 @@ test("open page renders authored artwork across bands, live readings and a pausa
   const panel = {span:4, columns:1, paint:"paper", shape:"bevel", frame:"outline", align:"start", emphasis:"metric"};
   const edition = {
     page:{titlePosition:"center", arrangement:"surround", ornamentPlacement:"seal", finish:"scan", heading:"pixel",
+      roles:{note:"manuscript",leadInk:"highlight",readingInk:"ink"},
       figures:"mono", shadow:"neon", edge:"ink", weight:800, gap:12, radius:8, border:2, tracking:4, motion:"rise",
       colors:{base:"#161230",end:"#182020",paper:"#152537",ink:"#f9f9fa",primary:"#8855ff",secondary:"#3861ff",highlight:"#fbc845"},
       rows:[{panels:[{...panel,members:["temp"]}]},{panels:[{...panel,paint:"primary",shape:"pill",members:["light"]}]}]},
@@ -390,6 +403,11 @@ test("open page renders authored artwork across bands, live readings and a pausa
   try {
     assert.equal(host.querySelectorAll(".edition-band").length,2);
     assert.ok(host.querySelector(".edition-mast [data-shape=bevel]"));
+    assert.equal(host.querySelector(".edition").dataset.note,"manuscript");
+    assert.match(host.querySelector(".edition").style.getPropertyValue("--ed-note"),/Kaiti TC/);
+    assert.equal(host.querySelector(".edition-panel").style.getPropertyValue("--ed-lead"),"#fbc845");
+    assert.equal(host.querySelectorAll(".edition-margin + .edition-cells").length,2);
+    assert.equal(host.querySelectorAll(".edition-cells [data-illustration],.edition-plate .edition-panel").length,0);
     assert.ok(host.querySelector(".edition > .edition-band [data-shape=pill]"));
     assert.equal(host.querySelectorAll('[data-illustration="banner"] path').length,3);
     assert.equal(host.querySelectorAll('[data-illustration="ornament"] ellipse').length,6);
@@ -398,6 +416,17 @@ test("open page renders authored artwork across bands, live readings and a pausa
     assert.equal(accentPanel.style.getPropertyValue("--ed-plot"), "#000000");
     assert.equal(accentPanel.style.getPropertyValue("--ed-on-highlight"), "#000000");
     assert.equal(host.querySelector('.edition-panel[data-paint="paper"]').style.getPropertyValue("--ed-plot"), edition.page.colors.primary);
+    for (const arrangement of ["frieze","panorama"]) {
+      const rows = [{panels:edition.page.rows.flatMap(row=>row.panels)},
+        {panels:[{...panel,members:["sound"]}]}];
+      const design = {...edition,page:{...edition.page,rows,arrangement}};
+      const cards = new Map(["temp","light","sound"].map(id=>[id,document.createElement("div")]));
+      cards.get("sound").dataset.generatedCard = "media";
+      const sheet = renderPage({composition:{edition:design}},cards);
+      assert.equal(sheet.hasAttribute("data-player-rail"),arrangement==="frieze");
+      assert.equal(sheet.querySelectorAll(".edition-band").length,2);
+      assert.equal(sheet.querySelector(".edition-band:last-child .edition-cell"),cards.get("sound"));
+    }
     const pause = host.querySelector("nav button");
     pause.click();
     assert.equal(host.hasAttribute("data-scene-motion"),false);
@@ -419,5 +448,44 @@ test("open page renders authored artwork across bands, live readings and a pausa
     assert.match(css,/@media \(prefers-reduced-motion:no-preference\)\s*\{\s*\[data-scene-motion\] .edition/);
   } finally {
     mounted.close();
+  }
+});
+
+test("responsive tracks reserve intrinsic widths, wrap, and retain authored proportions when possible",()=>{
+  for (const gap of [0,8,28]) {
+    for (const width of [298,342,390,456,590,768,980,1216,1280,1660]) {
+      for (const weights of [[1,12,2],[5,2,1,4],[1,1],[12]]) {
+        const panels = weights.map((span,i)=>({span,minimum:[218,246,308,312][i]}));
+        const plan = trackPlan(panels,width,gap);
+        assert.equal(plan.length,panels.length);
+        for (const [i,box] of plan.entries()) {
+          assert.ok(box.width >= Math.min(panels[i].minimum,width));
+          assert.ok(box.left + box.width <= width);
+          if (i && plan[i-1].line===box.line)
+            assert.equal(plan[i-1].left + plan[i-1].width + gap,box.left);
+          else assert.equal(box.left,0);
+        }
+      }
+    }
+  }
+  assert.deepEqual(trackPlan([{minimum:160,span:3},{minimum:220,span:7}],1010,10).map(t=>t.width),[300,700]);
+});
+
+test("one overflowing or overlapping band reflows locally without changing control order",()=>{
+  const band=document.createElement("div");
+  const rect=(left,right)=>({left,right,top:0,bottom:130,width:right-left});
+  band.getBoundingClientRect=()=>rect(0,600);
+  const first=document.createElement("div"), second=document.createElement("div");
+  band.append(first,second);
+  first.getBoundingClientRect=()=>rect(0,240);
+  second.getBoundingClientRect=()=>rect(250,600);
+  checkBand(band);
+  assert.equal(band.hasAttribute("data-reflow"),false);
+  for (const bounds of [rect(220,600),rect(250,615)]) {
+    delete band.dataset.reflow;
+    second.getBoundingClientRect=()=>bounds;
+    checkBand(band);
+    assert.ok(band.hasAttribute("data-reflow"));
+    assert.equal(band.firstElementChild,first);
   }
 });
