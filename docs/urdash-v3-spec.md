@@ -393,6 +393,45 @@ Compare the 15 generated dashboards pairwise by lead placement, semantic
 region order and tile pattern, independent of palette and section labels.
 The dedicated weather designs continue to use their own layout contract.
 
+#### Visual language
+
+New prototype documents record `composition.visual` with `motif`, `shape`,
+`type` and `surface`, plus optional boolean `motion` (defaults to false).
+Bounded registry choices may be combined independently. The compiler chooses
+a scene-appropriate recipe with the prototype selection unless a supported
+`dashboard_art=<preset>` is supplied. This selects the visual recipe without
+changing reading order or card bindings. Explicit saved values render as
+authored and are validated independently. Documents without the visual
+record retain their previous paint. Dedicated weather cards use their
+existing illustrations, geometry, print treatments and motion contract.
+
+| Preset | Artwork | Shape | Type | Material |
+|---|---|---|---|---|
+| instrument-deck | Circuit traces | Beveled instruments | Monospace | Smoked glass |
+| paper-worktop | Worktop timber and ruled blocks | Stationery | Editorial serif | Linen paper |
+| energy-report | Registration lines and index ticks | Square grid | Tight tabular report | Drafting paper |
+| night-retreat | Crescent and layered horizon | Soft alcoves | Open, quiet typography | Velvet |
+| water-stations | Liquid contours | Pebbles | Rounded numerals | Porcelain |
+| security-wall | Perimeter lines and warning stripe | Angular brackets | Wide tracking | Matte graphite |
+| sticker-collage | Paper-cut stars | Irregular stickers | Bold rounded | Tinted cut paper |
+| agenda-desk | Editorial margin and calendar keyline | Near-square | Restrained sans | Matte |
+| garden-journal | Terraces and a sprout | Notebook edges | Serif notes | Granular paper |
+| room-atlas | Architectural sketch, no fictional room data | Chamfered tiles | Architectural sans | Frosted glass |
+| living-ribbon | Soundwave line art | Capsules | Condensed | Brushed glass |
+| pantry-index | Checklist keyline | Indexed tabs | Open tracked sans | Recycled paper |
+| meter-wall | Analog scales without false readings | Instrument bezels | Tabular monospace | Satin |
+| storybook | Open-book line illustration | Soft asymmetric frames | Storybook serif | Vellum |
+
+Artwork is inert, decorative and confined to the existing lead or feature.
+It creates neither layout height nor an additional column and cannot cover
+controls. The soundwave can move subtly and shares the dashboard pause
+control. Pause survives view changes, and reduced-motion disables the
+animation. No other new recipe animates by default. Short readings keep
+intrinsic height alongside taller controls unless equal height was explicitly
+requested. Compare the 15 published documents pairwise on the four visual
+criteria, excluding palette changes. The supervisor reviews actual renders
+for legibility, silhouette, surface, empty area and mobile control spacing.
+
 A calendar details card with `nextEvent: true` shows only an event whose start
 is strictly in the future. Read the next event from the approved HA calendar
 with a bounded 60-day window. Keep existing calendar cards as authored.

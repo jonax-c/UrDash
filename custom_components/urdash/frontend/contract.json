@@ -1,5 +1,21 @@
 {
   "version": 1,
+  "visualDirections": {
+    "instrument-deck": {"motif": "circuits", "shape": "bevel", "type": "instrument", "surface": "smoke", "motion": false},
+    "paper-worktop": {"motif": "worktop", "shape": "stationery", "type": "editorial", "surface": "linen", "motion": false},
+    "energy-report": {"motif": "register", "shape": "rectilinear", "type": "report", "surface": "drafting", "motion": false},
+    "night-retreat": {"motif": "nightfall", "shape": "cove", "type": "quiet", "surface": "velvet", "motion": false},
+    "water-stations": {"motif": "ripples", "shape": "pebble", "type": "fluid", "surface": "porcelain", "motion": false},
+    "security-wall": {"motif": "perimeter", "shape": "bracket", "type": "alert", "surface": "graphite", "motion": false},
+    "sticker-collage": {"motif": "paper-cut", "shape": "sticker", "type": "playful", "surface": "cut-paper", "motion": false},
+    "agenda-desk": {"motif": "margin", "shape": "edge", "type": "minimal", "surface": "matte", "motion": false},
+    "garden-journal": {"motif": "terraces", "shape": "notebook", "type": "journal", "surface": "grain", "motion": false},
+    "room-atlas": {"motif": "blueprint", "shape": "chamfer", "type": "architectural", "surface": "frosted", "motion": false},
+    "living-ribbon": {"motif": "soundwave", "shape": "capsule", "type": "condensed", "surface": "brushed", "motion": true},
+    "pantry-index": {"motif": "inventory", "shape": "tabbed", "type": "index", "surface": "recycled", "motion": false},
+    "meter-wall": {"motif": "gauges", "shape": "bezel", "type": "numerical", "surface": "satin", "motion": false},
+    "storybook": {"motif": "open-book", "shape": "storybook", "type": "storybook", "surface": "vellum", "motion": false}
+  },
   "maxBytes": 262144,
   "maxViews": 8,
   "maxNodes": 300,

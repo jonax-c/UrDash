@@ -14,7 +14,7 @@ const contract = JSON.parse(await readFile(new URL(
 const reading = (value) => ({status: "ready", value});
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "console", heroId = "clock", featureId, statusIds = ["weatherReading"], controlGroups, prototype, roomIds}) {
+function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "console", heroId = "clock", featureId, statusIds = ["weatherReading"], controlGroups, prototype, roomIds, visual}) {
   const host = document.createElement("main");
   document.body.append(host);
   const actions = [];
@@ -32,7 +32,7 @@ function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "c
           ...(rhythm ? {defaults: "content-fit", rhythm} : {}), ...explicit},
       },
       views: [{
-        id: "main", title: "Home with a long title that must wrap", composition: {layout, heroId, featureId, statusIds, controlGroups, prototype, roomIds},
+        id: "main", title: "Home with a long title that must wrap", composition: {layout, heroId, featureId, statusIds, controlGroups, prototype, roomIds, visual},
         root: {id: "root", type: "grid", columns: 2, children: nodes},
       }],
     },
@@ -291,4 +291,77 @@ test("scene prototypes alter the lead and semantic reading order while keeping t
     }
   }
   assert.equal(new Set(signatures.values()).size,prototypes.length);
+});
+
+test("published visual language is distinct, bounded, decorative and independent of the layout", async () => {
+  const drawn = new Map();
+  const canvasType = env.HTMLCanvasElement;
+  const originalContext = canvasType.prototype.getContext;
+  canvasType.prototype.getContext = function (type) {
+    assert.equal(type,"2d");
+    const commands = [];
+    drawn.set(this.dataset.motif,commands);
+    return Object.fromEntries(["scale","moveTo","lineTo","bezierCurveTo","setLineDash",
+      "beginPath","closePath","fill","stroke","arc","strokeRect"].map(name =>
+      [name,(...args) => commands.push([name,args])]));
+  };
+  const hashes = new Set();
+  const nodes = [
+    {id:"clock", type:"clock", display:"time", label:"Clock"},
+    {id:"temp", type:"value", bindingId:"temp", label:"Room temperature"},
+    {id:"lighting", type:"switch", bindingId:"power", actionId:"toggle", label:"Lights"},
+  ];
+  const values = {temp:reading(22), power:reading(false)};
+  try {
+    for (const direction of Object.values(contract.visualDirections)) {
+      // Change only the authored art to exercise independence from the spatial prototype.
+      const mounted = mount({prototype:"instrument-deck", rhythm:"tasks", visual:direction, nodes, values,
+        explicit:{equalHeight:true, controlColor:"#AB56D4"}});
+      try {
+        const {host, board} = mounted;
+        const canvas = host.querySelector("canvas.scene-artwork");
+        assert.equal(canvas.dataset.motif,direction.motif);
+        assert.equal(canvas.getAttribute("aria-hidden"),"true");
+        assert.equal(canvas.getAttribute("tabindex"),null);
+        assert.deepEqual([canvas.width,canvas.height],[840,320]);
+        assert.equal(host.dataset.compositionPrototype,"instrument-deck");
+        assert.equal(host.dataset.sceneShape,direction.shape);
+        assert.equal(host.dataset.sceneType,direction.type);
+        assert.equal(host.dataset.sceneSurface,direction.surface);
+        assert.ok(host.hasAttribute("data-equal-height"));
+        assert.equal(host.style.getPropertyValue("--prompt-control"),"#AB56D4");
+        const drawing = drawn.get(direction.motif);
+        assert.ok(drawing.length>12,direction.motif);
+        hashes.add(JSON.stringify(drawing));
+        assert.equal(host.querySelectorAll('input[role="switch"]').length,1);
+        const pauseButton = [...host.querySelectorAll("button")].find(button => button.textContent==="Pause animations");
+        if (direction.motion) {
+          assert.ok(host.hasAttribute("data-scene-motion"));
+          assert.ok(pauseButton);
+          pauseButton.click();
+          assert.equal(pauseButton.getAttribute("aria-pressed"),"true");
+          assert.equal(host.hasAttribute("data-scene-motion"),false);
+          board.showView("main");
+          assert.equal(host.hasAttribute("data-scene-motion"),false);
+          [...host.querySelectorAll("button")].find(button => button.textContent==="Pause animations").click();
+          assert.ok(host.hasAttribute("data-scene-motion"));
+        } else {
+          assert.equal(pauseButton,undefined);
+          assert.equal(host.hasAttribute("data-scene-motion"),false);
+        }
+        board.resize(390);
+        assert.equal(host.dataset.profile,"phone");
+        board.clear();
+        assert.equal(host.hasAttribute("data-scene-motif"),false);
+      } finally {
+        mounted.close();
+      }
+    }
+  } finally {
+    canvasType.prototype.getContext = originalContext;
+  }
+  assert.equal(hashes.size,Object.keys(contract.visualDirections).length);
+  const css = await readFile(new URL("../custom_components/urdash/frontend/panel.css",import.meta.url),"utf8");
+  assert.match(css,/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\[data-content-fit\]\[data-scene-motion\][^{}]+\{\s*animation: none/);
+  assert.match(css,/\.scene-artwork\s*\{[^}]+pointer-events: none/s);
 });

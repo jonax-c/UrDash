@@ -174,7 +174,7 @@ function appendLiveSummary(heading, weatherIds, statusIds, nodes, {read, bind, i
   if (chips.childElementCount) heading.append(chips);
 }
 
-export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale, rhythm, packContent, prototype} = {}) {
+export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale, rhythm, packContent, prototype, visual} = {}) {
   const {heroId, featureId, statusIds, layout, openingIds = [], roomIds = [], leadWeatherIds = [], mediaGroups = [], controlGroups = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
@@ -268,7 +268,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       details: group("details", "Details", details),
       rooms: group("rooms", "Rooms", rooms),
     }, {
-      layered, icons, rhythm, packContent, prototype,
+      layered, icons, rhythm, packContent, prototype, visual,
       makeField: (kind, label, cards) => region(view, kind, translate(label), cards),
       controlHeavy: !players.length && controls.length > Math.max(2, readings.length * 2)});
   }

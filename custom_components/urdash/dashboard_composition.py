@@ -2,7 +2,7 @@
 
 import re
 
-from .contract import record, require
+from .contract import CONTRACT, record, require
 from .dashboard_theme import PRESET_FLAGS
 from .derived import binding_type
 
@@ -114,6 +114,34 @@ def composition_prototype(brief, layout, presentation):
         return explicit[1].casefold()
     variants = SCENE_PROTOTYPES.get(layout, SCENE_PROTOTYPES["console"])
     return variants[presentation.get("rhythm") == "summary"]
+
+
+VISUAL_DIRECTIONS = CONTRACT["visualDirections"]
+VISUAL_FIELDS = ("motif", "shape", "type", "surface")
+
+
+def visual_direction(brief, prototype):
+    choice = re.search(r"dashboard_art=([a-z-]+)", brief, re.IGNORECASE)
+    preset = choice[1].casefold() if choice else prototype
+    return VISUAL_DIRECTIONS.get(preset, VISUAL_DIRECTIONS[prototype]).copy()
+
+
+def validate_visual(art, path):
+    record(art, path, VISUAL_FIELDS, ("motion",))
+    for name in VISUAL_FIELDS:
+        require(
+            isinstance(art[name], str)
+            and any(art[name] == preset[name] for preset in VISUAL_DIRECTIONS.values()),
+            f"{path}.{name}",
+            "Expected a registered visual option",
+        )
+    require(
+        "motion" not in art
+        or isinstance(art["motion"], bool)
+        and (not art["motion"] or art["motif"] == "soundwave"),
+        f"{path}.motion",
+        "Motion is supported only by the soundwave motif",
+    )
 
 
 OPEN_LIST = re.compile(
@@ -314,7 +342,11 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
         statuses = []
     view["composition"] = {
         **({"layout": layout} if layout in LAYOUTS else {}),
-        **({"prototype": prototype} if prototype else {}),
+        **(
+            {"prototype": prototype, "visual": visual_direction(brief, prototype)}
+            if prototype
+            else {}
+        ),
         **({"openingIds": openings} if openings else {}),
         **({"roomIds": rooms} if rooms else {}),
         **({"leadWeatherIds": weather} if weather else {}),
@@ -336,6 +368,7 @@ def validate_composition(view, theme, bindings, path, catalog):
             "featureId",
             "layout",
             "prototype",
+            "visual",
             "openingIds",
             "roomIds",
             "leadWeatherIds",
@@ -357,6 +390,13 @@ def validate_composition(view, theme, bindings, path, catalog):
             path + ".prototype",
             "Expected a supported generic composition prototype",
         )
+    if "visual" in composition:
+        require(
+            "prototype" in composition,
+            path + ".visual",
+            "Expected a composition prototype",
+        )
+        validate_visual(composition["visual"], path + ".visual")
     eligible = candidates(view["root"]["children"], bindings)
     selected = []
     for role in ("heroId", "featureId"):

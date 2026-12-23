@@ -11,6 +11,7 @@ import { bannerDate, energyTopology, energyValue, overviewList } from "./energy-
 import { applyLayout } from "./layout.js";
 import { stateText, translated } from "./dashboard-language.js";
 import { applyPresentation, sizeReferenceBands, styleGeneratedCard } from "./dashboard-theme.js";
+import { sceneArtwork } from "./scene-artwork.js";
 import { renderWeatherCard } from "./weather-card.js";
 import { renderWeatherForecast } from "./weather-layout.js";
 import { appendControl, renderComposition, renderReading, updateRange } from "./dashboard-composition.js";
@@ -109,6 +110,7 @@ export class Dashboard {
     this.host.removeAttribute("data-equal-height");
     this.host.removeAttribute("data-packed-content");
     this.host.removeAttribute("data-composition-prototype");
+    this.applySceneVisual(null);
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
@@ -173,6 +175,14 @@ export class Dashboard {
     this.draw();
     this.host.querySelector('nav button[aria-pressed="true"]')?.focus();
   }
+  applySceneVisual(art) {
+    for (const name of ["motif", "shape", "type", "surface"]) {
+      const attribute = "data-scene-" + name;
+      if (art) this.host.setAttribute(attribute, art[name]);
+      else this.host.removeAttribute(attribute);
+    }
+    this.host.toggleAttribute("data-scene-motion", art?.motion === true && !this.motionPaused);
+  }
   draw() {
     this.disposeIcons();
     this.layouts = [];
@@ -197,6 +207,8 @@ export class Dashboard {
     const packContent = this.contentFit && presentation.equalHeight !== true;
     const prototype = this.contentFit ? active.composition?.prototype : null;
     this.host.toggleAttribute("data-packed-content", packContent && !prototype);
+    const visual = prototype ? active.composition.visual : null;
+    this.applySceneVisual(visual);
     if (prototype) this.host.dataset.compositionPrototype = prototype;
     else this.host.removeAttribute("data-composition-prototype");
     this.host.toggleAttribute("data-composed-view", this.composed);
@@ -204,6 +216,7 @@ export class Dashboard {
     if (active.composition?.layout && !active.weather) this.host.dataset.dashboardLayout = active.composition.layout;
     else this.host.removeAttribute("data-dashboard-layout");
     if (
+      visual?.motion ||
       (active.weather && active.weather.effect !== "none") ||
       Object.values(this.doc.assets || {}).some(
         (asset) => asset.animations?.length,
@@ -214,6 +227,7 @@ export class Dashboard {
       motion.onclick = () => {
         this.motionPaused = !this.motionPaused;
         motion.setAttribute("aria-pressed", String(this.motionPaused));
+        this.host.toggleAttribute("data-scene-motion", visual?.motion === true && !this.motionPaused);
         this.icons.forEach((icon) => icon.motionChanged());
       };
       nav.append(motion);
@@ -251,8 +265,15 @@ export class Dashboard {
         reference: this.doc.theme.presentation?.reference,
         locale: this.locale,
         rhythm: this.contentFit ? presentation.rhythm ?? "tasks" : null,
-        packContent, prototype,
+        packContent, prototype, visual,
       });
+      if (visual) {
+        const canvas = sceneArtwork(visual, this.doc.theme);
+        const useFeature = ["register", "open-book", "soundwave", "terraces", "blueprint"].includes(visual.motif);
+        const anchor = useFeature && body.querySelector(".composition-section") || hero;
+        anchor.classList.add("scene-art-surface");
+        anchor.prepend(canvas);
+      }
       shell.append(hero);
       if (nav.childElementCount > 1) shell.append(nav);
       shell.append(body);

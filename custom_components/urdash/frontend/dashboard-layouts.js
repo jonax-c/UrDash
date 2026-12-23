@@ -196,7 +196,7 @@ function gridItems(section) {
   return [...(section?.querySelector(".composition-grid")?.children ?? [])];
 }
 
-function arrangePrototype(prototype, regions, rhythm, makeField) {
+function arrangePrototype(prototype, regions, rhythm, makeField, visual) {
   const recipe = PROTOTYPE_LAYOUTS[prototype];
   const groups = {
     focus: [regions.focus].filter(Boolean),
@@ -243,7 +243,13 @@ function arrangePrototype(prototype, regions, rhythm, makeField) {
 
   const body = document.createElement("div");
   body.className = "dashboard-content composition-body dashboard-arrangement scene-body";
-  const zones = [...recipe.zones,
+  // These families keep short related sections together when their art direction is present.
+  const zoneOrder = visual && prototype === "night-retreat"
+    ? [["night-routine", "Night routine", "islands", ["controls", "readings", "details"]]]
+    : visual && prototype === "living-ribbon"
+      ? [recipe.zones[0], ["comfort", "Room conditions", "signals", ["controls", "readings", "details"]]]
+      : recipe.zones;
+  const zones = [...zoneOrder,
     ["signals", "Live readings", "signals", ["focus", "statuses", "readings", "rooms"]],
     ["remaining-controls", "Device controls", "rack", ["controls", "details"]],
     ["remaining-features", "Details", "sheet", ["feature", "media", "openings"]],
@@ -311,8 +317,8 @@ function arrangePacked(layout, regions, rhythm, makeField) {
   return {hero, body};
 }
 
-export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy, rhythm, packContent, prototype, makeField } = {}) {
-  if (Object.hasOwn(PROTOTYPE_LAYOUTS, prototype)) return arrangePrototype(prototype, regions, rhythm, makeField);
+export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy, rhythm, packContent, prototype, visual, makeField } = {}) {
+  if (Object.hasOwn(PROTOTYPE_LAYOUTS, prototype)) return arrangePrototype(prototype, regions, rhythm, makeField, visual);
   if (packContent) return arrangePacked(layout, regions, rhythm, makeField);
   if (rhythm) return arrangeContent(layout, regions, rhythm);
   const blueprint = LAYOUTS[layout];

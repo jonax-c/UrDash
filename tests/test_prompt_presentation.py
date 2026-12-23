@@ -219,6 +219,33 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(Problem, "composition prototype"):
             validate(doc, catalog)
 
+    def test_visual_direction_is_validated_separately_from_composition(self):
+        doc, _ = compose({"title": "Home", "brief": "兒童房粉彩"}, CATALOG)
+        view = doc["views"][0]
+        self.assertNotIn("visual", view["composition"])
+        doc["theme"]["presentation"].update(defaults="content-fit", rhythm="tasks")
+        apply_composition(
+            view,
+            doc["theme"],
+            doc["bindings"],
+            brief="兒童房粉彩 dashboard_art=living-ribbon",
+            catalog=CATALOG,
+        )
+        config = view["composition"]
+        self.assertEqual(config["prototype"], "sticker-collage")
+        self.assertEqual(config["visual"]["motif"], "soundwave")
+        self.assertTrue(config["visual"]["motion"])
+        config["visual"]["shape"] = "stationery"
+        config["visual"]["motion"] = False
+        validate(doc, CATALOG)
+        bad = deepcopy(doc)
+        bad["views"][0]["composition"]["visual"]["shape"] = "url(custom)"
+        with self.assertRaisesRegex(Problem, "registered visual"):
+            validate(bad, CATALOG)
+        config["visual"].update(motif="paper-cut", motion=True)
+        with self.assertRaisesRegex(Problem, "soundwave"):
+            validate(doc, CATALOG)
+
     def test_bare_scenes_infer_distinct_layouts_and_supported_features(self):
         cases = (
             ("客廳", "console", "dark", "glass", "prompt_clock"),

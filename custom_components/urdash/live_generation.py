@@ -278,7 +278,12 @@ available renderer options. Use them to balance the composition, not as universa
 
 For content-fit dashboards, spend the first viewport on at least three distinct reachable controls
 or compact live readings when the scope provides them, except a standalone weather story.
-Choose a spatial composition before choosing its color. Think in different reading sequences:
+Choose architecture and art direction before color. Distinguish the main visual motif, shape,
+typography and material: a technical console can use smoked glass and circuit traces, paper
+can use square ruled stationery, security can use graphite perimeter geometry, and a story
+can use cut paper or book forms. Reserve readable space and use artwork inside the content
+frame. Avoid empty frames, unsupported imagery, or movement without a scene-related purpose.
+Think in different reading sequences:
 a report can start with the chart; paper can start with a checklist; a security wall starts
 with monitored contacts; a room atlas starts with room readings; a story starts with its player.
 Distinguish a brief scene summary from a detailed task dashboard by changing the focal placement
@@ -1317,7 +1322,7 @@ async def generate(
             "keep related device controls adjacent, and use null or an empty list when a role has no eligible card. "
             "For the trends layout leave statusIds empty so energy comparisons keep their readable KPI surfaces. "
             "Choose a live numeric hero with a meaningful label and unit; avoid using transport timing as a hero or status chip. "
-            "The compiler composes different lead positions, feature order and card arrangements for each named layout. "
+            "The compiler applies scene-specific visual material, lead positions, feature order and card arrangements. "
             "Keep the relevant readings and controls needed by that layout; do not use identical light-and-sensor ordering for every scene."
         )
     if weather:

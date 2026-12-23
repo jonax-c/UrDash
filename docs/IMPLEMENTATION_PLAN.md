@@ -858,3 +858,11 @@ UrDash 工作區的專案庫、實體核准、生成進度、預覽工具、修�
 15 案沿用原提示及核准實體，在 18123 以既有 OpenAI 設定各生成一次，首版發布 15/15、修補 0 次，中位 7.76 秒。檢視帳號逐案核對 15 個發布版本。45 組發布 DOM 中，14 個非天氣案均有 5–15 個啟用控件或低矮讀值。兩個能源長條圖保留時間軸，Y 軸刻度與格線均未出現。test-08 的下一個行程仍透過 HA 驗證尚未開始。比對 105 對發布 DOM 的首屏、語意讀序、卡片排列，重複 0 對，每對至少兩項不同。實際首屏露出數、欄尾空白、標題與手機間距、視覺構圖和品質評分待監督者實拍。[逐案報告](../.cache/scene-composition-review/REPORT.md) · [逐對矩陣](../.cache/scene-composition-review/similarity.json) · [擷取計畫](../.cache/scene-composition-review/capture-plan.json)
 
 `make check` 退出 0，Python 118/118、DOM 66/66，lint、建置、封包及 HA 整合通過。Reference 001–008、五張天氣卡和 Ref 007 v3 共 36 組新舊 DOM 一致。18123 部署後 PID `8371`，88 個既有專案的草稿、發布、分享及 OpenAI 設定保留。18164 有第二輪凍結畫面及受保護版型的前後對照，僅供監督者擷取。M3 延後清單不變。[測試](../.cache/scene-composition-review/check.log) · [部署](../.cache/scene-composition-review/deploy.log) · [第二輪與保護版型擷取](http://100.83.197.1:18164/)
+
+### 2026-12-23 共通渲染第四輪：視覺語言
+
+第三輪的閱讀順序已分化。監督者預判約 84–86 分，Chi 要求把各案的主視覺、形狀、排印與材質都拉開。新發布版以 `composition.visual` 分別記錄四項及可選動態，舊發布與參考版沿用原樣。內建圖案繪於現有首屏或分區，無外部圖片請求，亦不佔用控制欄。客廳短版聲波使用共用暫停控制，支援系統減少動態。夜間版將剩餘短讀值併入睡前區，剪紙拼貼依內容分配寬度，客廳摘要按內容收合。圖表和控件繼續使用原驗證規則，明示等高、軸格線、色彩仍獨立生效。[規格](urdash-v3-spec.md#visual-language)
+
+真實生成同一組 15 案，各發送一次，首版發布 15/15、結構修補 0 次，中位數 7.33 秒。以檢視帳號核對全部 revision 與 Lovelace 路徑。105 對發布畫面依渲染器實際採用的主視覺、形狀、排印、材質四項比對，四項全同 0 對，每對四項均異。45 組 DOM 尺寸中，14 個非天氣案的桌面 DOM 各有 5–15 個啟用控件或低矮讀值。兩張能源長條圖無 Y 軸刻度與格線。桌面與 390 px 開關兩態共 12 組。short-01 聲波暫停及減少動態規則有測試。實際首屏露出數、空底與藝術辨識度待監督者截圖。[逐案報告](../.cache/scene-visual-review/REPORT.md) · [視覺矩陣](../.cache/scene-visual-review/visual-similarity.json) · [擷取計畫](../.cache/scene-visual-review/capture-plan.json)
+
+`make check` 退出 0，Python 119/119、DOM 67/67、lint、封包及 HA 整合通過。Reference 001–008、五張天氣卡及 Ref 007 v3 共 36 組相同快照的前後 DOM 一致。18123 PID `11876`，103 個既有專案的草稿、發布與分享保留，OpenAI 設定保留。18165 提供第三輪凍結畫面及保護版型對照，M3 延後清單保留。[測試](../.cache/scene-visual-review/check.log) · [部署](../.cache/scene-visual-review/deploy.log) · [擷取對照](http://100.83.197.1:18165/)
