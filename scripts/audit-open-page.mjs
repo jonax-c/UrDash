@@ -19,6 +19,15 @@ const style = document.createElement("style");
 style.textContent = readFileSync(new URL("../custom_components/urdash/frontend/panel.css",import.meta.url),"utf8");
 document.head.append(style);
 
+function contrast(first,second) {
+  const luminance = hex=>[1,3,5].reduce((sum,offset,i)=>{
+    const v=parseInt(hex.slice(offset,offset+2),16)/255;
+    return sum+[.2126,.7152,.0722][i]*(v<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+  },0);
+  const a=luminance(first), b=luminance(second);
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
+
 function switches(host, board, view) {
   const results = [];
   for (const node of view.root.children.filter(node => node.type === "switch")) {
@@ -38,7 +47,11 @@ function switches(host, board, view) {
       return info.querySelector(".reading-value").textContent;
     });
     assert.deepEqual(states, ["關閉","開啟"]);
-    results.push({gap:css.gap,states});
+    const paint = target.closest(".edition-panel").style;
+    const off = contrast(paint.getPropertyValue("--ed-text"),paint.getPropertyValue("--ed-surface"));
+    const on = contrast(host.style.getPropertyValue("--prompt-on-control"),host.style.getPropertyValue("--prompt-control"));
+    assert.ok(off>=3 && on>=3);
+    results.push({gap:css.gap,states,off,on});
   }
   assert.equal(results.length,host.querySelectorAll('input[role="switch"]').length);
   return results;
@@ -68,7 +81,7 @@ async function inspect(record, width, replay) {
     if (page) {
       assert.ok(art.childElementCount > 0 && panels.length > 0);
       assert.ok(!host.dataset.compositionPrototype);
-      assert.ok(panels.every(p=>p.querySelector(".edition-cell") && p.querySelector('[data-illustration="ornament"] > g')));
+      assert.ok(panels.every(p=>p.querySelector(".edition-cell") && !p.querySelector('[data-illustration="ornament"]')));
       if (page.dataset.motion !== "still") {
         assert.ok(art.querySelector("[data-moving]") || page.querySelector("[data-moving]"));
         const pause = host.querySelector("nav button[aria-pressed]");
@@ -84,7 +97,9 @@ async function inspect(record, width, replay) {
     const tracks = [...host.querySelectorAll(".edition-band")].map((band,ordinal)=>{
       const bounds = [...band.children].map(p=>({minimum:Number(p.dataset.minimum), span:Number(p.dataset.span)}));
       const gap = Number(page.dataset.gap);
-      const safeWidth = playerRail
+      const safeWidth = page.dataset.arrangement==="spread" && ordinal===0 && width>=820
+        ? Math.floor((width-48-gap)*.6)
+        : playerRail
         ? Math.floor((width-48-gap) * (ordinal === 0 ? .425 : .575))
         : width-48;
       if (playerRail && ordinal === 0) {
@@ -112,6 +127,8 @@ async function inspect(record, width, replay) {
     const geometry = view.composition?.edition?.art.banner.map(({shape,points,copies,dx,dy,turn}) =>
       [shape,points,copies,dx,dy,turn]);
     return {
+      discontinuities:host.querySelectorAll(".chart-break").length,
+      firstPlayer:Boolean(page?.querySelector(".edition-band")?.firstElementChild?.hasAttribute("data-player")),
       width, tracks, playerRail:Boolean(playerRail), diagrams:diagrams.length, historyStatus:host.querySelectorAll(".edition-history-status svg").length,
       revision:snapshot.revisionId, page:page ? {...page.dataset} : null,
       geometry:geometry && createHash("sha256").update(JSON.stringify(geometry)).digest("hex"),
@@ -152,6 +169,13 @@ for (const record of records) {
       output.push({case:record.case,...await inspect(record,width,completed)});
     }
   }
+}
+// Compare the actual opening group rather than just the two palettes.
+for (const width of [390,1280]) {
+  const find = name => output.find(s=>s.case===name && s.width===width && !s.replay);
+  const short=find("short-05"), full=find("test-07");
+  if (short && full) assert.ok(short.firstPlayer !== full.firstPlayer ||
+    short.page.arrangement !== full.page.arrangement, "Repeated listening composition");
 }
 console.log(JSON.stringify(output,null,2));
 await env.happyDOM.close();

@@ -100,8 +100,13 @@ Use a compact set of two or three coordinated instruments beside a tall list or 
 single short readout with a towering column: break that column into short bands. Size by occupied
 content. A player is ONE device, even with seven members; a wide player has a horizontal transport.
 For an abbreviated scene, make a strong editorial choice and change the focal point. When sceneHint is
-given and a room has a player, lead with environmental readings and controls, player as a companion.
-For a fully described story or listening space, feature the player up front unless brief specifies otherwise.
+given and a room has a player, design a spread with artwork at left, player alone in the first
+panel at right, then a row of compact light and air controls. For authored room prompts lead with
+the environmental readings and controls, then use an inline transport unless explicitly directed otherwise.
+For sparse groups compose a continuous console. Use the width for pairs of label and live value,
+compact control grids or an enlarged key reading. Balance the height of neighbouring groups. A tall
+calendar, player or chart should sit by a cluster of peers, not one small, floating number.
+Concentrate the information in the opening rows. Allow reading room without empty blocks.
 Use roles.note for secondary captions (manuscript for handwritten notes), roles.leadInk and roles.readingInk
 for the principal and supporting numeric instrument colors. Put luminous meter colors directly on digits.
 Use high contrast against each chosen panel. Choose display or metric for the actual primary readings.
@@ -123,12 +128,11 @@ Favor three useful readings or controls early where available; full-width positi
 Choose consistent per-panel geometry and frames including the supporting region. For example,
 a circle framing one value uses disc, a ticket has clipped corners, a glass plate uses soft, a cut-out uses organic.
 For a symmetrical opening put the primary in a center panel, supporting readings on both sides.
-Choose the composition, not just card order. panorama spans the top with art behind the title.
-surround places the first band of live groups INSIDE the illustration at the foot of the title (ideal for
+Choose the composition, not just card order. panorama spans the top with art beside the title.
+surround places the first band of live groups directly BELOW the illustration (ideal for
 architecture or atmospheric artwork surrounding a clock). spread is a split cover: title and art on the left,
 first band on the right. spine places a vertical title at left above the first live groups next to the illustration.
-frieze makes a narrow illustrated rail and puts the emphasis on a data-led report. Use corner motifs on panels,
-a seal at the panel edge, a larger watermark, or a repeating illustrated stripe for visual continuity.
+frieze makes a narrow illustrated rail and puts the emphasis on a data-led report. Carry visual continuity through panel shapes, outline weights, ink and fill. Avoid miniature corner motifs.
 Select numbering for a technical index, key tags, room numbers or numbered instruments.
 Preserve explicit positions. A terse scene should use a distinct focal order: roll player into a media spread,
 gather energy meters before a plot, present shopping as an indexed list, or open a storybook with the player.
@@ -151,8 +155,11 @@ forms across the width. Show the actual subject with broad planes filling the ra
 The top is a separate illustration strip: no holes for cards or text. Use solid slanted bands, never an
 empty rectangular outline as a substitute. Keep all essential edges within x=4..396, y=4..116.
 On a dark canvas, include at least two luminous highlights and visible mid-tone contours.
-Keep the position of the title quiet. Give the main subject a large clear silhouette
-on the opposite side or frame the center. Use deliberate color contrast and substantial foreground strokes.
+The renderer reserves a separate title column. Use the full illustration rectangle for the subject.
+Make the focal silhouette fill most of the height and width with unmistakable solid masses, near and
+far planes, highlights and shadows. In architecture show a dimensional facade, volume, projecting
+canopies and strong negative space, not a bare floor plan unless explicitly requested. Keep every
+foreground object inside the edges. Avoid a small wireframe object against a broad empty backdrop.
 Also create a separate recognizable 100 by 100 ornament derived from this particular subject for the lower
 panels. Aim for 9–17 banner shapes and 3–6 ornament shapes. Place animated:true only on appropriate parts
 such as bubbles, stars, a highlighted wave or an orbit, per motion. Static briefs use false.
@@ -609,6 +616,34 @@ def compile_page(proposal, source, groups, slots, openings, brief, locale):
     return doc, page, missing
 
 
+def listening_spread(page, groups, slots):
+    """Expand bare room names into a player-first layout, keeping every live ID."""
+    player = next(
+        (g for g in groups.values() if any(m["field"] == "media_title" for m in g)),
+        None,
+    )
+    if not player or len(groups) < 2:
+        return
+    ids = {slots[m["id"]]["id"] for m in player}
+    intro = None
+    rest = []
+    for row in page["rows"]:
+        panels = []
+        for panel in row["panels"]:
+            members = panel["members"]
+            selected = [key for key in members if key in ids]
+            if selected:
+                intro = dict(panel, members=selected, columns=1, emphasis="compact")
+            other = [key for key in members if key not in ids]
+            if other:
+                panels.append(dict(panel, members=other))
+        if panels:
+            rest.append({"panels": panels})
+    if intro and rest:
+        page["arrangement"] = "spread"
+        page["rows"] = [{"panels": [intro]}, *rest]
+
+
 async def direct_page(provider, source, catalog, brief, warnings, on_repair, hint):
     groups, slots, openings = inventory(source, brief, catalog)
     locale = source["theme"].get("locale", "en")
@@ -619,9 +654,9 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
             request["sceneHint"] = {
                 **hint,
                 "composition": (
-                    "A compact room portrait. Begin with a fan of live environmental "
-                    "readings and light controls and set the music player beside them "
-                    "or below as a horizontal transport. Vary silhouettes by role."
+                    "Listening spread. Open with a cover illustration facing the "
+                    "player and its controls. Below it, group environmental "
+                    "readings and lighting on a compact shelf."
                 ),
             }
     stages = {}
@@ -660,6 +695,8 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
         doc, page, missing = compile_page(
             result, source, groups, slots, openings, brief, locale
         )
+        if hint:
+            listening_spread(page, groups, slots)
         corrections[:] = fit_page(page, doc["views"][0]["root"]["children"])
         check_page(page, "$.page")
         validate(doc, catalog)

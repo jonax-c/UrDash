@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Window } from "happy-dom";
-import { checkBand, renderPage, trackPlan } from "../custom_components/urdash/frontend/page-design.js";
+import { checkBand, measurePage, renderPage, trackPlan } from "../custom_components/urdash/frontend/page-design.js";
 import { Dashboard } from "../custom_components/urdash/frontend/dashboard.js";
 import { drawChart } from "../custom_components/urdash/frontend/graphics.js";
 
@@ -410,7 +410,7 @@ test("open page renders authored artwork across bands, live readings and a pausa
     assert.equal(host.querySelectorAll(".edition-cells [data-illustration],.edition-plate .edition-panel").length,0);
     assert.ok(host.querySelector(".edition > .edition-band [data-shape=pill]"));
     assert.equal(host.querySelectorAll('[data-illustration="banner"] path').length,3);
-    assert.equal(host.querySelectorAll('[data-illustration="ornament"] ellipse').length,6);
+    assert.equal(host.querySelectorAll('.edition-panel [data-illustration="ornament"]').length,0);
     assert.ok(host.querySelector('[data-moving]'));
     const accentPanel = host.querySelector('.edition-panel[data-paint="primary"]');
     assert.equal(accentPanel.style.getPropertyValue("--ed-plot"), "#000000");
@@ -487,5 +487,64 @@ test("one overflowing or overlapping band reflows locally without changing contr
     checkBand(band);
     assert.ok(band.hasAttribute("data-reflow"));
     assert.equal(band.firstElementChild,first);
+  }
+});
+
+test("rendered area, not element count, triggers local density repair",()=>{
+  const sheet=document.createElement("div");
+  const band=document.createElement("div");
+  band.className="edition-band";
+  sheet.append(band);
+  const rect=(height,width,top=0)=>({width,height,left:0,right:width,top,bottom:top+height});
+  band.getBoundingClientRect=()=>rect(300,800);
+  for (const h of [300,86]) {
+    const panel=document.createElement("div");
+    panel.getBoundingClientRect=()=>rect(h,390);
+    for (const y of [10,15,45]) {
+      const label=document.createElement("strong");
+      label.getBoundingClientRect=()=>rect(20,120,y);
+      panel.append(label);
+    }
+    band.append(panel);
+  }
+  measurePage(sheet);
+  assert.equal(band.dataset.coverage,"63");
+  assert.equal(band.firstElementChild.dataset.occupied,"15");
+  assert.equal(band.firstElementChild.dataset.tail,"235");
+  assert.equal(band.firstElementChild.dataset.across,"31");
+  assert.ok(band.firstElementChild.hasAttribute("data-distribute"));
+  assert.ok(band.hasAttribute("data-balance"));
+  assert.ok(band.firstElementChild.hasAttribute("data-tight"));
+  assert.ok(!band.lastElementChild.hasAttribute("data-tight"));
+  sheet.dataset.equalHeight="";
+  delete band.dataset.balance;
+  measurePage(sheet);
+  assert.ok(!band.hasAttribute("data-balance"));
+});
+
+test("sparse chart fills the measured span but retains missing rows and separates runs",()=>{
+  const host=document.createElement("div");
+  const points=[null,1,2,null,null,null,4,5,null].map((value,i)=>({
+    value,time:new Date(Date.UTC(2026,1,1,i)).toISOString(),end:new Date(Date.UTC(2026,1,1,i+1)).toISOString(),
+  }));
+  const series={points,status:"ready",unit:"W",timeZone:"UTC"};
+  const opts={width:540,contentFit:true,composed:true};
+  for (const shape of ["bars","range","area","line"]) {
+    drawChart(host,{shape},series,"en",{},opts);
+    assert.equal(host.querySelectorAll("tr").length,10);
+    assert.match(host.querySelector(".chart-coverage").textContent,/5.9/);
+    assert.equal(host.querySelectorAll(".chart-break").length,1);
+    const bars=host.querySelectorAll(".chart-bar");
+    if (shape==="line" || shape==="area") {
+      const lines=host.querySelectorAll(".chart-line");
+      assert.equal(lines.length,2);
+      assert.match(lines[1].getAttribute("d"),/531/);
+    } else {
+      assert.equal(bars.length,4);
+      assert.equal(Number(bars[3].getAttribute("x"))+Number(bars[3].getAttribute("width")),530);
+    }
+    drawChart(host,{shape,axisLabels:true},series,"en",{},opts);
+    assert.equal(host.querySelectorAll(".chart-break").length,0);
+    assert.ok(host.querySelector(".chart-axis"));
   }
 });

@@ -144,6 +144,11 @@ export function sizePage(sheet, width) {
     if (band.dataset.measuredWidth !== String(available)) {
       band.dataset.measuredWidth = available;
       delete band.dataset.reflow;
+      delete band.dataset.balance;
+      for (const p of panels) {
+        delete p.dataset.tight;
+        delete p.dataset.distribute;
+      }
       for (const panel of panels) delete panel.dataset.reflow;
     }
     const tracks = trackPlan(panels.map(p => ({
@@ -156,6 +161,69 @@ export function sizePage(sheet, width) {
     }
   }
   for (const band of sheet.querySelectorAll(".edition-band")) checkBand(band);
+  measurePage(sheet);
+}
+
+// Union of occupied pixels projected on an axis, without double-counting
+// adjacent columns. The browser supplies actual line boxes after fonts/layout.
+function extent(intervals) {
+  let edge = -Infinity, total = 0;
+  for (const [start,end] of intervals.sort((a,b)=>a[0]-b[0])) {
+    total += Math.max(0,end-Math.max(start,edge));
+    edge = Math.max(edge,end);
+  }
+  return total;
+}
+
+function contentRect(node) {
+  // A label may be a full-width block containing two glyphs. Measure the
+  // actual text rather than crediting the entire line to the label.
+  if (node.matches("strong,h3,h4,.reading-value,time,summary,[role=status]") && node.textContent) {
+    const range = node.ownerDocument.createRange();
+    if (range.getBoundingClientRect) {
+      range.selectNodeContents(node);
+      const ink = range.getBoundingClientRect();
+      if (ink.width && ink.height) return ink;
+    }
+  }
+  return node.getBoundingClientRect();
+}
+
+export function measurePage(sheet) {
+  const equal = sheet.closest("[data-equal-height]");
+  for (const band of sheet.querySelectorAll(".edition-band")) {
+    const area = band.getBoundingClientRect();
+    if (!area.width || !area.height) continue;
+    let filled = 0;
+    for (const panel of band.children) {
+      const box = panel.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      filled += box.width*box.height;
+      const marks = [...panel.querySelectorAll(
+        "strong,h3,h4,.reading-value,time,.composition-icon,.composition-switch,button,select,input[type=range],progress,.chart-svg,summary,.series-day,[role=status]"
+      )].map(contentRect).filter(b=>b.width && b.height);
+      if (!marks.length) continue;
+      const rows = marks.map(m=>[m.top,m.bottom]);
+      const occupied = extent(rows)/box.height;
+      const across = extent(marks.map(m=>[m.left,m.right]))/box.width;
+      panel.dataset.across = String(Math.round(across*100));
+      if (!equal && box.width > 308 && across < .63) panel.dataset.distribute = "";
+      const tail = box.bottom - Math.max(...marks.map(m=>m.bottom));
+      panel.dataset.occupied = String(Math.round(occupied*100));
+      panel.dataset.tail = String(Math.round(tail));
+      if (!equal && (tail>42 || (occupied<.53 && box.height>132))) panel.dataset.tight = "";
+    }
+    const ratio = Math.min(1,filled/(area.width*area.height));
+    band.dataset.coverage = String(Math.round(ratio*100));
+    if (!equal && ratio < .84 && area.height>148 && band.children.length>1) {
+      band.dataset.balance = "";
+    }
+  }
+  const title = sheet.querySelector(".composition-title");
+  const banner = sheet.querySelector("[data-illustration=banner]");
+  if (title && banner && title.clientWidth && title.scrollWidth>title.clientWidth+1) {
+    sheet.dataset.titleStack = "";
+  }
 }
 
 // Retain the selected hue as far as text contrast allows.
@@ -172,7 +240,7 @@ function legibleInk(surface, requested, fallback) {
   return fallback;
 }
 
-function panelFrame(panel, page, cards, art, minimum) {
+function panelFrame(panel, page, cards, minimum) {
   const frame = element("div","edition-panel");
   const {shape, align, emphasis, paint} = panel;
   Object.assign(frame.dataset, {shape, align, emphasis, paint, frame:panel.frame});
@@ -204,7 +272,12 @@ function panelFrame(panel, page, cards, art, minimum) {
   }
   const margin = element("div","edition-margin");
   margin.setAttribute("aria-hidden","true");
-  margin.append(drawing(art.ornament, "ornament", page.colors));
+  // Only the serial belongs here. Small copies of the emblem compete with
+  // control icons, especially on low-contrast paper.
+  if (cards.some(c=>c.querySelector("time[data-generated-card=clock]"))) frame.dataset.clock = "";
+  for (const player of cards.filter(c=>c.dataset.generatedCard==="media")) {
+    for (const icon of player.querySelectorAll(":is(.media-track,.media-state) .composition-icon")) icon.remove();
+  }
   frame.append(margin,interior);
   return frame;
 }
@@ -227,7 +300,13 @@ export function renderPage(view, cards) {
   const title = element("h2","composition-title");
   title.textContent = view.title;
   const plate = element("div","edition-plate");
-  plate.append(drawing(art.banner,"banner",page.colors),title);
+  const banner = drawing(art.banner,"banner",page.colors);
+  banner.setAttribute("viewBox","-5 -5 410 130");
+  plate.append(title,banner);
+  if (page.motion !== "still" && !art.banner.some(m=>m.animated) && art.ornament.some(m=>m.animated)) {
+    // Retain an authored animation even if it lives only in the seal.
+    title.append(drawing(art.ornament,"ornament",page.colors));
+  }
   mast.append(plate);
   sheet.append(mast);
   let serial = 0;
@@ -236,7 +315,7 @@ export function renderPage(view, cards) {
     for (const [ordinal,panel] of row.panels.entries()) {
       const units = panel.members.map(key => cards.get(key)).filter(Boolean);
       if (!units.length) continue;
-      const frame = panelFrame(panel,page,units,art,minimums?.[index]?.[ordinal]);
+      const frame = panelFrame(panel,page,units,minimums?.[index]?.[ordinal]);
       if (page.numbering) {
         const number = element("span","edition-index");
         number.setAttribute("aria-hidden","true");
@@ -252,6 +331,9 @@ export function renderPage(view, cards) {
   // A frieze leaves room for a companion rail. Keep authored order and
   // let narrow containers fall back to reading consecutive bands.
   const bands = sheet.querySelectorAll(".edition-band");
+  if (page.arrangement === "spread" && bands[0]?.firstElementChild?.hasAttribute("data-player")) {
+    sheet.dataset.listening = "";
+  }
   if (page.arrangement === "frieze" && bands.length === 2
     && bands[0].childElementCount === 2 && bands[1].childElementCount === 1
     && bands[1].firstElementChild.matches("[data-player][data-single]")) {

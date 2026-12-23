@@ -446,6 +446,23 @@ stored revisions.
 
 #### Adaptive panel geometry and information density
 
+Measure visible content rectangles after layout and when the viewport, fonts,
+or live content change. Compact sparse rows, keeping explicit equal heights,
+keyboard order and entire groups. Record occupied area, overflows and collisions
+for screenshot verification. Do not assign a visual pass from DOM counts alone.
+A bare room name with a player can open with a listening spread (illustration
+beside transport, then instruments). Honor explicit layouts in full briefs.
+Reserve separate space for title, banner, and numbered corners. Suppress repeated
+decorative thumbnails. Use distinct handwritten caption treatment and give
+switch tracks and thumbs at least 3:1 local contrast in both states.
+
+For automatically framed, unlabelled history use the measured span, including
+all intervals in the accessible table. At an internal break, draw a short,
+distinct discontinuity mark and restart the path. Never invent values, interpolate
+across a gap or connect missing samples. Preserve proportional durations within
+each run. Explicit axes, annotations, time-dependent forecasts, tariffs and
+named reference boards keep their authored scale.
+
 Before publication validate the ordered bands against intrinsic widths for the
 actual authorized members. Reflow overfull bands and reserve space for small
 tracks before distributing the remainder. Report deterministic layout corrections

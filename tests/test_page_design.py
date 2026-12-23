@@ -7,7 +7,12 @@ from test_prompt_presentation import CATALOG
 
 from custom_components.urdash.contract import Problem, validate
 from custom_components.urdash.live_generation import generate
-from custom_components.urdash.page_design import art_budget, fit_page, panel_minimums
+from custom_components.urdash.page_design import (
+    art_budget,
+    fit_page,
+    listening_spread,
+    panel_minimums,
+)
 
 MARK = {
     "shape": "curve",
@@ -149,6 +154,25 @@ class PageDesignTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("repair", author.calls[1][2])
         self.assertEqual(
             doc["views"][0]["composition"]["edition"]["page"]["motion"], "drift"
+        )
+
+    def test_scene_expansion_keeps_player_as_first_compound_group(self):
+        page = deepcopy(PLAN)
+        page["rows"][0]["panels"][0]["members"] = ["lamp", "playing", "volume"]
+        groups = {
+            "g1": [{"field": "power", "id": "n1"}],
+            "g2": [
+                {"field": "media_title", "id": "n2"},
+                {"field": "volume", "id": "n3"},
+            ],
+        }
+        listening_spread(
+            page, groups, {"n2": {"id": "playing"}, "n3": {"id": "volume"}}
+        )
+        self.assertEqual(page["arrangement"], "spread")
+        self.assertEqual(
+            [p["members"] for row in page["rows"] for p in row["panels"]],
+            [["playing", "volume"], ["lamp"]],
         )
 
     def test_geometry_reflows_overcommitted_bands_without_dropping_members(self):

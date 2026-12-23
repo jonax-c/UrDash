@@ -1,4 +1,4 @@
-import { sizePage } from "./page-design.js";
+import { sizePage, measurePage } from "./page-design.js";
 import {
   drawChart,
   drawVector,
@@ -164,6 +164,10 @@ export class Dashboard {
     }
   }
   disposeIcons() {
+    this.areaObserver?.disconnect();
+    this.areaObserver = null;
+    if (this.measureFrame) globalThis.cancelAnimationFrame(this.measureFrame);
+    this.measureFrame = null;
     this.icons.forEach((icon) => icon.dispose());
     this.icons = [];
     this.charts.forEach((dispose) => dispose());
@@ -286,6 +290,17 @@ export class Dashboard {
         if (this.doc.views.length === 1) nav.firstElementChild?.remove();
         if (nav.childElementCount) shell.append(nav);
         shell.append(page);
+        if (globalThis.requestAnimationFrame) {
+          this.areaObserver = new ResizeObserver(() => {
+            if (this.measureFrame) return;
+            this.measureFrame = globalThis.requestAnimationFrame(() => {
+              this.measureFrame = null;
+              measurePage(page);
+            });
+          });
+          for (const part of page.querySelectorAll(".edition-cell,.edition-panel,.edition-plate"))
+            this.areaObserver.observe(part);
+        }
       } else {
         shell.append(hero);
         if (nav.childElementCount > 1) shell.append(nav);

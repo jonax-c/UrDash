@@ -573,6 +573,43 @@ function roundedScale(low, high) {
   return Array.from({length: last - first + 1}, (_, index) => Number(((first + index) * step).toPrecision(12)));
 }
 
+// Retain elapsed time inside each measured run, reserving a small, visible
+// discontinuity between runs. Missing rows stay in the accessible table.
+function measuredTracks(points, left, right, bars) {
+  const runs = [];
+  let run;
+  for (const p of points) {
+    if (!Number.isFinite(p.value)) { run = null; continue; }
+    const start = Date.parse(p.time), end = Date.parse(p.end);
+    if (!run || start > run.end) {
+      run = {start,points:[]};
+      runs.push(run);
+    }
+    run.points.push(p);
+    run.end = end;
+  }
+  const span = right - left;
+  const separator = Math.min(16, span / Math.max(1,runs.length*3));
+  const duration = runs.reduce((n,r)=>n+Math.max(1,r.end-r.start),0);
+  const unit = (span-separator*(runs.length-1))/duration;
+  const tracks = new Map();
+  let origin = left;
+  for (const [index,r] of runs.entries()) {
+    const w = unit*Math.max(1,r.end-r.start);
+    const mid = p => (Date.parse(p.time)+Date.parse(p.end))/2;
+    const first = mid(r.points[0]), last = mid(r.points.at(-1));
+    for (const p of r.points) {
+      const from = origin + unit*(Date.parse(p.time)-r.start);
+      const to = origin + unit*(Date.parse(p.end)-r.start);
+      const center = bars || last === first ? (from+to)/2
+        : origin+w*(mid(p)-first)/(last-first);
+      tracks.set(p,{from,to,center,breakAt:index && p===r.points[0] ? origin-separator/2 : null});
+    }
+    origin += w+separator;
+  }
+  return tracks;
+}
+
 export function drawChart(host, node, series, locale, assets = {}, options = {}) {
   const points = series.points || [];
   const measured = points.filter((point) => Number.isFinite(point.value));
@@ -614,9 +651,11 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const defaultQuiet = quiet && node.axisLabels === undefined;
   const showY = !timeOnly && node.axisLabels === true;
   const showTime = showY || timeOnly;
-  const singleBucket = quiet && !showTime && node.shape === "bars" && points.length === 1
-    && measured.length === 1 && !node.barTrack && !node.annotations?.length
-    && !node.gridlines && !node.markers && !activity && !node.darkHours && !node.sensorCard;
+  const autoFrame = quiet && !showTime && !node.gridlines && !node.barTrack && !node.widgetChart
+    && !node.darkHours && !node.sensorCard && !node.annotations?.length && !node.markers
+    && !series.published && !points.some(p=>p.condition);
+  const singleBucket = autoFrame && node.shape === "bars"
+    && measured.length === 1;
   const lowPlot = singleBucket || timeOnly || (defaultQuiet && options.featured);
   const barColors = node.shape === "bars" && !node.thresholds?.length && !series.published
     ? options.barColors : null;
@@ -651,6 +690,11 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     class: "chart-svg",
   });
   if (node.sensorCard || node.darkHours) graph.setAttribute("preserveAspectRatio", "none");
+  const tracks = autoFrame ? measuredTracks(points,left,right,["bars","range"].includes(node.shape)) : null;
+  if (tracks) {
+    graph.setAttribute("preserveAspectRatio","none");
+    graph.classList.add("chart-measured");
+  }
   const start = Date.parse(points[0].time),
     end = Date.parse(points.at(-1).end);
   let low = Math.min(
@@ -787,10 +831,17 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const dayFormat = activity && new Intl.DateTimeFormat("en", { weekday: "short", timeZone: series.timeZone });
   for (const [index, point] of points.entries()) {
     const widthPerDay = (right - left) / points.length;
-    const from = activity ? left + index * widthPerDay : x(point.time);
-    const to = activity ? from + widthPerDay : x(point.end);
-    const middle = node.sensorCard && index === 0 ? from
-      : node.sensorCard && index === points.length - 1 ? to : (from + to) / 2;
+    const segment = tracks?.get(point);
+    if (segment?.breakAt != null) {
+      completeRun();
+      const cx = segment.breakAt;
+      graph.append(svg("path",{class:"chart-break",d:"M"+(cx-5)+" "+bottom+"l6 -10m-2 10l6 -10",
+        stroke:"currentColor",fill:"none","stroke-width":1.6}));
+    }
+    const from = segment?.from ?? (activity ? left + index * widthPerDay : x(point.time));
+    const to = segment?.to ?? (activity ? from + widthPerDay : x(point.end));
+    const middle = segment?.center ?? (node.sensorCard && index === 0 ? from
+      : node.sensorCard && index === points.length - 1 ? to : (from + to) / 2);
     const valid = Number.isFinite(point.value);
     const threshold = valid
       ? node.thresholds?.findLast((band) => point.value >= band.atLeast)
@@ -931,6 +982,12 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   axis.textContent = series.published && !measured.length ? "" : text(low, series.unit) + " – " + text(high, series.unit);
   host.append(graph);
   if (!node.sensorCard && !timeOnly && (!quiet || showY)) host.append(axis);
+  if (tracks && measured.length < points.length) {
+    const missing = document.createElement("small");
+    missing.className = "chart-coverage";
+    missing.textContent = translated(locale,"Missing") + " · " + (points.length-measured.length) + "/" + points.length;
+    host.append(missing);
+  }
   if (node.showExtrema && series.extrema && !node.sensorCard) {
     const extrema = document.createElement("p");
     extrema.textContent = ["min", "max"]
