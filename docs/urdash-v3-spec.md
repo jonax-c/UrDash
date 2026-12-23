@@ -432,7 +432,20 @@ requested. Compare the 15 published documents pairwise on the four visual
 criteria, excluding palette changes. The supervisor reviews actual renders
 for legibility, silhouette, surface, empty area and mobile control spacing.
 
-#### Prompt art brief and conformance
+#### Open page design for new single-view generation
+
+For ordinary generated pages, preserve the literal user description throughout art
+direction and drawing. Explicit requests and exclusions outrank inferred style.
+The provider can invent visual compositions and illustrations through the bounded
+page and geometry grammar in [OPEN_DESIGN.md](OPEN_DESIGN.md). Scene names are
+optional guidance for terse prompts. Never require an unknown style to name an
+existing motif. A page applies its material, type, shape, graphic accents and
+color roles across live controls and lower regions. Verify against the original
+brief independently of the model's description. The existing composition
+contract below remains supported for explicit recipes, dedicated cards and
+stored revisions.
+
+#### Prompt art brief and conformance for named recipes
 
 The live provider receives the selected art dossier in both system instructions
 and the assembled JSON input for planning and structured layout. The in-project

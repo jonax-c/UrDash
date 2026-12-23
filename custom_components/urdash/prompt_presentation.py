@@ -8,15 +8,21 @@ from .dashboard_theme import PRESET_FLAGS, apply_theme, chinese_locale, intent
 from .icon_catalog import add_bundled_icons
 from .weather_cards import WEATHER_CARD, weather_card
 
-CLOCK = re.compile(r"時鐘|时钟|大時計|\b(?:large |big )?clock\b", re.IGNORECASE)
-LARGE_CLOCK = re.compile(r"大時鐘|大时钟|(?:large|big|prominent) clock", re.IGNORECASE)
+CLOCK = re.compile(
+    r"時鐘|时钟|大時計|目前時間|現在時間|current time|\b(?:large |big )?clock\b",
+    re.IGNORECASE,
+)
+LARGE_CLOCK = re.compile(
+    r"大時鐘|大时钟|大字.{0,8}目前時間|(?:large|big|prominent) clock", re.IGNORECASE
+)
 CHART = re.compile(
     r"長條圖|长条图|柱狀圖|柱状图|折線圖|折线图|趨勢圖|趋势图|圖表|图表|\b(?:bar|line|trend) chart\b",
     re.IGNORECASE,
 )
 BAR = re.compile(r"長條|长条|柱狀|柱状|\bbar chart\b", re.IGNORECASE)
 FORECAST = re.compile(
-    r"天氣預報|天气预报|逐日預報|逐日预报|明日預報|\bforecast\b", re.IGNORECASE
+    r"天氣預報|天气预报|(?:三|3)日預報|逐日預報|逐日预报|明日預報|\bforecast\b",
+    re.IGNORECASE,
 )
 REQUIRED_IDS = ("prompt_clock", "prompt_history", "prompt_forecast")
 
@@ -254,7 +260,7 @@ def feature_cards(doc, brief, catalog, warnings, localized, *, content_fit=False
             bars = bool(BAR.search(brief))
             axes = {} if content_fit else {"axisLabels": True}
             if re.search(
-                r"(?:不要|不顯示|隱藏|去除).{0,6}(?:軸線|座標軸|Y 軸|刻度)|\b(?:no|hide) (?:the )?(?:y-axis|axes)",
+                r"(?:不要|不顯示|隱藏|去除|去(?=軸線)).{0,6}(?:軸線|座標軸|Y 軸|刻度)|\b(?:no|hide) (?:the )?(?:y-axis|axes)",
                 brief,
                 re.IGNORECASE,
             ):

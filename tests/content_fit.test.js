@@ -14,7 +14,7 @@ const contract = JSON.parse(await readFile(new URL(
 const reading = (value) => ({status: "ready", value});
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "console", heroId = "clock", featureId, statusIds = ["weatherReading"], controlGroups, prototype, roomIds, visual}) {
+function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "console", heroId = "clock", featureId, statusIds = ["weatherReading"], controlGroups, prototype, roomIds, visual, edition}) {
   const host = document.createElement("main");
   document.body.append(host);
   const actions = [];
@@ -32,7 +32,7 @@ function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "c
           ...(rhythm ? {defaults: "content-fit", rhythm} : {}), ...explicit},
       },
       views: [{
-        id: "main", title: "Home with a long title that must wrap", composition: {layout, heroId, featureId, statusIds, controlGroups, prototype, roomIds, visual},
+        id: "main", title: "Home with a long title that must wrap", composition: {layout, heroId, featureId, statusIds, controlGroups, prototype, roomIds, visual, edition},
         root: {id: "root", type: "grid", columns: 2, children: nodes},
       }],
     },
@@ -368,4 +368,56 @@ test("published visual language is distinct, bounded, decorative and independent
   const css = await readFile(new URL("../custom_components/urdash/frontend/panel.css",import.meta.url),"utf8");
   assert.match(css,/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\[data-content-fit\]\[data-scene-motion\][^{}]+\{\s*animation: none/);
   assert.match(css,/\.scene-artwork\s*\{[^}]+pointer-events: none/s);
+});
+
+test("open page renders authored artwork across bands, live readings and a pausable preview", async () => {
+  const mark = {shape:"curve", points:[0,0,10,24,80,4], fill:"none", stroke:"primary",
+    width:2, copies:3, dx:3, dy:1, turn:0, opacity:80, animated:true};
+  const panel = {span:4, columns:1, paint:"paper", shape:"bevel", frame:"outline", align:"start", emphasis:"metric"};
+  const edition = {
+    page:{titlePosition:"center", arrangement:"surround", ornamentPlacement:"seal", finish:"scan", heading:"pixel",
+      figures:"mono", shadow:"neon", edge:"ink", weight:800, gap:12, radius:8, border:2, tracking:4, motion:"rise",
+      colors:{base:"#161230",end:"#182020",paper:"#152537",ink:"#f9f9fa",primary:"#8855ff",secondary:"#3861ff",highlight:"#fbc845"},
+      rows:[{panels:[{...panel,members:["temp"]}]},{panels:[{...panel,paint:"primary",shape:"pill",members:["light"]}]}]},
+    art:{banner:[mark],ornament:[{...mark,shape:"ellipse",points:[45,45,23,16],animated:false}]},
+  };
+  const mounted = mount({
+    rhythm:"tasks", edition, values:{watts:reading(9),power:reading(false)},
+    nodes:[{id:"temp",type:"value",label:"Watts",bindingId:"watts"},
+      {id:"light",type:"switch",label:"Light",bindingId:"power",actionId:"toggle",bundledIcon:"bulb"}],
+  });
+  const {board,host,actions}=mounted;
+  try {
+    assert.equal(host.querySelectorAll(".edition-band").length,2);
+    assert.ok(host.querySelector(".edition-mast [data-shape=bevel]"));
+    assert.ok(host.querySelector(".edition > .edition-band [data-shape=pill]"));
+    assert.equal(host.querySelectorAll('[data-illustration="banner"] path').length,3);
+    assert.equal(host.querySelectorAll('[data-illustration="ornament"] ellipse').length,6);
+    assert.ok(host.querySelector('[data-moving]'));
+    const accentPanel = host.querySelector('.edition-panel[data-paint="primary"]');
+    assert.equal(accentPanel.style.getPropertyValue("--ed-plot"), "#000000");
+    assert.equal(accentPanel.style.getPropertyValue("--ed-on-highlight"), "#000000");
+    assert.equal(host.querySelector('.edition-panel[data-paint="paper"]').style.getPropertyValue("--ed-plot"), edition.page.colors.primary);
+    const pause = host.querySelector("nav button");
+    pause.click();
+    assert.equal(host.hasAttribute("data-scene-motion"),false);
+    pause.click();
+    assert.ok(host.hasAttribute("data-scene-motion"));
+    for (const width of [1280,390]) {
+      board.resize(width);
+      const control=host.querySelector('input[role="switch"]');
+      for (const expected of [true,false]) {
+        control.click();
+        assert.equal(control.checked,expected);
+        assert.ok(host.querySelector(".composition-switch-info + .composition-switch"));
+      }
+      board.event({kind:"update",revisionId:"first",values:{watts:reading(width)}});
+      assert.ok(host.querySelector("[data-card-id=temp]").textContent.includes(width.toLocaleString("en")));
+    }
+    assert.deepEqual(actions,[]);
+    const css=await readFile(new URL("../custom_components/urdash/frontend/panel.css",import.meta.url),"utf8");
+    assert.match(css,/@media \(prefers-reduced-motion:no-preference\)\s*\{\s*\[data-scene-motion\] .edition/);
+  } finally {
+    mounted.close();
+  }
 });

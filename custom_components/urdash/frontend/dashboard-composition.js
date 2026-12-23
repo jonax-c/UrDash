@@ -1,3 +1,4 @@
+import { renderPage } from "./page-design.js";
 import { arrangeDashboard } from "./dashboard-layouts.js";
 import { bundledTileIcon } from "./status-tiles.js";
 import { stateText, weatherIcons } from "./dashboard-language.js";
@@ -188,6 +189,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
   const valueBindings = new Set(view.root.children.filter(node => node.type === "value").map(node => node.bindingId));
   const playerIds = new Set(mediaGroups.flatMap(group => Object.values(group)));
   const players = mediaGroups.map(group => playerCard(group, nodes, render, translate, {read, bind, icons}));
+  const editionCards = new Map(mediaGroups.map((group, index) => [Object.values(group)[0], players[index]]));
   const devices = new Map(controlGroups.flatMap(group => group.map(id => [id, group])));
   let focus;
   const liveLead = compact && reference.leadContent === "live";
@@ -202,6 +204,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
         if (packContent || prototype) device.dataset.tileFootprint = "adjustment";
         device.append(...members.map(id => memberItem(nodes.get(id), render, "device-control")));
         controls.push(device);
+        editionCards.set(node.id,device);
       }
       continue;
     }
@@ -224,6 +227,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
         item.dataset.tileFootprint = node.orientation === "vertical" ? "feature" : "adjustment";
       } else if (type === "chart") item.dataset.tileFootprint = "plot";
     }
+    if (!openingIds.includes(node.id)) editionCards.set(node.id,item);
     if (node.id === heroId) focus = item;
     else if (node.id === featureId) primary.push(item);
     else if (openingIds.includes(node.id)) contacts.push({node, item});
@@ -231,6 +235,11 @@ export function renderComposition(view, render, translate, {read, bind, layered,
     else if (status) chips.append(item);
     else if ((layout || prototype) && (node.type === "details" || prototype && card.dataset.generatedCard === "details")) details.push(item);
     else (CONTROLS.has(node.type) ? controls : readings).push(item);
+  }
+  if (view.composition.edition) {
+    const openings = openingRegion(view, contacts, read, bind, translate);
+    if (openings) editionCards.set(contacts[0].node.id,openings);
+    return {page:renderPage(view,editionCards)};
   }
   if (compact) {
     hero.classList.add("reference-lead");

@@ -392,8 +392,19 @@ def validate_composition(view, theme, bindings, path, catalog):
             "openingIds",
             "roomIds",
             "leadWeatherIds",
+            "edition",
         ),
     )
+    if "edition" in composition:
+        from .page_design import validate_page
+
+        require(
+            set(composition) <= {"statusIds", "openingIds", "edition"}
+            and not composition["statusIds"],
+            path,
+            "Conflicting page layouts",
+        )
+        validate_page(composition["edition"], view, path + ".edition")
     if "layout" in composition:
         require(
             isinstance(composition["layout"], str) and composition["layout"] in LAYOUTS,

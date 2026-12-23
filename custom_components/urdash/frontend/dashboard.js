@@ -110,6 +110,7 @@ export class Dashboard {
     this.host.removeAttribute("data-equal-height");
     this.host.removeAttribute("data-packed-content");
     this.host.removeAttribute("data-composition-prototype");
+    this.host.removeAttribute("data-edition");
     this.applySceneVisual(null);
     this.host.replaceChildren();
     this.revision = null;
@@ -206,9 +207,12 @@ export class Dashboard {
     this.host.toggleAttribute("data-equal-height", this.contentFit && presentation.equalHeight === true);
     const packContent = this.contentFit && presentation.equalHeight !== true;
     const prototype = this.contentFit ? active.composition?.prototype : null;
-    this.host.toggleAttribute("data-packed-content", packContent && !prototype);
+    const edition = active.composition?.edition;
+    this.host.toggleAttribute("data-edition", Boolean(edition));
+    this.host.toggleAttribute("data-packed-content", packContent && !prototype && !edition);
     const visual = prototype ? active.composition.visual : null;
-    this.applySceneVisual(visual);
+    const animated = edition ? edition.page.motion !== "still" : visual?.motion === true;
+    this.applySceneVisual(edition ? {motion:animated} : visual);
     if (prototype) this.host.dataset.compositionPrototype = prototype;
     else this.host.removeAttribute("data-composition-prototype");
     this.host.toggleAttribute("data-composed-view", this.composed);
@@ -216,7 +220,7 @@ export class Dashboard {
     if (active.composition?.layout && !active.weather) this.host.dataset.dashboardLayout = active.composition.layout;
     else this.host.removeAttribute("data-dashboard-layout");
     if (
-      visual?.motion ||
+      animated ||
       (active.weather && active.weather.effect !== "none") ||
       Object.values(this.doc.assets || {}).some(
         (asset) => asset.animations?.length,
@@ -227,7 +231,7 @@ export class Dashboard {
       motion.onclick = () => {
         this.motionPaused = !this.motionPaused;
         motion.setAttribute("aria-pressed", String(this.motionPaused));
-        this.host.toggleAttribute("data-scene-motion", visual?.motion === true && !this.motionPaused);
+        this.host.toggleAttribute("data-scene-motion", animated && !this.motionPaused);
         this.icons.forEach((icon) => icon.motionChanged());
       };
       nav.append(motion);
@@ -257,7 +261,7 @@ export class Dashboard {
       return;
     }
     if (this.composed) {
-      const {hero, body} = renderComposition(active, (node) => this.node(node), (label) => this.text(label), {
+      const {hero, body, page} = renderComposition(active, (node) => this.node(node), (label) => this.text(label), {
         read: (id) => this.values[id],
         bind: (id, update) => this.bind(id, update),
         layered: this.doc.theme.presentation?.finish === "layered",
@@ -277,9 +281,15 @@ export class Dashboard {
         canvas.dataset.slot = anchor === hero ? "lead" : "section";
         anchor.prepend(canvas);
       }
-      shell.append(hero);
-      if (nav.childElementCount > 1) shell.append(nav);
-      shell.append(body);
+      if (page) {
+        if (this.doc.views.length === 1) nav.firstElementChild?.remove();
+        if (nav.childElementCount) shell.append(nav);
+        shell.append(page);
+      } else {
+        shell.append(hero);
+        if (nav.childElementCount > 1) shell.append(nav);
+        shell.append(body);
+      }
       this.shell = shell;
       this.host.replaceChildren(shell);
       this.resize(this.host.clientWidth);

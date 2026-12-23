@@ -5,7 +5,7 @@ import re
 from copy import deepcopy
 from hashlib import sha256
 
-from .art_briefs import design_brief_for_request
+from .art_briefs import SCENE_BRIEFS, design_brief_for_request
 from .composition import add_shortcuts
 from .contract import (
     CONTRACT,
@@ -31,6 +31,7 @@ from .energy_board import extra_bindings
 from .generation import fixture_document
 from .icon_catalog import ICON_NODE_TYPES, ICON_REQUEST, ICONS
 from .measurement import SERIES_SOURCES
+from .page_design import direct_page, eligible
 from .prompt_presentation import (
     design_brief,
     local_label,
@@ -959,6 +960,9 @@ async def generate(
         style = await analyze_reference(provider, reference)
         reference = None
         effective = reference_brief(authored, style, catalog, request.get("locale"))
+    # An illustration of a floor plan does not request an interactive floor editor.
+    if not style and provider and not request.get("baseRevisionId"):
+        effective = re.sub(r"(?:粗線|線稿|背景|牆面與)平面圖", "建築插畫", authored)
     source, warnings = fixture_document(
         {**project, "brief": effective},
         catalog,
@@ -1001,6 +1005,23 @@ async def generate(
             )
         validate(source, catalog)
         return source, warnings, None, "deterministic-v1"
+
+    if not style and not request.get("baseRevisionId") and eligible(authored, source):
+        expanded = design_brief(authored, catalog)
+        hint = None
+        if expanded != authored:
+            from .dashboard_composition import SCENE_PROTOTYPES
+
+            layout = layout_hint(expanded)
+            hint = {
+                "scene": expanded,
+                "suggestions": SCENE_BRIEFS[SCENE_PROTOTYPES[layout][1]]
+                if layout
+                else [],
+            }
+        return await direct_page(
+            provider, source, catalog, authored, warnings, on_repair, hint
+        )
 
     repair_available = True
     design_stages = {}

@@ -388,7 +388,7 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
 
             async def propose(self, name, instructions, context, schema):
                 if name == "urdash_plan":
-                    assert context["brief"] == "即時資訊"
+                    assert context["brief"] == "即時資訊 dashboard_layout=auto"
                     return {
                         "views": [
                             {
@@ -437,7 +437,10 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
 
         catalog = {key: CATALOG[key] for key in ("sensor.water", "sensor.energy")}
         doc, _, _, _ = await generate(
-            Provider(), {"title": "家", "brief": "即時資訊"}, catalog, {}
+            Provider(),
+            {"title": "家", "brief": "即時資訊 dashboard_layout=auto"},
+            catalog,
+            {},
         )
         theme = doc["theme"]
         self.assertEqual(theme["colorScheme"], "light")
@@ -547,7 +550,7 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
         repaired = []
         doc, _, plan, provenance = await generate(
             Provider(),
-            {"title": "家", "brief": BRIEF},
+            {"title": "家", "brief": BRIEF + " dashboard_art=instrument-deck"},
             CATALOG,
             {},
             lambda: repaired.append(True),
