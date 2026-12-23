@@ -176,9 +176,9 @@ export class Dashboard {
     this.host.querySelector('nav button[aria-pressed="true"]')?.focus();
   }
   applySceneVisual(art) {
-    for (const name of ["motif", "shape", "type", "surface"]) {
+    for (const name of ["motif", "shape", "type", "surface", "intensity", "anchor"]) {
       const attribute = "data-scene-" + name;
-      if (art) this.host.setAttribute(attribute, art[name]);
+      if (art?.[name]) this.host.setAttribute(attribute, art[name]);
       else this.host.removeAttribute(attribute);
     }
     this.host.toggleAttribute("data-scene-motion", art?.motion === true && !this.motionPaused);
@@ -269,9 +269,12 @@ export class Dashboard {
       });
       if (visual) {
         const canvas = sceneArtwork(visual, this.doc.theme);
-        const useFeature = ["register", "open-book", "soundwave", "terraces", "blueprint"].includes(visual.motif);
+        const useFeature = visual.anchor
+          ? visual.anchor === "section"
+          : ["register", "open-book", "soundwave", "terraces", "blueprint"].includes(visual.motif);
         const anchor = useFeature && body.querySelector(".composition-section") || hero;
         anchor.classList.add("scene-art-surface");
+        canvas.dataset.slot = anchor === hero ? "lead" : "section";
         anchor.prepend(canvas);
       }
       shell.append(hero);

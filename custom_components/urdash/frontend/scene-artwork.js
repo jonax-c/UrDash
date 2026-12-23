@@ -167,6 +167,7 @@ export function sceneArtwork(art, theme) {
   const canvas = document.createElement("canvas");
   canvas.className = "scene-artwork";
   canvas.dataset.motif = art.motif;
+  if (art.intensity) canvas.dataset.intensity = art.intensity;
   canvas.setAttribute("aria-hidden", "true");
   canvas.width = 840;
   canvas.height = 320;
@@ -178,6 +179,8 @@ export function sceneArtwork(art, theme) {
   ctx.lineWidth = 1.6;
   const ink = theme.accentColor ?? "#20666C";
   const wash = theme.presentation?.secondaryColor ?? ink;
-  DRAW[art.motif](ctx, ink + "5c", wash + "93");
+  const expressive = art.intensity === "expressive";
+  if (expressive) ctx.lineWidth = 2.25;
+  DRAW[art.motif](ctx, ink + (expressive ? "9d" : "5c"), wash + (expressive ? "bc" : "93"));
   return canvas;
 }

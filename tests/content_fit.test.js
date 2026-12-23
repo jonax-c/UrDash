@@ -315,12 +315,15 @@ test("published visual language is distinct, bounded, decorative and independent
   try {
     for (const direction of Object.values(contract.visualDirections)) {
       // Change only the authored art to exercise independence from the spatial prototype.
-      const mounted = mount({prototype:"instrument-deck", rhythm:"tasks", visual:direction, nodes, values,
+      const mounted = mount({prototype:"instrument-deck", rhythm:"tasks", visual:{...direction, intensity:"expressive", anchor:"lead"}, nodes, values,
         explicit:{equalHeight:true, controlColor:"#AB56D4"}});
       try {
         const {host, board} = mounted;
         const canvas = host.querySelector("canvas.scene-artwork");
         assert.equal(canvas.dataset.motif,direction.motif);
+        assert.equal(canvas.dataset.intensity,"expressive");
+        assert.equal(canvas.dataset.slot,"lead");
+        assert.ok(canvas.closest(".scene-masthead"));
         assert.equal(canvas.getAttribute("aria-hidden"),"true");
         assert.equal(canvas.getAttribute("tabindex"),null);
         assert.deepEqual([canvas.width,canvas.height],[840,320]);
@@ -353,6 +356,7 @@ test("published visual language is distinct, bounded, decorative and independent
         assert.equal(host.dataset.profile,"phone");
         board.clear();
         assert.equal(host.hasAttribute("data-scene-motif"),false);
+        assert.equal(host.hasAttribute("data-scene-intensity"),false);
       } finally {
         mounted.close();
       }

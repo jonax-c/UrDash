@@ -461,6 +461,21 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                     "Traditional",
                 ):
                     assert phrase in instructions
+                brief = context["designBrief"]
+                assert "Selected Design brief:" in instructions
+                assert "circuit trace field" in instructions
+                assert "No white inner panels" in instructions
+                assert set(brief["description"]) == {
+                    "composition",
+                    "motif",
+                    "shape",
+                    "typography",
+                    "material",
+                    "palette",
+                    "anchor",
+                    "avoid",
+                }
+                assert brief["expected"]["palette"]["scheme"] == "dark"
                 if name == "urdash_plan":
                     assert context["appearance"]["cardStyle"] == "glass"
                     history = next(
@@ -488,6 +503,9 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                     }
                 self.assert_plan(context)
                 result = {key: [] for key in schema["properties"]}
+                result["designPlan"] = deepcopy(brief["expected"])
+                if "repair" not in context:
+                    result["designPlan"]["motif"] = "paper-cut"
                 group = context["plan"]["views"][0]
                 result["theme"] = {
                     "accentColor": "#A63270",
@@ -526,10 +544,26 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                     context["plan"]["views"][0]["readings"]
                 )
 
-        doc, _, _, provenance = await generate(
-            Provider(), {"title": "家", "brief": BRIEF}, CATALOG, {}
+        repaired = []
+        doc, _, plan, provenance = await generate(
+            Provider(),
+            {"title": "家", "brief": BRIEF},
+            CATALOG,
+            {},
+            lambda: repaired.append(True),
         )
         self.assertEqual(provenance, "openai:test")
+        self.assertEqual(repaired, [True])
+        audit = plan["designAudit"]
+        self.assertEqual(audit["response"], audit["request"]["expected"])
+        self.assertIn("repairInputSHA256", audit["stages"]["urdash_layout"])
+        self.assertEqual(len(audit["stages"]["urdash_plan"]["inputSHA256"]), 64)
+        config = doc["views"][0]["composition"]
+        self.assertEqual(
+            (config["prototype"], config["visual"]["intensity"]),
+            ("instrument-deck", "expressive"),
+        )
+        self.assertEqual(config["visual"]["motif"], audit["response"]["motif"])
         self.assertEqual(doc["views"][0]["root"]["children"][0]["id"], "prompt_clock")
         cards = nodes(doc)
         composition = doc["views"][0]["composition"]

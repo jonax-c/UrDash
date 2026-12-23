@@ -136,17 +136,25 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
                             "order": context["plan"]["views"][0]["readings"],
                         }
                     ],
-                    weatherDesign={"look": "editorial", "layout": "ledger"},
+                    weatherDesign=(
+                        {"look": "alpine", "layout": "fieldnotes"}
+                        if "repair" in context
+                        else {"look": "editorial", "layout": "ledger"}
+                    ),
                 )
                 return response
 
-        doc, _, _, source = await generate(
+        doc, _, plan, source = await generate(
             Provider(),
             {"title": "天氣", "brief": "高山天氣卡，緩慢下落的雪花"},
             CATALOG,
             {},
         )
         self.assertEqual(source, "openai:test")
+        audit = plan["designAudit"]
+        self.assertEqual(audit["response"], {"look": "alpine", "layout": "fieldnotes"})
+        self.assertEqual(audit["request"]["expected"]["effect"], "snow")
+        self.assertIn("repairInputSHA256", audit["stages"]["urdash_layout"])
         self.assertEqual(doc["views"][0]["weather"]["look"], "alpine")
         self.assertEqual(doc["views"][0]["weather"]["effect"], "snow")
         self.assertEqual(doc["views"][0]["weather"]["layout"], "fieldnotes")

@@ -866,3 +866,11 @@ UrDash 工作區的專案庫、實體核准、生成進度、預覽工具、修�
 真實生成同一組 15 案，各發送一次，首版發布 15/15、結構修補 0 次，中位數 7.33 秒。以檢視帳號核對全部 revision 與 Lovelace 路徑。105 對發布畫面依渲染器實際採用的主視覺、形狀、排印、材質四項比對，四項全同 0 對，每對四項均異。45 組 DOM 尺寸中，14 個非天氣案的桌面 DOM 各有 5–15 個啟用控件或低矮讀值。兩張能源長條圖無 Y 軸刻度與格線。桌面與 390 px 開關兩態共 12 組。short-01 聲波暫停及減少動態規則有測試。實際首屏露出數、空底與藝術辨識度待監督者截圖。[逐案報告](../.cache/scene-visual-review/REPORT.md) · [視覺矩陣](../.cache/scene-visual-review/visual-similarity.json) · [擷取計畫](../.cache/scene-visual-review/capture-plan.json)
 
 `make check` 退出 0，Python 119/119、DOM 67/67、lint、封包及 HA 整合通過。Reference 001–008、五張天氣卡及 Ref 007 v3 共 36 組相同快照的前後 DOM 一致。18123 PID `11876`，103 個既有專案的草稿、發布與分享保留，OpenAI 設定保留。18165 提供第三輪凍結畫面及保護版型對照，M3 延後清單保留。[測試](../.cache/scene-visual-review/check.log) · [部署](../.cache/scene-visual-review/deploy.log) · [擷取對照](http://100.83.197.1:18165/)
+
+### 2026-12-23 共通渲染第五輪：GPT 風格描述與逐項檢驗
+
+Chi 要求風格先寫入送給 GPT 的請求，再與生成畫面對照。風格描述庫包含 14 組通用構圖與五組專用天氣構圖的母題、構圖、形狀、排印、材質、配色、動態／擺放及禁用項。場景短句展開成對應摘要風格，明示主題、配色及禁用動態優先。所選描述同時進入規劃與布局的 system instructions 和 JSON 輸入。GPT 回傳結構化設計及天氣版型，編譯時逐欄驗證，錯誤在原本單次結構修補內重試。擁有者修訂保留風格描述、實際系統節錄、請求雜湊與模型回傳證據。新發布版使用更大且不佔欄的插畫，以及紙本欄格、警戒邊、低光地平線等各自的框線與材質。舊發布與參考版不啟用新強度。[規格](urdash-v3-spec.md#prompt-art-brief-and-conformance)
+
+同一組 15 案各生成一次，首版發布 15/15，結構修補 0 次。兩階段送出證據與模型回傳齊全，120 項與發布 config、DOM 的對照無缺項。105 對的視覺設定無重複，45 組寬度檢查中，非天氣案的桌面 DOM 各有 5–15 個啟用控件或低矮讀值，兩張能源長條圖的 Y 軸刻度與格線維持零殘留，核對 12 組開關兩態。實際插畫重量、材質辨識、手機間距、首屏目視露出數和空底仍要用監督者截圖確認。擷取腳本只做語法檢查，本輪未啟動瀏覽器。[逐項對照](../.cache/style-brief-review/REPORT.md) · [JSON 證據](../.cache/style-brief-review/style-conformance.json) · [擷取計畫](../.cache/style-brief-review/capture-plan.json)
+
+`make check` 退出 0，Python 119/119、DOM 67/67，lint、封包及 HA 整合通過。Reference 001–008、五張天氣卡與 Ref 007 v3 相同快照的前後 DOM 36 組相符。18123 PID `12576`，118 個既有專案的草稿、發布、分享及 OpenAI 設定保留。18166 是第四輪凍結畫面與保護版型對照。M3 延後清單維持。[測試](../.cache/style-brief-review/check.log) · [部署](../.cache/style-brief-review/deploy.log) · [並排擷取站](http://100.83.197.1:18166/)

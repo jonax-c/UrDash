@@ -5,6 +5,7 @@ import re
 from copy import deepcopy
 from hashlib import sha256
 
+from .art_briefs import design_brief_for_request
 from .composition import add_shortcuts
 from .contract import (
     CONTRACT,
@@ -36,6 +37,7 @@ from .prompt_presentation import (
     place_required,
     required_slots,
 )
+from .provider import encode
 from .reference_style import (
     analyze_reference,
     apply_reference_style,
@@ -105,9 +107,13 @@ def check_shape(value, schema, path="$"):
         if value is not None:
             check_shape(value, schema["anyOf"][0], path)
         return
-    expected = {"object": dict, "array": list, "string": str, "integer": int}[
-        schema["type"]
-    ]
+    expected = {
+        "object": dict,
+        "array": list,
+        "string": str,
+        "integer": int,
+        "boolean": bool,
+    }[schema["type"]]
     require(type(value) is expected, path, f"Expected {schema['type']}")
     if expected is dict:
         fields = schema["properties"]
@@ -143,6 +149,32 @@ PROMPT_THEME = object_schema(
 COMPOSITION = object_schema(
     viewId=TEXT, heroId=nullable(TEXT), featureId=nullable(TEXT), statusIds=array(TEXT)
 )
+ART_SYSTEM = (
+    "The selected Design brief is an art-direction contract. Its spatial composition, visual "
+    "motif, silhouette, type hierarchy, material, assigned colors and motion are independent of "
+    "device permissions. Design with the contrast, typography and geometry described there and "
+    "avoid its prohibited treatments. Stage anchors express the chosen motif at useful scale "
+    "without placing it over a control, as decoration in an empty column, or as a fake reading. "
+    "Keep the five quality checks as balancing considerations. The assembled user JSON "
+    "contains the same brief as designBrief. Do not replace a selected design with a generic card "
+    "template or use its palette as a substitute for the requested silhouette or material.\n"
+)
+
+
+def design_schema(expected):
+    """Use bounded literal strings with the model and verify semantic equality on receipt."""
+    return object_schema(
+        **{
+            key: design_schema(value)
+            if isinstance(value, dict)
+            else {"type": "boolean"}
+            if isinstance(value, bool)
+            else {"type": "string", "enum": [value]}
+            for key, value in expected.items()
+        }
+    )
+
+
 COLUMNS = object_schema(**dict.fromkeys(PROFILES, NUMBER))
 VIEW_LAYOUT = object_schema(id=TEXT, columns=COLUMNS, gap=TEXT, order=array(TEXT))
 LAYOUT = object_schema(theme=THEME, views=array(VIEW_LAYOUT))
@@ -521,7 +553,25 @@ def decoration_nodes(proposal, slots):
     return appearances, assets
 
 
-def build_document(source, plan, proposal, slots, catalog, brief, reference=None):
+def build_document(
+    source, plan, proposal, slots, catalog, brief, reference=None, art=None
+):
+    design = proposal.get("designPlan")
+    if art:
+        expected = art["expected"]
+        if "prototype" in expected:
+            require(
+                design == expected,
+                "$.designPlan",
+                "Follow the selected visual and palette requirements",
+            )
+        else:
+            require(
+                proposal.get("weatherDesign")
+                == {key: expected[key] for key in ("look", "layout")},
+                "$.weatherDesign",
+                "Follow the requested weather look and composition",
+            )
     groups = {view["id"]: view for view in plan["views"]}
     layouts = {view["id"]: view for view in proposal["views"]}
     require(
@@ -755,7 +805,23 @@ def build_document(source, plan, proposal, slots, catalog, brief, reference=None
         "actions": actions,
     }
     if source["theme"].get("presentation"):
-        apply_theme(document, brief, proposal["theme"])
+        theme_proposal = proposal["theme"]
+        if design:
+            theme_proposal = {**theme_proposal, **design["palette"]}
+        apply_theme(document, brief, theme_proposal)
+        if design:
+            paint = document["theme"]
+            require(
+                {
+                    "scheme": paint["colorScheme"],
+                    "accentColor": paint["accentColor"],
+                    "secondaryColor": paint["presentation"]["secondaryColor"],
+                    "canvas": paint["presentation"]["canvas"]["type"],
+                }
+                == design["palette"],
+                "$.designPlan.palette",
+                "Palette does not match the compiled visual direction",
+            )
         if reference:
             apply_reference_style(document, *reference)
         for view in views:
@@ -768,6 +834,7 @@ def build_document(source, plan, proposal, slots, catalog, brief, reference=None
                     compositions.get(view["id"]),
                     brief=brief,
                     catalog=catalog,
+                    design=design,
                 )
             else:
                 # Dedicated weather views keep their existing independent composition.
@@ -936,14 +1003,22 @@ async def generate(
         return source, warnings, None, "deterministic-v1"
 
     repair_available = True
+    design_stages = {}
 
     async def step(name, instructions, context, schema, accept):
         nonlocal repair_available
         proposal = None
+        system = INSTRUCTIONS + instructions
+        if selected := context.get("designBrief"):
+            excerpt = ART_SYSTEM + "Selected Design brief: " + encode(selected) + "\n"
+            system = INSTRUCTIONS + excerpt + instructions
+            design_stages[name] = {
+                "systemExcerpt": excerpt,
+                "systemSHA256": sha256(system.encode()).hexdigest(),
+                "inputSHA256": sha256(encode(context).encode()).hexdigest(),
+            }
         try:
-            proposal = await provider.propose(
-                name, INSTRUCTIONS + instructions, context, schema
-            )
+            proposal = await provider.propose(name, system, context, schema)
             check_shape(proposal, schema)
             return accept(proposal), proposal
         except Problem as error:
@@ -952,12 +1027,16 @@ async def generate(
             repair_available = False
             if on_repair is not None:
                 on_repair()
-            proposal = await provider.propose(
-                name,
-                INSTRUCTIONS + instructions,
-                {**context, "repair": error.diagnostic, "failedProposal": proposal},
-                schema,
-            )
+            repair_context = {
+                **context,
+                "repair": error.diagnostic,
+                "failedProposal": proposal,
+            }
+            if name in design_stages:
+                design_stages[name]["repairInputSHA256"] = sha256(
+                    encode(repair_context).encode()
+                ).hexdigest()
+            proposal = await provider.propose(name, system, repair_context, schema)
             check_shape(proposal, schema)
             return accept(proposal), proposal
 
@@ -1135,6 +1214,13 @@ async def generate(
         if source["theme"].get("presentation") and not weather
         else None
     )
+    art = (
+        None
+        if style
+        else design_brief_for_request(brief, composition, source["theme"], weather)
+    )
+    if art:
+        context["designBrief"] = art
     openings = ()
     if composition and OPEN_LIST.search(brief):
         contacts = opening_candidates(slots.values(), source["bindings"], catalog)
@@ -1276,7 +1362,9 @@ async def generate(
             "suggests an icon for that card. Return an empty array if no changes are needed."
         )
     if source["theme"].get("presentation"):
-        choose_treatment = not style and not weather and not intent(brief)["requested"]
+        choose_treatment = (
+            not art and not style and not weather and not intent(brief)["requested"]
+        )
         theme_schema = (
             object_schema(**PROMPT_THEME["properties"], treatment=TEXT)
             if choose_treatment
@@ -1325,15 +1413,31 @@ async def generate(
             "The compiler applies scene-specific visual material, lead positions, feature order and card arrangements. "
             "Keep the relevant readings and controls needed by that layout; do not use identical light-and-sensor ordering for every scene."
         )
-    if weather:
+    if art and not weather:
         schema = object_schema(
-            **schema["properties"], weatherDesign=object_schema(look=TEXT, layout=TEXT)
+            **schema["properties"], designPlan=design_schema(art["expected"])
+        )
+        visual_prompt += (
+            " Express designBrief.expected in the structured designPlan, including the named "
+            "prototype, motif, shape, typography type, material surface, anchor, intensity, "
+            "motion and palette. These fields render as real visual choices. Maintain the "
+            "card roles needed to read and operate that composition."
+        )
+    if weather:
+        expected = (
+            {key: art["expected"][key] for key in ("look", "layout")} if art else None
+        )
+        schema = object_schema(
+            **schema["properties"],
+            weatherDesign=design_schema(expected)
+            if expected
+            else object_schema(look=TEXT, layout=TEXT),
         )
         detail_context["weatherLooks"] = list(LOOKS)
         detail_context["weatherLayouts"] = WEATHER_LAYOUTS
         visual_prompt += (
             " Choose the weatherDesign.look from weatherLooks and weatherDesign.layout from weatherLayouts. "
-            "Use the prepared weatherCard layout for a named treatment unless the user explicitly requests another. "
+            "When designBrief is supplied, use its requested look and layout. "
             "The four weatherCard role IDs are already a cohesive visual card with a live forecast. "
             "For a bare weather brief choose a complete illustrated composition with a clear current temperature, "
             "legible smaller humidity and condition, and forecast close to the leading scene. "
@@ -1351,7 +1455,7 @@ async def generate(
             "Keep proper names, acronyms and units when needed. "
             "Remove redundant fixture prefixes. Use an empty array if the provided translations are sufficient."
         )
-    doc, _ = await step(
+    doc, output = await step(
         "urdash_layout",
         "Provide every planned view with the exact planned slot IDs ordered for keyboard use. "
         "Use one column on phone, 2–16 on tablet for grouped slots, and 1–16 on desktop. "
@@ -1367,8 +1471,15 @@ async def generate(
             catalog,
             brief,
             (style, authored) if style else None,
+            art,
         ),
     )
+    if art:
+        plan["designAudit"] = {
+            "request": art,
+            "stages": design_stages,
+            "response": output["weatherDesign"] if weather else output["designPlan"],
+        }
     notices = list(
         dict.fromkeys([*context.get("unavailableTileSlots", []), *plan["unresolved"]])
     )

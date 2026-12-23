@@ -127,7 +127,17 @@ def visual_direction(brief, prototype):
 
 
 def validate_visual(art, path):
-    record(art, path, VISUAL_FIELDS, ("motion",))
+    record(art, path, VISUAL_FIELDS, ("motion", "anchor", "intensity"))
+    for key, options in (
+        ("anchor", ("lead", "section")),
+        ("intensity", ("expressive", "restrained")),
+    ):
+        if key in art:
+            require(
+                art[key] in options,
+                f"{path}.{key}",
+                "Expected a supported visual option",
+            )
     for name in VISUAL_FIELDS:
         require(
             isinstance(art[name], str)
@@ -257,7 +267,9 @@ def room_readings(children, bindings, catalog):
     return rooms
 
 
-def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=None):
+def apply_composition(
+    view, theme, bindings, choice=None, *, brief="", catalog=None, design=None
+):
     if not composable(view, theme):
         return
     choice = choice or {}
@@ -271,6 +283,8 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
         if view.get("weather")
         else composition_prototype(brief, layout, presentation)
     )
+    if design:
+        prototype = design["prototype"]
     bands = reference.get("arrangement") == "bands"
     weather = (
         weather_readings(children, bindings)
@@ -340,13 +354,19 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
     ):
         # The report's comparison metrics belong next to the graph at readable size.
         statuses = []
+    visual = (
+        {
+            name: design[name]
+            for name in (*VISUAL_FIELDS, "motion", "anchor", "intensity")
+        }
+        if design
+        else visual_direction(brief, prototype)
+        if prototype
+        else None
+    )
     view["composition"] = {
         **({"layout": layout} if layout in LAYOUTS else {}),
-        **(
-            {"prototype": prototype, "visual": visual_direction(brief, prototype)}
-            if prototype
-            else {}
-        ),
+        **({"prototype": prototype, "visual": visual} if prototype else {}),
         **({"openingIds": openings} if openings else {}),
         **({"roomIds": rooms} if rooms else {}),
         **({"leadWeatherIds": weather} if weather else {}),

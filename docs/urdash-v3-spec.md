@@ -432,6 +432,42 @@ requested. Compare the 15 published documents pairwise on the four visual
 criteria, excluding palette changes. The supervisor reviews actual renders
 for legibility, silhouette, surface, empty area and mobile control spacing.
 
+#### Prompt art brief and conformance
+
+The live provider receives the selected art dossier in both system instructions
+and the assembled JSON input for planning and structured layout. The in-project
+library describes the motif, spatial composition, shape, typography, material,
+palette, motion and prohibited treatments separately. Scene-only prompts
+inherit their summary variant. Explicit visual cues, named art and palette
+overrides take priority. Reference-image interpretation remains independent.
+A layout cannot use palette changes as a substitute for the requested shape or
+visual language.
+
+For a selected generic art brief, the provider returns its `designPlan` as
+structured output. It must match the required prototype and renderable visual
+fields, motif anchor and scale, motion, canvas, and colors. The compiler copies
+the validated visual values into `composition.visual` and validates the resolved
+palette. The dedicated weather schema returns its own look and composition,
+and its requested effect is independently retained. A mismatched proposal goes
+through the existing single structural repair. If it still disagrees, generation
+fails with a document diagnostic. Nothing auto-publishes a mismatched proposal.
+
+The expressive motif occupies the content frame as an integrated drawing with
+readable paint and existing data roles. It never introduces a reserved column,
+a new binding or a device command. Existing revisions without these options
+retain their visual rendering. Explicit axis, equal-height, shape, color and
+reference settings keep their existing priority. The five quality checks are
+used for design balance.
+
+The owner-only revision plan retains the exact selected brief and art-specific
+system excerpt sent for each stage, hashes of the assembled instructions and JSON
+body, and the validated provider response. It does not store credentials or log
+the private input. For batch acceptance, compare each requested item with the
+model output, the published document, and render evidence such as a motif path,
+position, CSS rule, weather structure or motion state. The separate browser
+capture records the same revision and viewport. Visual strength, contrast,
+empty space and physical control spacing require the screenshot review.
+
 A calendar details card with `nextEvent: true` shows only an event whose start
 is strictly in the future. Read the next event from the approved HA calendar
 with a bounded 60-day window. Keep existing calendar cards as authored.
