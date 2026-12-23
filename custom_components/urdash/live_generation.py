@@ -276,11 +276,14 @@ available renderer options. Use them to balance the composition, not as universa
    separation from their card. Use rich role tints where they clarify scanning and temper
    them in quiet scenes. Keep glyph contrast and the meaning of alert colors.
 
-For content-fit dashboards, spend the first viewport on live information and distinct useful
-controls. Prefer a short cluster of compact readings or switches. Attach meaningful icons to
-the data they identify instead of filling a region with artwork alone. An explicit task list
-should lead with its priority task or feature; an exploratory short brief can lead with a live
-summary. Leave enough width for the label, state and focused control on a narrow screen.
+For content-fit dashboards, spend the first viewport on at least three distinct reachable controls
+or compact live readings when the scope provides them, except a standalone weather story.
+Select supporting readings that can fill a shared row beside controls. Prefer a compact status
+group in the lead or a low chart with meaningful data. When columns would have mismatched
+content heights, use a shared tile field or give the taller feature its own row. A wide card is
+appropriate when it uses its space. Prioritize an explicit task in a detailed brief; greet an
+exploratory short brief with a useful live summary. Preserve focus order and leave room for
+wrapped labels, states and touch targets.
 
 Stage rules below define the available response fields. Preserve scope and follow any
 narrower edit request during refinement.

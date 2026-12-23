@@ -842,3 +842,11 @@ UrDash 工作區的專案庫、實體核准、生成進度、預覽工具、修�
 
 擷取交接包含 1280 px 的 15 案、test-01／test-10／short-01 的 390 px 與開關兩態、四組長短案的前後與閱讀順序比對。Reference 001–008、五張天氣卡及已通過的 Ref 007 v3 使用相同快照、照片與凍結時鐘並排重拍。實際像素比對、裁切／留白／控件間距與弱案個別評分，仍由監督者完成。保留 M3 未簽收狀態與延後驗證清單。[擷取交接](../.cache/common-defaults-review/capture-plan.json) · [14 案並排索引](../.cache/common-defaults-review/protected-baseline.json)
 最終封包的 `make check` 退出 0，Python 117/117、DOM 62/62。15 個新發布版本共驗 45 組 DOM 寬度，兩張能源長條圖無 Y 軸刻度與格線，14 個非天氣專用案例各有 4–15 個讀值 tile 或控件。四組長短提示的分區順序或主視覺位置有別。test-08 通過未開始事件的 WebSocket 讀取驗證。Reference 001–008、五張天氣卡和 Ref 007 v3 在固定資料下共 36 組新舊 DOM 相符。18123 最終重啟保留 73 個專案及其草稿、發布與分享指向。截圖判定仍待監督者。[逐案報告](../.cache/common-defaults-review/REPORT.md) · [測試](../.cache/common-defaults-review/final-check.log) · [部署](../.cache/common-defaults-review/final-deploy.log)
+
+### 2026-12-23 共通渲染第二輪：收合欄位與提高密度
+
+監督者將首輪 `b93917d` 預判為 82–83 分。獨立的讀值欄和控制欄仍會出現大片欄底空白，部分案例首屏只露出一至兩個操作。第二輪針對這兩項調整預設。通用版將低矮讀值、開關、短調整和詳情入口放入同行可換行的區域，讓項目使用整列可用寬度。主讀值與標題在同一側，另一側視需要放實際讀值或低矮圖表，單一讀值只占較窄空間。圖表、媒體及複合卡依內容保留完整列。明示等高維持原布局路徑，其他既有明示圖表與色彩規則沿用。[規格](urdash-v3-spec.md#content-fit-defaults-for-new-generic-generations)
+
+同一組 15 案，各生成一次並發布首版，15/15 成功、0 次結構修補、中位數 7.36 秒。以 `urdash-prompt-review` 訂閱 15 個新發布版本。覆核發現兒童房長短提示在少量讀值下落到同一讀序，調整共通 renderer，讓精簡摘要可將唯一的調光控制與即時讀值並放首屏。原首版 revision 保留。四組長短提示的首區或讀序均有 DOM 差異。兩個能源案例的長條圖維持無 Y 軸刻度、無預設格線。test-08 的下一事件仍由伺服器確認尚未開始。45 組發布 DOM 中，14 個非天氣專用案例在 1280 px 各有 4–14 個啟用操作目標或低矮可用讀值。這個數字是 DOM 計數。首屏是否實際露出至少三個、欄尾是否零空洞、整體是否明顯超過前輪，以及既有版型的實際像素，待監督者並排判定。[逐案報告](../.cache/content-density-review/REPORT.md) · [擷取計畫](../.cache/content-density-review/capture-plan.json) · [第一輪擷取索引](../.cache/content-density-review/previous-round.json)
+
+最終 `make check` 退出 0，Python 117/117、DOM 65/65，lint、建置、封包與 HA 整合通過。Reference 001–008、五張天氣卡及 Ref 007 v3 以相同測試快照對照 36 組 DOM，結構一致。18123 最終 PID `7164`，重啟前後 88 個專案的草稿、發布及分享相同，OpenAI 啟用。18163 供監督者取得第一輪凍結畫面與受保護案例的前後對照。本輪未做實際瀏覽器擷取，M3 延後清單維持。[檢查](../.cache/content-density-review/last-check.log) · [部署](../.cache/content-density-review/last-deploy.log) · [擷取環境](http://100.83.197.1:18163/)

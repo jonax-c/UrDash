@@ -174,7 +174,7 @@ function appendLiveSummary(heading, weatherIds, statusIds, nodes, {read, bind, i
   if (chips.childElementCount) heading.append(chips);
 }
 
-export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale, rhythm} = {}) {
+export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale, rhythm, packContent} = {}) {
   const {heroId, featureId, statusIds, layout, openingIds = [], roomIds = [], leadWeatherIds = [], mediaGroups = [], controlGroups = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
@@ -199,6 +199,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       const members = devices.get(node.id);
       if (members[0] === node.id) {
         const device = deviceCard("controls");
+        if (packContent) device.dataset.tileFootprint = "adjustment";
         device.append(...members.map(id => memberItem(nodes.get(id), render, "device-control")));
         controls.push(device);
       }
@@ -213,7 +214,16 @@ export function renderComposition(view, render, translate, {read, bind, layered,
         : openingIds.includes(node.id) ? "opening"
           : status ? "status"
           : WIDE_CARDS.has(node.type) ? "wide" : "compact";
-    item.append(render(node));
+    const card = render(node);
+    item.append(card);
+    if (packContent) {
+      const type = card.dataset.generatedCard ?? node.type;
+      if (["value", "switch", "details", "button"].includes(type) || (type === "meter" && node.shape === "bar")) {
+        item.dataset.tileFootprint = "compact";
+      } else if (type === "select" || type === "slider") {
+        item.dataset.tileFootprint = node.orientation === "vertical" ? "feature" : "adjustment";
+      } else if (type === "chart") item.dataset.tileFootprint = "plot";
+    }
     if (node.id === heroId) focus = item;
     else if (node.id === featureId) primary.push(item);
     else if (openingIds.includes(node.id)) contacts.push({node, item});
@@ -256,7 +266,10 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       controls: group("controls", "Device controls", dedicatedMedia ? controls : [...controls, ...players]),
       media: dedicatedMedia ? group("media", "Media", players) : null,
       details: group("details", "Details", details),
-    }, {layered, icons, rhythm, controlHeavy: !players.length && controls.length > Math.max(2, readings.length * 2)});
+    }, {
+      layered, icons, rhythm, packContent,
+      makeField: (kind, label, cards) => region(view, kind, translate(label), cards),
+      controlHeavy: !players.length && controls.length > Math.max(2, readings.length * 2)});
   }
   if (focus) hero.append(focus);
   if (chips.childElementCount) hero.append(chips);

@@ -14,14 +14,15 @@ const contract = JSON.parse(await readFile(new URL(
 const reading = (value) => ({status: "ready", value});
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function mount({rhythm, explicit = {}, nodes, values = {}, upcoming}) {
+function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "console", heroId = "clock", featureId, statusIds = ["weatherReading"], controlGroups}) {
   const host = document.createElement("main");
   document.body.append(host);
   const actions = [];
   const board = new Dashboard(host, contract, (...args) => actions.push(args), () => {}, true, "en", undefined, "UTC");
   if (upcoming) board.fetchCountdown = upcoming;
+  board.fetchHistory = async () => ({status:"unavailable"});
   board.event({
-    kind: "snapshot", revisionId: "first", controls: {toggle: {enabled: true}}, values,
+    kind: "snapshot", revisionId: "first", controls: {toggle: {enabled: true}, level: {enabled: true, min: 0, max: 100, step: 1}}, values,
     document: {
       schemaVersion: contract.version, title: "Home", defaultViewId: "main",
       theme: {
@@ -31,7 +32,7 @@ function mount({rhythm, explicit = {}, nodes, values = {}, upcoming}) {
           ...(rhythm ? {defaults: "content-fit", rhythm} : {}), ...explicit},
       },
       views: [{
-        id: "main", title: "Home with a long title that must wrap", composition: {layout: "console", heroId: "clock", statusIds: ["weatherReading"]},
+        id: "main", title: "Home with a long title that must wrap", composition: {layout, heroId, featureId, statusIds, controlGroups},
         root: {id: "root", type: "grid", columns: 2, children: nodes},
       }],
     },
@@ -82,7 +83,10 @@ test("summary and task compositions separate the title from different live regio
     assert.equal(task.host.style.getPropertyValue("--prompt-control"), "#CF578A");
     assert.equal(summary.host.style.getPropertyValue("--prompt-control"), "#7259F5");
     assert.equal(legacy.host.hasAttribute("data-content-fit"), false);
-    assert.equal(summary.host.querySelector(".dashboard-lead-copy [data-card-id=weatherReading]")?.textContent, "Weathercloudy");
+    assert.equal(summary.host.querySelector('.dashboard-masthead').dataset.leadCompanion, undefined);
+    assert.equal(summary.host.querySelector('[data-section="quick-access"] [data-card-id=weatherReading]')?.textContent, "Weathercloudy");
+    assert.equal(task.host.hasAttribute("data-packed-content"), false);
+    assert.equal(summary.host.hasAttribute("data-packed-content"), true);
     assert.ok(task.host.querySelector(".dashboard-arrangement [data-card-id=weatherReading]"));
     assert.ok(task.host.querySelector(".dashboard-masthead [data-card-id=clock]"));
     assert.equal(task.host.querySelector(".dashboard-scene-frame, [data-card-id=conditionArt]"), null);
@@ -148,5 +152,88 @@ test("published icon summaries render from the viewer-safe reading kind without 
     assert.equal(mounted.board.doc.bindings, undefined);
   } finally {
     mounted.close();
+  }
+});
+
+test("compact reading, control and detail roles flow into the same field with one copy of each live card", () => {
+  const readingIds = ["temperature", "humidity", "temperature2", "humidity2", "carbon"];
+  const values = Object.fromEntries(readingIds.map((id, i) => [id, reading(20 + i)]));
+  const nodes = [
+    ...readingIds.map(id => ({id, type: "value", label: id, bindingId: id})),
+    {id: "fan", type: "switch", label: "Fan", bindingId: "power", actionId: "toggle"},
+    {id: "door", type: "details", label: "Entry camera", bindingId: "doorState"},
+  ];
+  const mounted = mount({
+    layout: "rooms", rhythm: "tasks", nodes, statusIds: ["humidity", "carbon"],
+    heroId: "temperature", values: {...values, power: reading(false), doorState: reading("idle")},
+  });
+  try {
+    const {host, board} = mounted;
+    for (const width of [1280, 768, 390]) {
+      board.resize(width);
+      const hero = host.querySelector(".dashboard-masthead");
+      assert.equal(hero.dataset.leadCompanion, "readings");
+      assert.ok(hero.querySelector('.dashboard-lead-copy [data-card-id="temperature"]'));
+      assert.equal(hero.querySelectorAll('.dashboard-lead-tiles [data-tile-footprint="compact"]').length, 3);
+      const field = host.querySelector('[data-section="quick-access"] > .composition-grid');
+      assert.ok(field.querySelector('[data-card-id="fan"] [role="switch"]'));
+      assert.ok(field.querySelector('[data-card-id="door"] button'));
+      assert.equal(field.children.length, 3);
+      for (const node of nodes) assert.equal(host.querySelectorAll('[data-card-id="'+node.id+'"]').length, 1);
+    }
+  } finally {
+    mounted.close();
+  }
+});
+
+test("short summaries can lead with a compact plot while task views keep the field ahead of a full feature", () => {
+  const nodes = [
+    {id: "clock", type: "clock", display: "time", label: "Clock"},
+    {id: "energy", type: "value", label: "Power", bindingId: "watts"},
+    {id: "charge", type: "value", label: "Charge", bindingId: "charge"},
+    {id: "solar", type: "value", label: "Solar", bindingId: "solar"},
+    {id: "history", type: "chart", shape: "bars", label: "History", bindingId: "history"},
+  ];
+  const input = {layout:"trends", nodes, featureId:"history", statusIds:[], values:{watts:reading(500), charge:reading(80), solar:reading(240)}};
+  const summary = mount({...input, rhythm: "summary"});
+  const tasks = mount({...input, rhythm: "tasks"});
+  try {
+    assert.equal(summary.host.querySelector(".dashboard-masthead").dataset.leadCompanion, "feature");
+    assert.equal(tasks.host.querySelector(".dashboard-masthead").dataset.leadCompanion, undefined);
+    assert.equal(tasks.host.querySelector(".dashboard-arrangement").firstElementChild.dataset.section, "quick-access");
+    assert.ok(summary.host.querySelector(".dashboard-masthead [data-card-id=history]"));
+    assert.ok(tasks.host.querySelector(".dashboard-arrangement > [data-card-id=history]"));
+    for (const {host} of [summary, tasks]) {
+      assert.equal(host.querySelectorAll('[data-section="quick-access"] [data-tile-footprint="compact"]').length, 3);
+    }
+  } finally {
+    summary.close();
+    tasks.close();
+  }
+});
+
+test("a sparse summary brings its adjustable device and live reading together without duplicating native controls", () => {
+  const nodes = [
+    {id:"temperature", type:"value", label:"Temperature", bindingId:"temperature"},
+    {id:"air", type:"value", label:"Air quality", bindingId:"air"},
+    {id:"light", type:"switch", label:"Light", bindingId:"switch", actionId:"toggle"},
+    {id:"brightness", type:"slider", label:"Brightness", bindingId:"brightness", actionId:"level"},
+  ];
+  const options = {layout:"mosaic", nodes, statusIds:["air"], heroId:"temperature",
+    controlGroups:[["light", "brightness"]],
+    values:{temperature:reading(21), air:reading(9), switch:reading(true), brightness:reading(25)}};
+  const summary = mount({...options, rhythm:"summary"});
+  const tasks = mount({...options, rhythm:"tasks"});
+  try {
+    const lead = summary.host.querySelector('.dashboard-masthead[data-lead-companion="readings-controls"]');
+    assert.ok(lead.querySelector('[data-card-id="air"]'));
+    assert.ok(lead.querySelector('input[role="switch"]'));
+    assert.ok(lead.querySelector('input[type="range"]'));
+    assert.equal(summary.host.querySelectorAll('input[role="switch"]').length, 1);
+    assert.equal(summary.host.querySelectorAll('input[type="range"]').length, 1);
+    assert.ok(tasks.host.querySelector('[data-section="quick-access"] .composition-device-card'));
+  } finally {
+    summary.close();
+    tasks.close();
   }
 });

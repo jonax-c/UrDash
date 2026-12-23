@@ -351,7 +351,16 @@ Compact readable tiles and bundled role-colored icon discs are defaults.
 The lead puts live content beside the title when available and uses the full
 width when it has only a title. Briefs with detailed tasks prioritize their
 requested feature and controls. Short scene briefs can lead with a summary.
-Both can choose wider surfaces when the reading order benefits.
+Both can choose wider surfaces when the reading order benefits. For content-fit
+views without explicit equal-height rows, combine compact readings, toggles
+and short adjustments from different groups into shared wrapping rows. Reserve
+separate rows for charts, media and complex cards; avoid using an independent
+short column beside taller content. Keep the primary live reading with the
+title and use a compact group of actual readings or a shallow chart as a lead
+companion when available. With sparse data, use a single lead span. Prefer
+three distinct actionable controls or equivalent visible live tiles in the
+opening area where the approved scope permits. Dedicated weather cards are
+exempt from that target. The reading and keyboard focus order are the DOM order.
 
 A calendar details card with `nextEvent: true` shows only an event whose start
 is strictly in the future. Read the next event from the approved HA calendar

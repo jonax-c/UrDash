@@ -83,7 +83,61 @@ function arrangeContent(layout, regions, rhythm) {
   return {hero, body};
 }
 
-export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy, rhythm } = {}) {
+function arrangePacked(layout, regions, rhythm, makeField) {
+  const summary = rhythm === "summary";
+  const hero = document.createElement("header");
+  hero.className = "composition-hero dashboard-masthead";
+  hero.dataset.rhythm = rhythm;
+  const lead = document.createElement("div");
+  lead.className = "dashboard-lead-copy";
+  lead.append(regions.title);
+  if (regions.focus) lead.append(regions.focus);
+  hero.append(lead);
+
+  const status = [...(regions.statuses?.children ?? [])];
+  const readings = [...(regions.readings?.querySelector(".composition-grid").children ?? [])];
+  const controls = [...(regions.controls?.querySelector(".composition-grid").children ?? [])];
+  const details = [...(regions.details?.querySelector(".composition-grid").children ?? [])];
+  const quick = [...status, ...readings].filter(card => card.dataset.tileFootprint === "compact");
+  // Keep a shared row of controls, short details and supporting readings under the lead.
+  const reserve = Math.max(0, 3 - controls.length - details.length);
+  const leadCount = Math.min(3, Math.max(regions.focus ? 0 : 1, quick.length - reserve));
+  const heroPlot = summary && regions.feature?.dataset.tileFootprint === "plot" ? regions.feature : null;
+  // A sparse summary can keep one adjustable device with its live readings.
+  const leadDevice = summary && !heroPlot && quick.length > 0 && quick.length < 3
+    && controls.length === 1 && controls[0].classList.contains("composition-device-card") ? controls[0] : null;
+  const heroTiles = heroPlot ? [] : leadDevice ? [...quick, leadDevice] : quick.slice(0, leadCount);
+  if (heroPlot) {
+    hero.dataset.leadCompanion = "feature";
+    hero.append(heroPlot);
+  } else if (heroTiles.length) {
+    const companion = document.createElement("div");
+    companion.className = "dashboard-lead-tiles";
+    companion.append(...heroTiles);
+    hero.dataset.leadCompanion = leadDevice ? "readings-controls" : "readings";
+    hero.append(companion);
+  }
+
+  const body = document.createElement("div");
+  body.className = "dashboard-content composition-body dashboard-arrangement";
+  const used = new Set([heroPlot, ...heroTiles]);
+  const groups = {statuses: status, readings, controls, details};
+  const preferred = summary ? ["statuses", "readings", "controls", "details"]
+    : [...(LAYOUTS[layout]?.bands.flatMap(([, ...roles]) => roles) ?? []), "controls", "details", "statuses", "readings"];
+  const ordered = [...new Set(preferred)].flatMap(role => groups[role] ?? []).filter(card => !used.has(card));
+  const tiles = ordered.filter(card => ["compact", "adjustment"].includes(card.dataset.tileFootprint));
+  const rest = ordered.filter(card => !tiles.includes(card));
+  if (tiles.length) {
+    body.append(makeField("quick-access", "Readings and controls", tiles));
+  }
+  for (const surface of [regions.feature, regions.media, regions.openings, ...rest]) {
+    if (surface && !used.has(surface)) body.append(surface);
+  }
+  return {hero, body};
+}
+
+export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy, rhythm, packContent, makeField } = {}) {
+  if (packContent) return arrangePacked(layout, regions, rhythm, makeField);
   if (rhythm) return arrangeContent(layout, regions, rhythm);
   const blueprint = LAYOUTS[layout];
   const hero = document.createElement("header");

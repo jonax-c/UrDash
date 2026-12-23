@@ -6851,3 +6851,108 @@ summary.wide-volume-summary::-webkit-details-marker {
     grid-column: 1 / -1;
   }
 }
+
+/* Pack actual tiles in shared rows instead of sizing narrow columns of independent groups. */
+[data-content-fit][data-packed-content] .dashboard-arrangement {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-content-fit][data-packed-content] .dashboard-arrangement > * {
+  min-inline-size: 0;
+  max-inline-size: none;
+}
+[data-content-fit][data-packed-content] .dashboard-lead-copy > [data-part="hero"] [data-generated-card] {
+  padding: 0;
+  text-align: start;
+  justify-items: start;
+}
+[data-content-fit][data-packed-content] .dashboard-lead-copy > [data-part="hero"] :is(time, .reading-value) {
+  font-size: clamp(1.5rem, 4.3cqi, 3.4rem);
+}
+[data-content-fit][data-packed-content] .dashboard-lead-tiles,
+[data-content-fit][data-packed-content] [data-section="quick-access"] > .composition-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+[data-content-fit][data-packed-content] .dashboard-lead-tiles > .composition-item {
+  flex: 1 1 min(100%, 8rem);
+  min-inline-size: 0;
+  align-self: stretch;
+}
+[data-content-fit][data-packed-content] [data-section="quick-access"] > .composition-grid > .composition-item {
+  flex: 1 1 min(100%, clamp(9.25rem, 16cqi, 12rem));
+  align-self: stretch;
+}
+[data-content-fit][data-packed-content] [data-section="quick-access"] > .composition-grid > [data-tile-footprint="adjustment"] {
+  flex-basis: min(100%, 15rem);
+}
+[data-content-fit][data-packed-content] :is(.dashboard-lead-tiles, [data-section="quick-access"]) [data-tile-footprint="compact"] > [data-generated-card] {
+  min-block-size: 60px;
+}
+[data-content-fit][data-packed-content] :is(.dashboard-lead-tiles, [data-section="quick-access"]) > .composition-item,
+[data-content-fit][data-packed-content] [data-section="quick-access"] .composition-grid > :not(.composition-device-card) {
+  display: grid;
+  align-items: stretch;
+}
+[data-content-fit][data-packed-content] :is(.dashboard-lead-tiles, [data-section="quick-access"]) [data-tile-footprint="compact"] > [data-generated-card] {
+  align-self: stretch;
+  align-content: center;
+}
+[data-content-fit][data-packed-content] [data-tile-footprint="compact"] > [data-generated-card="details"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+[data-content-fit][data-packed-content] [data-tile-footprint="compact"] > [data-generated-card="details"] :is(h3, p) {
+  margin: 0;
+  grid-column: 1;
+}
+[data-content-fit][data-packed-content] [data-tile-footprint="compact"] > [data-generated-card="details"] button {
+  grid-area: 1 / 2 / span 2;
+  min-block-size: 44px;
+  margin: 0;
+}
+[data-content-fit][data-packed-content] .dashboard-arrangement .dashboard-feature .chart-svg {
+  max-block-size: 200px;
+}
+
+@container (min-width: 690px) {
+  [data-content-fit][data-packed-content][data-dashboard-layout] .dashboard-masthead[data-lead-companion^="readings"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, clamp(18rem, 42cqi, 34rem));
+  }
+  [data-content-fit][data-packed-content] .dashboard-masthead:has(.dashboard-lead-tiles > :only-child) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, clamp(11rem, 23cqi, 17rem));
+  }
+  [data-content-fit][data-packed-content] [data-generated-card="media"].composition-device-card {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  [data-content-fit][data-packed-content] [data-generated-card="media"] .media-heading {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 520px) {
+  [data-content-fit][data-packed-content] .dashboard-masthead[data-lead-companion] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-content-fit][data-packed-content] [data-tile-footprint="compact"] > [data-generated-card="details"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-content-fit][data-packed-content] [data-tile-footprint="compact"] > [data-generated-card="details"] button {
+    grid-area: auto;
+    justify-self: start;
+  }
+}
+
+[data-content-fit][data-packed-content] .dashboard-lead-tiles > .composition-device-card {
+  display: grid;
+  flex-basis: min(100%, 13rem);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--panel-rim);
+  border-radius: var(--radius-card);
+  background: var(--card-wash), var(--card-ground);
+}
