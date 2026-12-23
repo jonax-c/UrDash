@@ -564,6 +564,15 @@ function annotationLayout(rules, width, chartWidth) {
   }));
 }
 
+function roundedScale(low, high) {
+  const span = high - low || Math.abs(low) * .15 || 1;
+  const power = 10 ** Math.floor(Math.log10(span / 4));
+  const step = power * ([1, 2, 2.5, 5, 10].find(value => value * power >= span / 4) ?? 10);
+  const first = Math.floor(low / step);
+  const last = Math.max(first + 1, Math.ceil(high / step));
+  return Array.from({length: last - first + 1}, (_, index) => Number(((first + index) * step).toPrecision(12)));
+}
+
 export function drawChart(host, node, series, locale, assets = {}, options = {}) {
   const points = series.points || [];
   const measured = points.filter((point) => Number.isFinite(point.value));
@@ -591,20 +600,26 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const width = expanded ? Math.max(230, options.width || host.clientWidth || 640) : 320;
   const compactBars = options.compactBars && node.shape === "bars";
   const timeOnly = compactBars && options.timeOnly;
+  const quiet = options.contentFit && (node.shape === "bars" || options.featured);
+  const defaultQuiet = quiet && node.axisLabels === undefined;
+  const showY = !timeOnly && (node.axisLabels ?? (options.contentFit && !quiet));
+  const showTime = showY || timeOnly || defaultQuiet;
+  const lowPlot = timeOnly || defaultQuiet;
   const barColors = node.shape === "bars" && !node.thresholds?.length && !series.published
     ? options.barColors : null;
   const ranked = barColors && [...new Set(measured.map(point => point.value))].sort((a, b) => a - b);
   const tones = ranked && new Map(ranked.map((value, index) => [
     value, barColors[ranked.length < 3 ? 1 : Math.floor(index * 3 / ranked.length)],
   ]));
-  const defaultHeight = timeOnly ? 76 : compactBars ? 105 : activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
+  const defaultHeight = lowPlot ? 76 : compactBars ? 105 : activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
   const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 }
     : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight }
       : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 }
         : timeOnly ? { left: 5, right: width - 5, top: 2, bottom: 55 }
+          : defaultQuiet ? { left: 6, right: width - 6, top: 4, bottom: 56 }
           : options.composed ? { ...plot, right: width - 9, bottom: compactBars ? 83 : 136 } : { ...plot };
-  if (node.axisLabels && !timeOnly) bounds.left = 42;
+  if (showY) bounds.left = 42;
   let roomBelow = 0;
   for (const rule of rules) {
     const stacked = rule.content === "both" && rule.stack !== "horizontal";
@@ -641,6 +656,9 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     high = Math.max(0, high);
   }
   if (activity) high = Math.max(high, node.widgetChart.ceiling ?? 100);
+  const nice = options.contentFit && showY && !node.gridlines?.horizontal
+    ? roundedScale(low, high) : null;
+  if (nice) [low, high] = [nice[0], nice.at(-1)];
   const x = (time) =>
     left + ((right - left) * (Date.parse(time) - start)) / ((end - start) || 1);
   const y = (value) => bottom - ((bottom - plotTop) * (value - low)) / (high - low || 1);
@@ -649,9 +667,9 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   const stroke = node.strokeGradient ? chartGradient(defs, node.strokeGradient, "time", bounds) : node.lineColor;
   const area = node.areaFill && chartGradient(defs, node.areaFill.stops, node.areaFill.direction ?? "down", bounds);
   if (defs.children.length) graph.append(defs);
-  const labeledComposition = node.axisLabels && options.composed;
+  const labeledComposition = showY && options.composed;
   if (!timeOnly) gridlines(graph, bounds, node.gridlines ?? (labeledComposition
-    ? { horizontal: { ticks: 4, width: .7 } } : undefined));
+    ? { horizontal: { ticks: nice?.length ?? 4, width: .7 } } : undefined));
   if (labeledComposition && !timeOnly) {
     graph.append(svg("path", {
       d: `M ${left} ${plotTop} V ${bottom} H ${right}`,
@@ -660,13 +678,13 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
   }
   const format = new Intl.NumberFormat(locale);
   const text = (value, unit) => `${format.format(value)} ${unit}`.trim();
-  if (node.axisLabels || timeOnly) {
-    const ticks = node.gridlines?.horizontal?.ticks ?? 4;
+  if (showTime) {
+    const ticks = nice?.length ?? node.gridlines?.horizontal?.ticks ?? 4;
     const dateFormat = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: series.timeZone });
-    for (let i = 0; !timeOnly && i < ticks; i++) {
-      const level = low + ((high - low) * i) / (ticks - 1);
+    for (let i = 0; showY && i < ticks; i++) {
+      const level = nice?.[i] ?? low + ((high - low) * i) / (ticks - 1);
       const label = svg("text", { x: left - 7, y: y(level) + 4, "text-anchor": "end", class: "chart-axis-label" });
-      label.textContent = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(level);
+      label.textContent = new Intl.NumberFormat(locale, { maximumFractionDigits: nice ? 8 : 2 }).format(level);
       graph.append(label);
     }
     const intervals = labeledComposition && right - left < 250 ? 2 : 4;

@@ -6651,3 +6651,203 @@ summary.wide-volume-summary::-webkit-details-marker {
   background: color-mix(in srgb, var(--reference-icon-tone) 62%, var(--prompt-card));
   border-color: color-mix(in srgb, var(--reference-icon-tone) 65%, var(--prompt-card));
 }
+
+/* Content-fit composition defaults are scoped to newly generated, non-reference views. */
+.stage[data-content-fit] {
+  --layout-space: clamp(12px, 1.35cqi, 20px);
+}
+[data-content-fit] .dashboard-shell,
+[data-content-fit] .dashboard-arrangement {
+  gap: var(--layout-space);
+}
+[data-content-fit] .dashboard-shell {
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-inline: 0;
+}
+[data-content-fit][data-dashboard-layout] .dashboard-masthead,
+[data-content-fit] .dashboard-masthead {
+  display: grid;
+  grid-template: auto / minmax(0, 1fr);
+  gap: clamp(12px, 2cqi, 24px);
+  align-items: center;
+  justify-items: stretch;
+  min-block-size: 0;
+  padding: clamp(12px, 1.6cqi, 22px);
+  overflow: visible;
+}
+[data-content-fit] .dashboard-lead-copy {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+[data-content-fit] .composition-title {
+  margin: 0;
+  max-inline-size: none;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-content-fit] .dashboard-masthead .composition-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-content-fit] .dashboard-masthead > [data-part="hero"] time {
+  justify-items: start;
+}
+[data-content-fit] .dashboard-masthead :is([data-part="hero"], .dashboard-feature) {
+  min-inline-size: 0;
+}
+[data-content-fit] .dashboard-masthead [data-part="hero"] :is(time, .reading-value) {
+  font-size: clamp(1.5rem, 4.3cqi, 3.4rem);
+  text-align: start;
+}
+
+[data-content-fit] .dashboard-arrangement > .dashboard-band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--layout-space);
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-inline: 0;
+}
+[data-content-fit] .dashboard-band > * {
+  min-inline-size: 0;
+  grid-column: auto;
+}
+[data-content-fit] .dashboard-band > :is(.dashboard-feature, [data-section="openings"]) {
+  grid-column: 1 / -1;
+}
+[data-content-fit] .dashboard-band > .composition-statuses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+[data-content-fit] .composition-section,
+[data-content-fit] .composition-grid {
+  min-inline-size: 0;
+  max-inline-size: none;
+}
+[data-content-fit] .dashboard-arrangement .composition-section .composition-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 8px;
+}
+[data-content-fit] .composition-grid > .composition-item {
+  min-inline-size: 0;
+  grid-column: auto;
+}
+[data-content-fit] .composition-grid > :is(.composition-device-card, [data-part="wide"]) {
+  grid-column: span 1;
+}
+[data-content-fit] .composition-grid > [data-part="wide"]:has([data-generated-card="chart"], [data-generated-card="seriesDay"]) {
+  grid-column: 1 / -1;
+}
+[data-content-fit]:not([data-equal-height]) :is(.composition-grid, .dashboard-band) {
+  align-items: start;
+}
+[data-content-fit]:not([data-equal-height]) :is(.composition-item, .composition-section, [data-generated-card]) {
+  align-self: start;
+}
+[data-content-fit]:not([data-equal-height]) .composition-item > [data-generated-card] {
+  height: auto;
+  min-block-size: 0;
+}
+[data-content-fit] :is(.composition-heading, [data-generated-card] > h3, .composition-switch-copy strong) {
+  min-inline-size: 0;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-content-fit] .composition-item [data-generated-card] {
+  padding: 10px 12px;
+}
+[data-content-fit] .composition-item.composition-device-card [data-generated-card] {
+  padding: 4px;
+}
+[data-content-fit] [data-generated-card="details"] :is(h3, p) {
+  margin-block: 0 6px;
+}
+[data-content-fit] .composition-item:not([data-part="hero"]) > [data-generated-card="value"]:has(> .composition-icon) {
+  display: grid;
+  grid-template: auto auto / 32px minmax(0, 1fr);
+  column-gap: 8px;
+}
+[data-content-fit] [data-generated-card="value"] > .composition-icon {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+[data-content-fit] [data-generated-card="value"] > strong {
+  margin: 0;
+  font-size: .86rem;
+}
+[data-content-fit] .composition-item:not([data-part="hero"]) :is(.reading-value, .condition-summary > span:last-child) {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+[data-content-fit] .composition-icon {
+  --icon-disc: var(--accent);
+  display: inline-grid;
+  inline-size: 32px;
+  min-inline-size: 32px;
+  block-size: 32px;
+  place-items: center;
+  color: #fff;
+  background: color-mix(in srgb, var(--icon-disc) 68%, #14223d);
+  border-color: color-mix(in srgb, var(--icon-disc) 55%, white);
+}
+[data-content-fit] .composition-icon .tile-icon-outline { color: inherit; }
+[data-content-fit] .composition-icon:is([data-icon-category="weather"], [data-icon-category="people"], [data-icon-category="media"]) {
+  --icon-disc: #3579df;
+}
+[data-content-fit] .composition-icon:is([data-icon-category="equipment"], [data-icon-category="security"]) {
+  --icon-disc: #bc6738;
+}
+[data-content-fit] .composition-icon:is([data-icon-category="energy"], [data-icon-category="climate"]) {
+  --icon-disc: #8055d1;
+}
+[data-content-fit] :is([data-generated-card="switch"], .composition-device-card) {
+  --status-positive: var(--prompt-control);
+  --status-knob: var(--prompt-on-control);
+  --control-inset: 12px;
+}
+[data-content-fit] .composition-item:not(.composition-device-card) [data-generated-card="switch"] {
+  padding: var(--control-inset);
+}
+[data-content-fit] .composition-switch-info { gap: 8px; }
+[data-content-fit] [data-generated-card="switch"]:has(> .composition-switch) {
+  gap: 8px 12px;
+}
+[data-content-fit] .composition-switch > input:checked + .composition-switch-track {
+  background: var(--prompt-control);
+  border-color: var(--prompt-control);
+}
+[data-content-fit] .composition-switch > input:checked + .composition-switch-track::before {
+  background: var(--prompt-on-control);
+}
+[data-content-fit] :is([data-generated-card="slider"], [data-generated-card="select"], .media-transport) {
+  accent-color: var(--prompt-control);
+}
+[data-content-fit] .composition-item [data-generated-card] input[type="range"]:not(.slider-vertical) {
+  --accent: var(--prompt-control);
+  --prompt-on-accent: var(--prompt-on-control);
+  accent-color: var(--prompt-control);
+}
+
+@container (min-width: 660px) {
+  [data-content-fit][data-dashboard-layout] .dashboard-masthead[data-lead-companion],
+  [data-content-fit] .dashboard-masthead[data-lead-companion] {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+}
+@container (max-width: 480px) {
+  [data-content-fit] .dashboard-arrangement .composition-section .composition-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  }
+  [data-content-fit] .composition-grid > :is([data-part="wide"], .composition-device-card) {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,6 +1,7 @@
 """Plan against scoped capabilities and assemble safe documents and refinements."""
 
 import json
+import re
 from copy import deepcopy
 from hashlib import sha256
 
@@ -274,6 +275,12 @@ available renderer options. Use them to balance the composition, not as universa
 5. Icon pedestal saturation. Check that the chosen icon bases have sufficient chroma and
    separation from their card. Use rich role tints where they clarify scanning and temper
    them in quiet scenes. Keep glyph contrast and the meaning of alert colors.
+
+For content-fit dashboards, spend the first viewport on live information and distinct useful
+controls. Prefer a short cluster of compact readings or switches. Attach meaningful icons to
+the data they identify instead of filling a region with artwork alone. An explicit task list
+should lead with its priority task or feature; an exploratory short brief can lead with a live
+summary. Leave enough width for the label, state and focused control on a narrow screen.
 
 Stage rules below define the available response fields. Preserve scope and follow any
 narrower edit request during refinement.
@@ -872,11 +879,39 @@ async def generate(
         style = await analyze_reference(provider, reference)
         reference = None
         effective = reference_brief(authored, style, catalog, request.get("locale"))
-    source, warnings = fixture_document({**project, "brief": effective}, catalog)
+    source, warnings = fixture_document(
+        {**project, "brief": effective},
+        catalog,
+        content_fit=provider is not None and not style,
+    )
     if style:
         if request.get("locale"):
             source["theme"]["locale"] = request["locale"]
         apply_reference_style(source, style, authored)
+    presentation = source["theme"].get("presentation")
+    if (
+        provider
+        and not style
+        and presentation
+        and not any(view.get("weather") for view in source["views"])
+    ):
+        presentation.update(
+            defaults="content-fit",
+            rhythm="summary" if len(authored.strip()) <= 8 else "tasks",
+        )
+        if re.search(
+            r"下一(?:個|筆)?(?:行程|事件)|next (?:calendar )?event",
+            authored,
+            re.IGNORECASE,
+        ):
+            for view in source["views"]:
+                for node in iter_nodes(view["root"]):
+                    binding = source["bindings"].get(node.get("bindingId"), {})
+                    if (
+                        node["type"] == "details"
+                        and binding.get("field") == "calendar_event"
+                    ):
+                        node["nextEvent"] = True
     lead = prepare_reference_lead(source) if style else ()
     if provider is None:
         if request.get("baseRevisionId"):

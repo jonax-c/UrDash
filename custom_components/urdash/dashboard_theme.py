@@ -177,8 +177,9 @@ def apply_theme(doc, brief, proposal=None):
             "cardColor": blend(base_a, "#FFFFFF", 0.9) if scheme_dark else "#FFFFFF",
             "cardStyle": card_style,
         }
-        if existing and existing.get("finish"):
-            presentation["finish"] = existing["finish"]
+        for key in ("finish", "defaults", "equalHeight", "controlColor", "rhythm"):
+            if existing and key in existing:
+                presentation[key] = existing[key]
         if existing and existing.get("reference"):
             presentation["reference"] = existing["reference"]
         if card_style == "glass":
@@ -222,11 +223,40 @@ def validate_theme(theme):
             "cardColor",
             "cardStyle",
         ),
-        ("opacity", "blur", "cardPalette", "cardTextColor", "finish", "reference"),
+        (
+            "opacity",
+            "blur",
+            "cardPalette",
+            "cardTextColor",
+            "finish",
+            "reference",
+            "defaults",
+            "equalHeight",
+            "controlColor",
+            "rhythm",
+        ),
     )
     if "finish" in style:
         require(
             style["finish"] == "layered", path + ".finish", "Unknown surface finish"
+        )
+    for name, options in (
+        ("defaults", ("content-fit",)),
+        ("rhythm", ("summary", "tasks")),
+    ):
+        if name in style:
+            require(
+                style[name] in options, f"{path}.{name}", "Unknown presentation option"
+            )
+    if "equalHeight" in style:
+        require(
+            type(style["equalHeight"]) is bool,
+            path + ".equalHeight",
+            "Expected a Boolean",
+        )
+    if "controlColor" in style:
+        require(
+            color(style["controlColor"]), path + ".controlColor", "Expected a hex color"
         )
     if "reference" in style:
         details = style["reference"]

@@ -68,6 +68,11 @@ def project_view(hass, records, pid, user, preview):
                 "enabled": action_ready(hass, entity, a["operation"]),
             }
 
+    presentation = doc["theme"].get("presentation", {})
+    content_fit = presentation.get(
+        "defaults"
+    ) == "content-fit" and not presentation.get("reference")
+
     def redact(node):
         if node["type"] == "darkCard":
             card = node.copy()
@@ -126,6 +131,10 @@ def project_view(hass, records, pid, user, preview):
                 }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
+        if content_fit and node["type"] == "icon" and node.get("bindingId") in values:
+            field = doc["bindings"][node["bindingId"]]["field"]
+            if field in ("condition", "camera_state"):
+                result["readingKind"] = field
         for key in (
             "temperatureId",
             "humidityId",
@@ -228,7 +237,7 @@ def project_view(hass, records, pid, user, preview):
         for key in ("schemaVersion", "theme", "title", "defaultViewId")
     }
     public["views"] = []
-    layered = doc["theme"].get("presentation", {}).get("finish") == "layered"
+    layered = presentation.get("finish") == "layered"
     visible_bindings = {key: doc["bindings"][key] for key in values}
     visible_actions = {key: doc["actions"][key] for key in actions}
     for view in doc["views"]:

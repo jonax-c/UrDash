@@ -11,6 +11,8 @@ const TOKENS = {
   glassBlur: "--prompt-glass-blur",
   glassColor: "--prompt-glass-color",
   onAccent: "--prompt-on-accent",
+  control: "--prompt-control",
+  onControl: "--prompt-on-control",
   glowOne: "--reference-glow-one",
   glowTwo: "--reference-glow-two",
   iconCool: "--reference-icon-cool-color",
@@ -57,6 +59,10 @@ export function applyPresentation(host, theme) {
     glassColor: background({type: "translucent", color: style.cardColor, alpha}),
     onAccent: foreground(theme.accentColor ?? "#195e64"),
   };
+  if (style.defaults === "content-fit") {
+    values.control = style.controlColor ?? theme.accentColor ?? "#195e64";
+    values.onControl = foreground(values.control);
+  }
   if (style.reference?.glowColors) [values.glowOne, values.glowTwo] = style.reference.glowColors;
   if (style.reference?.iconColors) [values.iconCool, values.iconWarm] = style.reference.iconColors;
   for (const [key, value] of Object.entries(values)) host.style.setProperty(TOKENS[key], value);

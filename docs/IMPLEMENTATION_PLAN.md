@@ -833,3 +833,12 @@ UrDash 工作區的專案庫、實體核准、生成進度、預覽工具、修�
 用同一張 Reference 007 重生，最終修訂 `f405c22e` 耗時 25.34 秒。已發布到獨立複驗專案並分享給 `urdash-prompt-review`。最終指示把用電數值集中在長條圖，狀態區保留原有五項。以檢視帳號訂閱已發布快照可讀取 20 項即時讀值及七個控制，私有修訂仍回傳 `forbidden`。1280／768／390 px 的 DOM 檢查皆見登入者問候、局部多雲與 24 °C、三個狀態膠囊、23 根三色用電柱、五個時間刻度、七張常用控制和較飽和的角色圖示。桌面三區維持 3／5／6 欄。另補本機模擬用電及用水感測器的空白 Recorder 時段，未覆蓋原桶。**實際像素比例與原圖並排複驗待監督者。** [發布證據](../.cache/reference-lead-review/evidence.json) · [DOM](../.cache/reference-lead-review/dom.log) · [擷取清單](../.cache/reference-lead-review/capture-plan.json)
 
 `make check` 全過，Python 115/115、DOM 58/58、lint、封包及 HA 整合通過。八案 20 組版面符合原基線，五張天氣卡、十個提示案、五個短提示案的原 Lovelace 發布結果均通過 API／DOM 複查。部署至 18123 後 PID `76113`，42 個既有專案及其原修訂、分享與 OpenAI 設定保留。開工前可用 14.22 GiB，本輪未進行磁碟清理。M3 延後清單保留。[測試](../.cache/reference-lead-review/check.log) · [部署](../.cache/reference-lead-review/deploy.log) · [八案比對](../.cache/reference-lead-review/reference-regression.json) · [天氣卡](../.cache/reference-lead-regression-weather/verify.log) · [十個提示](../.cache/reference-lead-regression-prompts/verify.log) · [五個短提示](../.cache/reference-lead-regression-short/verify.log)
+
+### 2026-12-23 共通渲染與 15 案首輪量測
+
+新的通用生成版採內容收合、主題色控件及依用途著色的圖示底座。長條與主視覺圖表在未指定時保留時間標籤並省略 Y 軸刻度和預設格線，其他趨勢採易讀的整數或簡單小數步距。資料表保留精確讀值。明示格線、等高和控件色仍生效。短場景以讀值摘要帶路，詳細提示優先排入其指定主讀值、圖表與操作。省略重複圖示與空裝飾區。下一個行程只查詢核准行事曆中尚未開始的事件。
+
+沿用相同 10 組長提示、5 組短提示及核准實體。18123 的 OpenAI provider 每案收到一次生成請求，15/15 完成並發布首個 revision，結構修補 0 次。檢視帳號可訂閱全部 15 個新發布版本，兩個 Lovelace dashboard 沿用原路徑。首次快照複查發現，天氣摘要需要的讀值類型未出現在發佈投影。修正後投影只提供渲染需用的類型，不公開實體綁定或重新生成、改寫已發布文件。兩個測試感測器的採樣窗因跨日而空缺，僅補入其缺少的 12 與 24 個模擬 Recorder 小時桶。[逐案證據](../.cache/common-defaults-review/evidence.json)
+
+擷取交接包含 1280 px 的 15 案、test-01／test-10／short-01 的 390 px 與開關兩態、四組長短案的前後與閱讀順序比對。Reference 001–008、五張天氣卡及已通過的 Ref 007 v3 使用相同快照、照片與凍結時鐘並排重拍。實際像素比對、裁切／留白／控件間距與弱案個別評分，仍由監督者完成。保留 M3 未簽收狀態與延後驗證清單。[擷取交接](../.cache/common-defaults-review/capture-plan.json) · [14 案並排索引](../.cache/common-defaults-review/protected-baseline.json)
+最終封包的 `make check` 退出 0，Python 117/117、DOM 62/62。15 個新發布版本共驗 45 組 DOM 寬度，兩張能源長條圖無 Y 軸刻度與格線，14 個非天氣專用案例各有 4–15 個讀值 tile 或控件。四組長短提示的分區順序或主視覺位置有別。test-08 通過未開始事件的 WebSocket 讀取驗證。Reference 001–008、五張天氣卡和 Ref 007 v3 在固定資料下共 36 組新舊 DOM 相符。18123 最終重啟保留 73 個專案及其草稿、發布與分享指向。截圖判定仍待監督者。[逐案報告](../.cache/common-defaults-review/REPORT.md) · [測試](../.cache/common-defaults-review/final-check.log) · [部署](../.cache/common-defaults-review/final-deploy.log)

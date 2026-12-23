@@ -174,7 +174,7 @@ function appendLiveSummary(heading, weatherIds, statusIds, nodes, {read, bind, i
   if (chips.childElementCount) heading.append(chips);
 }
 
-export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale} = {}) {
+export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale, rhythm} = {}) {
   const {heroId, featureId, statusIds, layout, openingIds = [], roomIds = [], leadWeatherIds = [], mediaGroups = [], controlGroups = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
@@ -185,6 +185,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
   const compact = reference?.arrangement === "bands";
   const primary = [], readings = [], controls = [], details = [], contacts = [], rooms = [];
   const nodes = new Map(view.root.children.map(node => [node.id, node]));
+  const valueBindings = new Set(view.root.children.filter(node => node.type === "value").map(node => node.bindingId));
   const playerIds = new Set(mediaGroups.flatMap(group => Object.values(group)));
   const players = mediaGroups.map(group => playerCard(group, nodes, render, translate, {read, bind, icons}));
   const devices = new Map(controlGroups.flatMap(group => group.map(id => [id, group])));
@@ -192,6 +193,8 @@ export function renderComposition(view, render, translate, {read, bind, layered,
   const liveLead = compact && reference.leadContent === "live";
   for (const node of view.root.children) {
     if (playerIds.has(node.id) || (liveLead && leadWeatherIds.includes(node.id))) continue;
+    if (rhythm && node.type === "icon" && !node.assetId && !node.variants?.length
+      && valueBindings.has(node.bindingId)) continue;
     if (devices.has(node.id)) {
       const members = devices.get(node.id);
       if (members[0] === node.id) {
@@ -201,7 +204,8 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       }
       continue;
     }
-    const status = !compact && !(layered && layout === "trends") && statusIds.includes(node.id);
+    const status = !compact && (rhythm || !(layered && layout === "trends"))
+      && statusIds.includes(node.id);
     const item = el("div", "composition-item");
     item.dataset.cardId = node.id;
     item.dataset.part = node.id === heroId ? "hero"
@@ -237,11 +241,11 @@ export function renderComposition(view, render, translate, {read, bind, layered,
     if (openings) body.append(openings);
     return {hero, body};
   }
-  if (layout) {
+  if (layout || rhythm) {
     const group = (kind, label, items) => items.length ? region(view, kind, translate(label), items) : null;
     const feature = primary[0];
     if (feature) feature.classList.add("dashboard-feature");
-    const sideBySide = layered && layout === "trends" && feature;
+    const sideBySide = !rhythm && layered && layout === "trends" && feature;
     const dedicatedMedia = layout === "console" || layout === "mosaic";
     return arrangeDashboard(layout, {
       title, focus: sideBySide ? null : focus, feature,
@@ -252,7 +256,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       controls: group("controls", "Device controls", dedicatedMedia ? controls : [...controls, ...players]),
       media: dedicatedMedia ? group("media", "Media", players) : null,
       details: group("details", "Details", details),
-    }, {layered, icons, controlHeavy: !players.length && controls.length > Math.max(2, readings.length * 2)});
+    }, {layered, icons, rhythm, controlHeavy: !players.length && controls.length > Math.max(2, readings.length * 2)});
   }
   if (focus) hero.append(focus);
   if (chips.childElementCount) hero.append(chips);

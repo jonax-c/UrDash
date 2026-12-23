@@ -105,6 +105,8 @@ export class Dashboard {
     this.host.removeAttribute("data-composed-view");
     this.host.removeAttribute("data-dashboard-layout");
     this.host.removeAttribute("data-weather-view");
+    this.host.removeAttribute("data-content-fit");
+    this.host.removeAttribute("data-equal-height");
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
@@ -185,6 +187,11 @@ export class Dashboard {
     }
     const active = this.doc.views.find((v) => v.id === this.view);
     this.composed = Boolean(active.composition);
+    const presentation = this.doc.theme.presentation;
+    this.contentFit = this.composed && !active.weather && !presentation?.reference
+      && presentation?.defaults === "content-fit";
+    this.host.toggleAttribute("data-content-fit", this.contentFit);
+    this.host.toggleAttribute("data-equal-height", this.contentFit && presentation.equalHeight === true);
     this.host.toggleAttribute("data-composed-view", this.composed);
     this.host.toggleAttribute("data-weather-view", Boolean(active.weather));
     if (active.composition?.layout && !active.weather) this.host.dataset.dashboardLayout = active.composition.layout;
@@ -236,6 +243,7 @@ export class Dashboard {
         icons: this.contract.bundledIcons,
         reference: this.doc.theme.presentation?.reference,
         locale: this.locale,
+        rhythm: this.contentFit ? presentation.rhythm ?? "tasks" : null,
       });
       shell.append(hero);
       if (nav.childElementCount > 1) shell.append(nav);
@@ -313,7 +321,7 @@ export class Dashboard {
         base.append(icon);
         const switchInfo = element.querySelector(":scope > .composition-switch-info");
         const compactReading = node.type === "value"
-          && this.doc.theme.presentation?.reference?.arrangement === "bands";
+          && (this.contentFit || this.doc.theme.presentation?.reference?.arrangement === "bands");
         (switchInfo ?? (compactReading ? element : target)).prepend(base);
       } else target.prepend(icon);
     }
@@ -566,13 +574,16 @@ export class Dashboard {
       let open = true;
       let series, width;
       const reference = this.doc.theme.presentation?.reference;
-      const compactBars = reference?.arrangement === "bands"
-        && this.doc.views.find(view => view.id === this.view)?.composition?.featureId === node.id;
+      const featured = this.doc.views.find(view => view.id === this.view)?.composition?.featureId === node.id;
+      const compactBars = reference?.arrangement === "bands" && featured;
       const timeOnly = compactBars && node.shape === "bars" && reference.barAxes === "time";
       if (timeOnly) graph.classList.add("reference-plot-time");
       const render = (resizeOnly = false) => {
         if (showExtrema && !resizeOnly) showExtrema(series);
-        drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, { width, resizeOnly, composed: this.composed, compactBars, timeOnly, barColors: reference?.barColors });
+        drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, {
+          width, resizeOnly, composed: this.composed, compactBars, timeOnly, barColors: reference?.barColors,
+          contentFit: this.contentFit, featured,
+        });
       };
       const annotationObserver = node.annotations?.length || node.darkHours || this.composed
         ? new ResizeObserver(([entry]) => {
@@ -600,6 +611,35 @@ export class Dashboard {
       return tile;
     }
     if (node.type === "icon") {
+      if (this.contentFit && node.bindingId && !node.variants?.length && !node.assetId) {
+        if (node.readingKind === "camera_state") {
+          const tile = this.details(node);
+          tile.dataset.generatedCard = "details";
+          return tile;
+        }
+        if (node.readingKind === "condition") {
+          const tile = el("section"), heading = el("strong", node.label), condition = el("span");
+          tile.className = "tile condition-summary";
+          tile.dataset.generatedCard = "value";
+          const host = el("span");
+          host.className = "composition-icon";
+          host.dataset.iconCategory = "weather";
+          host.setAttribute("aria-hidden", "true");
+          const icon = mountIcon(host, {...node, decorative: true}, this.doc.assets ?? {},
+            () => !this.motionPaused, {locale: this.locale, icons: this.contract.bundledIcons});
+          this.icons.push(icon);
+          const update = () => {
+            const reading = this.values[node.bindingId];
+            icon.update(reading);
+            condition.textContent = reading?.status === "ready"
+              ? stateText(this.locale, "condition", reading.value) : this.text("Unavailable");
+          };
+          this.bind(node.bindingId, update);
+          update();
+          tile.append(host, heading, condition);
+          return tile;
+        }
+      }
       const host = el("span");
       host.className = "dashboard-icon";
       const icon = mountIcon(
@@ -1200,6 +1240,8 @@ export class Dashboard {
     button.setAttribute("aria-label", this.locale === "zh-Hant" ? "開啟" + node.label + "詳情" : "Open " + node.label + " details");
     tile.append(el("h3", node.label), state, button);
     const renderKioskDetails = node.kioskDetails && kioskDetails(tile, state, button, node.kioskDetails, this.timeZone);
+    let upcoming = { status: "loading" }, expires;
+    if (node.nextEvent) state.setAttribute("role", "status");
     let open = false;
     let disposed = false;
     let pending = false;
@@ -1209,8 +1251,21 @@ export class Dashboard {
     };
     const ready = () => this.values[node.bindingId]?.status === "ready";
     const update = () => {
-      const reading = this.values[node.bindingId];
+      const reading = node.nextEvent ? upcoming : this.values[node.bindingId];
       button.disabled = !ready() || pending;
+      if (node.nextEvent) {
+        if (!ready()) {
+          state.textContent = this.text("Unavailable");
+          close();
+        } else if (reading.status === "ready" && Date.parse(reading.startsAt) > Date.now()) {
+          const format = new Intl.DateTimeFormat(this.locale, {
+            dateStyle: "medium", timeZone: this.timeZone, ...(reading.allDay ? {} : {timeStyle: "short"}),
+          });
+          state.textContent = reading.title + " · " + format.format(new Date(reading.startsAt));
+        } else state.textContent = this.text(reading.status === "loading" ? "Loading…"
+          : reading.status === "unavailable" ? "Unavailable" : "No upcoming event");
+        return;
+      }
       state.textContent = ready() ? stateText(this.locale, node.stateFormat, reading.value) : this.text("Unavailable");
       if (!ready()) close();
       if (renderKioskDetails) renderKioskDetails(ready() ? reading : null);
@@ -1245,7 +1300,22 @@ export class Dashboard {
         if (!disposed) update();
       }
     };
-    if (node.bindingId) this.bind(node.bindingId, update);
+    if (node.nextEvent) {
+      const revision = this.revision;
+      const observer = observeReading(ready, () => this.fetchCountdown(revision, node.bindingId), result => {
+        upcoming = result;
+        clearTimeout(expires);
+        const wait = Date.parse(result.startsAt) - Date.now();
+        if (wait > 0 && wait <= 60000) expires = setTimeout(() => {
+          update();
+          void observer.refresh();
+        }, wait);
+        update();
+      }, this.timeZone);
+      this.bind(node.bindingId, () => { update(); void observer.refresh(); });
+      this.charts.push(() => { clearTimeout(expires); observer.dispose(); });
+      void observer.refresh();
+    } else if (node.bindingId) this.bind(node.bindingId, update);
     this.panelClosers.set(tile, close);
     this.charts.push(() => {
       disposed = true;

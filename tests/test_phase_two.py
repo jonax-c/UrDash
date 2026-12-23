@@ -178,6 +178,82 @@ class PhaseTwoTest(unittest.IsolatedAsyncioTestCase):
             2,
         )
 
+    def test_upcoming_event_excludes_ongoing_and_just_started(self):
+        zone = ZoneInfo("Asia/Taipei")
+        now = datetime(2026, 12, 23, 10, tzinfo=zone)
+        ongoing = SimpleNamespace(
+            summary="Standup",
+            start=now - timedelta(minutes=5),
+            end=now + timedelta(minutes=5),
+        )
+        started = SimpleNamespace(
+            summary="Started", start=now, end=now + timedelta(hours=1)
+        )
+        future = SimpleNamespace(
+            summary="Review",
+            start=now + timedelta(hours=1),
+            end=now + timedelta(hours=2),
+        )
+        horizon = now + timedelta(days=7)
+        self.assertEqual(
+            next_event([ongoing, started], "", now, horizon, zone, upcoming=True),
+            {"status": "empty"},
+        )
+        result = next_event(
+            [ongoing, started, future], "", now, horizon, zone, upcoming=True
+        )
+        self.assertEqual(
+            (result["title"], result["allDay"], result["days"]), ("Review", False, 0)
+        )
+
+    async def test_upcoming_calendar_requires_opt_in_and_current_access(self):
+        entity = "calendar.private"
+        user = SimpleNamespace(id="owner", is_active=True)
+        node = {"type": "details", "bindingId": "event", "nextEvent": True}
+        document = {
+            "bindings": {
+                "event": {
+                    "source": "entity",
+                    "entityId": entity,
+                    "field": "calendar_event",
+                }
+            },
+            "views": [{"root": node}],
+        }
+        project = {
+            "owner": "owner",
+            "published": "rev",
+            "viewers": [],
+            "scope": [entity],
+            "revisions": {"rev": {"document": document}},
+        }
+        request = {
+            "projectId": "p",
+            "revisionId": "rev",
+            "preview": False,
+            "bindingId": "event",
+        }
+        with (
+            patch(
+                "custom_components.urdash.phase_two_runtime.permitted",
+                return_value=True,
+            ) as permitted,
+            patch(
+                "custom_components.urdash.phase_two_runtime.read_countdown",
+                new_callable=AsyncMock,
+            ) as read,
+        ):
+            read.return_value = {"status": "empty"}
+            self.assertEqual(
+                await calendar_result(None, {"p": project}, user, request),
+                {"status": "empty"},
+            )
+            self.assertEqual(permitted.call_count, 2)
+            read.assert_awaited_once_with(None, entity, {"contains": ""}, upcoming=True)
+            node.pop("nextEvent")
+            with self.assertRaises(Problem):
+                await calendar_result(None, {"p": project}, user, request)
+
     async def test_calendar_rechecks_read_access_after_await(self):
         entity = "calendar.private"
         user = SimpleNamespace(id="owner", is_active=True)

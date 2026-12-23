@@ -127,11 +127,13 @@ def media_state_icons(media, bindings, assets):
         node["stateStyle"] = {"default": {}, "rules": rules}
 
 
-def fixture_document(project, catalog):
+def fixture_document(project, catalog, *, content_fit=False):
     doc, diagnostics = _fixture_document(project, catalog)
     add_features(doc, project["brief"], catalog, diagnostics)
     add_measurements(doc, project["brief"], catalog, diagnostics)
-    prepare_prompt_presentation(doc, project["brief"], catalog, diagnostics)
+    prepare_prompt_presentation(
+        doc, project["brief"], catalog, diagnostics, content_fit=content_fit
+    )
     return doc, diagnostics
 
 

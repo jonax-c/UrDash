@@ -26,7 +26,7 @@ def local_instant(value, zone):
     return value if value.tzinfo else value.replace(tzinfo=zone)
 
 
-def next_event(events, query, now, until, zone):
+def next_event(events, query, now, until, zone, *, upcoming=False):
     start, end, folded = now.timestamp(), until.timestamp(), title_key(query)
     matches = []
     for event in events:
@@ -37,21 +37,35 @@ def next_event(events, query, now, until, zone):
             local_instant(value, zone) for value in (event.start, event.end)
         )
         first, last = begins.timestamp(), finishes.timestamp()
-        if first < end and last > start and last > first:
-            matches.append((first, last, title_key(title), title))
+        if (
+            first < end
+            and last > start
+            and last > first
+            and (not upcoming or first > start)
+        ):
+            matches.append(
+                (
+                    first,
+                    last,
+                    title_key(title),
+                    title,
+                    not isinstance(event.start, datetime),
+                )
+            )
     if not matches:
         return {"status": "empty"}
-    first, _, _, title = min(matches)
+    first, _, _, title, all_day = min(matches)
     begins = datetime.fromtimestamp(first, zone)
     return {
         "status": "ready",
         "title": title[:160],
         "startsAt": begins.isoformat(),
         "days": max(0, (begins.date() - now.astimezone(zone).date()).days),
+        **({"allDay": all_day} if upcoming else {}),
     }
 
 
-async def read_countdown(hass, entity_id, selector):
+async def read_countdown(hass, entity_id, selector, *, upcoming=False):
     state = hass.states.get(entity_id)
     component = hass.data.get(DATA_COMPONENT)
     entity = component.get_entity(entity_id) if component else None
@@ -65,7 +79,10 @@ async def read_countdown(hass, entity_id, selector):
             events = await entity.async_get_events(hass, now, until)
     except (HomeAssistantError, NotImplementedError, OSError, TimeoutError):
         return {"status": "unavailable"}
-    return next_event(events, selector["contains"], now, until, zone)
+    cutoff = datetime.now(UTC).astimezone(zone) if upcoming else now
+    return next_event(
+        events, selector["contains"], cutoff, until, zone, upcoming=upcoming
+    )
 
 
 async def calendar_result(hass, records, user, msg):
@@ -78,16 +95,26 @@ async def calendar_result(hass, records, user, msg):
         document = project["revisions"][project[pointer]]["document"]
         binding = document["bindings"].get(msg["bindingId"], {})
         entity = binding.get("entityId")
+        upcoming = binding.get("field") == "calendar_event" and any(
+            node.get("nextEvent") and node.get("bindingId") == msg["bindingId"]
+            for view in document["views"]
+            for node in iter_nodes(view["root"])
+        )
         if (
-            "eventFilter" not in binding
+            ("eventFilter" not in binding and not upcoming)
             or entity not in project["scope"]
             or not permitted(user, entity, POLICY_READ)
         ):
             raise Problem("not_found", "Calendar unavailable.")
-        return binding
+        return binding, upcoming
 
-    binding = check()
-    result = await read_countdown(hass, binding["entityId"], binding["eventFilter"])
+    binding, upcoming = check()
+    result = await read_countdown(
+        hass,
+        binding["entityId"],
+        binding.get("eventFilter", {"contains": ""}),
+        upcoming=upcoming,
+    )
     check()
     return result
 

@@ -335,6 +335,31 @@ approved simulated devices. Verify required clock, chart and forecast slots and 
 labels and live states, then publish. Compare the eight reference layouts against their
 previous DOM summaries. Use the capture handoff to evaluate aesthetics in a real browser.
 
+### Content-fit defaults for new generic generations
+
+New generic themed generations opt in to `presentation.defaults = "content-fit"`.
+Dedicated weather, preset boards and reference-image layouts retain their styling.
+When axis labels are omitted, bars and featured charts use time labels with no
+default value axis or guide grid. Explicit axis labels and gridlines are honored
+independently. Other trends use rounded numeric ticks. Exact values remain in
+the chart table.
+
+Cards size to content, and the renderer omits empty regions and standalone
+redundant artwork. `presentation.equalHeight: true` restores matching card
+heights, and `presentation.controlColor` overrides the active theme accent.
+Compact readable tiles and bundled role-colored icon discs are defaults.
+The lead puts live content beside the title when available and uses the full
+width when it has only a title. Briefs with detailed tasks prioritize their
+requested feature and controls. Short scene briefs can lead with a summary.
+Both can choose wider surfaces when the reading order benefits.
+
+A calendar details card with `nextEvent: true` shows only an event whose start
+is strictly in the future. Read the next event from the approved HA calendar
+with a bounded 60-day window. Keep existing calendar cards as authored.
+Refresh on state changes and when the displayed event begins. With no future
+event, show an empty state. Requests still check the active revision, scope and
+viewer permissions before and after the calendar query.
+
 ### Generated dashboard composition
 
 A generic themed view may declare `composition` with optional `heroId` and

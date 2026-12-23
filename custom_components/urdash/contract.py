@@ -603,7 +603,7 @@ def validate(doc, catalog):
                 "wideRoom": ("temperatureId", "humidityId"),
                 "sculptedWeather": ("forecastId",),
                 "meter": ("widgetMetric", "kioskNumber"),
-                "details": ("kioskDetails",),
+                "details": ("kioskDetails", "nextEvent"),
                 "tabs": ("initialPanel", "appearance"),
                 "kioskHeader": (
                     "bindingId",
@@ -946,6 +946,13 @@ def validate(doc, catalog):
                     path + ".bindingId",
                     "Expected calendar or camera reading",
                 )
+                if "nextEvent" in node:
+                    require(
+                        node["nextEvent"] is True
+                        and binding["field"] == "calendar_event",
+                        path + ".nextEvent",
+                        "Expected a calendar event",
+                    )
             if "stateStyle" in node:
                 state_style(
                     node["stateStyle"],

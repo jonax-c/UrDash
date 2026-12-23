@@ -207,7 +207,7 @@ def design_brief(brief, catalog):
     return brief
 
 
-def feature_cards(doc, brief, catalog, warnings, localized):
+def feature_cards(doc, brief, catalog, warnings, localized, *, content_fit=False):
     root = doc["views"][0]["root"]
     if "children" not in root:
         return
@@ -252,6 +252,17 @@ def feature_cards(doc, brief, catalog, warnings, localized):
                 "aggregation": "mean",
             }
             bars = bool(BAR.search(brief))
+            axes = {} if content_fit else {"axisLabels": True}
+            if re.search(
+                r"(?:不要|不顯示|隱藏|去除).{0,6}(?:軸線|座標軸|Y 軸|刻度)|\b(?:no|hide) (?:the )?(?:y-axis|axes)",
+                brief,
+                re.IGNORECASE,
+            ):
+                axes["axisLabels"] = False
+            elif re.search(
+                r"軸線|座標軸|Y 軸|刻度|\baxes\b|y-axis", brief, re.IGNORECASE
+            ):
+                axes["axisLabels"] = True
             suffix = label("長條圖", " bar chart") if bars else label("趨勢", " trend")
             title = catalog[entity]["label"].removeprefix("Prompt ")
             if localized:
@@ -263,7 +274,7 @@ def feature_cards(doc, brief, catalog, warnings, localized):
                     "bindingId": "prompt_chart_series",
                     "shape": "bars" if bars else "line",
                     "label": title + suffix,
-                    "axisLabels": True,
+                    **axes,
                 }
             )
         else:
@@ -310,7 +321,7 @@ def feature_cards(doc, brief, catalog, warnings, localized):
             )
 
 
-def prepare_prompt_presentation(doc, brief, catalog, warnings):
+def prepare_prompt_presentation(doc, brief, catalog, warnings, *, content_fit=False):
     if any(doc["theme"].get(flag) for flag in PRESET_FLAGS):
         return
     locale = chinese_locale(brief)
@@ -326,7 +337,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings):
     doc["theme"]["presentation"]["finish"] = "layered"
     if locale:
         doc["theme"]["locale"] = locale
-    feature_cards(doc, brief, catalog, warnings, bool(locale))
+    feature_cards(doc, brief, catalog, warnings, bool(locale), content_fit=content_fit)
     add_bundled_icons(doc, catalog)
     if locale:
         prepare_localization(doc, catalog)
