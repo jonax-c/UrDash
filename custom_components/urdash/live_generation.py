@@ -278,6 +278,11 @@ available renderer options. Use them to balance the composition, not as universa
 
 For content-fit dashboards, spend the first viewport on at least three distinct reachable controls
 or compact live readings when the scope provides them, except a standalone weather story.
+Choose a spatial composition before choosing its color. Think in different reading sequences:
+a report can start with the chart; paper can start with a checklist; a security wall starts
+with monitored contacts; a room atlas starts with room readings; a story starts with its player.
+Distinguish a brief scene summary from a detailed task dashboard by changing the focal placement
+and reading order. Use the supplied layout and its planned slots to express that structure.
 Select supporting readings that can fill a shared row beside controls. Prefer a compact status
 group in the lead or a low chart with meaningful data. When columns would have mismatched
 content heights, use a shared tile field or give the taller feature its own row. A wide card is
@@ -1312,7 +1317,8 @@ async def generate(
             "keep related device controls adjacent, and use null or an empty list when a role has no eligible card. "
             "For the trends layout leave statusIds empty so energy comparisons keep their readable KPI surfaces. "
             "Choose a live numeric hero with a meaningful label and unit; avoid using transport timing as a hero or status chip. "
-            "The compiler renders the hero, wide feature and compact groups responsively."
+            "The compiler composes different lead positions, feature order and card arrangements for each named layout. "
+            "Keep the relevant readings and controls needed by that layout; do not use identical light-and-sensor ordering for every scene."
         )
     if weather:
         schema = object_schema(

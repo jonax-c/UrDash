@@ -14,7 +14,7 @@ const contract = JSON.parse(await readFile(new URL(
 const reading = (value) => ({status: "ready", value});
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "console", heroId = "clock", featureId, statusIds = ["weatherReading"], controlGroups}) {
+function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "console", heroId = "clock", featureId, statusIds = ["weatherReading"], controlGroups, prototype, roomIds}) {
   const host = document.createElement("main");
   document.body.append(host);
   const actions = [];
@@ -32,7 +32,7 @@ function mount({rhythm, explicit = {}, nodes, values = {}, upcoming, layout = "c
           ...(rhythm ? {defaults: "content-fit", rhythm} : {}), ...explicit},
       },
       views: [{
-        id: "main", title: "Home with a long title that must wrap", composition: {layout, heroId, featureId, statusIds, controlGroups},
+        id: "main", title: "Home with a long title that must wrap", composition: {layout, heroId, featureId, statusIds, controlGroups, prototype, roomIds},
         root: {id: "root", type: "grid", columns: 2, children: nodes},
       }],
     },
@@ -236,4 +236,59 @@ test("a sparse summary brings its adjustable device and live reading together wi
     summary.close();
     tasks.close();
   }
+});
+
+test("scene prototypes alter the lead and semantic reading order while keeping the same live cards and actions", () => {
+  const nodes = [
+    {id:"clock", type:"clock", display:"time", label:"Clock"},
+    {id:"humidity", type:"value", label:"Humidity", bindingId:"humidity"},
+    {id:"outside", type:"value", label:"Air quality", bindingId:"outside"},
+    {id:"bedroom", type:"value", label:"Bedroom temperature", bindingId:"bedroom"},
+    {id:"reading", type:"value", label:"Living light", bindingId:"reading"},
+    {id:"on", type:"switch", label:"Dimmer", bindingId:"power", actionId:"toggle"},
+    {id:"level", type:"slider", label:"Dimmer brightness", bindingId:"brightness", actionId:"level"},
+    {id:"agenda", type:"details", label:"Agenda", bindingId:"event"},
+    {id:"history", type:"chart", label:"History", shape:"bars", bindingId:"series", axisLabels:true},
+  ];
+  const prototypes = ["instrument-deck", "living-ribbon", "paper-worktop", "pantry-index",
+    "energy-report", "meter-wall", "night-retreat", "water-stations", "security-wall", "sticker-collage",
+    "storybook", "agenda-desk", "garden-journal", "room-atlas"];
+  const signatures = new Map();
+  for (const prototype of prototypes) {
+    const mounted = mount({
+      prototype, rhythm:"tasks", nodes, featureId:"history", statusIds:["humidity","outside"],
+      roomIds:prototype === "room-atlas" ? ["bedroom", "reading"] : [],
+      values:{humidity:reading(65), outside:reading(32), bedroom:reading(22), reading:reading(23),
+        power:reading(false), brightness:reading(30), event:reading("Meeting")},
+      controlGroups:[["on", "level"]],
+      explicit:prototype === "energy-report" ? {equalHeight:true, controlColor:"#CF578A"} : {},
+    });
+    try {
+      const {host, board, actions} = mounted;
+      board.resize(390);
+      assert.equal(host.dataset.compositionPrototype,prototype);
+      assert.equal(host.querySelector(".composition-title").textContent,"Home with a long title that must wrap");
+      assert.equal(host.querySelector('[data-section="quick-access"]'),null);
+      const geometry = host.querySelector(".scene-masthead").dataset.leadForm;
+      const sequence = [...host.querySelectorAll(".scene-body > [data-scene-pattern]")].map(section =>
+        [section.dataset.scenePattern, ...[...section.querySelector(".composition-grid").children].map(card => card.dataset.sceneRole)].join("|"));
+      signatures.set(prototype, [geometry, ...sequence].join("/"));
+      for (const {id} of nodes) assert.equal(host.querySelectorAll('[data-card-id="'+id+'"]').length,1,prototype+"/"+id);
+      const control = host.querySelector('input[role="switch"]');
+      control.click();
+      assert.equal(control.checked,true);
+      assert.deepEqual(actions,[]);
+      if (prototype === "energy-report") {
+        assert.ok(host.hasAttribute("data-equal-height"));
+        assert.equal(host.style.getPropertyValue("--prompt-control"),"#CF578A");
+        assert.ok(host.querySelector('.scene-body > [data-scene-pattern="sheet"]:first-child .dashboard-feature'));
+      }
+      if (prototype === "room-atlas") {
+        assert.equal(host.querySelectorAll('[data-scene-pattern="map"] [data-scene-role="rooms"]').length,2);
+      }
+    } finally {
+      mounted.close();
+    }
+  }
+  assert.equal(new Set(signatures.values()).size,prototypes.length);
 });

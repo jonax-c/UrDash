@@ -108,6 +108,7 @@ export class Dashboard {
     this.host.removeAttribute("data-content-fit");
     this.host.removeAttribute("data-equal-height");
     this.host.removeAttribute("data-packed-content");
+    this.host.removeAttribute("data-composition-prototype");
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
@@ -194,7 +195,10 @@ export class Dashboard {
     this.host.toggleAttribute("data-content-fit", this.contentFit);
     this.host.toggleAttribute("data-equal-height", this.contentFit && presentation.equalHeight === true);
     const packContent = this.contentFit && presentation.equalHeight !== true;
-    this.host.toggleAttribute("data-packed-content", packContent);
+    const prototype = this.contentFit ? active.composition?.prototype : null;
+    this.host.toggleAttribute("data-packed-content", packContent && !prototype);
+    if (prototype) this.host.dataset.compositionPrototype = prototype;
+    else this.host.removeAttribute("data-composition-prototype");
     this.host.toggleAttribute("data-composed-view", this.composed);
     this.host.toggleAttribute("data-weather-view", Boolean(active.weather));
     if (active.composition?.layout && !active.weather) this.host.dataset.dashboardLayout = active.composition.layout;
@@ -247,7 +251,7 @@ export class Dashboard {
         reference: this.doc.theme.presentation?.reference,
         locale: this.locale,
         rhythm: this.contentFit ? presentation.rhythm ?? "tasks" : null,
-        packContent,
+        packContent, prototype,
       });
       shell.append(hero);
       if (nav.childElementCount > 1) shell.append(nav);

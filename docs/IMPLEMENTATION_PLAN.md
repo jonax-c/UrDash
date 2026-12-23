@@ -850,3 +850,11 @@ UrDash 工作區的專案庫、實體核准、生成進度、預覽工具、修�
 同一組 15 案，各生成一次並發布首版，15/15 成功、0 次結構修補、中位數 7.36 秒。以 `urdash-prompt-review` 訂閱 15 個新發布版本。覆核發現兒童房長短提示在少量讀值下落到同一讀序，調整共通 renderer，讓精簡摘要可將唯一的調光控制與即時讀值並放首屏。原首版 revision 保留。四組長短提示的首區或讀序均有 DOM 差異。兩個能源案例的長條圖維持無 Y 軸刻度、無預設格線。test-08 的下一事件仍由伺服器確認尚未開始。45 組發布 DOM 中，14 個非天氣專用案例在 1280 px 各有 4–14 個啟用操作目標或低矮可用讀值。這個數字是 DOM 計數。首屏是否實際露出至少三個、欄尾是否零空洞、整體是否明顯超過前輪，以及既有版型的實際像素，待監督者並排判定。[逐案報告](../.cache/content-density-review/REPORT.md) · [擷取計畫](../.cache/content-density-review/capture-plan.json) · [第一輪擷取索引](../.cache/content-density-review/previous-round.json)
 
 最終 `make check` 退出 0，Python 117/117、DOM 65/65，lint、建置、封包與 HA 整合通過。Reference 001–008、五張天氣卡及 Ref 007 v3 以相同測試快照對照 36 組 DOM，結構一致。18123 最終 PID `7164`，重啟前後 88 個專案的草稿、發布及分享相同，OpenAI 啟用。18163 供監督者取得第一輪凍結畫面與受保護案例的前後對照。本輪未做實際瀏覽器擷取，M3 延後清單維持。[檢查](../.cache/content-density-review/last-check.log) · [部署](../.cache/content-density-review/last-deploy.log) · [擷取環境](http://100.83.197.1:18163/)
+
+### 2026-12-23 共通渲染第三輪：構圖原型
+
+第二輪由監督者預判約 84–85 分，欄位空洞大致收合，但共用首屏與操作列削弱了不同風格的辨識度。第三輪讓生成器把原型寫入 `composition.prototype`，渲染器依明示原型安排首屏、分區讀序、圖表位置和卡片形狀。詳細提示與相同實體的短提示可以走不同構圖，例如報表先呈圖、摘要先呈儀表。專用天氣維持自身構圖。原本沒有原型的已發布文件沿用既有布局。低矮卡片依內容收合，明示的等高、色彩和格線仍可獨立使用。[規格](urdash-v3-spec.md#content-fit-defaults-for-new-generic-generations)
+
+15 案沿用原提示及核准實體，在 18123 以既有 OpenAI 設定各生成一次，首版發布 15/15、修補 0 次，中位 7.76 秒。檢視帳號逐案核對 15 個發布版本。45 組發布 DOM 中，14 個非天氣案均有 5–15 個啟用控件或低矮讀值。兩個能源長條圖保留時間軸，Y 軸刻度與格線均未出現。test-08 的下一個行程仍透過 HA 驗證尚未開始。比對 105 對發布 DOM 的首屏、語意讀序、卡片排列，重複 0 對，每對至少兩項不同。實際首屏露出數、欄尾空白、標題與手機間距、視覺構圖和品質評分待監督者實拍。[逐案報告](../.cache/scene-composition-review/REPORT.md) · [逐對矩陣](../.cache/scene-composition-review/similarity.json) · [擷取計畫](../.cache/scene-composition-review/capture-plan.json)
+
+`make check` 退出 0，Python 118/118、DOM 66/66，lint、建置、封包及 HA 整合通過。Reference 001–008、五張天氣卡和 Ref 007 v3 共 36 組新舊 DOM 一致。18123 部署後 PID `8371`，88 個既有專案的草稿、發布、分享及 OpenAI 設定保留。18164 有第二輪凍結畫面及受保護版型的前後對照，僅供監督者擷取。M3 延後清單不變。[測試](../.cache/scene-composition-review/check.log) · [部署](../.cache/scene-composition-review/deploy.log) · [第二輪與保護版型擷取](http://100.83.197.1:18164/)

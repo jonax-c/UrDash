@@ -174,7 +174,7 @@ function appendLiveSummary(heading, weatherIds, statusIds, nodes, {read, bind, i
   if (chips.childElementCount) heading.append(chips);
 }
 
-export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale, rhythm, packContent} = {}) {
+export function renderComposition(view, render, translate, {read, bind, layered, icons, reference, locale, rhythm, packContent, prototype} = {}) {
   const {heroId, featureId, statusIds, layout, openingIds = [], roomIds = [], leadWeatherIds = [], mediaGroups = [], controlGroups = []} = view.composition;
   const hero = el("header", "composition-hero");
   const title = el("h2", "composition-title");
@@ -199,7 +199,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       const members = devices.get(node.id);
       if (members[0] === node.id) {
         const device = deviceCard("controls");
-        if (packContent) device.dataset.tileFootprint = "adjustment";
+        if (packContent || prototype) device.dataset.tileFootprint = "adjustment";
         device.append(...members.map(id => memberItem(nodes.get(id), render, "device-control")));
         controls.push(device);
       }
@@ -216,7 +216,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
           : WIDE_CARDS.has(node.type) ? "wide" : "compact";
     const card = render(node);
     item.append(card);
-    if (packContent) {
+    if (packContent || prototype) {
       const type = card.dataset.generatedCard ?? node.type;
       if (["value", "switch", "details", "button"].includes(type) || (type === "meter" && node.shape === "bar")) {
         item.dataset.tileFootprint = "compact";
@@ -227,9 +227,9 @@ export function renderComposition(view, render, translate, {read, bind, layered,
     if (node.id === heroId) focus = item;
     else if (node.id === featureId) primary.push(item);
     else if (openingIds.includes(node.id)) contacts.push({node, item});
-    else if (compact && roomIds.includes(node.id)) rooms.push(item);
+    else if ((compact || prototype) && roomIds.includes(node.id)) rooms.push(item);
     else if (status) chips.append(item);
-    else if (layout && node.type === "details") details.push(item);
+    else if ((layout || prototype) && (node.type === "details" || prototype && card.dataset.generatedCard === "details")) details.push(item);
     else (CONTROLS.has(node.type) ? controls : readings).push(item);
   }
   if (compact) {
@@ -251,12 +251,12 @@ export function renderComposition(view, render, translate, {read, bind, layered,
     if (openings) body.append(openings);
     return {hero, body};
   }
-  if (layout || rhythm) {
+  if (layout || rhythm || prototype) {
     const group = (kind, label, items) => items.length ? region(view, kind, translate(label), items) : null;
     const feature = primary[0];
     if (feature) feature.classList.add("dashboard-feature");
     const sideBySide = !rhythm && layered && layout === "trends" && feature;
-    const dedicatedMedia = layout === "console" || layout === "mosaic";
+    const dedicatedMedia = prototype || layout === "console" || layout === "mosaic";
     return arrangeDashboard(layout, {
       title, focus: sideBySide ? null : focus, feature,
       metrics: sideBySide ? group("metrics", "Live readings", [focus, ...readings].filter(Boolean)) : null,
@@ -266,8 +266,9 @@ export function renderComposition(view, render, translate, {read, bind, layered,
       controls: group("controls", "Device controls", dedicatedMedia ? controls : [...controls, ...players]),
       media: dedicatedMedia ? group("media", "Media", players) : null,
       details: group("details", "Details", details),
+      rooms: group("rooms", "Rooms", rooms),
     }, {
-      layered, icons, rhythm, packContent,
+      layered, icons, rhythm, packContent, prototype,
       makeField: (kind, label, cards) => region(view, kind, translate(label), cards),
       controlHeavy: !players.length && controls.length > Math.max(2, readings.length * 2)});
   }

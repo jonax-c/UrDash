@@ -83,6 +83,181 @@ function arrangeContent(layout, regions, rhythm) {
   return {hero, body};
 }
 
+// Each prototype orders existing live surfaces. The patterns describe geometry, not theme colors.
+const PROTOTYPE_LAYOUTS = {
+  "instrument-deck": {
+    lead: "split", primary: ["focus"], support: ["statuses"], leadLimit: 3,
+    zones: [
+      ["command-deck", "Device controls", "rack", ["controls", "readings"], 6],
+      ["media", "Media", "console", ["media"]],
+      ["telemetry", "Live readings", "signals", ["readings", "details"]],
+    ],
+  },
+  "paper-worktop": {
+    lead: "folio", primary: ["focus"], support: ["statuses"], leadLimit: 2,
+    zones: [
+      ["worktop", "Counter readings", "ledger", ["readings"]],
+      ["checklist", "Checklist", "checklist", ["controls"]],
+      ["history", "History", "sheet", ["feature"]],
+    ],
+  },
+  "energy-report": {
+    lead: "report",
+    zones: [
+      ["history", "History", "sheet", ["feature"]],
+      ["energy-data", "Key readings", "ledger", ["focus", "statuses", "readings"]],
+      ["adjustments", "Device controls", "rack", ["controls"]],
+    ],
+  },
+  "night-retreat": {
+    lead: "center", primary: ["focus"], support: ["statuses"], leadLimit: 3,
+    zones: [
+      ["night-routine", "Night routine", "islands", ["controls"]],
+      ["room-conditions", "Room conditions", "signals", ["readings", "details"]],
+    ],
+  },
+  "water-stations": {
+    lead: "inline", primary: ["focus"],
+    zones: [
+      ["water-readings", "Water and air", "water", ["statuses", "readings"]],
+      ["water-controls", "Device controls", "islands", ["controls", "details"]],
+    ],
+  },
+  "security-wall": {
+    lead: "ribbon", support: ["statuses"], leadLimit: 2,
+    zones: [
+      ["perimeter", "Perimeter", "wall", ["openings", "details"]],
+      ["response", "Response controls", "rack", ["controls", "focus", "readings", "statuses"]],
+    ],
+  },
+  "sticker-collage": {
+    lead: "folio",
+    zones: [
+      ["stickers", "Playroom", "stickers", ["focus", "controls", "statuses", "readings"]],
+      ["story-player", "Media", "sticker-media", ["media"]],
+    ],
+  },
+  "agenda-desk": {
+    lead: "report",
+    zones: [
+      ["agenda", "Agenda", "agenda", ["details"]],
+      ["desk-shortcuts", "Device controls", "checklist", ["controls"]],
+      ["desk-readings", "Room conditions", "ledger", ["focus", "statuses", "readings"]],
+    ],
+  },
+  "garden-journal": {
+    lead: "folio", support: ["statuses"], leadLimit: 2,
+    zones: [
+      ["garden-notes", "Garden notes", "journal", ["focus", "controls", "readings", "statuses"]],
+      ["outlook", "Forecast", "forecast", ["feature"]],
+    ],
+  },
+  "room-atlas": {
+    lead: "inline", primary: ["focus"], support: ["statuses"], leadLimit: 2,
+    zones: [
+      ["room-map", "Rooms", "map", ["rooms"]],
+      ["whole-house", "Device controls", "rack", ["controls", "details", "openings"]],
+      ["house-readings", "Live readings", "signals", ["readings", "statuses"]],
+    ],
+  },
+  "living-ribbon": {
+    lead: "ribbon", primary: ["focus"], support: ["statuses"], leadLimit: 3,
+    zones: [
+      ["listening", "Media", "console", ["media"]],
+      ["comfort", "Device controls", "islands", ["controls", "readings"]],
+    ],
+  },
+  "pantry-index": {
+    lead: "report",
+    zones: [
+      ["shopping", "Checklist", "index", ["controls"]],
+      ["pantry-readings", "Counter readings", "signals", ["focus", "statuses", "readings"]],
+      ["water-history", "History", "sheet", ["feature"]],
+    ],
+  },
+  "meter-wall": {
+    lead: "ribbon", support: ["focus"], leadLimit: 1,
+    zones: [
+      ["meters", "Key readings", "meters", ["statuses", "readings"]],
+      ["energy-trace", "History", "sheet", ["feature"]],
+      ["energy-controls", "Device controls", "rack", ["controls"]],
+    ],
+  },
+  "storybook": {
+    lead: "center",
+    zones: [
+      ["story-player", "Media", "sticker-media", ["media"]],
+      ["story-controls", "Room conditions", "islands", ["controls", "focus", "statuses", "readings"]],
+    ],
+  },
+};
+
+function gridItems(section) {
+  return [...(section?.querySelector(".composition-grid")?.children ?? [])];
+}
+
+function arrangePrototype(prototype, regions, rhythm, makeField) {
+  const recipe = PROTOTYPE_LAYOUTS[prototype];
+  const groups = {
+    focus: [regions.focus].filter(Boolean),
+    feature: [regions.feature].filter(Boolean),
+    openings: [regions.openings].filter(Boolean),
+    statuses: [...(regions.statuses?.children ?? [])],
+    ...Object.fromEntries(["readings", "controls", "media", "details", "rooms"].map(role => [role, gridItems(regions[role])])),
+  };
+  const locations = new Map();
+  for (const [role, items] of Object.entries(groups)) {
+    for (const item of items) locations.set(item, role);
+  }
+  const take = (roles = [], limit = Infinity) => {
+    const selected = [];
+    for (const role of roles) {
+      selected.push(...groups[role].splice(0, limit - selected.length));
+    }
+    return selected;
+  };
+  const tag = (items, density = "natural") => {
+    for (const item of items) {
+      item.dataset.sceneRole = locations.get(item);
+      if (density === "compact" && item.dataset.part === "hero") item.dataset.part = "primary";
+    }
+    return items;
+  };
+  const hero = document.createElement("header");
+  hero.className = "composition-hero dashboard-masthead scene-masthead";
+  hero.dataset.leadForm = recipe.lead;
+  hero.dataset.rhythm = rhythm ?? "tasks";
+  const lead = document.createElement("div");
+  lead.className = "dashboard-lead-copy scene-lead-copy";
+  const primary = take(recipe.primary);
+  const support = take(recipe.support, recipe.leadLimit);
+  lead.append(regions.title, ...tag(primary));
+  hero.append(lead);
+  if (support.length) {
+    const rail = document.createElement("div");
+    rail.className = "scene-lead-rail";
+    rail.append(...tag(support, "compact"));
+    hero.append(rail);
+    hero.dataset.hasSupport = "";
+  }
+
+  const body = document.createElement("div");
+  body.className = "dashboard-content composition-body dashboard-arrangement scene-body";
+  const zones = [...recipe.zones,
+    ["signals", "Live readings", "signals", ["focus", "statuses", "readings", "rooms"]],
+    ["remaining-controls", "Device controls", "rack", ["controls", "details"]],
+    ["remaining-features", "Details", "sheet", ["feature", "media", "openings"]],
+  ];
+  for (const [id, label, pattern, roles, limit] of zones) {
+    const items = take(roles, limit);
+    if (!items.length) continue;
+    const section = makeField(id, label, tag(items, "compact"));
+    section.dataset.scenePattern = pattern;
+    body.append(section);
+  }
+  return {hero, body};
+}
+
 function arrangePacked(layout, regions, rhythm, makeField) {
   const summary = rhythm === "summary";
   const hero = document.createElement("header");
@@ -136,7 +311,8 @@ function arrangePacked(layout, regions, rhythm, makeField) {
   return {hero, body};
 }
 
-export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy, rhythm, packContent, makeField } = {}) {
+export function arrangeDashboard(layout, regions, { layered, icons, controlHeavy, rhythm, packContent, prototype, makeField } = {}) {
+  if (Object.hasOwn(PROTOTYPE_LAYOUTS, prototype)) return arrangePrototype(prototype, regions, rhythm, makeField);
   if (packContent) return arrangePacked(layout, regions, rhythm, makeField);
   if (rhythm) return arrangeContent(layout, regions, rhythm);
   const blueprint = LAYOUTS[layout];

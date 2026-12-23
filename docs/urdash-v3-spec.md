@@ -362,6 +362,37 @@ three distinct actionable controls or equivalent visible live tiles in the
 opening area where the approved scope permits. Dedicated weather cards are
 exempt from that target. The reading and keyboard focus order are the DOM order.
 
+A generic generated view may specify `composition.prototype`. This is a
+validated spatial arrangement separate from palette, treatment and card-level
+styles. It places the eligible live roles already in the view and preserves
+the authored bindings, control semantics and explicit presentation settings.
+An explicit supported `dashboard_prototype=<name>` overrides the inferred
+style. With no explicit prototype, the compiler turns its existing prompt
+and provider layout selection into one of these arrangements:
+
+| Scene layout | Detailed brief | Short summary variant |
+|---|---|---|
+| console | `instrument-deck`: split instrument lead, controls first | `living-ribbon`: compact clock and status ribbon, player first |
+| counter | `paper-worktop`: folio lead, readings then checklist and history | `pantry-index`: quiet index header, shopping list first |
+| trends | `energy-report`: slim heading, chart first, ledger below | `meter-wall`: readings first, chart below |
+| rest | `night-retreat`: centered live focus and light controls | Same |
+| waterline | `water-stations`: inline main reading and a curved readings row | Same |
+| watch | `security-wall`: alert ribbon, monitored perimeter, then response | Same |
+| mosaic | `sticker-collage`: sticker grid leads into the player | `storybook`: centered title and player-first reading order |
+| desk | `agenda-desk`: agenda strip, checklist, environmental ledger | Same |
+| garden | `garden-journal`: editorial notes and irrigation before the forecast band | Same |
+| rooms | `room-atlas`: rooms-first mapped tile set from actual room readings | Same |
+
+Each region sizes to its contents. Without explicit equal height, a small
+reading beside a taller compound control keeps its own height. Sections wrap
+their own cards and absent roles leave no reserved placeholders. Decide wide
+or compact geometry from content and balance, not a hard width limit. A
+prototype leaves explicit axes, equality, color and existing presets intact.
+Documents without a prototype retain their previous composition rules.
+Compare the 15 generated dashboards pairwise by lead placement, semantic
+region order and tile pattern, independent of palette and section labels.
+The dedicated weather designs continue to use their own layout contract.
+
 A calendar details card with `nextEvent: true` shows only an event whose start
 is strictly in the future. Read the next event from the approved HA calendar
 with a bounded 60-day window. Keep existing calendar cards as authored.

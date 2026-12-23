@@ -91,6 +91,31 @@ LAYOUTS = {
     ),
     "rooms": ("全屋總覽|全屋总览|whole.home|house overview", "glass home overview"),
 }
+SCENE_PROTOTYPES = {
+    "console": ("instrument-deck", "living-ribbon"),
+    "counter": ("paper-worktop", "pantry-index"),
+    "trends": ("energy-report", "meter-wall"),
+    "rest": ("night-retreat", "night-retreat"),
+    "waterline": ("water-stations", "water-stations"),
+    "watch": ("security-wall", "security-wall"),
+    "mosaic": ("sticker-collage", "storybook"),
+    "desk": ("agenda-desk", "agenda-desk"),
+    "garden": ("garden-journal", "garden-journal"),
+    "rooms": ("room-atlas", "room-atlas"),
+}
+PROTOTYPES = {name for variants in SCENE_PROTOTYPES.values() for name in variants}
+
+
+def composition_prototype(brief, layout, presentation):
+    if presentation.get("defaults") != "content-fit" or presentation.get("reference"):
+        return None
+    explicit = re.search(r"dashboard_prototype=([a-z-]+)", brief, re.IGNORECASE)
+    if explicit and explicit[1].casefold() in PROTOTYPES:
+        return explicit[1].casefold()
+    variants = SCENE_PROTOTYPES.get(layout, SCENE_PROTOTYPES["console"])
+    return variants[presentation.get("rhythm") == "summary"]
+
+
 OPEN_LIST = re.compile(
     r"門窗開啟清單|门窗开启清单|開啟的門窗清單|open (?:door and window|contact)s? list",
     re.IGNORECASE,
@@ -210,21 +235,34 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
     choice = choice or {}
     children = view["root"]["children"]
     eligible = candidates(children, bindings)
-    reference = theme["presentation"].get("reference", {})
+    presentation = theme["presentation"]
+    reference = presentation.get("reference", {})
+    layout = layout_hint(brief) or choice.get("layout")
+    prototype = (
+        None
+        if view.get("weather")
+        else composition_prototype(brief, layout, presentation)
+    )
     bands = reference.get("arrangement") == "bands"
     weather = (
         weather_readings(children, bindings)
         if bands and reference.get("leadContent") == "live"
         else []
     )
-    rooms = room_readings(children, bindings, catalog or {}) if bands else []
+    rooms = (
+        room_readings(children, bindings, catalog or {})
+        if bands or prototype == "room-atlas"
+        else []
+    )
+    if prototype == "room-atlas":
+        weather_keys = set(weather_readings(children, bindings))
+        rooms = [key for key in rooms if key not in weather_keys]
     rooms = [key for key in rooms if key not in weather]
     if rooms or weather:
         for role in ("heroId", "statusIds"):
             eligible[role] = [
                 key for key in eligible[role] if key not in rooms and key not in weather
             ]
-    layout = layout_hint(brief) or choice.get("layout")
     openings = (
         opening_candidates(children, bindings, catalog or {})
         if OPEN_LIST.search(brief)
@@ -276,6 +314,7 @@ def apply_composition(view, theme, bindings, choice=None, *, brief="", catalog=N
         statuses = []
     view["composition"] = {
         **({"layout": layout} if layout in LAYOUTS else {}),
+        **({"prototype": prototype} if prototype else {}),
         **({"openingIds": openings} if openings else {}),
         **({"roomIds": rooms} if rooms else {}),
         **({"leadWeatherIds": weather} if weather else {}),
@@ -292,13 +331,31 @@ def validate_composition(view, theme, bindings, path, catalog):
         composition,
         path,
         ("statusIds",),
-        ("heroId", "featureId", "layout", "openingIds", "roomIds", "leadWeatherIds"),
+        (
+            "heroId",
+            "featureId",
+            "layout",
+            "prototype",
+            "openingIds",
+            "roomIds",
+            "leadWeatherIds",
+        ),
     )
     if "layout" in composition:
         require(
             isinstance(composition["layout"], str) and composition["layout"] in LAYOUTS,
             path + ".layout",
             "Unknown dashboard layout",
+        )
+    if "prototype" in composition:
+        require(
+            isinstance(composition["prototype"], str)
+            and composition["prototype"] in PROTOTYPES
+            and theme["presentation"].get("defaults") == "content-fit"
+            and not theme["presentation"].get("reference")
+            and not view.get("weather"),
+            path + ".prototype",
+            "Expected a supported generic composition prototype",
         )
     eligible = candidates(view["root"]["children"], bindings)
     selected = []
@@ -337,7 +394,10 @@ def validate_composition(view, theme, bindings, path, catalog):
             node["id"] for node in view["root"]["children"] if node["type"] == "value"
         }
         require(
-            theme["presentation"].get("reference", {}).get("arrangement") == "bands"
+            (
+                theme["presentation"].get("reference", {}).get("arrangement") == "bands"
+                or composition.get("prototype") == "room-atlas"
+            )
             and isinstance(rooms, list)
             and 0 < len(rooms) <= len(readings)
             and all(isinstance(key, str) and key in readings for key in rooms),

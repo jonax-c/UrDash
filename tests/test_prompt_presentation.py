@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from custom_components.urdash.contract import Problem, iter_nodes, validate
+from custom_components.urdash.dashboard_composition import apply_composition
 from custom_components.urdash.generation import compose
 from custom_components.urdash.live_generation import complete_plan, generate
 from custom_components.urdash.projection import project_view
@@ -156,6 +157,67 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
                     with self.assertRaisesRegex(Problem, "approved opening"):
                         validate(wrong, contacts)
                 self.assertNotIn("openingIds", config if layout != "watch" else {})
+
+    def test_prototype_preserves_style_selection_scope_and_explicit_overrides(self):
+        catalog = {
+            **CATALOG,
+            "sensor.bedroom": {
+                "fields": ["value"],
+                "operations": [],
+                "label": "Bedroom",
+                "unit": "°C",
+            },
+        }
+        doc, _ = compose({"title": "Home", "brief": "全屋總覽，深色玻璃擬態"}, catalog)
+        view = doc["views"][0]
+        self.assertNotIn("prototype", view["composition"])
+        saved_bindings = deepcopy(doc["bindings"])
+        style = doc["theme"]["presentation"]
+        style.update(
+            defaults="content-fit",
+            rhythm="tasks",
+            equalHeight=True,
+            controlColor="#CC55BB",
+        )
+
+        apply_composition(
+            view, doc["theme"], doc["bindings"], brief="全屋總覽", catalog=catalog
+        )
+        self.assertEqual(view["composition"]["prototype"], "room-atlas")
+        room_bindings = [
+            nodes(doc)[key]["bindingId"] for key in view["composition"]["roomIds"]
+        ]
+        self.assertEqual(
+            {doc["bindings"][key]["entityId"] for key in room_bindings},
+            {"sensor.bedroom"},
+        )
+        validate(doc, catalog)
+
+        apply_composition(
+            view, doc["theme"], doc["bindings"], {"layout": "trends"}, catalog=catalog
+        )
+        self.assertEqual(view["composition"]["prototype"], "energy-report")
+        style["rhythm"] = "summary"
+        apply_composition(
+            view, doc["theme"], doc["bindings"], {"layout": "trends"}, catalog=catalog
+        )
+        self.assertEqual(view["composition"]["prototype"], "meter-wall")
+        apply_composition(
+            view,
+            doc["theme"],
+            doc["bindings"],
+            {"layout": "trends"},
+            brief="dashboard_prototype=agenda-desk",
+            catalog=catalog,
+        )
+        self.assertEqual(view["composition"]["prototype"], "agenda-desk")
+        self.assertTrue(style["equalHeight"])
+        self.assertEqual(style["controlColor"], "#CC55BB")
+        self.assertEqual(doc["bindings"], saved_bindings)
+        validate(doc, catalog)
+        view["composition"]["prototype"] = "arbitrary"
+        with self.assertRaisesRegex(Problem, "composition prototype"):
+            validate(doc, catalog)
 
     def test_bare_scenes_infer_distinct_layouts_and_supported_features(self):
         cases = (
