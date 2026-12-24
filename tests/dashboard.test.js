@@ -24,6 +24,7 @@ for (const key of [
   "document",
   "location",
   "HTMLElement",
+  "CustomEvent",
   "customElements",
   "ResizeObserver",
 ])
@@ -184,7 +185,7 @@ test("floor map stylesheet caps the wide map without applying the photo ratio to
   assert.equal(hidden.style.getPropertyValue("display"), "none");
 });
 
-test("Lovelace card subscribes only to the selected publication and clears revoked data", async () => {
+async function loadLovelace() {
   const original = globalThis.fetch;
   globalThis.fetch = async () => ({ json: async () => spec });
   try {
@@ -192,6 +193,41 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   } finally {
     globalThis.fetch = original;
   }
+}
+
+test("Lovelace editor round-trips background without changing project or other options", async () => {
+  await loadLovelace();
+  const editor = customElements.get("urdash-dashboard").getConfigElement();
+  const original = Object.freeze({
+    type: "custom:urdash-dashboard", project: "b".repeat(32), grid_options: {columns: 6},
+  });
+  const changes = [];
+  editor.addEventListener("config-changed", event => {
+    assert.ok(event.bubbles && event.composed);
+    changes.push(event.detail.config);
+  });
+  editor.setConfig(original);
+  const choice = editor.shadowRoot.querySelector("select");
+  const id = editor.shadowRoot.querySelector("input");
+  assert.equal(choice.value, "project");
+  assert.equal(id.value, original.project);
+  assert.match(editor.shadowRoot.querySelector("#hint").textContent, /文字.*清楚/);
+  choice.value = "transparent";
+  choice.dispatchEvent(new window.Event("change"));
+  assert.deepEqual(changes, [{ ...original, background: "transparent" }]);
+  editor.setConfig(changes[0]);
+  assert.equal(choice.value, "transparent");
+  choice.value = "project";
+  choice.dispatchEvent(new window.Event("change"));
+  assert.deepEqual(changes[1], { ...original, background: "project" });
+  id.value = "bad";
+  id.dispatchEvent(new window.Event("input"));
+  assert.equal(changes.length, 2);
+  assert.match(editor.shadowRoot.querySelector("[role=alert]").textContent, /32 碼/);
+});
+
+test("Lovelace card subscribes only to the selected publication and clears revoked data", async () => {
+  await loadLovelace();
   const element = document.createElement("urdash-dashboard");
   assert.throws(() => element.setConfig({ project: "https://outside.invalid" }), /已發布的 UrDash 專案/);
   const project = "a".repeat(32);
@@ -216,6 +252,16 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   assert.ok(root.querySelector(".viewport > .stage > .dashboard-shell"));
   assert.equal(root.querySelector(".card-status").textContent, "");
   assert.equal(root.textContent.includes("已發布的儀表板"), false);
+  const stage = root.querySelector(".stage");
+  assert.equal(element.hasAttribute("data-transparent"), false);
+  assert.throws(() => element.setConfig({project, background: "red"}), /背景/);
+  for (const background of ["transparent", "project", "transparent", undefined, "transparent"]) {
+    element.setConfig({ project, background });
+    assert.equal(element.hasAttribute("data-transparent"), background === "transparent");
+    assert.equal(root.querySelector(".stage"), stage);
+  }
+  assert.equal(requests.length, 1);
+  assert.equal(unsubscribed, 0);
   const input = element.shadowRoot.querySelector('input[aria-label="Main light"]');
   input.checked = true;
   await input.onchange();
@@ -223,6 +269,7 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   assert.equal(requests[1].projectId, project);
   assert.equal(requests[1].revisionId, "r1");
   receive({ ...floorSnapshot(), revisionId: "r2" });
+  assert.ok(element.hasAttribute("data-transparent"));
   const replacement = root.querySelector('input[aria-label="Main light"]');
   replacement.checked = false;
   await replacement.onchange();

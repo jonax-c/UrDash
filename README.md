@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.5
+# UrDash 3.0.0-beta.6
 
 **一句話，畫出你的家。**
 
@@ -19,7 +19,7 @@
 
 UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 Home Assistant 內建的圖片處理套件，無需自行安裝 Pillow。
 
-以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.5**。
+以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.6**。
 
 ### 透過 HACS 安裝
 
@@ -96,11 +96,25 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 加入 Lovelace
 
-卡片直接顯示專案內容。背景、圓角與內距沿用儀表板的設計，嵌入時不會額外加上頁面標題或白色外框。
+卡片直接顯示專案內容。預設背景、圓角與內距沿用儀表板的設計，嵌入時不會額外加上頁面標題或白色外框。
 
 1. 在 Home Assistant 的儀表板資源中新增 `/urdash-assets/lovelace.js`，類型選 **JavaScript 模組**。同一個 Home Assistant 只需設定一次。
 2. 在已發布的 UrDash 專案展開 **Lovelace 卡片設定**，按 **複製卡片設定**。
 3. 編輯目標儀表板，選 **新增卡片 → 手動**，貼上設定並儲存。日後發布或還原版本，卡片會跟著更新。
+
+#### 讓卡片背景透明
+
+在 Lovelace 編輯儀表板，開啟 UrDash 卡片的編輯器，將 **背景** 改成 **透明** 並儲存。專案底色與漸層會透出下方的 Lovelace 背景，天氣插畫、各張卡片的底色與圓角仍保留。文字顏色沿用原設計，請確認在常用的深淺色主題下都清楚可讀。
+
+使用 YAML 時，在原有的 `project` 下方加入 `background: transparent`，如下所示。
+
+```yaml
+type: custom:urdash-dashboard
+project: "請換成已發布專案的 32 碼 ID"
+background: transparent
+```
+
+選 **預設（專案背景）**、設為 `background: project` 或移除這一行即可還原。設定只影響這張 Lovelace 卡片，無須重新發布。
 
 ### 分享與撤銷權限
 
