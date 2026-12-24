@@ -211,17 +211,36 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   document.body.append(element);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(requests, [{ type: "urdash/dashboard/subscribe", projectId: project, preview: false }]);
+  const root = element.shadowRoot;
+  assert.equal(root.querySelector("main, h1, ha-card"), null);
+  assert.ok(root.querySelector(".viewport > .stage > .dashboard-shell"));
+  assert.equal(root.querySelector(".card-status").textContent, "");
+  assert.equal(root.textContent.includes("已發布的儀表板"), false);
   const input = element.shadowRoot.querySelector('input[aria-label="Main light"]');
   input.checked = true;
   await input.onchange();
   assert.equal(requests[1].type, "urdash/actions/invoke");
   assert.equal(requests[1].projectId, project);
   assert.equal(requests[1].revisionId, "r1");
+  receive({ ...floorSnapshot(), revisionId: "r2" });
+  const replacement = root.querySelector('input[aria-label="Main light"]');
+  replacement.checked = false;
+  await replacement.onchange();
+  assert.equal(requests[2].revisionId, "r2");
+  assert.equal(root.querySelectorAll(".dashboard-shell").length, 1);
   receive({ kind: "closed", code: "not_found" });
   assert.match(element.shadowRoot.textContent, /無法開啟儀表板/);
   assert.equal(element.shadowRoot.querySelector("input"), null);
   element.remove();
   assert.equal(unsubscribed, 1);
+
+  const page = document.createElement("urdash-panel");
+  page.hass = element.ha;
+  await page.openPublished(project);
+  assert.equal(page.shadowRoot.querySelector("main > header > h1").textContent, "已發布的儀表板");
+  assert.equal(page.shadowRoot.querySelector(".card-status"), null);
+  page.reset();
+  assert.equal(unsubscribed, 2);
 });
 
 test("container breakpoints and layouts include both boundary pixels", () => {

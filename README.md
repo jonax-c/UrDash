@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.3
+# UrDash 3.0.0-beta.4
 
 **一句話，畫出你的家。**
 
@@ -19,7 +19,7 @@
 
 UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 Home Assistant 內建的圖片處理套件，無需自行安裝 Pillow。
 
-以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.3**。
+以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.4**。
 
 ### 透過 HACS 安裝
 
@@ -87,6 +87,8 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 新草稿不會改變家人正在使用的發布版。可以在 **修訂紀錄** 比較版本、切回舊草稿，或還原先前的發布版本。
 
 ### 加入 Lovelace
+
+卡片直接顯示專案內容。背景、圓角與內距沿用儀表板的設計，嵌入時不會額外加上頁面標題或白色外框。
 
 1. 在 Home Assistant 的儀表板資源中新增 `/urdash-assets/lovelace.js`，類型選 **JavaScript 模組**。同一個 Home Assistant 只需設定一次。
 2. 在已發布的 UrDash 專案展開 **Lovelace 卡片設定**，按 **複製卡片設定**。
