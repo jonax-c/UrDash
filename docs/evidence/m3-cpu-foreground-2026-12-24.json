@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-24",
+  "source": "監督者提供的前景量測摘要",
+  "rawSamplesProvided": false,
+  "environment": {
+    "runner": "Playwright",
+    "browser": "Chromium",
+    "viewportWidthPx": 390,
+    "cdpCpuThrottlingRate": 4,
+    "haPort": 18123,
+    "accountRole": "viewer"
+  },
+  "cases": [
+    {
+      "project": "M3 實機 · 媒體與測試畫面",
+      "projectId": "8cad8b631e3a456e96152c71d6fdca63",
+      "requestAnimationFrame": {
+        "intervalCount": 179,
+        "p50Ms": 16.7,
+        "p95Ms": 16.8,
+        "maxMs": 16.8
+      },
+      "longTasks": {
+        "observationSeconds": 3,
+        "count": 0
+      }
+    },
+    {
+      "project": "雨夜霓光",
+      "projectId": "ea736e776d454c8db36a2e478cb12e69",
+      "requestAnimationFrame": {
+        "intervalCount": 179,
+        "p50Ms": 16.7,
+        "p95Ms": 16.8,
+        "maxMs": 16.8
+      },
+      "longTasks": {
+        "observationSeconds": 3,
+        "count": 0
+      }
+    }
+  ],
+  "loadTime": {
+    "included": false,
+    "reason": "量測含監督者固定等待時間。"
+  },
+  "scope": "前景回呼間隔與觀察窗內的長任務。未量測實體螢幕出幀或輸入到像素更新的延遲。"
+}
