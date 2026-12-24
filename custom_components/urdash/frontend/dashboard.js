@@ -250,8 +250,8 @@ export class Dashboard {
       const {card, painter} = renderWeatherCard(active, {
         read: (id) => this.values[id],
         bind: (id, update) => this.bind(id, update),
-        render: (node, layout) => layout && node.type === "seriesDay"
-          ? this.measurementCard(node, layout) : this.node(node),
+        render: (node, layout) => layout && ["seriesDay", "chart"].includes(node.type)
+          ? this.measurementCard(node, layout, active.weather.details) : this.node(node),
         icons: this.contract.bundledIcons ?? {},
         locale: this.locale,
         allowsMotion: () => !this.motionPaused,
@@ -1258,8 +1258,8 @@ export class Dashboard {
     update();
     return card;
   }
-  measurementCard(node, forecastLayout) {
-    const tile = el("section"), output = el(node.type === "seriesDay" ? "div" : "span");
+  measurementCard(node, forecastLayout, details = false) {
+    const tile = el("section"), output = el(forecastLayout || node.type === "seriesDay" ? "div" : "span");
     tile.className = "tile";
     tile.append(el("h3", node.label), output);
     const daily = node.type === "seriesDay";
@@ -1267,10 +1267,10 @@ export class Dashboard {
       tile.classList.add("weather-forecast-data");
       output.className = "weather-forecast-output";
     } else output.className = daily ? "series-days" : "reading-value";
-    if (!daily) output.setAttribute("role", "status");
+    if (!daily && !forecastLayout) output.setAttribute("role", "status");
     const render = (result) => {
       if (forecastLayout) renderWeatherForecast(output, node, result, {
-        locale: this.locale, timeZone: this.timeZone, icons: this.contract.bundledIcons ?? {}, layout: forecastLayout,
+        locale: this.locale, timeZone: this.timeZone, icons: this.contract.bundledIcons ?? {}, layout: forecastLayout, details,
       });
       else if (daily) renderDaily(output, node, result, this.locale, this.timeZone, this.doc.theme.presentation && this.contract.bundledIcons, this.composed);
       else renderUsage(output, result, this.locale, this.composed);

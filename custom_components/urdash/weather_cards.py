@@ -4,7 +4,10 @@ import re
 
 from .contract import record, require
 
-WEATHER_CARD = re.compile(r"天氣卡|天气卡|\bweather card\b", re.IGNORECASE)
+WEATHER_CARD = re.compile(
+    r"天氣卡|天气卡|\bweather card\b|^\s*(?:天氣|天气|weather)(?:[。.!！])?\s*$",
+    re.IGNORECASE,
+)
 LOOKS = {
     "nocturne": r"雨夜|深夜|nocturne|rainy night",
     "storybook": r"手繪|手绘|繪本|绘本|storybook|hand.drawn",
@@ -43,6 +46,7 @@ ROLES = {
     "temperatureId": ("value", "entity", "current_temperature"),
     "humidityId": ("value", "entity", "humidity"),
     "forecastId": ("seriesDay", "forecast", "condition"),
+    "hourlyId": ("chart", "forecast", "condition"),
 }
 
 
@@ -67,44 +71,57 @@ def appearance(brief):
     return look, "none" if static else effect
 
 
-def weather_card(doc, brief, warnings):
+def select_weather(brief, catalog):
+    stations = {key for key in catalog if key.startswith("weather.")}
+    named = set(re.findall(r"weather[.][a-z0-9_]+", brief.lower()))
+    if named:
+        stations &= named
+    return next(iter(stations)) if len(stations) == 1 else None
+
+
+def weather_card(doc, brief, warnings, catalog):
     if not WEATHER_CARD.search(brief):
+        return
+    entity = select_weather(brief, catalog)
+    if not entity:
         return
     view = doc["views"][0]
     children = view["root"].get("children", [])
     bindings = doc["bindings"]
-    forecast = next(
-        (node for node in children if node["id"] == "prompt_forecast"), None
-    )
     roles = {}
-    if forecast:
-        entity = bindings[forecast["bindingId"]]["entityId"]
-        for role, expected in ROLES.items():
-            match = next(
-                (
-                    node
-                    for node in children
-                    if role_matches(node, bindings, expected, entity)
-                ),
-                None,
-            )
-            if match:
-                roles[role] = match["id"]
-    if roles.keys() != ROLES.keys():
+    for role, expected in ROLES.items():
+        match = next(
+            (
+                node
+                for node in children
+                if role_matches(node, bindings, expected, entity)
+                and (
+                    expected[1] != "forecast"
+                    or node["id"] in ("prompt_forecast", "prompt_hourly")
+                )
+            ),
+            None,
+        )
+        if match:
+            roles[role] = match["id"]
+    if not {"conditionId", "temperatureId", "humidityId"} <= roles.keys():
         warnings.append(
-            "請核准一個同時有天氣狀態、溫度、濕度和逐日預報的實體。"
+            "請核准一個天氣實體。"
             if doc["theme"].get("locale") == "zh-Hant"
-            else "Approve one weather entity providing condition, temperature, humidity and daily forecasts."
+            else "Approve one weather entity."
         )
         return
-    view["weather"] = weather_style(roles, brief)
-    # The integrated card draws its own current-condition art and consumes the daily series.
+    if view["title"] in ("Overview", "總覽"):
+        view["title"] = doc["title"]
+    view["weather"] = weather_style({**roles, "details": True}, brief)
+    # Remove duplicate stock art and charts only for the selected station.
     children[:] = [
         node
         for node in children
         if node["id"] != "readings"
         and not (
-            node["type"] in ("icon", "chart")
+            node["id"] not in roles.values()
+            and node["type"] in ("icon", "chart")
             and bindings.get(node.get("bindingId"), {}).get("entityId") == entity
             and (
                 node["type"] == "icon"
@@ -134,7 +151,7 @@ def weather_style(roles, brief, proposal=None):
         else DEFAULT_LAYOUT[palette]
     )
     return {
-        **{key: roles[key] for key in ROLES},
+        **{key: roles[key] for key in (*ROLES, "details") if key in roles},
         **(
             {"compactLedger": True}
             if layout == "ledger" and not look and not explicit
@@ -156,7 +173,10 @@ def role_matches(node, bindings, expected, entity):
         and binding.get("entityId") == entity
         and (
             source != "forecast"
-            or binding.get("period") == "daily"
+            or kind == "chart"
+            and binding.get("period") == "hourly"
+            or kind == "seriesDay"
+            and binding.get("period") == "daily"
             and node["item"]["display"] == "weather"
         )
     )
@@ -170,7 +190,14 @@ def validate_weather_card(view, theme, bindings, path):
         "Expected a themed grid or stack",
     )
     card = view["weather"]
-    record(card, path, ("look", "effect", *ROLES), ("layout", "compactLedger"))
+    record(
+        card,
+        path,
+        ("look", "effect", "conditionId", "temperatureId", "humidityId"),
+        ("layout", "compactLedger", "forecastId", "hourlyId", "details"),
+    )
+    if "details" in card:
+        require(card["details"] is True, path, "Expected detailed readings")
     if "compactLedger" in card:
         require(
             card["compactLedger"] is True and card.get("layout") == "ledger",
@@ -193,19 +220,24 @@ def validate_weather_card(view, theme, bindings, path):
     )
     children = {node["id"]: node for node in root["children"]}
     require(
-        all(isinstance(card[role], str) and card[role] in children for role in ROLES),
+        all(
+            isinstance(card[role], str) and card[role] in children
+            for role in ROLES
+            if role in card
+        ),
         path,
-        "Use four direct weather nodes",
+        "Use direct weather nodes",
     )
-    forecast = children[card["forecastId"]]
-    entity = bindings.get(forecast.get("bindingId"), {}).get("entityId")
+    current = children[card["conditionId"]]
+    entity = bindings.get(current.get("bindingId"), {}).get("entityId")
     require(
         isinstance(entity, str)
         and entity.startswith("weather.")
         and all(
             role_matches(children[card[role]], bindings, expected, entity)
             for role, expected in ROLES.items()
+            if role in card
         ),
         path,
-        "Use one approved weather entity for condition, temperature, humidity and daily forecast",
+        "Use one approved weather entity for condition, temperature, humidity and available forecasts",
     )

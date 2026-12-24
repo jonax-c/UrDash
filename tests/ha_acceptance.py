@@ -22,6 +22,7 @@ from ha_devices import device_project, verify_devices
 from ha_m4 import prepare_m4, verify_m4_restart
 from ha_measurements import verify_measurements
 from ha_references import APPROVED_PHOTOS, KIOSK_PHOTOS, WIDE_PHOTOS, verify_references
+from ha_weather import verify_weather
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -338,6 +339,7 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         )
         await verify_m4_restart(owner, viewer, user, session, url, m4, folder, headers)
         await verify_revision_lifecycle(owner, viewer, project, rid)
+        await verify_weather(owner, session, url, headers, wait_job)
         await verify_beta(owner, viewer, user, session, url, headers)
         await verify_images(owner, viewer_token, user, session, url, headers)
         await verify_kiosk(owner, viewer, user, session, url, headers)

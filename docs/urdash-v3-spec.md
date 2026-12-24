@@ -707,14 +707,21 @@ A generic themed view can also carry a `weather` record. It selects a `look`
 (`nocturne`, `storybook`, `editorial`, `afterglow` or `alpine`) and an
 `effect` (`none`, `rain`, `sunHalo` or `snow`). The look controls the
 entire card, including its backdrop, type, artwork frame and forecast treatment.
-The current condition, temperature, humidity and three-day forecast reference
-the view's distinct existing nodes via `conditionId`, `temperatureId`,
-`humidityId` and `forecastId`. All four use the same approved weather entity. Read current temperature from its
-HA temperature attribute and unit, separate from forecast temperatures.
-A projected unavailable slot keeps the same neutral fallback and does not
-expose entity data.
+Use one approved HA weather entity for conditionId, temperatureId and humidityId.
+New cards set details=true and can omit forecastId (daily) or add hourlyId
+(intraday). Both reference direct nodes with the same entity as the current
+readings. Keep already published layouts intact. Prefer daily for an unspecified
+period, otherwise show available intraday slots or current conditions alone.
+Honor requests for both periods. Never replace a missing forecast with invented
+samples or mix stations. Select an explicitly named approved entity first.
+Use HA weather.get_forecasts for supported periods with the viewer context.
+For legacy forecast attributes match the specified period or infer it from the
+timestamp spacing. Preserve three-hour steps, HA local dates and missing slots.
+Use HA system units for temperature, wind and accumulated precipitation. Convert
+from the reported display units once. Show missing measurements as an em dash.
+Keep the scope and permission checks before and after the forecast read.
 
-For a weather card request the generator keeps the four slots in one view and
+For a weather card request the generator keeps the available slots in one view and
 asks the live provider for the design treatment alongside the layout. Preserve
 explicit visual and motion intent. For ambiguous or unapproved sources report
 the missing capability. Bind the visible values and forecast to HA. The

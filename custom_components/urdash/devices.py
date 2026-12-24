@@ -14,12 +14,12 @@ from homeassistant.components.media_player.const import (
     MediaPlayerEntityFeature as Media,
 )
 from homeassistant.components.vacuum import VacuumEntityFeature as Vacuum
-from homeassistant.components.weather.const import WeatherEntityFeature as Weather
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 from homeassistant.util.dt import parse_datetime
 
 from .contract import CONTRACT, Problem
 from .measurement import TARIFF_ATTRIBUTES
+from .weather_data import forecast_periods, quantity
 
 PERCENT = {"min": 0, "max": 100, "step": 1}
 WINDOW_COVERINGS = {"awning", "blind", "curtain", "shade", "shutter"}
@@ -184,7 +184,7 @@ def fields_for(state, controls):
         "climate": ["hvac_mode"],
         "media_player": ["state"],
         "vacuum": ["state"],
-        "weather": ["condition"],
+        "weather": ["condition", "current_temperature", "humidity"],
         "camera": ["camera_state"],
         "calendar": ["calendar_event"],
         "scene": [],
@@ -204,7 +204,6 @@ def fields_for(state, controls):
             "media_position",
         ),
         "vacuum": ("battery",),
-        "weather": ("current_temperature", "humidity"),
     }
     for field in optional.get(domain, ()):
         attr, _unit = numeric_attribute(domain, field)
@@ -285,16 +284,7 @@ def catalog(hass, user, scope=None):
                 for name, details in controls.items()
             },
             **(
-                {
-                    "forecastPeriods": [
-                        name
-                        for name, flag in (
-                            ("hourly", Weather.FORECAST_HOURLY),
-                            ("daily", Weather.FORECAST_DAILY),
-                        )
-                        if (attrs.get("supported_features") or 0) & flag
-                    ]
-                }
+                {"forecastPeriods": forecast_periods(attrs)}
                 if state.domain == "weather"
                 else {}
             ),
@@ -339,11 +329,20 @@ def playback(state):
 
 def reading(hass, entity, field):
     state = hass.states.get(entity)
-    if state is None or state.state in ("unknown", "unavailable"):
+    if state is None or state.state == "unavailable":
+        return {"status": "unavailable"}
+    if state.state == "unknown" and (state.domain != "weather" or field == "condition"):
         return {"status": "unavailable"}
     attrs = state.attributes
     unit = ""
-    if field in ("power", "active"):
+    if state.domain == "weather" and field == "current_temperature":
+        value, unit = quantity(
+            getattr(getattr(hass, "config", None), "units", None),
+            attrs,
+            "temperature",
+            number(attrs.get("temperature")),
+        )
+    elif field in ("power", "active"):
         if state.state not in ("on", "off"):
             return {"status": "unavailable"}
         value = state.state == "on"
@@ -409,6 +408,10 @@ def reading(hass, entity, field):
     result = {"status": "ready", "value": value, "unit": unit}
     if field == "media_position":
         result["playback"] = playback(state)
+    if field == "condition" and "wind_speed" in attrs:
+        result["windSpeed"], result["windUnit"] = quantity(
+            hass.config.units, attrs, "wind_speed", number(attrs["wind_speed"])
+        )
     if field == "condition" and type(attrs.get("is_daytime")) is bool:
         result["phase"] = "day" if attrs["is_daytime"] else "night"
     return result

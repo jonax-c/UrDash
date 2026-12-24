@@ -6,7 +6,7 @@ from .contract import iter_nodes
 from .dashboard_composition import apply_composition, layout_hint
 from .dashboard_theme import PRESET_FLAGS, apply_theme, chinese_locale, intent
 from .icon_catalog import add_bundled_icons
-from .weather_cards import WEATHER_CARD, weather_card
+from .weather_cards import WEATHER_CARD, select_weather, weather_card
 
 CLOCK = re.compile(
     r"時鐘|时钟|大時計|目前時間|現在時間|current time|\b(?:large |big )?clock\b",
@@ -21,10 +21,10 @@ CHART = re.compile(
 )
 BAR = re.compile(r"長條|长条|柱狀|柱状|\bbar chart\b", re.IGNORECASE)
 FORECAST = re.compile(
-    r"天氣預報|天气预报|(?:三|3)日預報|逐日預報|逐日预报|明日預報|\bforecast\b",
+    r"(?:逐時|逐时|分時|分时|每小時|每小时)(?:天氣|天气|預報|预报)|小時預報|每日預報|天氣預報|天气预报|(?:三|3)日預報|逐日預報|逐日预报|明日預報|\bforecast\b",
     re.IGNORECASE,
 )
-REQUIRED_IDS = ("prompt_clock", "prompt_history", "prompt_forecast")
+REQUIRED_IDS = ("prompt_clock", "prompt_history", "prompt_forecast", "prompt_hourly")
 
 # Bare subjects get art direction, while catalog gates keep optional readings honest.
 SCENES = (
@@ -292,15 +292,36 @@ def feature_cards(doc, brief, catalog, warnings, localized, *, content_fit=False
                 )
             )
     if FORECAST.search(brief) or WEATHER_CARD.search(brief):
-        candidates = [
-            key
-            for key, cap in catalog.items()
-            if "daily" in cap.get("forecastPeriods", ())
-        ]
-        if len(candidates) == 1:
+        entity = select_weather(brief, catalog)
+        if not entity:
+            warnings.append(
+                label(
+                    "請核准或點名一個天氣實體。", "Approve or name one weather entity."
+                )
+            )
+            return
+        periods = catalog[entity].get("forecastPeriods", ())
+        hourly = bool(
+            re.search(
+                r"逐時|逐时|分時|分时|每小時|每小时|小時預報|hourly",
+                brief,
+                re.IGNORECASE,
+            )
+        )
+        daily = bool(re.search(r"每日|逐日|三日|3日|明日|daily", brief, re.IGNORECASE))
+        if hourly and "hourly" not in periods or daily and "daily" not in periods:
+            warnings.append(
+                label(
+                    "此實體未提供指定的預報週期。",
+                    "Requested forecast interval unavailable.",
+                )
+            )
+        if not periods and not (hourly or daily) and FORECAST.search(brief):
+            warnings.append(label("此實體只提供目前天氣。", "Current conditions only."))
+        if "daily" in periods and (daily or not hourly or "hourly" not in periods):
             doc["bindings"]["prompt_forecast_series"] = {
                 "source": "forecast",
-                "entityId": candidates[0],
+                "entityId": entity,
                 "field": "condition",
                 "period": "daily",
             }
@@ -319,12 +340,21 @@ def feature_cards(doc, brief, catalog, warnings, localized, *, content_fit=False
                     },
                 }
             )
-        else:
-            warnings.append(
-                label(
-                    "請核准一個提供每日預報的天氣實體。",
-                    "Choose an approved daily weather forecast.",
-                )
+        if "hourly" in periods and (hourly or "daily" not in periods):
+            doc["bindings"]["prompt_hourly_series"] = {
+                "source": "forecast",
+                "entityId": entity,
+                "field": "condition",
+                "period": "hourly",
+            }
+            children.append(
+                {
+                    "id": "prompt_hourly",
+                    "type": "chart",
+                    "shape": "line",
+                    "label": label("分時天氣預報", "Hourly forecast"),
+                    "bindingId": "prompt_hourly_series",
+                }
             )
 
 
@@ -348,7 +378,7 @@ def prepare_prompt_presentation(doc, brief, catalog, warnings, *, content_fit=Fa
     add_bundled_icons(doc, catalog)
     if locale:
         prepare_localization(doc, catalog)
-    weather_card(doc, brief, warnings)
+    weather_card(doc, brief, warnings, catalog)
     for view in doc["views"]:
         if "children" in view["root"]:
             place_required(view["root"])

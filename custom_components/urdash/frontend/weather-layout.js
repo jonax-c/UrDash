@@ -48,14 +48,18 @@ export function arrangeWeather(card, layout, parts, locale, layered) {
   }
 }
 
-export function renderWeatherForecast(host, node, series, {locale, timeZone, icons, layout}) {
+export function renderWeatherForecast(host, node, series, {locale, timeZone, icons, layout, details = false}) {
+  const hourly = node.type === "chart";
+  const zh = locale === "zh-Hant";
   const table = layout === "ledger";
   const collection = el(table ? "table" : "ol", table ? "weather-forecast-table" : "weather-forecast-list");
   const body = table ? el("tbody") : collection;
   if (table) {
     const head = el("thead"), row = el("tr");
-    for (const text of ["Date", "Current conditions", "High", "Low"]) {
-      const title = el("th", undefined, translated(locale, text === "Current conditions" ? "Conditions" : text));
+    const columns = hourly ? [zh ? "時間" : "Time", "Conditions", zh ? "氣溫" : "Temperature", zh ? "降水量" : "Rain"]
+      : ["Date", "Conditions", "High", "Low"];
+    for (const text of columns) {
+      const title = el("th", undefined, translated(locale, text));
       title.scope = "col";
       row.append(title);
     }
@@ -65,15 +69,25 @@ export function renderWeatherForecast(host, node, series, {locale, timeZone, ico
 
   const date = new Intl.DateTimeFormat(locale, {timeZone:"UTC", weekday:"short", month:"numeric", day:"numeric"});
   const numbers = new Intl.NumberFormat(locale, {maximumFractionDigits:1});
-  const unavailable = translated(locale, series.status === "loading" ? "Loading…" : "Unavailable");
+  const unavailable = series.status === "loading" ? translated(locale, "Loading…")
+    : details ? "—" : translated(locale, "Unavailable");
   function amount(value) {
     if (!Number.isFinite(value)) return unavailable;
     return numbers.format(value) + (series.unit ? " " + series.unit : "");
   }
-  for (const {key, day, sample, value} of dailyItems(node.item, series, series.timeZone ?? timeZone)) {
+  const zone = series.timeZone ?? timeZone;
+  const clock = new Intl.DateTimeFormat(locale, {timeZone:zone, hourCycle:"h23", hour:"2-digit", minute:"2-digit"});
+  const slots = hourly ? (series.points ?? []).slice(0, 6).map(sample => ({
+    key:sample.time, day:new Date(sample.time), sample, value:sample.value,
+  })) : dailyItems(node.item, series, zone);
+  if (!slots.length) {
+    host.replaceChildren(el("span", "weather-missing", unavailable));
+    return;
+  }
+  for (const {key, day, sample, value} of slots) {
     const row = el(table ? "tr" : "li", "series-day");
     row.dataset.day = key;
-    const stamp = el("time", undefined, date.format(day));
+    const stamp = el("time", undefined, (hourly ? clock : date).format(day));
     stamp.dateTime = key;
     const condition = sample?.condition;
     const icon = Object.hasOwn(weatherIcons, condition) ? weatherIcons[condition] : null;
@@ -81,11 +95,28 @@ export function renderWeatherForecast(host, node, series, {locale, timeZone, ico
     if (icon) state.append(bundledTileIcon(icon, icons[icon]));
     state.append(el("span", undefined, condition ? stateText(locale, "condition", condition) : unavailable));
     const high = el("strong", "weather-high", amount(sample?.high ?? value));
-    const low = el("span", "weather-low", amount(sample?.low));
-    high.setAttribute("aria-label", translated(locale, "High") + " " + high.textContent);
-    low.setAttribute("aria-label", translated(locale, "Low") + " " + low.textContent);
+    const rain = Number.isFinite(sample?.precipitation)
+      ? numbers.format(sample.precipitation) + " " + series.precipitationUnit : unavailable;
+    const low = el("span", "weather-low", hourly ? rain : amount(sample?.low));
+    high.setAttribute("aria-label", (hourly ? (zh ? "氣溫" : "Temperature") : translated(locale, "High")) + " " + high.textContent);
+    const rainLabel = zh ? "降水量" : "Rain";
+    low.setAttribute("aria-label", (hourly ? rainLabel : translated(locale, "Low")) + " " + low.textContent);
+    const metrics = [];
+    if (details && !hourly) metrics.push(rainLabel + " " + rain);
+    if (details && Number.isFinite(sample?.windSpeed)) {
+      metrics.push((zh ? "風速 " : "Wind ") + numbers.format(sample.windSpeed) + " " + series.windUnit);
+    }
+    const note = el("small", "weather-note", metrics.join(" · "));
     if (table) row.append(...[stamp,state,high,low].map((item) => region("td", "", item)));
+    else if (hourly) row.append(stamp, state, high, low);
     else row.append(stamp, state, region("span", "weather-forecast-range", high, low));
+    if (metrics.length) {
+      note.style.display = "block";
+      note.style.whiteSpace = "normal";
+      note.style.overflowWrap = "anywhere";
+      if (table) state.parentElement.append(note);
+      else row.append(note);
+    }
     body.append(row);
   }
   host.replaceChildren(collection);

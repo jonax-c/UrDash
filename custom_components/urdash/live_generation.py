@@ -464,7 +464,7 @@ def complete_plan(
                 if card not in view[group]:
                     view[group].append(card)
     if weather:
-        members = [weather[role] for role in ROLES]
+        members = [weather[role] for role in ROLES if role in weather]
         for view in plan["views"]:
             view["readings"] = [
                 slot for slot in view["readings"] if slot not in members
@@ -1197,7 +1197,11 @@ async def generate(
         if key in required:
             summary["required"] = True
             if node["type"] == "chart":
-                summary.update(shape=node["shape"], window=binding["window"])
+                summary["shape"] = node["shape"]
+                if binding["source"] == "forecast":
+                    summary["period"] = binding["period"]
+                else:
+                    summary["window"] = binding["window"]
             elif node["type"] == "seriesDay":
                 summary.update(period=binding["period"], days=node["item"]["count"])
             elif node.get("largeClock"):
@@ -1462,11 +1466,11 @@ async def generate(
         visual_prompt += (
             " Choose the weatherDesign.look from weatherLooks and weatherDesign.layout from weatherLayouts. "
             "When designBrief is supplied, use its requested look and layout. "
-            "The four weatherCard role IDs are already a cohesive visual card with a live forecast. "
+            "Keep all supplied weatherCard role IDs together. Daily and hourly forecasts are optional, never invent missing periods. "
             "For a bare weather brief choose a complete illustrated composition with a clear current temperature, "
             "legible smaller humidity and condition, and forecast close to the leading scene. "
             "Use a concise title suited to the visual treatment. Do not replace its readings with meters or add artwork. "
-            "Use empty artwork and decorations arrays for these four slots. Appearance and weather-appropriate effects are applied by the renderer."
+            "Use empty artwork and decorations arrays for the weather slots. Appearance and weather-appropriate effects are applied by the renderer."
         )
     if source["theme"].get("locale") == "zh-Hant":
         schema = object_schema(

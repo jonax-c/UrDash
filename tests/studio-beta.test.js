@@ -146,3 +146,17 @@ test("approval rows keep accessible padding and gaps in both states at phone and
     }
   }
 });
+
+test("the approval picker finds and selects a weather entity by id", async (t) => {
+  const {scopePicker} = await import("../custom_components/urdash/frontend/editor.js");
+  const host = document.createElement("div");
+  document.body.append(host);
+  t.after(() => host.remove());
+  const chosen = scopePicker(host, {"weather.openweathermap": {label:"家中天氣"},"weather.elsewhere": {label:"其他"}});
+  const search = host.querySelector("input[type=search]");
+  search.value = "OpenWeatherMap";
+  search.oninput();
+  assert.equal(host.querySelectorAll(".studio-entity").length,1);
+  host.querySelector("input[type=checkbox]").click();
+  assert.deepEqual([...chosen],["weather.openweathermap"]);
+});

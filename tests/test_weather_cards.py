@@ -120,7 +120,9 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
                         "unresolved": [],
                     }
                 assert context["weatherLooks"]
-                assert len(context["plan"]["views"][0]["readings"]) == 4
+                assert set(context["plan"]["views"][0]["readings"]) == {
+                    value for role, value in roles.items() if role.endswith("Id")
+                }
                 response = {field: [] for field in schema["properties"]}
                 response.update(
                     theme={
@@ -170,3 +172,174 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
         del custom["views"][0]["weather"]["layout"]
         validate(custom, CATALOG)
         self.assertEqual(len(doc["bindings"]), 4)
+        for periods in (["daily", "hourly"], ["hourly"], []):
+            station = "weather.openweathermap"
+            live, _, _, _ = await generate(
+                Provider(),
+                {
+                    "title": "天氣",
+                    "brief": "高山天氣卡，緩慢下落的雪花，每日與逐時預報",
+                },
+                {station: {**WEATHER, "forecastPeriods": periods}},
+                {},
+            )
+            bindings = list(live["bindings"].values())
+            self.assertEqual({b["entityId"] for b in bindings}, {station})
+            self.assertEqual(
+                {b["period"] for b in bindings if b["source"] == "forecast"},
+                set(periods),
+            )
+            self.assertEqual(len(bindings), 3 + len(periods))
+
+    def test_openweathermap_hourly_only_both_named_and_current_only(self):
+        for periods, brief, keys in [
+            ([], "天氣卡", set()),
+            (["hourly"], "天氣卡", {"hourlyId"}),
+            (["hourly", "daily"], "逐時天氣卡", {"hourlyId"}),
+            (["hourly", "daily"], "每小時和每日天氣卡", {"hourlyId", "forecastId"}),
+        ]:
+            station = "weather.openweathermap"
+            doc, warnings = compose(
+                {"title": "測站", "brief": brief},
+                {station: {**WEATHER, "forecastPeriods": periods}},
+            )
+            self.assertFalse(warnings)
+            card = doc["views"][0]["weather"]
+            self.assertEqual(card.keys() & {"hourlyId", "forecastId"}, keys)
+            self.assertEqual(
+                {b["entityId"] for b in doc["bindings"].values()}, {station}
+            )
+        doc, _ = compose(
+            {"title": "測站", "brief": "使用 weather.openweathermap 製作天氣卡"},
+            {**CATALOG, station: WEATHER},
+        )
+        self.assertEqual(doc["bindings"]["prompt_forecast_series"]["entityId"], station)
+
+    async def test_service_timeout_or_invalid_response_uses_matching_attribute_only(
+        self,
+    ):
+        from unittest.mock import AsyncMock
+
+        from homeassistant.util.unit_system import METRIC_SYSTEM
+
+        from custom_components.urdash.weather_data import forecast_periods
+        from custom_components.urdash.weather_series import read_forecast
+
+        entity = "weather.station"
+        attrs = {
+            "supported_features": 3,
+            "forecast": [
+                None,
+                {
+                    "datetime": "2026-09-08",
+                    "temperature": 77,
+                    "templow": 59,
+                    "precipitation": 0.5,
+                    "wind_speed": 10,
+                    "condition": "clear-night",
+                },
+            ],
+            "temperature_unit": "°F",
+            "temperature": 68,
+            "wind_speed": 10,
+            "wind_speed_unit": "mph",
+            "precipitation_unit": "in",
+        }
+        state = State(entity, "partlycloudy", attrs)
+        context = object()
+        service = AsyncMock(
+            side_effect=[
+                TimeoutError(),
+                {entity: {"forecast": [None, {"datetime": "broken"}]}},
+                {},
+            ]
+        )
+        hass = SimpleNamespace(
+            config=SimpleNamespace(units=METRIC_SYSTEM, time_zone="Asia/Taipei"),
+            states=SimpleNamespace(get=lambda _: state),
+            services=SimpleNamespace(async_call=service),
+        )
+        self.assertEqual(
+            fields_for(state, {}), ["condition", "current_temperature", "humidity"]
+        )
+        self.assertEqual(reading(hass, entity, "current_temperature")["value"], 20)
+        self.assertEqual(reading(hass, entity, "humidity")["status"], "unavailable")
+        self.assertAlmostEqual(reading(hass, entity, "condition")["windSpeed"], 4.4704)
+        for _ in range(2):
+            result = await read_forecast(
+                hass, {"entityId": entity, "period": "daily"}, context
+            )
+            first = result["points"][0]
+            self.assertEqual(
+                (first["high"], first["low"], first["precipitation"]), (25, 15, 12.7)
+            )
+            self.assertEqual(first["time"], "2026-09-07T16:00:00+00:00")
+            service.assert_called_with(
+                "weather",
+                "get_forecasts",
+                {"entity_id": entity, "type": "daily"},
+                blocking=True,
+                return_response=True,
+                context=context,
+            )
+        self.assertEqual(
+            (
+                await read_forecast(
+                    hass, {"entityId": entity, "period": "hourly"}, context
+                )
+            )["status"],
+            "unavailable",
+        )
+        self.assertEqual(forecast_periods({"forecast": attrs["forecast"]}), ["daily"])
+
+    async def test_metric_to_us_units_and_service_priority(self):
+        from unittest.mock import AsyncMock
+
+        from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+
+        from custom_components.urdash.weather_series import read_forecast
+
+        entity = "weather.garden"
+        state = State(
+            entity,
+            "partlycloudy",
+            {
+                "temperature_unit": "°C",
+                "temperature": 0,
+                "precipitation_unit": "mm",
+                "wind_speed_unit": "m/s",
+                "supported_features": 1,
+                "forecast": [{"datetime": "2026-12-01", "temperature": 99}],
+            },
+        )
+        response = {
+            entity: {
+                "forecast": [
+                    {
+                        "datetime": "2026-12-01",
+                        "temperature": 20,
+                        "templow": 0,
+                        "wind_speed": 4.4704,
+                        "precipitation": 25.4,
+                    }
+                ]
+            }
+        }
+        hass = SimpleNamespace(
+            config=SimpleNamespace(units=US_CUSTOMARY_SYSTEM, time_zone="UTC"),
+            states=SimpleNamespace(get=lambda _: state),
+            services=SimpleNamespace(async_call=AsyncMock(return_value=response)),
+        )
+        self.assertEqual(reading(hass, entity, "current_temperature")["value"], 32)
+        result = await read_forecast(
+            hass, {"entityId": entity, "period": "daily"}, None
+        )
+        self.assertEqual(
+            (result["unit"], result["windUnit"], result["precipitationUnit"]),
+            ("°F", "mph", "in"),
+        )
+        first = result["points"][0]
+        self.assertEqual(
+            (first["high"], first["low"], first["windSpeed"], first["precipitation"]),
+            (68, 32, 10, 1),
+        )

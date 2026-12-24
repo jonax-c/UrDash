@@ -198,3 +198,32 @@ test("moon art has a bounded inset in print and full-bleed scenes and follows li
     await env.happyDOM.close();
   }
 });
+
+test("detailed weather keeps real intraday steps, missing values and localized conditions", async (t) => {
+  const env = new Window();
+  globalThis.document = env.document;
+  t.after(() => env.happyDOM.close());
+  const host = document.createElement("div");
+  const series = {status:"ready",unit:"°C",precipitationUnit:"mm",windUnit:"m/s",timeZone:"Asia/Taipei",points:[
+    {time:"2026-12-01T12:00:00Z",value:0,condition:"partlycloudy",precipitation:0,windSpeed:3.5},
+    {time:"2026-12-01T15:00:00Z",condition:"clear-night"},
+  ]};
+  for (const layout of ["ledger","panorama"]) {
+    renderWeatherForecast(host,{type:"chart"},series,{locale:"zh-Hant",icons:bundledIcons,layout,details:true});
+    assert.deepEqual([...host.querySelectorAll("time")].map(el=>el.textContent),["20:00","23:00"]);
+    assert.match(host.textContent,/局部多雲/);
+    assert.match(host.textContent,/晴夜/);
+    assert.match(host.textContent,/風速 3.5 m\/s/);
+    assert.deepEqual([...host.querySelectorAll(".weather-low")].map(el=>el.textContent),["0 mm","—"]);
+    assert.deepEqual([...host.querySelectorAll(".weather-high")].map(el=>el.textContent),["0 °C","—"]);
+  }
+  const ids={conditionId:"sky",temperatureId:"temp",humidityId:"rh"};
+  const {card,painter}=renderWeatherCard({title:"天氣",weather:{look:"afterglow",layout:"panorama",effect:"none",details:true,...ids},root:{children:Object.values(ids).map(id=>({id,bindingId:id}))}}, {
+    read:key=>({sky:{...ready("clear-night",""),windSpeed:4.5,windUnit:"m/s"},temp:ready(24,"°C")})[key],
+    icons:bundledIcons,locale:"zh-Hant",bind:()=>{},allowsMotion:()=>false,render:assert.fail,
+  });
+  assert.equal(card.querySelector(".weather-condition").textContent,"晴夜");
+  assert.equal(card.querySelector(".weather-humidity-value").textContent,"—");
+  assert.equal(card.querySelector(".weather-wind").textContent,"風速 4.5 m/s");
+  painter.dispose();
+});

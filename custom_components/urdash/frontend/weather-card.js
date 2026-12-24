@@ -101,7 +101,23 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   const art = el("div", "weather-art");
   humidity.append(bundledTileIcon("water", icons.water), humidityLabel, humidityValue);
   const forecast = el("div", "weather-forecast");
-  forecast.append(render(role("forecastId"), layout));
+  const wind = el("span", "weather-wind");
+  if (configuration.details) {
+    temperature.style.display = "flex";
+    temperature.style.alignItems = "baseline";
+    humidityValue.style.display = "inline-flex";
+    humidityValue.style.alignItems = "baseline";
+    wind.style.display = "block";
+    wind.style.fontSize = ".84rem";
+    wind.style.marginBlockEnd = ".8rem";
+    forecast.append(wind);
+  }
+  for (const key of ["forecastId", "hourlyId"]) {
+    if (!role(key)) continue;
+    const panel = render(role(key), layout);
+    if (key === "hourlyId" && role("forecastId")) panel.style.marginBlockStart = "1rem";
+    forecast.append(panel);
+  }
   if (layout) {
     arrangeWeather(card, layout, {title, description, temperature, humidity, art, forecast}, locale, layered);
   } else {
@@ -111,23 +127,36 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     top.append(info, art);
     card.append(top, forecast);
   }
+  // The standalone page header uses space-between. Scene headers need
+  // a full grid track so their percentage-width title overlay can expand.
+  const scene = card.querySelector(".weather-full-scene");
+  if (configuration.details && scene) {
+    scene.style.justifyContent = "stretch";
+    scene.style.marginBottom = "0";
+    scene.style.borderBottom = "0";
+  }
   const painter = mountArt(art, configuration, icons, allowsMotion);
 
   function follow(node, update) {
     if (node.bindingId) bind(node.bindingId, () => update(read(node.bindingId)));
     update(node.bindingId ? read(node.bindingId) : undefined);
   }
+  const format = new Intl.NumberFormat(locale, {maximumFractionDigits: 1});
   follow(role("conditionId"), (reading) => {
+    if (configuration.details) {
+      const speed = reading?.status === "ready" && Number.isFinite(reading.windSpeed)
+        ? format.format(reading.windSpeed) + " " + reading.windUnit : "—";
+      wind.textContent = (locale === "zh-Hant" ? "風速 " : "Wind ") + speed;
+    }
     description.textContent = reading?.status === "ready"
       ? stateText(locale, "condition", reading.value)
-      : translated(locale, "Weather unavailable");
+      : configuration.details ? "—" : translated(locale, "Weather unavailable");
     painter.update(reading);
   });
-  const format = new Intl.NumberFormat(locale, {maximumFractionDigits: 1});
   function numeric(node, output, label) {
     follow(node, (reading) => {
       if (reading?.status !== "ready" || !Number.isFinite(reading.value)) {
-        output.textContent = translated(locale, "Unavailable");
+        output.textContent = configuration.details ? "—" : translated(locale, "Unavailable");
         output.setAttribute("aria-label", label + " · " + output.textContent);
         output.toggleAttribute("data-missing", true);
         return;
