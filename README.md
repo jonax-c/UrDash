@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.6
+# UrDash 3.0.0-beta.7
 
 **一句話，畫出你的家。**
 
@@ -19,7 +19,7 @@
 
 UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 Home Assistant 內建的圖片處理套件，無需自行安裝 Pillow。
 
-以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.6**。
+以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.7**。
 
 ### 透過 HACS 安裝
 
@@ -102,19 +102,22 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 2. 在已發布的 UrDash 專案展開 **Lovelace 卡片設定**，按 **複製卡片設定**。
 3. 編輯目標儀表板，選 **新增卡片 → 手動**，貼上設定並儲存。日後發布或還原版本，卡片會跟著更新。
 
-#### 讓卡片背景透明
+#### 調整卡片背景與內距
 
 在 Lovelace 編輯儀表板，開啟 UrDash 卡片的編輯器，將 **背景** 改成 **透明** 並儲存。專案底色與漸層會透出下方的 Lovelace 背景，天氣插畫、各張卡片的底色與圓角仍保留。文字顏色沿用原設計，請確認在常用的深淺色主題下都清楚可讀。
 
-使用 YAML 時，在原有的 `project` 下方加入 `background: transparent`，如下所示。
+在 **邊界內距（px）** 輸入 `0`，內容就會貼齊卡片邊緣。想留一點空間可填入 `8` 等整數（0 至 64），留空則沿用專案內距。這只調整內容四周的留白，卡片內的文字和按鈕間距不變。Lovelace 管理的卡片之間的間隔也會保留。
+
+背景與內距可以分開設定。以下 YAML 同時使用透明背景與零內距。
 
 ```yaml
 type: custom:urdash-dashboard
 project: "請換成已發布專案的 32 碼 ID"
 background: transparent
+padding: 0
 ```
 
-選 **預設（專案背景）**、設為 `background: project` 或移除這一行即可還原。設定只影響這張 Lovelace 卡片，無須重新發布。
+選 **預設（專案背景）** 或移除 `background` 可還原背景，移除 `padding` 可還原內距。設定只影響這張 Lovelace 卡片，無須重新發布。
 
 ### 分享與撤銷權限
 

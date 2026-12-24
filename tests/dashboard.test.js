@@ -226,6 +226,39 @@ test("Lovelace editor round-trips background without changing project or other o
   assert.match(editor.shadowRoot.querySelector("[role=alert]").textContent, /32 碼/);
 });
 
+test("Lovelace padding editor preserves zero, custom pixels, transparency and the omitted default", async () => {
+  await loadLovelace();
+  const editor = customElements.get("urdash-dashboard").getConfigElement();
+  const original = Object.freeze({
+    type: "custom:urdash-dashboard", project: "c".repeat(32), background: "transparent",
+    grid_options: {columns: 8},
+  });
+  const changes = [];
+  editor.addEventListener("config-changed", event => changes.push(event.detail.config));
+  const field = editor.shadowRoot.querySelector('[name="padding"]');
+  const error = editor.shadowRoot.querySelector("#padding-error");
+  const input = value => {
+    field.value = value;
+    field.dispatchEvent(new window.Event("input"));
+  };
+  editor.setConfig(original);
+  assert.equal(field.value, "");
+  for (const invalid of ["-1", "1.5", "65"]) {
+    input(invalid);
+    assert.match(error.textContent, /內距/);
+    assert.equal(changes.length, 0);
+  }
+  for (const padding of [0, 8, 64]) {
+    input(String(padding));
+    assert.equal(error.textContent, "");
+    assert.deepEqual(changes.at(-1), { ...original, padding });
+    editor.setConfig(changes.at(-1));
+    assert.equal(field.value, String(padding));
+  }
+  input("");
+  assert.deepEqual(changes.at(-1), original);
+});
+
 test("Lovelace card subscribes only to the selected publication and clears revoked data", async () => {
   await loadLovelace();
   const element = document.createElement("urdash-dashboard");
@@ -255,11 +288,23 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   const stage = root.querySelector(".stage");
   assert.equal(element.hasAttribute("data-transparent"), false);
   assert.throws(() => element.setConfig({project, background: "red"}), /背景/);
+  assert.equal(element.hasAttribute("data-custom-padding"), false);
+  for (const padding of [-1, 65, 0.5, null, false, "0", "8px", NaN, Infinity]) {
+    assert.throws(() => element.setConfig({project, padding}), /內距/);
+  }
+  for (const padding of [0, 12, 64, undefined]) {
+    element.setConfig({project, padding});
+    assert.equal(element.hasAttribute("data-custom-padding"), padding !== undefined);
+    assert.equal(element.style.getPropertyValue("--urdash-embed-padding"),
+      padding === undefined ? "" : padding + "px");
+    assert.equal(root.querySelector(".stage"), stage);
+  }
   for (const background of ["transparent", "project", "transparent", undefined, "transparent"]) {
     element.setConfig({ project, background });
     assert.equal(element.hasAttribute("data-transparent"), background === "transparent");
     assert.equal(root.querySelector(".stage"), stage);
   }
+  element.setConfig({project, background: "transparent", padding: 0});
   assert.equal(requests.length, 1);
   assert.equal(unsubscribed, 0);
   const input = element.shadowRoot.querySelector('input[aria-label="Main light"]');
@@ -270,6 +315,7 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   assert.equal(requests[1].revisionId, "r1");
   receive({ ...floorSnapshot(), revisionId: "r2" });
   assert.ok(element.hasAttribute("data-transparent"));
+  assert.equal(element.style.getPropertyValue("--urdash-embed-padding"), "0px");
   const replacement = root.querySelector('input[aria-label="Main light"]');
   replacement.checked = false;
   await replacement.onchange();
