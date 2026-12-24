@@ -6,11 +6,22 @@
 
 ## 名稱與標誌
 
-正式拼法為 **UrDash**，U、D 大寫，連寫、不加空格。中文句子在前後保留半形空格。「Beta 1」是版本識別，可獨立省略。標誌以 U 的左右立柱和下方圓弧構成窗口，右上留白嵌入一顆杏色四芒星，代表從提示生成畫面的瞬間。
+正式拼法為 **UrDash**，U、D 大寫，連寫、不加空格。中文句子在前後保留半形空格。「Beta 3」是版本識別，可獨立省略。標誌以 U 的左右立柱和下方圓弧構成窗口，右上留白嵌入一顆杏色四芒星，代表從提示生成畫面的瞬間。
 
 - [彩色向量](../custom_components/urdash/frontend/mark.svg) 使用 32 單位方形，圓角 9。在白色或米色上以 37 px 搭配字標，手機用 29 px。單獨使用可縮至 16 px，適合 favicon。每邊至少留標誌寬度的四分之一，與字標並排保留約 9 px。
 - [側欄單色版](../custom_components/urdash/frontend/brand.js) 以 24 單位路徑註冊為 `urdash:mark`，使用 HA 的前景色。模組僅註冊自己的圖示。UrDash 不更換整個 HA 網站的 favicon。
 - 禁止拉伸、旋轉、改變星的位置、加外光或細描邊、把字標壓入小圖示、把識別放在複雜圖案上。純文字小空間保留 UrDash 拼法。
+
+## Home Assistant 整合頁
+
+[HA 的品牌檔案規格](https://contributors.home-assistant.io/core/integrations/brands/)從 Core 2026.3 起支援隨自訂整合載入的 `brand/` 目錄。沿用 `urdash` domain，不需要在 manifest 或 HACS 額外指定網址。側欄仍使用單色向量。
+
+| 模式 | 方形圖示 | 橫式字標 |
+| --- | --- | --- |
+| 淺色 | ![淺色圖示](../custom_components/urdash/brand/icon.png) | ![淺色字標](../custom_components/urdash/brand/logo.png) |
+| 深色 | ![深色圖示](../custom_components/urdash/brand/dark_icon.png) | ![深色字標](../custom_components/urdash/brand/dark_logo.png) |
+
+方形圖示使用原版向量輪廓，四角透明。深色模式將底色提亮至 `#4B5BE3`，橫式字標由夜墨切換至晨紙。圖示與字標之間保留四分之一圖示寬度。一般版分別為 256 × 256 與 1056 × 256，`@2x` 寬高加倍。使用 Node.js 與 librsvg 的 `rsvg-convert` 執行 `node scripts/brand-assets.mjs` 可重新輸出八張 PNG。安裝端不需另裝工具或字型。
 
 ## 色票與排印
 

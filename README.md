@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.2
+# UrDash 3.0.0-beta.3
 
 **一句話，畫出你的家。**
 
@@ -17,9 +17,9 @@
 
 ## 安裝
 
-UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。Beta 2 改用 Home Assistant 內建的圖片處理套件。若先前安裝時遇到 Pillow 版本衝突，請更新至本版並重新啟動 Home Assistant，無需手動安裝或降級 Pillow。
+UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 Home Assistant 內建的圖片處理套件，無需自行安裝 Pillow。
 
-以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.2**。
+以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.3**。
 
 ### 透過 HACS 安裝
 
@@ -35,6 +35,8 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。Beta 2 改用 
 ### 完成安裝
 
 重新啟動 Home Assistant，再重新整理頁面。首次安裝請以管理員身分前往 **設定 → 裝置與服務 → 新增整合**，搜尋並加入 **UrDash**。接著從側邊欄開啟 UrDash。
+
+**整合圖示**　從 Home Assistant Core 2026.3 起，「裝置與服務」會自動載入 UrDash 隨附的品牌圖示。若更新後仍顯示舊圖示，請重新啟動 Home Assistant 並重新整理頁面。較舊的 Core 可能仍顯示通用圖示，不影響功能。
 
 ## 設定生成服務
 

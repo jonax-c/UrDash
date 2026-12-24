@@ -28,6 +28,13 @@ def build():
                 archive.write(path, path.relative_to(ROOT))
     with ZipFile(output) as archive:
         assert archive.testzip() is None
+        for prefix in ("", "dark_"):
+            for kind in ("icon", "logo"):
+                for scale in ("", "@2x"):
+                    image = f"brand/{prefix}{kind}{scale}.png"
+                    assert f"custom_components/urdash/{image}" in archive.namelist(), (
+                        image
+                    )
         for name in (
             "manifest.json",
             "frontend/panel.js",
