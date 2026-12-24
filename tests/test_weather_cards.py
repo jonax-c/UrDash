@@ -9,7 +9,11 @@ from homeassistant.core import State
 from custom_components.urdash.contract import Problem, validate
 from custom_components.urdash.devices import fields_for, reading
 from custom_components.urdash.generation import compose
-from custom_components.urdash.live_generation import generate
+from custom_components.urdash.live_generation import (
+    apply_patch,
+    generate,
+    weather_design,
+)
 
 WEATHER = {
     "label": "Weather sensor",
@@ -21,6 +25,32 @@ CATALOG = {"weather.home": WEATHER}
 
 
 class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
+    def test_condition_policy_in_generation_and_refinement(self):
+        for brief, look, motion in (
+            ("目前天氣動畫", "nocturne", "live"),
+            ("雨夜天氣卡，雨絲動畫，跟著目前天氣切換", "nocturne", "live"),
+            ("雪山天氣卡，雪花動畫轉晴換成日暈", "alpine", "live"),
+            ("粉彩手繪天氣卡，晴天呼吸，多雲漂移", "storybook", "live"),
+            ("雷雨天氣卡，雨絲與閃電動畫，雨停後自動停止", "storm", "precipitation"),
+            ("海邊天氣卡，動畫隨天氣變化", "coast", "live"),
+            ("海邊天氣卡，靜態無動畫", "coast", "none"),
+            ("天氣卡，風速與溫度", "editorial", "none"),
+        ):
+            with self.subTest(brief=brief):
+                doc, _ = compose({"title": "天氣", "brief": brief}, CATALOG)
+                config = doc["views"][0]["weather"]
+                self.assertEqual((config["look"], config["effect"]), (look, motion))
+                if motion != "none":
+                    self.assertEqual(weather_design(config)["effect"], motion)
+                validate(doc, CATALOG)
+        patch = {"theme": None, "changes": [], "unresolved": []}
+        changed = apply_patch(doc, patch, {"brief": "目前天氣狀態的動畫"}, CATALOG)
+        self.assertEqual(changed["views"][0]["weather"]["effect"], "live")
+        self.assertEqual(changed["bindings"], doc["bindings"])
+        self.assertEqual(
+            apply_patch(changed, patch, {"brief": "關閉動畫"}, CATALOG), doc
+        )
+
     def test_distinct_looks_and_motion_defaults(self):
         examples = (
             (

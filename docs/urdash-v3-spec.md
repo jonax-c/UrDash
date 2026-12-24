@@ -704,8 +704,8 @@ The same artwork can be reused for current conditions and forecast tiles.
 ### Styled live weather cards
 
 A generic themed view can also carry a `weather` record. It selects a `look`
-(`nocturne`, `storybook`, `editorial`, `afterglow` or `alpine`) and an
-`effect` (`none`, `rain`, `sunHalo` or `snow`). The look controls the
+(`nocturne`, `storybook`, `editorial`, `afterglow`, `alpine`, `storm` or `coast`) and an
+`effect` (`none`, `rain`, `sunHalo`, `snow`, `live` or `precipitation`). The look controls the
 entire card, including its backdrop, type, artwork frame and forecast treatment.
 Use one approved HA weather entity for conditionId, temperatureId and humidityId.
 New cards set details=true and can omit forecastId (daily) or add hourlyId
@@ -733,6 +733,16 @@ Respect system reduced motion and the dashboard pause control, pause when off
 screen or the page is hidden, and clean up on replacement. Refresh of another
 reading leaves the moving layer intact. A deliberately static treatment has no
 moving descendants.
+
+Explicit animation requests use `live` in the plan, structured weather design
+and compiled card. Choose the layers from the authorized condition at runtime:
+rain streaks and surface trails, slow snowfall, breathing sun and drifting
+clouds, denser clouds in overcast conditions, subdued storm glow, or coastal
+reflections, swells and raindrop rings. Use `precipitation` for rain-only motion
+that must stop when dry. No rapid flashes. Unknown and unavailable states are
+static. Preserve legacy single-effect cards and explicit static requests.
+Test live transitions on the same mounted view, manual pause and system motion
+changes, with both daily and hourly forecasts and no changes to device scope.
 
 New weather views also carry a bounded `layout` selected independently of the
 palette. Existing documents without it retain the original split illustration.

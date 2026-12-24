@@ -5,10 +5,12 @@ import re
 from .contract import record, require
 
 WEATHER_CARD = re.compile(
-    r"天氣卡|天气卡|\bweather card\b|^\s*(?:天氣|天气|weather)(?:[。.!！])?\s*$",
+    r"天氣卡|天气卡|天[氣气](?:狀態|状态)?(?:的)?(?:動[畫態]|动[画态])|(?:動[畫態]|动[画态])天[氣气]|animated weather\b|\bweather card\b|^\s*(?:天氣|天气|weather)(?:[。.!！])?\s*$",
     re.IGNORECASE,
 )
 LOOKS = {
+    "coast": r"海邊|海边|海岸|海景|海面|ocean|seaside|coast",
+    "storm": r"雷雨天[氣气]卡|雷暴|thunderstorm|stormy sky",
     "nocturne": r"雨夜|深夜|nocturne|rainy night",
     "storybook": r"手繪|手绘|繪本|绘本|storybook|hand.drawn",
     "editorial": r"黑白|單色|单色|monochrome|editorial",
@@ -30,6 +32,8 @@ LAYOUT_CUES = {
     "fieldnotes": r"手帳紙紋|手帐纸纹|手帳版面|觀測手帳|field journal layout|fieldnotes layout",
 }
 DEFAULT_LAYOUT = {
+    "coast": "panorama",
+    "storm": "cinematic",
     "nocturne": "cinematic",
     "storybook": "collage",
     "editorial": "ledger",
@@ -41,6 +45,14 @@ EFFECTS = {
     "sunHalo": r"日暈|日晕|陽光光暈|阳光光晕|sun halo",
     "snow": r"雪花|降雪動態|降雪动态|snowflake",
 }
+# These policies select effects at display time, never from a forecast or
+# the station state at generation time. Keep the legacy single-effect values.
+LIVE_EFFECTS = ("live", "precipitation")
+MOTION = re.compile(
+    r"動[畫態]|动[画态]|漂移|飄移|飘移|緩推|波光粼粼|隨天氣|跟著天氣|跟[著随隨].{0,8}天氣|"
+    r"\b(?:animat(?:e|ed|ion|ions)|moving|motion|drifting|pulsing)\b",
+    re.IGNORECASE,
+)
 ROLES = {
     "conditionId": ("value", "entity", "condition"),
     "temperatureId": ("value", "entity", "current_temperature"),
@@ -50,25 +62,44 @@ ROLES = {
 }
 
 
+def weather_motion(brief):
+    """None means no motion instruction (particularly important for edits)."""
+    intent = re.sub(
+        r"(?:減少動態|减少动态|reduced.motion)(?:時|时)?[^，。,.]{0,12}(?:靜態|静态|static)|減少動態|减少动态|reduced.motion",
+        "",
+        brief,
+        flags=re.IGNORECASE,
+    )
+    static = re.search(
+        r"(?:完全|保持)?[靜静][態态]|(?:不(?:要|加|用|需|需要)?|無|无|關閉|关闭|停用)(?:任何|加上|有)?(?:動[畫態]|动[画态])|"
+        r"\bstatic\b|\b(?:no|without|disable) (?:any )?(?:animations?|motion)\b",
+        intent,
+        re.IGNORECASE,
+    )
+    if static:
+        return "none"
+    effects = [
+        name for name, cue in EFFECTS.items() if re.search(cue, intent, re.IGNORECASE)
+    ]
+    if MOTION.search(intent) or len(effects) > 1 or (not effects and "呼吸" in intent):
+        stop = re.search(
+            r"雨停.{0,8}停|只在下雨|only when raining|stop when (?:the )?rain stops",
+            intent,
+            re.IGNORECASE,
+        )
+        return "precipitation" if stop else "live"
+    return effects[0] if effects else None
+
+
 def appearance(brief):
     look = next(
         (name for name, cues in LOOKS.items() if re.search(cues, brief, re.IGNORECASE)),
         None,
     )
-    static = re.search(
-        r"完全靜態|完全静态|靜態構圖|静态构图|靜態天氣卡|静态天气卡|不加動畫|不加动画|\bstatic weather card\b|no animation",
-        brief,
-        re.IGNORECASE,
-    )
-    effect = next(
-        (
-            name
-            for name, cues in EFFECTS.items()
-            if re.search(cues, brief, re.IGNORECASE)
-        ),
-        "none",
-    )
-    return look, "none" if static else effect
+    effect = weather_motion(brief) or "none"
+    if not look and effect in LIVE_EFFECTS:
+        look = "nocturne"
+    return look, effect
 
 
 def select_weather(brief, catalog):
@@ -216,7 +247,9 @@ def validate_weather_card(view, theme, bindings, path):
         "Unknown weather look",
     )
     require(
-        card["effect"] in ("none", *EFFECTS), path + ".effect", "Unknown weather effect"
+        card["effect"] in ("none", *EFFECTS, *LIVE_EFFECTS),
+        path + ".effect",
+        "Unknown weather effect",
     )
     children = {node["id"]: node for node in root["children"]}
     require(

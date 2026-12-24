@@ -227,3 +227,55 @@ test("detailed weather keeps real intraday steps, missing values and localized c
   assert.equal(card.querySelector(".weather-wind").textContent,"風速 4.5 m/s");
   painter.dispose();
 });
+
+test("live weather routes current conditions without restarting on readings, and clears on loss", async (t) => {
+  const env = new Window();
+  Object.assign(globalThis, {document:env.document, IntersectionObserver:undefined});
+  let reduced = false, allowed = true;
+  globalThis.matchMedia = () => ({get matches(){return reduced;}, addEventListener(){}, removeEventListener(){}});
+  t.after(async () => { await env.happyDOM.close(); });
+  const ids = {conditionId:"current", temperatureId:"temperature", humidityId:"humidity"};
+  const data = {current:ready("sunny"), temperature:ready(20), humidity:ready(71)};
+  const bindings = new Map();
+  for (const [look, layout, effect, steps] of [
+    ["nocturne","cinematic","live", [["rainy","drop",42],["rainy","trail",13],["clear-night","star",30]]],
+    ["alpine","fieldnotes","live", [["snowy","flake",58],["sunny","sun",1]]],
+    ["storybook","collage","live", [["sunny","cloud",2],["cloudy","cloud",7]]],
+    ["storm","cinematic","precipitation", [["lightning-rainy","glow",1],["rainy","glow",0],["sunny",null,0]]],
+    ["coast","panorama","live", [["sunny","glint",47],["cloudy","wave",5],["rainy","ring",23]]],
+  ]) {
+    const {card,painter}=renderWeatherCard({
+      title:"即時天氣", weather:{look,layout,effect,...ids},
+      root:{children:Object.values(ids).map(id=>({id,bindingId:id}))},
+    }, {read:id=>data[id],bind:(id,fn)=>bindings.set(id,fn),render:assert.fail,
+      icons:bundledIcons,locale:"zh-Hant",allowsMotion:()=>allowed});
+    const scene=card.querySelector(".weather-art");
+    const layer=scene.querySelector(".weather-atmosphere");
+    for (const [condition,kind,count] of steps) {
+      data.current=ready(condition);
+      bindings.get("current")();
+      assert.equal(kind ? layer.querySelectorAll(".wx-"+kind).length : layer.childElementCount,count);
+      const first=layer.firstChild;
+      bindings.get("temperature")();
+      bindings.get("current")();
+      assert.equal(layer.firstChild,first);
+      allowed=false;
+      painter.motionChanged();
+      assert.equal(scene.dataset.playback,"static");
+      allowed=true;
+      reduced=true;
+      painter.motionChanged();
+      assert.equal(scene.dataset.playback,"static");
+      reduced=false;
+      painter.motionChanged();
+      assert.equal(scene.dataset.playback,"playing");
+    }
+    for (const reading of [ready("unknown"), {status:"unavailable"}, {status:"forbidden"}]) {
+      data.current=reading;
+      bindings.get("current")();
+      assert.equal(layer.childElementCount,0);
+      assert.equal(scene.hasAttribute("data-weather-effect"),false);
+    }
+    painter.dispose();
+  }
+});

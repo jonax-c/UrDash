@@ -2,6 +2,7 @@ import { translated, stateText, weatherIcons } from "./dashboard-language.js";
 import { bundledTileIcon } from "./status-tiles.js";
 import { renderReading } from "./dashboard-composition.js";
 import { weatherGlyph, weatherScenery } from "./weather-artwork.js";
+import { liveScene, paintMotion } from "./weather-motion.js";
 import { arrangeWeather } from "./weather-layout.js";
 
 const CONDITIONS = {
@@ -26,6 +27,8 @@ function mountArt(host, {effect, look, layout}, icons, allowsMotion) {
   host.append(atmosphere, silhouette);
   const preference = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   let visible = typeof IntersectionObserver !== "function";
+  const responsive = effect === "live" || effect === "precipitation";
+  if (responsive) host.dataset.weatherMotion = effect;
   let current;
   let active;
   function playback() {
@@ -54,11 +57,16 @@ function mountArt(host, {effect, look, layout}, icons, allowsMotion) {
       delete silhouette.dataset.weatherGlyph;
       silhouette.textContent = "—";
     }
-    const next = CONDITIONS[effect]?.includes(condition) ? effect : undefined;
+    const next = responsive ? liveScene(condition, effect, look)
+      : CONDITIONS[effect]?.includes(condition) ? effect : undefined;
     if (next === active) return;
     active = next;
     if (active) host.dataset.weatherEffect = active;
     else delete host.dataset.weatherEffect;
+    if (responsive) {
+      paintMotion(atmosphere, active);
+      return;
+    }
     const count = active === "sunHalo" ? 1 : active === "snow" ? (layout ? 42 : 12)
       : active === "rain" ? (layout ? 38 : 10) : 0;
     const particles = Array.from({length: count}, (_, i) => {

@@ -48,7 +48,14 @@ from .reference_style import (
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
 from .ui_details import FIELDS, PRESETS, detail_preset
-from .weather_cards import LOOKS, ROLES, WEATHER_LAYOUTS, weather_style
+from .weather_cards import (
+    LIVE_EFFECTS,
+    LOOKS,
+    ROLES,
+    WEATHER_LAYOUTS,
+    weather_motion,
+    weather_style,
+)
 
 TEXT = {"type": "string"}
 NUMBER = {"type": "integer"}
@@ -160,6 +167,15 @@ ART_SYSTEM = (
     "contains the same brief as designBrief. Do not replace a selected design with a generic card "
     "template or use its palette as a substitute for the requested silhouette or material.\n"
 )
+
+
+def weather_design(expected):
+    keys = (
+        ("look", "layout", "effect")
+        if expected["effect"] in LIVE_EFFECTS
+        else ("look", "layout")
+    )
+    return {key: expected[key] for key in keys}
 
 
 def design_schema(expected):
@@ -568,8 +584,7 @@ def build_document(
             )
         else:
             require(
-                proposal.get("weatherDesign")
-                == {key: expected[key] for key in ("look", "layout")},
+                proposal.get("weatherDesign") == weather_design(expected),
                 "$.weatherDesign",
                 "Follow the requested weather look and composition",
             )
@@ -898,6 +913,11 @@ def apply_patch(base, proposal, request, catalog):
         and proposal["theme"]
     ):
         apply_theme(doc, brief, proposal["theme"])
+    motion = weather_motion(brief)
+    if motion is not None and not node_id:
+        for view in doc["views"]:
+            if "weather" in view and (not view_id or view["id"] == view_id):
+                view["weather"]["effect"] = motion
     seen = set()
     for change in proposal["changes"]:
         key = change["id"]
@@ -1120,7 +1140,8 @@ async def generate(
             "Only the whole dashboard can change theme. Use hex #RRGGBB and compact or comfortable density. "
             "For layouts use small, medium or large gap, vertical or horizontal stack direction, "
             "or a grid column count from 1 to 16 for each profile. Order may reorder only direct children. "
-            "Style-only means theme and layout properties. "
+            "Weather motion is compiled from the brief against the current condition. "
+            "For motion-only edits leave changes empty. Style-only means theme and layout properties. "
             "Return null for unused fields. Keep all bindings and action definitions.",
             context,
             theme_patch,
@@ -1452,9 +1473,7 @@ async def generate(
             "card roles needed to read and operate that composition."
         )
     if weather:
-        expected = (
-            {key: art["expected"][key] for key in ("look", "layout")} if art else None
-        )
+        expected = weather_design(art["expected"]) if art else None
         schema = object_schema(
             **schema["properties"],
             weatherDesign=design_schema(expected)
@@ -1466,6 +1485,8 @@ async def generate(
         visual_prompt += (
             " Choose the weatherDesign.look from weatherLooks and weatherDesign.layout from weatherLayouts. "
             "When designBrief is supplied, use its requested look and layout. "
+            "For live motion preserve the specified effect in weatherDesign. Use current conditionId, never a forecast sample, "
+            "for responsive rain, sunlight, clouds, snow, coastal waves or subdued storm light. The precipitation policy stops on dry conditions. "
             "Keep all supplied weatherCard role IDs together. Daily and hourly forecasts are optional, never invent missing periods. "
             "For a bare weather brief choose a complete illustrated composition with a clear current temperature, "
             "legible smaller humidity and condition, and forecast close to the leading scene. "

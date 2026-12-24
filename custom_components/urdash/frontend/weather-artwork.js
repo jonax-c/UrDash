@@ -80,12 +80,42 @@ function alpine(art) {
   node.append(path("M36 267q123 15 167 0m78 33q82 -20 132 -2m155 -18q50 9 116 -4m-287 73q150 -29 207 2","none","#c0ceb6",.7));
 }
 
-const SCENES = {nocturne:night, afterglow:dusk, alpine};
+function storm({node, defs}) {
+  const sky = gradient(defs, [[0,"#101d31"],[.42,"#43536e"],[.76,"#889ead"],[1,"#243349"]]);
+  const bank = gradient(defs, [[0,"#182639"],[1,"#597086"]]);
+  node.append(surface(sky),
+    path("M0 0H860V145Q784 187 723 152Q661 176 605 146Q547 150 530 129Q462 145 400 117Q328 173 250 142Q128 176 0 147Z",bank),
+    path("M0 0H860V92Q804 144 727 107Q678 142 599 104Q528 130 481 90Q391 123 321 101Q249 151 168 113Q82 168 0 142Z","#263751"),
+    path("M0 282L174 252L345 283L474 278L582 300L688 276L747 281L860 244V420H0Z","#3b526d"),
+    path("M0 256L164 265L297 300L406 286L597 320L724 302L860 310V420H0Z","#1b2e45"));
+  for (let i=0; i<32; i++) {
+    const x=350+(i*179)%520, y=320+(i*23)%74;
+    node.append(path("M"+x+" "+y+"l"+(12+i%6*7)+" -1","none","#91afc557",1.2));
+  }
+}
+
+function coast({node, defs}) {
+  const sky = gradient(defs, [[0,"#269ac7"],[.4,"#80dae0"],[.57,"#fff0c2"],[1,"#56bfcd"]]);
+  const water = gradient(defs, [[0,"#1c879b"],[.4,"#16a1b1"],[.85,"#75dfcf"],[1,"#b6f2db"]]);
+  node.append(surface(sky),
+    path("M0 238L0 159L110 164L162 181L202 179L255 211L332 221L356 230L460 233L510 239Z","#2b7184"),
+    path("M860 193L818 204L793 203L756 222L689 231L654 239H860Z","#4995a4"),
+    path("M0 234H860V420H0Z",water),
+    path("M0 238Q118 231 300 235T860 235","none","#effdf6",2));
+  for (let i=0; i<84; i++) {
+    const x=(i*91)%866, y=243+(i*29)%170;
+    node.append(path("M"+x+" "+y+"q14 2 31 0t20 0","none",i%3?"#d9ffef60":"#08638033",1+i%3*.5));
+  }
+  node.append(path("M487 229L508 191V229Z M512 229V202L525 229Z","#fff9e4"),
+    path("M482 232H529L520 238H493Z","#176279"));
+}
+
+const SCENES = {nocturne:night, afterglow:dusk, alpine, coast, storm};
 
 export function weatherScenery(look) {
   if (!Object.hasOwn(SCENES, look)) return null;
   const art = canvas(860, 420, "weather-landscape");
-  art.node.setAttribute("preserveAspectRatio", "xMidYMid slice");
+  art.node.setAttribute("preserveAspectRatio", look === "coast" ? "none" : "xMidYMid slice");
   SCENES[look](art);
   return art.node;
 }

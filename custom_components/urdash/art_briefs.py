@@ -218,13 +218,25 @@ def design_brief_for_request(brief, layout, theme, weather):
     """Return only the chosen style dossier, with machine-verifiable requirements."""
     if weather:
         name = weather["layout"]
+        description = dict(zip(FIELDS, WEATHER_BRIEFS[name], strict=True))
+        if weather["look"] == "coast":
+            description.update(
+                motif="Coastal horizon, sun path and ocean swells.",
+                palette="Aqua, turquoise and deep ocean blue.",
+            )
+        elif weather["look"] == "storm":
+            description.update(
+                motif="Layered thunderheads over a slate horizon.",
+                palette="Graphite blue, silver and cool white.",
+            )
         return {
             "preset": "weather/" + name,
-            "description": dict(zip(FIELDS, WEATHER_BRIEFS[name], strict=True)),
+            "description": description,
             "motion": (
                 "Static. No motion."
                 if weather["effect"] == "none"
-                else "Use only the requested weather effect. Support pause and reduced motion."
+                else "Switch motion with the approved current condition, independently of forecast. "
+                "Retain the weatherCard.effect policy, pause and reduced motion."
             ),
             "expected": {key: weather[key] for key in ("look", "layout", "effect")},
         }
