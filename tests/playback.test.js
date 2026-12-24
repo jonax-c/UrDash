@@ -80,3 +80,20 @@ test("F06 navigation has no service, entity, token or arbitrary handler",()=>{
   assert.equal(link.querySelector("code").textContent,"/urdash/abc123");
   assert.match(link.textContent,/不變更手機設定/);
 });
+
+test("F09 leaves space for the focus outline between timing, range and preview text", t => {
+  const {host, track} = mount(t);
+  const sheet = document.createElement("style");
+  sheet.textContent = readFileSync(new URL("../custom_components/urdash/frontend/panel.css", import.meta.url), "utf8");
+  document.head.append(sheet);
+  document.body.append(host);
+  t.after(() => { host.remove(); sheet.remove(); });
+  const focus = [...sheet.sheet.cssRules].find(rule => rule.selectorText === ".playback-control input:focus-visible");
+  const outline = parseFloat(focus.style.outlineWidth) + parseFloat(focus.style.outlineOffset);
+  assert.ok(outline > 0);
+  const style = env.getComputedStyle(track);
+  assert.ok(parseFloat(style.minHeight) >= 44);
+  for (const space of [style.marginTop, style.marginBottom]) {
+    assert.ok(parseFloat(space) >= outline + 4, "Keep four pixels clear outside the focus ring");
+  }
+});
