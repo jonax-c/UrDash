@@ -1,11 +1,10 @@
 {
   "domain": "urdash",
   "name": "UrDash",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.0-beta.2",
   "config_flow": true,
   "dependencies": ["panel_custom", "websocket_api"],
   "integration_type": "service",
   "iot_class": "local_push",
-  "codeowners": [],
-  "requirements": ["pillow==11.3.0"]
+  "codeowners": []
 }

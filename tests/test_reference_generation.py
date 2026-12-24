@@ -15,11 +15,13 @@ from PIL import Image
 
 from custom_components.urdash.contract import Problem, validate
 from custom_components.urdash.dashboard_composition import apply_composition
+from custom_components.urdash.images import decode_image
 from custom_components.urdash.live_generation import generate
 from custom_components.urdash.provider import OpenAIProvider
 from custom_components.urdash.reference_style import analyze_reference
 from custom_components.urdash.reference_upload import (
     IMAGE_BYTES,
+    JPEG_BYTES,
     UrDashReferenceGeneration,
     normalize_reference,
 )
@@ -78,6 +80,36 @@ def jpeg():
 
 
 class ReferenceGenerationTest(unittest.IsolatedAsyncioTestCase):
+    def test_oriented_uploads_strip_exif_before_thumbnail_and_photo_export(self):
+        # Exercise both paths with EXIF orientation 6 (rotate clockwise).
+        marker = "private-camera-owner"
+        exif = Image.Exif()
+        exif[274] = 6
+        exif[315] = marker
+        for fmt in ("JPEG", "PNG", "WEBP"):
+            with self.subTest(fmt=fmt):
+                source = BytesIO()
+                Image.new("RGB", (1600, 800), "#38475F").save(
+                    source, fmt, exif=exif.tobytes()
+                )
+                data = source.getvalue()
+                self.assertIn(marker.encode(), data)
+                thumbnail = normalize_reference(data)
+                self.assertLessEqual(len(thumbnail), JPEG_BYTES)
+                photo, dimensions = decode_image(data)
+                self.assertEqual(dimensions[:2], (800, 1600))
+                for payload, expected, size in (
+                    (thumbnail, "JPEG", (700, 1400)),
+                    (photo, "WEBP", (800, 1600)),
+                ):
+                    self.assertNotIn(marker.encode(), payload)
+                    with Image.open(BytesIO(payload)) as decoded:
+                        decoded.load()
+                        self.assertEqual(decoded.format, expected)
+                        self.assertEqual(decoded.size, size)
+                        self.assertFalse(decoded.getexif())
+                        self.assertNotIn("exif", decoded.info)
+
     async def test_only_style_reaches_generation_and_explicit_prompt_can_override(self):
         image = normalize_reference(jpeg())
         self.assertNotIn(b"private-reference-comment", image)

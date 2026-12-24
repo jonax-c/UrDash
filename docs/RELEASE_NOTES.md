@@ -1,6 +1,12 @@
-# UrDash 3.0.0-beta.1
+# UrDash 3.0.0-beta.2
 
 **一句話，畫出你的家。** 輸入「客廳」、寫下完整的設計想法，或上傳一張喜歡的圖片，就能用家中的裝置建立儀表板。
+
+## 安裝相容性修正
+
+修正部分新版 Home Assistant 因 Pillow 版本衝突而無法載入 UrDash 的問題。UrDash 現在直接使用 Home Assistant 內建的 Pillow。參考圖上傳、縮圖和移除圖片中繼資料的操作方式不變。
+
+本版需要 Home Assistant Core 2025.10.0 或更新版本。若先前遇到 `RequirementsNotFound` 並提及 `pillow==11.3.0`，請透過 HACS 重新下載本版，或以新版 ZIP 替換 `custom_components/urdash`，再重新啟動 Home Assistant。無需刪除整合、重設金鑰或手動更換 Pillow。
 
 ## 這一版可以做什麼
 
