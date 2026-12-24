@@ -224,6 +224,8 @@ def _fixture_document(project, catalog):
                     actionId=action_id,
                 )
                 dest = lighting
+            if field == "media_position" and node["type"] == "value":
+                node["playback"] = True
             decorate_reading(node, field, cap.get("unit"), brief)
             dest.append(node)
             if node.get("shape") == "tank":

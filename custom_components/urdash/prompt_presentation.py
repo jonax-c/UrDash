@@ -104,6 +104,7 @@ LABEL_TERMS = {
     "speed": "速度",
     "light": "燈光",
     "brightness": "亮度",
+    "media_position": "播放進度",
     "volume": "音量",
     "hvac mode": "運轉模式",
     "entry": "玄關",

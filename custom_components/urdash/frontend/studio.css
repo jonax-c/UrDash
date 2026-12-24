@@ -583,3 +583,8 @@ main[data-studio] {
 @media (prefers-reduced-motion: reduce) {
   [data-studio] .studio-reference-drop { transition: none; }
 }
+
+.studio-companion { min-width:0; max-width:32rem; font-size:0.9rem; line-height:1.55; overflow-wrap:anywhere; }
+.studio-companion summary { cursor:pointer; padding:0.75rem 0; font-weight:600; }
+.studio-companion code { user-select:all; }
+[data-studio] .studio-project > .studio-companion { grid-column:1/-1; }

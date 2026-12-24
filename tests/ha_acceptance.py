@@ -18,6 +18,7 @@ from zipfile import ZipFile
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from aiohttp.test_utils import TestServer
+from ha_devices import device_project, verify_devices
 from ha_m4 import prepare_m4, verify_m4_restart
 from ha_measurements import verify_measurements
 from ha_references import APPROVED_PHOTOS, KIOSK_PHOTOS, WIDE_PHOTOS, verify_references
@@ -342,6 +343,48 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         await verify_kiosk(owner, viewer, user, session, url, headers)
         await verify_provider_options(owner, session, url, headers)
         await verify_phase_two(owner, viewer, user, session, url, headers)
+        # Kiosk test left this isolated viewer without any HA entity grants.
+        case = await device_project(owner, session, url, headers)
+        pid = {"projectId": case["projectId"]}
+
+        async def share_fixture(viewers):
+            meta = await owner.request("urdash/projects/get", **pid)
+            await owner.request(
+                "urdash/projects/share",
+                **pid,
+                expectedVersion=meta["version"],
+                viewers=viewers,
+            )
+
+        await share_fixture([user])
+        await viewer.request(
+            "urdash/dashboard/details",
+            **pid,
+            revisionId=case["revisionId"],
+            preview=False,
+            bindingId=case["camera"],
+            error="not_found",
+        )
+        await viewer.request(
+            "urdash/actions/invoke",
+            **pid,
+            revisionId=case["revisionId"],
+            actionId=case["seek"]["actionId"],
+            input=12,
+            error="forbidden",
+        )
+        await share_fixture([])
+        await owner.request(
+            "config/auth/update", user_id=user, group_ids=["system-users"]
+        )
+        devices_viewer = await Client.connect(session, url, viewer_token)
+        try:
+            await verify_devices(
+                owner, devices_viewer, user, viewer_token, session, url, headers, case
+            )
+        finally:
+            await devices_viewer.ws.close()
+            await owner.request("config/auth/update", user_id=user, group_ids=[])
         await verify_measurements(owner, viewer, user, session, url, headers, wait_job)
         evidence = await verify_references(
             owner,
@@ -1242,6 +1285,12 @@ async def main(port, capture_ready, host, approved_photos, evidence_dir):
             folder / "custom_components/urdash_calendar_fixture",
             ignore=shutil.ignore_patterns("__pycache__"),
         )
+        shutil.copytree(
+            ROOT / "tests/ha/urdash_device_fixture",
+            folder / "custom_components/urdash_device_fixture",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        config += "\nurdash_device_fixture:\n"
         (folder / "configuration.yaml").write_text(
             config + "\nurdash_calendar_fixture:\n"
         )

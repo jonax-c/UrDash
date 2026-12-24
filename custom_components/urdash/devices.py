@@ -1,5 +1,7 @@
 """Allowlisted readings and current Home Assistant operation constraints."""
 
+from datetime import datetime
+from hashlib import sha256
 from math import floor, isclose, isfinite
 from zoneinfo import ZoneInfo
 
@@ -70,6 +72,7 @@ VALUE_SERVICES = {
     "set_cover_position": ("cover", "set_cover_position", "position"),
     "set_temperature": ("climate", "set_temperature", "temperature"),
     "set_hvac_mode": ("climate", "set_hvac_mode", "hvac_mode"),
+    "seek_media": ("media_player", "media_seek", "seek_position"),
     "set_volume": ("media_player", "volume_set", "volume_level"),
 }
 
@@ -137,8 +140,22 @@ def control_definitions(state):
             return defs
         if flags & Cover.SET_POSITION:
             defs["set_cover_position"] = PERCENT
-    elif domain == "media_player" and flags & Media.VOLUME_SET:
-        defs["set_volume"] = PERCENT
+    elif domain == "media_player":
+        if flags & Media.VOLUME_SET:
+            defs["set_volume"] = PERCENT
+        duration, position = (
+            number(attrs.get("media_duration")),
+            number(attrs.get("media_position")),
+        )
+        if (
+            flags & Media.SEEK
+            and state.state in ("playing", "paused")
+            and duration is not None
+            and duration >= 1
+            and position is not None
+            and position >= 0
+        ):
+            defs["seek_media"] = {"min": 0, "max": floor(duration), "step": 1}
     elif domain == "scene":
         defs["activate_scene"] = {}
 
@@ -191,7 +208,13 @@ def fields_for(state, controls):
     }
     for field in optional.get(domain, ()):
         attr, _unit = numeric_attribute(domain, field)
-        if field in parameters or attr in attrs:
+        # A live station may omit both timing fields; expose an indeterminate
+        # progress slot without inferring any transport capability.
+        if (
+            field in parameters
+            or attr in attrs
+            or (field == "media_position" and state.state in ("playing", "paused"))
+        ):
             fields.append(field)
     return fields
 
@@ -287,6 +310,33 @@ def catalog(hass, user, scope=None):
     return result
 
 
+def playback(state):
+    attrs = state.attributes
+    duration = number(attrs.get("media_duration"))
+    updated = attrs.get("media_position_updated_at")
+    if isinstance(updated, str):
+        try:
+            updated = parse_datetime(updated)
+        except (ValueError, OverflowError):
+            updated = None
+    stamp = (
+        updated.timestamp() * 1000
+        if isinstance(updated, datetime) and updated.tzinfo
+        else None
+    )
+    # Detect a source replacement without forwarding a private media URL.
+    track = tuple(
+        attrs.get(key)
+        for key in ("media_content_id", "media_title", "media_artist", "media_duration")
+    )
+    return {
+        "duration": duration if duration and duration > 0 else None,
+        "observed": stamp,
+        "rate": int(state.state == "playing"),
+        "track": sha256(repr(track).encode()).hexdigest(),
+    }
+
+
 def reading(hass, entity, field):
     state = hass.states.get(entity)
     if state is None or state.state in ("unknown", "unavailable"):
@@ -357,6 +407,8 @@ def reading(hass, entity, field):
     if value is None:
         return {"status": "unavailable"}
     result = {"status": "ready", "value": value, "unit": unit}
+    if field == "media_position":
+        result["playback"] = playback(state)
     if field == "condition" and type(attrs.get("is_daytime")) is bool:
         result["phase"] = "day" if attrs["is_daytime"] else "night"
     return result
@@ -418,6 +470,8 @@ def service_call(action, value, limits=None):
                     isclose(steps, round(steps), abs_tol=1e-6)
                     or (operation == "set_speed" and value == high)
                 ):
+                    if operation == "seek_media" and value != round(value):
+                        raise Problem("invalid_input", "Expected whole seconds.")
                     if operation == "set_volume":
                         value /= 100
                     elif operation in (

@@ -77,6 +77,7 @@
     "pause_media": [null, "none"],
     "next_track": [null, "none"],
     "previous_track": [null, "none"],
+    "seek_media": ["media_position", "number"],
     "set_volume": ["volume", "number"],
     "start_vacuum": [null, "none"],
     "pause_vacuum": [null, "none"],

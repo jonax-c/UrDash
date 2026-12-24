@@ -287,6 +287,41 @@ class PromptPresentationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(explicit["theme"]["colorScheme"], "light")
         self.assertEqual(explicit["views"][0]["composition"]["layout"], "counter")
 
+    def test_player_plan_keeps_seek_as_a_control_in_the_progress_slot(self):
+        from custom_components.urdash.dashboard_composition import media_groups
+
+        scope = {
+            "media_player.study": {
+                "label": "Study",
+                "fields": ["state", "media_position", "media_duration", "media_title"],
+                "operations": ["seek_media", "play_media"],
+            }
+        }
+        doc, _ = compose({"title": "家", "brief": "客廳"}, scope)
+        slots = {n["id"]: n for v in doc["views"] for n in v["root"]["children"]}
+        players = media_groups(slots.values(), doc["bindings"], doc["actions"])
+        self.assertEqual(len(players), 1)
+        player = players[0]
+        plan = {
+            "views": [
+                {
+                    "id": "listen",
+                    "title": "Listen",
+                    "priority": 1,
+                    "readings": [],
+                    "controls": [player["play_media"]],
+                }
+            ],
+            "unresolved": [],
+        }
+        complete_plan(plan, slots, players=players)
+        self.assertIn(player["media_position"], plan["views"][0]["controls"])
+        self.assertIn(player["media_duration"], plan["views"][0]["readings"])
+        self.assertEqual(
+            doc["actions"][slots[player["media_position"]]["actionId"]]["operation"],
+            "seek_media",
+        )
+
     def test_player_completion_and_projection_keep_authorized_players_separate(self):
         scope = {
             "media_player.living": {

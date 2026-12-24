@@ -1,0 +1,7 @@
+{
+  "domain": "urdash_device_fixture",
+  "name": "UrDash local playback and camera checks",
+  "version": "1.0.0",
+  "dependencies": ["camera", "media_player"],
+  "codeowners": []
+}

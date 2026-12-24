@@ -14,7 +14,7 @@ from homeassistant.helpers.event import (
 )
 
 from .contract import Problem
-from .devices import action_ready, catalog, permitted, service_call
+from .devices import action_ready, catalog, permitted, playback, service_call
 from .history import read_history
 from .images import remove_images
 from .interval_data import read_tariff, read_usage
@@ -90,6 +90,7 @@ COMMANDS = {
         "actionId": ID,
         "input": vol.Any(None, bool, int, float, ID),
         vol.Optional("confirmation"): ID,
+        vol.Optional("track"): ID,
     },
 }
 
@@ -452,6 +453,11 @@ async def dispatch(hass, conn, msg):
         limits = device.get("controls", {}).get(operation)
         if limits is None:
             raise Problem("forbidden")
+        if (
+            operation == "seek_media"
+            and msg.get("track") != playback(hass.states.get(e))["track"]
+        ):
+            raise Problem("stale_track", "Playback changed. Check the current track.")
         service, data = service_call(action, msg["input"], limits)
         confirm = limits["risk"] == "confirm"
         subject = (

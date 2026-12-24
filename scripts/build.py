@@ -38,6 +38,7 @@ def build():
             "phase_two.py",
             "phase_two_runtime.py",
             "frontend/dashboard.js",
+            "frontend/playback.js",
             "frontend/dashboard-language.js",
             "frontend/dashboard-theme.js",
             "dashboard_theme.py",

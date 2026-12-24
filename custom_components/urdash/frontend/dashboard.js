@@ -1,3 +1,4 @@
+import { playbackControl } from "./playback.js";
 import { sizePage, measurePage } from "./page-design.js";
 import {
   drawChart,
@@ -603,6 +604,18 @@ export class Dashboard {
       tile.className = "tile";
       tile.append(el("h3", node.label));
       const edgeUpdates = flowGraphic(tile, node, this.locale);
+      for (const vertex of node.vertices) {
+        for (const slot of vertex.readings ?? []) {
+          const item = el("li");
+          const update = () => {
+            item.textContent = vertex.label + " · " + slot.label + " · " +
+              energyValue(this.values[slot.bindingId], slot, true);
+          };
+          if (slot.bindingId) this.bind(slot.bindingId, update);
+          update();
+          tile.querySelector("ul").append(item);
+        }
+      }
       node.connections.forEach((edge, index) => {
         const update = () => edgeUpdates[index](this.values[edge.bindingId]);
         if (edge.bindingId) this.bind(edge.bindingId, update);
@@ -748,6 +761,7 @@ export class Dashboard {
       preview.append(host, input);
       return preview;
     }
+    if (node.playback) return playbackControl(this, node);
     if (node.type === "button") {
       const button = el("button", node.controlIcon || node.kioskActionIcon ? undefined : node.label);
       if (node.controlIcon) {
@@ -1713,7 +1727,7 @@ export class Dashboard {
     if (!this.bound.has(id)) this.bound.set(id, []);
     this.bound.get(id).push(update);
   }
-  async send(node, value) {
+  async send(node, value, track) {
     const risk = this.controls?.[node.actionId]?.risk;
     if (this.preview) {
       const simulated = this.text("Simulated");
@@ -1731,7 +1745,8 @@ export class Dashboard {
       const result =
         risk === "confirm"
           ? await this.invoke(this.revision, node.actionId, value, risk)
-          : await this.invoke(this.revision, node.actionId, value);
+          : track ? await this.invoke(this.revision, node.actionId, value, risk, track)
+            : await this.invoke(this.revision, node.actionId, value);
       this.announce(
         this.text(result?.status === "canceled" ? "Command canceled." : "Command accepted."),
       );

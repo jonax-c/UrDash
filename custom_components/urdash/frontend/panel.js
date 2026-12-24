@@ -1,7 +1,7 @@
 import { translated } from "./dashboard-language.js";
 import { Dashboard, el } from "./dashboard.js";
 import { field, operationId, projectTools, referencePicker, scopePicker, transferImport } from "./editor.js";
-import { projectLibrary, promptExamples, studioElement, studioError, studioHeader, studioHeading, studioLink, studioProgress } from "./studio.js";
+import { companionShortcut, projectLibrary, promptExamples, studioElement, studioError, studioHeader, studioHeading, studioLink, studioProgress } from "./studio.js";
 
 const contract = fetch(new URL("./contract.json", import.meta.url)).then(
   (response) => response.json(),
@@ -308,7 +308,10 @@ export class UrDashPanel extends HTMLElement {
         this.status("已發布儀表板。", "success");
       }, true));
     }
-    if (p.published) tools.append(studioLink("開啟已發布的儀表板", "/urdash/" + pid));
+    if (p.published) {
+      tools.append(studioLink("開啟已發布的儀表板", "/urdash/" + pid));
+      tools.append(companionShortcut(pid));
+    }
     this.pageHeading.append(tools);
 
     const layout = studioElement("div", "studio-editor-grid");
@@ -409,9 +412,10 @@ export class UrDashPanel extends HTMLElement {
     const view = new Dashboard(
       host,
       rules,
-      async (revisionId, actionId, input, risk) => {
+      async (revisionId, actionId, input, risk, track) => {
         const command = { projectId: pid, revisionId, actionId, input };
         try {
+          if (track) command.track = track;
           if (risk === "confirm") {
             const request = await this.ws("actions/prepare", command);
             if (!globalThis.confirm(`要啟動「${request.device}」嗎？`))

@@ -112,3 +112,29 @@ class EnergyBoardTest(unittest.IsolatedAsyncioTestCase):
         house["readings"][0]["unit"] = "kWh"
         with self.assertRaisesRegex(Problem, "Use W or kW"):
             validate(doc, CATALOG)
+
+    def test_grid_gross_readings_do_not_create_net_edges(self):
+        catalog = {
+            **CATALOG,
+            "sensor.in": CATALOG["sensor.grid"],
+            "sensor.out": CATALOG["sensor.grid"],
+        }
+        for net in (False, True):
+            brief = "Dutch energy dashboard grid_import=sensor.in grid_export=sensor.out house=sensor.house"
+            if net:
+                brief += " grid=sensor.grid"
+            doc, _ = compose({**PROJECT, "brief": brief}, catalog)
+            flow = member(doc, "board_topology")
+            slots = next(v["readings"] for v in flow["vertices"] if v["id"] == "grid")
+            self.assertEqual(
+                [doc["bindings"][s["bindingId"]]["entityId"] for s in slots],
+                (["sensor.grid"] if net else []) + ["sensor.in", "sensor.out"],
+            )
+            edges = [e for e in flow["connections"] if e["from"] == "grid"]
+            self.assertEqual(
+                [e["bindingId"] for e in edges], [slots[0]["bindingId"]] if net else []
+            )
+            if net:
+                slots.append(slots[-1])
+                with self.assertRaisesRegex(Problem, "three independent"):
+                    validate(doc, catalog)

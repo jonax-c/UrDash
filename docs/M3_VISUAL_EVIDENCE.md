@@ -1,5 +1,7 @@
 # M3 參考構圖與截圖索引
 
+**2026-12-24 更新，M3 未簽收。** [Mac 與 Pixel 實機操作單](M3_DEVICE_CHECK.md)已備妥。合成串流與訂閱量測詳見本頁末節。
+
 M3 構圖判定見[窄版天氣疊層實拍](#窄版天氣疊層實拍)。Phase 2 UI 實拍另見 [U01–U08 複驗](#phase-2-ui-18137-實拍複驗)。
 
 實機滑桿修正與操作清單見 [Reference 003 複驗](#reference-003-垂直滑桿實機缺陷與複驗)。
@@ -547,3 +549,22 @@ python tests/m3_capture.py .cache/reference-008-followup-evidence/evidence.json 
   --login-file .cache/reference-008-followup-login.json --case 008 \
   --output .cache/reference-008-followup-captures
 ~~~
+
+
+## 2026-12-24 · 第三批與 M3 實機交接
+
+**M3 未簽收。** 先前 8/8 構圖判定維持。Chi 已認可 `bf445fd` 的生成流程。本輪 39 案 111 組 DOM 與該基準相同，包含 25 個發布版的三寬度和 14 個保護案例。無新增瀏覽器截圖。
+
+### 18123 合成 Camera 與播放器
+
+- [M3 實機 · 媒體與測試畫面](http://100.83.197.1:18123/urdash/8cad8b631e3a456e96152c71d6fdca63) 發布版 `c723ec75493249d795dfb48a3e8b10eb`。選「定位與串流」驗原生 range 和直播降級，選「播放控制」驗不可操作的手機 Wi-Fi。檢視者的 Companion 導覽在專案清單展開。
+- HA Core 2025.10.4 使用獨立的 `camera.urdash_test_pattern`、`media_player.urdash_timeline` 與 `media_player.urdash_radio`。畫面只含移動色條及幀號，播放器只變更模擬狀態。無真實影像與音訊。隔離整合測試與 18123 都經 HA 服務收到了新定位讀值，拒絕過期曲目、181 秒及撤權操作。
+- `tests/ha_camera_dom.js` 將 HA 授權快照傳給實際 Dashboard，用測試轉接器接收「開啟原生詳情」及關閉事件。`tests/ha_devices.py` 以檢視者授權取用 HA 的 MJPEG 端點。兩次都解碼至少 3 張相異的 480×270 RGB 畫面。第一次切頁，第二次撤回本輪測試專案分享，訂閱收到 closed。兩次皆先斷言 Dashboard 發出關閉訊號，再由轉接器關閉 HTTP，HA 端作用中串流客戶數均由 1 降至 0。18123 測完已恢復新專案分享。
+- 隔離 HA 另驗有專案分享、無 HA 實體權限的帳號，詳情回 not_found，定位回 forbidden。18123 撤回分享後無法經 UrDash 重開相機或定位。UrDash 分享權與 HA 本身的攝影機授權分開，未主張撤回分享可撤銷其他 HA 原生入口。
+- **證據範圍**涵蓋真實 MJPEG 傳輸、解碼、權限與 UrDash 關閉訊號。原生視窗由轉接器代替，仍未證實 Companion 自身如何收流與關窗，也未測實體攝影機或不同串流協定。Chi 決定是否接受此證據替代實體 Camera。
+
+### 真機準備
+
+[讀值與照片](http://100.83.197.1:18123/urdash/10096076ac884ef59668a95f6fdd05cd) 發布版 `1952d66ead1a4d5198d717cfe5635722` 已用檢視帳號讀得 8 個非空歷史桶，核准 005 高山湖泊驗收照片回傳內容一致。另核對[雨夜霓光](http://100.83.197.1:18123/urdash/ea736e776d454c8db36a2e478cb12e69) 的發布設定仍是 rain。媒體測試專案 1、4、8 路訂閱各 20 次的本機 p95 分別為 10.635、6.478、10.221 ms。
+
+待驗 TalkBack、實機暫停與恢復、系統減少動態、Android／iOS Companion 版本與重連、代表性低階裝置端到端效能。替代量測與證據欄位見[真機操作單](M3_DEVICE_CHECK.md)。監督者可用 `.cache/phase2-third/capture-plan.json` 及同目錄私有登入檔複驗，勿將帳密納入截圖或版本控制。

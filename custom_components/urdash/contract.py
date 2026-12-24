@@ -632,7 +632,7 @@ def validate(doc, catalog):
                     "darkCard": ("viewerName",),
                     "slider": ("stepButtons", "dimmerPowerId", "dimmerToggleId"),
                     "select": ("stepButtons",),
-                    "value": ("calendarCountdown",),
+                    "value": ("calendarCountdown", "playback"),
                 }.get(kind, ()),
                 *(("stateFormat",) if kind in ("value", "select", "details") else ()),
                 *FIELDS.get(kind, ()),
@@ -645,6 +645,16 @@ def validate(doc, catalog):
         validate_presentation(node, path)
         validate_features(node, path, doc["bindings"], doc["actions"])
         validate_measurement_node(node, path, doc["bindings"])
+        if "playback" in node:
+            key = node.get("bindingId")
+            b = doc["bindings"].get(key, {}) if isinstance(key, str) else {}
+            require(
+                node["playback"] is True
+                and b.get("field") == "media_position"
+                and b.get("source") == "entity",
+                path + ".playback",
+                "Expected a player position",
+            )
         if "stateFormat" in node:
             ref = node.get("bindingId")
             b = doc["bindings"].get(ref, {}) if isinstance(ref, str) else {}

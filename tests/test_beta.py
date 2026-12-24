@@ -24,6 +24,56 @@ def device(domain, **attributes):
 
 
 class CapabilityTest(unittest.TestCase):
+    def test_seek_requires_duration_permission_and_real_seconds(self):
+        from homeassistant.components.media_player.const import (
+            MediaPlayerEntityFeature as Media,
+        )
+
+        from custom_components.urdash.devices import playback
+
+        state = device(
+            "media_player",
+            supported_features=Media.SEEK,
+            media_content_id="local-track",
+        )
+        state.state = "playing"
+        self.assertIn("media_position", fields_for(state, {}))
+        self.assertNotIn("seek_media", control_definitions(state))
+        state.attributes.update(
+            media_duration=101.7,
+            media_position=4,
+            media_position_updated_at="2026-12-24T08:00:00+08:00",
+        )
+        limits = control_definitions(state)["seek_media"]
+        self.assertEqual(limits, {"min": 0, "max": 101, "step": 1})
+        info = playback(state)
+        self.assertEqual(
+            info["observed"], datetime(2026, 12, 24, tzinfo=UTC).timestamp() * 1000
+        )
+        self.assertEqual(info["rate"], 1)
+        self.assertNotIn("local-track", repr(info))
+        state.attributes.update(
+            media_content_id="next", media_position_updated_at="invalid"
+        )
+        state.state = "paused"
+        self.assertNotEqual(info["track"], playback(state)["track"])
+        self.assertIsNone(playback(state)["observed"])
+        self.assertEqual(playback(state)["rate"], 0)
+        action = {"entityId": "media_player.demo", "operation": "seek_media"}
+        for value in (False, -1, 102, 0.5, float("nan")):
+            with self.assertRaises(Problem):
+                service_call(action, value, limits)
+        for value in (0, 101):
+            self.assertEqual(
+                service_call(action, value, limits),
+                (
+                    "media_seek",
+                    {"entity_id": "media_player.demo", "seek_position": value},
+                ),
+            )
+        state.attributes["supported_features"] = Media.PLAY
+        self.assertNotIn("seek_media", control_definitions(state))
+
     def test_current_limits_and_runtime_service_mapping(self):
         climate = device(
             "climate",

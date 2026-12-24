@@ -224,7 +224,15 @@ def sculpted_board(doc, brief, diagnostics):
         for name in ("position", "duration")
     )
     progress = text("sculpted_progress", "Progress unavailable")
-    if position and duration:
+    if position and (seek := action("player", "seek_media")):
+        progress = {
+            "id": "sculpted_progress",
+            "type": "slider",
+            "label": "Playback progress",
+            "bindingId": position,
+            "actionId": seek,
+        }
+    elif position and duration:
         key = "sculpted_media_progress"
         bindings[key] = {
             "source": "derived",

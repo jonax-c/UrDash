@@ -132,6 +132,7 @@ export function projectLibrary(panel, projects) {
       preview.setAttribute("aria-label", "開啟已發布的儀表板：" + project.title);
       item.append(preview);
     }
+    if (!project.owner && project.published) item.append(companionShortcut(project.id));
     list.append(item);
   }
   filter.oninput = () => {
@@ -156,4 +157,15 @@ export function studioProgress(title, text) {
   description.setAttribute("role", "status");
   panel.append(heading, description, progress);
   return { panel, heading, description };
+}
+
+export function companionShortcut(projectId) {
+  const path = "/urdash/" + encodeURIComponent(projectId);
+  const entry = document.createElement("details");
+  entry.className = "studio-companion";
+  entry.append(studioElement("summary", "", "手機捷徑"),
+    studioLink("在 Companion 開啟", "homeassistant://navigate" + path),
+    studioElement("p", "", "需安裝 Companion 並登入對應伺服器。若未開啟，請在已登入的 HA 使用以下路徑。此捷徑只導覽，不變更手機設定。"),
+    studioElement("code", "", path));
+  return entry;
 }

@@ -292,8 +292,8 @@ A document without the optional theme fields retains its current rendering.
   using an approved player can complete its track, transport, volume and
   duration/elapsed slots once per player. After permission projection, group
   related controls by entity. The renderer receives node IDs, without entity
-  IDs or new actions. Playback progress shows a bounded read-only value only
-  while both live timings are available. Unsupported or denied operations do
+  IDs or new actions. Playback progress follows F09. Legacy read-only progress retains
+  its original timing and display contract. Unsupported or denied operations do
   not enter the group.
 - In a layered energy report, compare solar, grid, battery and tariff readings
   as full metrics beside the chart; the layout stacks on small screens.
@@ -1112,7 +1112,7 @@ check below. A screenshot embedded as a card cannot pass these interaction check
 
 Record the brief, fixture version, renderer version, screenshots, and the visual and functional
 outcome under each reference ID. Also exercise reduced motion, permission loss, missing data,
-and narrow-screen reflow across the suite. All cases await implementation and verification.
+and narrow-screen reflow across the suite. See [M3 evidence](M3_VISUAL_EVIDENCE.md) for results and pending device checks.
 
 Release evidence includes schema and contract tests, layout checks at representative widths,
 integration tests with users who have different grants, a concurrent-publish test, and a
@@ -1152,15 +1152,51 @@ Sections 4, 5, and 13 define the current contracts and acceptance scope. Phase 2
 from delivery milestone 2. Where a reference shows a value or an icon, the gap below states
 the condition under which reproducing its behavior would require an additional contract.
 
-### Functional gaps
-
-| Item | Reference | What the current contract cannot express fully | Definition to add in Phase 2 |
-| --- | --- | --- | --- |
-| F06 · Phone-system shortcuts | 003 | Section 5 covers shortcuts to views or HA capabilities. An icon alone cannot establish that the viewing phone can toggle Wi-Fi, Bluetooth or alarms, or open a native app. | Decide which host-reported operations, if any, a companion client can expose. Distinguish opening settings from changing a setting. Define capability detection, consent, reported state and unavailable presentation in preview and publication. Retain the existing disabled behavior for unsupported targets. |
-| F09 · Playback progress and seeking | 003 | Media exposes position and duration. A moving progress track needs a position timestamp and playback rules between player updates. A draggable track would also need explicit seek support. | Define position, observation time, playback rate, pause and track-change resets. For seek-capable players define units, bounds and confirmation from the player. Render a read-only or indeterminate track when seek or duration is unavailable. |
-| F13 · Independent readings on flow nodes | 001 | Signed edges define power direction and magnitude. A grid or home node may also need its own readings, including separate import and export figures inside the same circle. | Define typed reading slots on a node, each with binding, unit, sign convention, label and missing state. Distinguish a measured node value from a sum of incident edges so the same power is counted once. |
-
 ### Implemented Phase 2 functional contracts
+
+#### F06 · Phone-system shortcuts
+
+A published project exposes a user-initiated Companion navigation link
+`homeassistant://navigate/urdash/<projectId>` and a selectable dashboard path
+for manual shortcuts. Construct only from a local project ID, never a prompt,
+arbitrary URI, credential or service name. There is no automatic invocation.
+The OS decides whether an app is installed and the destination HA checks
+access. Preview never launches native actions from generated shortcuts.
+Neither browser nor Companion supplies this panel with an authenticated
+per-phone capability and consent contract for Wi-Fi, Bluetooth, alarms,
+app launching or settings writes. Show unsupported targets disabled with an
+explanation. An approved HA switch reports and changes that entity only.
+See [device acceptance](M3_DEVICE_CHECK.md) for platform sources and checks.
+
+#### F09 · Playback progress and seeking
+
+New read-only position nodes select `playback: true`. Seek sliders use the
+`seek_media` action. Existing unmarked value nodes retain their layout.
+The media_position reading carries duration in seconds, media_position_updated_at
+as epoch milliseconds when trustworthy, a track change token and rate 1 for
+playing, 0 otherwise. Use the sample without extrapolation if its timestamp is
+absent, future or invalid. Clamp to duration. Replace the sample on player
+reports, pause, stop or track change. Never infer a seek from volume support.
+Only a readable and controllable media_player with SEEK, a finite position,
+positive duration and playing or paused state can seek. Use a native range,
+whole seconds from zero to floor(duration). Input previews locally, change
+commits once, cancel discards. Preview only simulates. Recheck publication,
+scope, access, track, bounds and capabilities at invocation. Call only
+media_player.media_seek with seek_position. Acceptance is not confirmation:
+the current HA sample remains authoritative until a new report arrives.
+Missing permission or capability leaves a read-only track, missing timing an
+indeterminate one. Test touch, keyboard, stale events and revocation.
+
+#### F13 · Independent readings on flow nodes
+
+For every flow, keep up to three ordered numeric vertex readings separate
+from directed edges. Each has a label, an approved binding and optional W/kW
+target, precision and signed display. Preserve measured sign, never infer or
+sum edges. In 001 use grid_import= and grid_export= for separate readings,
+optionally alongside grid= for the signed net measurement and edge. Do not
+create a net edge from gross values. Redact and mark missing readings
+individually, including after revocation. Verify three rows inside the same
+circle and independent updates in a standard flow.
 
 #### F02 · Viewer name in greetings
 
@@ -1600,8 +1636,8 @@ vectors.
   dock icon returns to the board and the message icon can open the approved
   forecast view. Unsupported system settings remain disabled.
 - The playback card uses the selected player's title, artist and
-  position/duration. Its amber progress is an observed percentage from the
-  two readings, without seeking or extrapolation. Use an unavailable track
+  position/duration. With an approved SEEK action use the F09 track.
+  Otherwise the existing amber meter shows the observed percentage. Use an unavailable track
   for a missing or invalid ratio. `sculptedTransport` shows previous and
   next around the central play/pause button. Center artwork and operation
   reflect player state and each action must be supported and approved.
@@ -1623,8 +1659,9 @@ Use `role=entity_id` to select `weather`, `temperature` (numeric sensor),
 unapproved assignments leave placeholders. The deterministic composer and
 live planner share these slots. The capture fixture fixes the clock for
 the reference time and sets its labels, media and weather through test HA
-entities. Native phone controls, general series-to-child mapping and media
-seeking remain outside this preset.
+entities. The preset supports F09 when the selected player advertises seek.
+Native phone settings remain outside this preset. F06 provides user-initiated
+navigation to the published project from the workspace.
 
 ### 004 mobile sensor history dashboard
 

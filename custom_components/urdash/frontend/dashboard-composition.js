@@ -112,7 +112,11 @@ function playerCard(roles, nodes, render, translate, {read, bind, icons}) {
       card.append(memberItem(nodes.get(roles[role]), render, role === "media_title" ? "media-track" : "media-state"));
     }
   }
-  if (roles.media_position && roles.media_duration) {
+  if (nodes.get(roles.media_position)?.playback) {
+    const progress = render(nodes.get(roles.media_position));
+    progress.classList.add("media-progress");
+    card.append(progress);
+  } else if (roles.media_position && roles.media_duration) {
     card.append(playerProgress(nodes.get(roles.media_position), nodes.get(roles.media_duration), read, bind, translate));
   } else {
     const timing = roles.media_position || roles.media_duration;

@@ -8187,3 +8187,14 @@ summary.wide-volume-summary::-webkit-details-marker {
 [data-edition] .edition .edition-panel .media-heading svg { flex:none; }
 [data-edition] .edition .edition-cell .media-transport button { display:flex; align-items:center; justify-content:center; }
 [data-edition] .edition .edition-cell .media-command .composition-icon { display:inline-grid; }
+
+.playback-control { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:12px; min-width:0; padding:8px; font-size:0.94rem; font-variant-numeric:tabular-nums; }
+.playback-control :is(input,progress,[role=status]) { grid-column:1/-1; width:100%; min-width:0; margin:0; accent-color:var(--accent); }
+.playback-control [hidden] { display:none; }
+.playback-control input[type=range] { min-height:44px; padding:0; touch-action:pan-y; cursor:pointer; }
+.playback-control input:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.playback-control progress { height:14px; margin:10px 0; }
+.playback-control [role=status] { font-size:0.86em; }
+[data-appearance="sculptedMedia"]:has(.playback-control) { grid-template-rows:auto auto auto auto; }
+[data-appearance="sculptedMedia"] .playback-control { padding:0; font-size:0.8rem; }
+.playback-control strong { overflow-wrap:anywhere; text-align:start; }

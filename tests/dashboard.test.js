@@ -720,7 +720,8 @@ test("water and utility meters update together and signed flow changes direction
       width: 100,
       height: 60,
       vertices: [
-        { id: "grid", label: "Grid", x: 15, y: 30 },
+        { id: "grid", label: "Grid", x: 15, y: 30,
+          readings:[{bindingId:"gross", label:"Import", unit:"W"}] },
         { id: "home", label: "Home", x: 85, y: 30 },
       ],
       connections: [
@@ -734,9 +735,11 @@ test("water and utility meters update together and signed flow changes direction
     },
   ];
   event.values[reading] = { status: "ready", value: 36, unit: "%" };
+  event.values.gross = {status:"ready",value:0.16,unit:"kW"};
   event.values.power = { status: "ready", value: 12, unit: "W" };
   view.event(event);
   assert.match(host.textContent, /Grid → Home · 12 W/);
+  assert.match(host.textContent, /Grid · Import · 160 W/);
   assert.deepEqual(
     [...host.querySelectorAll(".meter-track")].map((e) =>
       e.style.getPropertyValue("--fraction"),
@@ -751,6 +754,10 @@ test("water and utility meters update together and signed flow changes direction
       power: { status: "ready", value: -4, unit: "W" },
     },
   });
+  assert.match(host.textContent, /Home → Grid · 4 W/);
+  assert.match(host.textContent, /Grid · Import · 160 W/);
+  view.event({kind:"update", revisionId:"r1",values:{gross:{status:"unavailable"}}});
+  assert.match(host.textContent, /Grid · Import · —/);
   assert.match(host.textContent, /Home → Grid · 4 W/);
   assert.deepEqual(
     [...host.querySelectorAll(".meter-track")].map((e) =>

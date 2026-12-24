@@ -36,6 +36,8 @@ def media_groups(children, bindings, actions):
             if binding.get("source") == "entity"
             else None
         )
+        if role == "seek_media":
+            role = "media_position"
         if role in (*MEDIA_FIELDS, *MEDIA_ACTIONS):
             groups.setdefault(entity, {}).setdefault(role, node["id"])
     return [

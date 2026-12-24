@@ -131,6 +131,12 @@ def project_view(hass, records, pid, user, preview):
                 }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
+        if (
+            node["type"] == "slider"
+            and doc["bindings"].get(node.get("bindingId"), {}).get("field")
+            == "media_position"
+        ):
+            result["playback"] = True
         if content_fit and node["type"] == "icon" and node.get("bindingId") in values:
             field = doc["bindings"][node["bindingId"]]["field"]
             if field in ("condition", "camera_state"):

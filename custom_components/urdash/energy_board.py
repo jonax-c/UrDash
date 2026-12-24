@@ -415,6 +415,20 @@ def energy_board(doc, brief, diagnostics):
                 else [],
             }
         )
+        if role == "grid":
+            for slot, caption in (
+                ("grid_import", "Afname"),
+                ("grid_export", "Injectie"),
+            ):
+                if slot in chosen and (measurement := reference(slot, numeric=True)):
+                    vertices[-1]["readings"].append(
+                        {
+                            "bindingId": measurement,
+                            "label": caption,
+                            "unit": "kW",
+                            "digits": 1,
+                        }
+                    )
         if ref and role != "house":
             connections.append(
                 {

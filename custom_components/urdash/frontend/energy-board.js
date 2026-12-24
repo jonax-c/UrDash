@@ -165,14 +165,15 @@ export function energyTopology(node, bind, get) {
     group.append(svg("circle", { cx: vertex.x, cy: vertex.y, r: 29, stroke: vertex.color ?? "#ad82c7" }));
     if (vertex.icon) {
       const icon = bundledTileIcon(vertex.icon);
-      for (const [name, value] of Object.entries({ x: vertex.x - 9, y: vertex.y - 14, width: 18, height: 18 }))
+      for (const [name, value] of Object.entries({ x: vertex.x - 9, y: vertex.y - (vertex.readings?.length > 1 ? 23 : 14), width: 18, height: 18 }))
         icon.setAttribute(name, value);
       group.append(icon);
     }
     const readings = vertex.readings?.length ? vertex.readings : [{ label: vertex.label }];
     readings.forEach((style, index) => {
-      const line = svg("text", { x: vertex.x, y: vertex.y + 14 + index * 10,
+      const line = svg("text", { x: vertex.x, y: vertex.y + (readings.length > 1 ? 2 : 14) + index * 10,
         "text-anchor": "middle", class: "topology-reading" });
+      if (readings.length > 1) line.style.fontSize = "8px";
       const caption = el("li");
       const refresh = () => {
         line.textContent = energyValue(get(style.bindingId), style, true);

@@ -137,3 +137,25 @@ class SculptedBoardTest(unittest.IsolatedAsyncioTestCase):
             get_node(actual, "sculptedTransport"),
             get_node(expected, "sculptedTransport"),
         )
+
+    def test_seek_is_explicit_and_old_meter_remains_when_not_supported(self):
+        player = CATALOG["media_player.room"]
+        seekable = {
+            **CATALOG,
+            "media_player.room": {
+                **player,
+                "operations": [*player["operations"], "seek_media"],
+            },
+        }
+        board, _ = compose(PROJECT, seekable)
+        progress = get_node(board, "sculpted_progress")
+        self.assertEqual(progress["type"], "slider")
+        self.assertEqual(
+            board["actions"][progress["actionId"]]["operation"], "seek_media"
+        )
+        self.assertEqual(
+            board["bindings"][progress["bindingId"]]["field"], "media_position"
+        )
+        self.assertEqual(
+            get_node(compose(PROJECT, CATALOG)[0], "sculpted_progress")["type"], "meter"
+        )

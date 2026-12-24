@@ -66,3 +66,17 @@ test("001 countdown uses local calendar days and calendar lists sort approved ne
   countdown.update();
   assert.match(countdown.list.textContent, /over 1 dag/);
 });
+
+test("three readings stay inside the circle and lose only the revoked slot", () => {
+  const values = {net:live(-200), incoming:live(150), outgoing:live(350)};
+  const updates = {};
+  const [svg,captions] = energyTopology({width:90,height:90,vertices:[{
+    id:"grid",label:"Grid",x:45,y:45,readings:Object.keys(values).map(bindingId=>({bindingId,label:bindingId,unit:"W"})),
+  }],connections:[]},(id,fn)=>updates[id]=fn,id=>values[id]);
+  const lines=Array.from(svg.querySelectorAll("text"));
+  assert.ok(lines.every(row=>Math.abs(Number(row.getAttribute("y"))-45)<29));
+  delete values.incoming;
+  updates.incoming();
+  assert.deepEqual(lines.map(row=>row.textContent),["-200 W","—","350 W"]);
+  assert.match(captions.textContent,/incoming · —/);
+});
