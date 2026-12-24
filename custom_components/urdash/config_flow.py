@@ -1,6 +1,7 @@
 """Install UrDash and configure credentials in HA's integration options."""
 
 import re
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
@@ -64,7 +65,15 @@ class ProviderOptions(OptionsFlowWithReload):
             else:
                 shown_model = model
             try:
-                responses_url(base_url)
+                target = urlsplit(responses_url(base_url))
+                # A blank key may reuse a credential only at its original origin.
+                if secret and not user_input.get("api_key", "").strip():
+                    source = (
+                        options if options.get("api_key") else self.config_entry.options
+                    )
+                    previous = urlsplit(responses_url(source.get("base_url", "")))
+                    if previous[:2] != target[:2]:
+                        errors["api_key"] = "new_origin"
             except ValueError:
                 errors["base_url"] = "invalid_base_url"
             else:

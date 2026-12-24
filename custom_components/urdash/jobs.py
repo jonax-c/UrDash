@@ -18,6 +18,7 @@ class GenerationJobs:
         self.provider = provider
         self.spawn = spawn
         self.tasks = {}
+        self.phases = {}
 
     async def recover(self):
         for project in list(self.projects.records.values()):
@@ -57,9 +58,13 @@ class GenerationJobs:
         pid, actor, job_id = project["id"], job["actor"], job["jobId"]
         repairs = 0
 
+        def report(stage):
+            self.phases[job_id] = stage
+
         def count_repair():
             nonlocal repairs
             repairs += 1
+            report("repair")
 
         try:
             current = await self.projects.transition_job(pid, actor, job_id, "running")
@@ -73,9 +78,11 @@ class GenerationJobs:
                     scoped,
                     request,
                     count_repair,
+                    report,
                     **({"reference": reference} if reference is not None else {}),
                 )
             reference = None
+            report("compile")
             await self.projects.save_draft(
                 pid, actor, job_id, *result, catalog, repairs=repairs
             )
@@ -94,6 +101,9 @@ class GenerationJobs:
                 if transition_error.code != "not_found":
                     raise
 
+        finally:
+            self.phases.pop(job_id, None)
+
     async def cancel(self, pid, actor, job_id):
         result = await self.projects.transition_job(pid, actor, job_id, "canceled")
         if result["status"] == "canceled" and (task := self.tasks.get(job_id)):
@@ -107,6 +117,8 @@ class GenerationJobs:
                 await self.cancel(project["id"], project["owner"], job["jobId"])
         await asyncio.gather(*pending, return_exceptions=True)
 
-    @staticmethod
-    def status(project, job_id):
-        return job_record(project, job_id)
+    def status(self, project, job_id):
+        job = job_record(project, job_id)
+        if job["status"] == "running" and job_id in self.phases:
+            return {**job, "phase": self.phases[job_id]}
+        return job

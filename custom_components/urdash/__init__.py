@@ -38,6 +38,7 @@ async def async_setup(hass, config):
     await hass.http.async_register_static_paths(
         [StaticPathConfig("/urdash-assets", str(assets), False)]
     )
+    frontend.add_extra_js_url(hass, "/urdash-assets/brand.js")
     register(hass)
     hass.http.register_view(UrDashImages)
     hass.http.register_view(UrDashReferenceGeneration)
@@ -82,7 +83,7 @@ async def async_setup_entry(hass, entry):
         DOMAIN,
         "urdash-panel",
         sidebar_title="UrDash",
-        sidebar_icon="mdi:view-dashboard",
+        sidebar_icon="urdash:mark",
         module_url="/urdash-assets/panel.js",
     )
     return True

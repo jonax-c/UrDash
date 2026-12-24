@@ -13,6 +13,11 @@ def build():
     manifest = json.loads((component / "manifest.json").read_bytes())
     assert manifest["config_flow"] is True and manifest["domain"] == component.name
     assert release["name"] == manifest["name"] and (ROOT / "README.md").is_file()
+    version = manifest["version"]
+    assert version == json.loads((ROOT / "package.json").read_bytes())["version"]
+    assert version == json.loads((ROOT / "package-lock.json").read_bytes())["version"]
+    for doc in ("README.md", "docs/RELEASE_NOTES.md"):
+        assert version in (ROOT / doc).read_text().splitlines()[0]
     output = ROOT / "dist/urdash.zip"
     output.parent.mkdir(exist_ok=True)
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
@@ -27,6 +32,12 @@ def build():
             "manifest.json",
             "frontend/panel.js",
             "frontend/studio.js",
+            "frontend/brand.js",
+            "frontend/mark.svg",
+            "frontend/studio-settings.js",
+            "frontend/scene-dusk.svg",
+            "frontend/scene-solar.svg",
+            "frontend/scene-rain.svg",
             "reference_upload.py",
             "reference_style.py",
             "frontend/studio.css",

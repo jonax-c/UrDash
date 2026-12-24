@@ -88,11 +88,13 @@ class Illustrator:
 
 class PageDesignTest(unittest.IsolatedAsyncioTestCase):
     async def test_unlisted_art_direction_and_feature_coverage(self):
+        phases = []
         author = Illustrator()
         brief = "北極蝕刻版畫。目前時間、三日預報、今日用電去軸線長條圖。不要圓角不要玻璃、不要漸層不要陰影，靜態。"
         doc, _, plan, _ = await generate(
-            author, {"title": "家", "brief": brief}, CATALOG, {}
+            author, {"title": "家", "brief": brief}, CATALOG, {}, report=phases.append
         )
+        self.assertEqual(phases, ["plan", "illustrate", "compile"])
         self.assertEqual(
             [c[0] for c in author.calls], ["urdash_page", "urdash_illustration"]
         )

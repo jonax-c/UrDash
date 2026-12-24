@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { Window } from "happy-dom";
+import { studioProgress } from "../custom_components/urdash/frontend/studio.js";
+const assets = new URL("../custom_components/urdash/frontend/", import.meta.url);
+const window = new Window({
+  url: "https://fixture.invalid/urdash",
+  settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true },
+});
+for (const key of ["document", "location", "HTMLElement", "customElements", "ResizeObserver"])
+  globalThis[key] = window[key];
+const oldFetch = globalThis.fetch;
+globalThis.fetch = async (uri) => ({ json: async () => JSON.parse(await readFile(uri)) });
+try {
+  await import("../custom_components/urdash/frontend/panel.js");
+} finally {
+  globalThis.fetch = oldFetch;
+}
+const tick = () => new Promise((r) => setImmediate(r));
+async function workspace(t, { projects = [], catalog = {}, admin = false, api } = {}) {
+  const panel = document.createElement("urdash-panel");
+  panel.hass = {
+    user: { is_admin: admin },
+    callApi: api,
+    callWS: async ({ type }) => {
+      switch (type) {
+        case "urdash/projects/list":
+          return projects;
+        case "urdash/capabilities/list":
+          return catalog;
+        case "urdash/generation/provider":
+          return { name: admin ? "openai" : "deterministic" };
+        case "config_entries/get":
+          assert.ok(admin);
+          return [{ entry_id: "entry" }];
+        default:
+          assert.fail(type);
+      }
+    },
+  };
+  document.body.append(panel);
+  t.after(() => panel.remove());
+  await tick();
+  return panel.shadowRoot;
+}
+test("local examples preserve the composition through empty library and restricted settings", async (t) => {
+  const root = await workspace(t);
+  const tab = (name) => root.querySelector('[data-space="' + name + '"]').click();
+  assert.equal(root.querySelector(".service-hint").hidden, false);
+  assert.ok(root.querySelector(".create-submit").disabled);
+  assert.match(root.querySelector(".approval-hint").textContent, /權限/);
+  const examples = root.querySelectorAll(".studio-example");
+  assert.equal(examples.length, 3);
+  const brief = root.querySelector("textarea");
+  const sketches = new Set();
+  for (const option of examples) {
+    option.click();
+    assert.equal(root.activeElement, brief);
+    sketches.add(root.querySelector(".sample-scene img").src);
+  }
+  assert.equal(sketches.size, 3);
+  brief.value = "考慮早晨的採光";
+  tab("projects");
+  assert.match(root.querySelector(".library-empty").textContent, /開始創作/);
+  tab("settings");
+  assert.equal(root.querySelector(".settings-form input"), null);
+  tab("create");
+  assert.equal(root.querySelector('[aria-current="page"]').dataset.space, "create");
+  assert.equal(brief.value, "考慮早晨的採光");
+});
+test("sorting surfaces shared publications with newer drafts without losing filters", async (t) => {
+  const root = await workspace(t, {
+    projects: [
+      { id: "p", owner: true, title: "客廳", draft: "b", published: "a", viewers: ["u"] },
+      { id: "t", owner: true, title: "書房", draft: "r" },
+    ],
+  });
+  const order = root.querySelector('[aria-label="專案排序"]');
+  assert.equal(root.querySelector(".studio-project-name").textContent, "書房");
+  order.value = "shared";
+  order.onchange();
+  assert.equal(root.querySelector(".studio-project-name").textContent, "客廳");
+  assert.match(root.querySelector(".project-labels").textContent, /已發布草稿已分享/);
+});
+test("settings tests credentials through the HA options flow with no implicit save", async (t) => {
+  const steps = [];
+  const root = await workspace(t, {
+    admin: true,
+    api: async (method, path, body) => {
+      assert.equal(method, "POST");
+      steps.push(body.next_step_id ?? (body.handler ? "init" : "stage"));
+      if (body.handler)
+        return {
+          flow_id: "f",
+          data_schema: [
+            { name: "base_url", description: { suggested_value: "https://model.invalid/v1" } },
+            { name: "model", default: "m" },
+          ],
+        };
+      if (body.next_step_id === "test_connection")
+        return { type: "menu", description_placeholders: { result: "Connection successful." } };
+      if (body.next_step_id === "save") return { type: "create_entry" };
+      return { type: "menu" };
+    },
+  });
+  root.querySelector('[data-space="settings"]').click();
+  await tick();
+  const card = root.querySelector(".settings-form");
+  const [endpoint, model, key] = card.querySelectorAll("input");
+  assert.equal(endpoint.value, "https://model.invalid/v1");
+  assert.equal(model.value, "m");
+  assert.equal(key.type, "password");
+  assert.equal(key.value, "");
+  const [probe, save] = card.querySelectorAll("button");
+  await probe.onclick();
+  assert.deepEqual(steps, ["init", "stage", "test_connection"]);
+  assert.match(card.textContent, /連線成功/);
+  await save.onclick();
+  assert.deepEqual(steps.slice(3), ["edit", "stage", "save", "init"]);
+});
+test("progress history follows actual phase reports, including repair and duplicate polls", () => {
+  const { panel, update } = studioProgress("開始", "");
+  for (const phase of ["plan", "illustrate", "illustrate", "repair", "compile"]) update(phase);
+  assert.deepEqual(
+    [...panel.querySelectorAll("li")].map((li) => li.textContent),
+    ["美術規劃", "插畫", "調整設計", "編譯"],
+  );
+  assert.equal(panel.querySelectorAll("[aria-current]").length, 1);
+  assert.equal(panel.querySelector("[role=progressbar]").hasAttribute("aria-valuenow"), false);
+});
+test("approval rows keep accessible padding and gaps in both states at phone and desktop widths", async (t) => {
+  const root = await workspace(t, { catalog: { "light.lamp": { label: "書桌燈" } } });
+  const style = document.createElement("style");
+  style.textContent = await readFile(new URL("studio.css", assets), "utf8");
+  root.append(style);
+  const row = root.querySelector(".studio-entity");
+  for (const width of [390, 1280]) {
+    window.happyDOM.setWindowSize({ width, height: 900 });
+    for (const checked of [false, true]) {
+      row.querySelector("input").checked = checked;
+      const rules = window.getComputedStyle(row);
+      assert.ok(parseInt(rules.minHeight) >= 44, rules.minHeight);
+      assert.ok(parseInt(rules.paddingLeft) >= 12, rules.paddingLeft);
+      assert.ok(parseInt(rules.gap) >= 12, rules.gap);
+    }
+  }
+});

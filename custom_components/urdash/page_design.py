@@ -644,7 +644,9 @@ def listening_spread(page, groups, slots):
         page["rows"] = [{"panels": [intro]}, *rest]
 
 
-async def direct_page(provider, source, catalog, brief, warnings, on_repair, hint):
+async def direct_page(
+    provider, source, catalog, brief, warnings, on_repair, hint, report
+):
     groups, slots, openings = inventory(source, brief, catalog)
     locale = source["theme"].get("locale", "en")
     request = {"brief": brief, "dashboardLanguage": locale, "groups": groups}
@@ -724,6 +726,7 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
             )
         return result
 
+    report("illustrate")
     art, _ = await stage(
         "urdash_illustration",
         ILLUSTRATE,
@@ -734,6 +737,7 @@ async def direct_page(provider, source, catalog, brief, warnings, on_repair, hin
         ART,
         illustrate,
     )
+    report("compile")
     doc["views"][0]["composition"]["edition"] = {
         "page": page,
         "art": art,

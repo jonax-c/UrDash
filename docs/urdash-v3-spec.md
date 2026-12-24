@@ -51,8 +51,19 @@ are checked separately for reads and actions. New projects are private to their 
    available at the stable dashboard route. The owner can choose viewers and restore an
    earlier valid revision through the publication flow.
 
-The UrDash sidebar opens a workspace with a searchable project library and a
-prompt composer. Example prompts fill the name when blank and the editable
+In 3.0.0-beta.1 the sidebar opens Create (創作). Project library (專案庫)
+and Settings (設定) are distinct destinations. Switching between them keeps
+unsent creation input in memory. Leaving Settings discards unsaved credentials.
+When the endpoint origin changes, require a new key before testing or saving.
+A blank name uses the beginning of the brief or a
+reference-only title. Only administrators can configure and probe the service
+through HA options. Project covers and example readings are illustrative.
+The library supports search, sorting, and draft, publication and share states.
+The job status may include a transient phase from the running coordinator
+(reference, plan, illustrate, layout, repair, compile). Omit skipped stages
+and display no synthetic percentage. See [brand guidelines](brand-guidelines.md).
+
+Example prompts fill the name when blank and the editable
 brief. They do not approve entities or start generation. Entity search keeps
 checked selections and displays the approval count. Generation shows the
 reported queue or running state without inventing a completion percentage.

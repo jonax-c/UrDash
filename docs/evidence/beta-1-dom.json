@@ -1,0 +1,204 @@
+{
+  "version": "3.0.0-beta.1",
+  "date": "2026-12-24",
+  "method": "Happy DOM, same frozen snapshot, viewer, clock, series and assets in both renderers, normalize object URLs, compare serialized host HTML and data-content-fit for each view and width.",
+  "limitation": "Historical protected fixture baseline. DOM equality excludes editor chrome, CSS pixels, touch and assistive technology.",
+  "cases": [
+    {
+      "case": "reference-001",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-002",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-003",
+      "domComparisons": 6,
+      "matched": true
+    },
+    {
+      "case": "reference-004",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-005",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "reference-006",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "reference-007",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-008",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "weather-01",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-02",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-03",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-04",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-05",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "ref007-v3",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-06",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-07",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-08",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-09",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-10",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-06",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-07",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-08",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-09",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-10",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-05",
+      "domComparisons": 3,
+      "matched": true
+    }
+  ],
+  "comparisons": 111
+}

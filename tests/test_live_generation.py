@@ -463,6 +463,7 @@ class JobLifecycleTest(unittest.IsolatedAsyncioTestCase):
         started = asyncio.Event()
 
         async def late(*args):
+            args[5]("illustrate")
             try:
                 started.set()
                 await asyncio.Future()
@@ -478,8 +479,13 @@ class JobLifecycleTest(unittest.IsolatedAsyncioTestCase):
             )["jobId"]
             task = self.jobs.tasks[job]
             await started.wait()
+            record = self.db.records[self.pid]
+            self.assertEqual(self.jobs.status(record, job)["phase"], "illustrate")
+            self.assertNotIn("phase", record["job"])
             await self.jobs.cancel(self.pid, self.actor, job)
             await task
+            self.assertNotIn(job, self.jobs.phases)
+            self.assertNotIn("phase", self.jobs.status(self.db.records[self.pid], job))
         self.assert_preserved(job, "canceled")
 
     async def test_failure_and_timeout_preserve_draft_and_published(self):

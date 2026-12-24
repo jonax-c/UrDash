@@ -42,6 +42,7 @@
       }
     },
     "error": {
+      "new_origin": "端點的主機、通訊協定或連接埠已變更。請重新輸入金鑰。",
       "invalid_key": "請輸入 OpenAI API 金鑰。",
       "invalid_model": "請輸入有效的模型 ID。",
       "invalid_base_url": "請輸入有效的 HTTP 或 HTTPS 基礎網址。省略帳密、查詢字串、片段與尾端的 /responses。"

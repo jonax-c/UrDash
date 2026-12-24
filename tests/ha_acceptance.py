@@ -1134,9 +1134,22 @@ async def verify_provider_options(owner, session, url, headers):
 
         await owner.request("urdash/dashboard/subscribe", preview=True, **project)
         assert (await owner.event("snapshot"))["revisionId"] == baseline["revisionId"]
+        edit_url = await start(first_base)
+        blocked = await post(
+            session,
+            edit_url,
+            headers=headers,
+            json={
+                "provider": "openai",
+                "model": custom_model,
+                "base_url": "https://other.invalid/v1",
+            },
+        )
+        assert blocked["errors"] == {"api_key": "new_origin"}
+        assert fixture_key not in json.dumps(blocked)
         second_base = str(mock.make_url("/proxy/v1/"))
         await save(
-            await start(first_base),
+            edit_url,
             {
                 "provider": "openai",
                 "base_url": second_base,
@@ -1192,7 +1205,7 @@ async def verify_provider_options(owner, session, url, headers):
         await owner.request("urdash/projects/delete", expectedVersion=2, **project)
         await save(
             await start(second_base, custom_model),
-            {"provider": "openai", "model": custom_model},
+            {"provider": "openai", "model": custom_model, "api_key": fixture_key},
         )
         await save(await start(model=custom_model), {"provider": "deterministic"})
         await wait_for_provider("deterministic")

@@ -951,15 +951,18 @@ def apply_patch(base, proposal, request, catalog):
 
 
 async def generate(
-    provider, project, catalog, request, on_repair=None, *, reference=None
+    provider, project, catalog, request, on_repair=None, report=None, *, reference=None
 ):
+    report = report or (lambda stage: None)
     authored = request.get("brief", project["brief"])
     effective = authored
     style = None
     if reference is not None:
+        report("reference")
         style = await analyze_reference(provider, reference)
         reference = None
         effective = reference_brief(authored, style, catalog, request.get("locale"))
+    report("plan")
     # An illustration of a floor plan does not request an interactive floor editor.
     if not style and provider and not request.get("baseRevisionId"):
         effective = re.sub(r"(?:粗線|線稿|背景|牆面與)平面圖", "建築插畫", authored)
@@ -1020,7 +1023,7 @@ async def generate(
                 else [],
             }
         return await direct_page(
-            provider, source, catalog, authored, warnings, on_repair, hint
+            provider, source, catalog, authored, warnings, on_repair, hint, report
         )
 
     repair_available = True
@@ -1476,6 +1479,7 @@ async def generate(
             "Keep proper names, acronyms and units when needed. "
             "Remove redundant fixture prefixes. Use an empty array if the provided translations are sufficient."
         )
+    report("layout")
     doc, output = await step(
         "urdash_layout",
         "Provide every planned view with the exact planned slot IDs ordered for keyboard use. "

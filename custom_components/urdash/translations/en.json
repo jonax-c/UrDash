@@ -42,6 +42,7 @@
       }
     },
     "error": {
+      "new_origin": "Re-enter the key when changing the endpoint origin.",
       "invalid_key": "Enter an OpenAI API key.",
       "invalid_model": "Enter a valid model ID.",
       "invalid_base_url": "Enter a valid HTTP or HTTPS base URL without credentials, query, fragment, or the final /responses path."

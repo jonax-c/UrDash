@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+ <defs>
+  <pattern id="mesh" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M0 25V0h25" fill="none" stroke="#254b52" opacity=".13"/></pattern>
+  <pattern id="panel" width="56" height="32" patternTransform="skewX(-30)" patternUnits="userSpaceOnUse"><rect width="54" height="30" rx="3" fill="#115054"/><path stroke="#468775" d="M27 0v30M0 15h54"/></pattern>
+ </defs>
+ <path fill="#e8f1d9" d="M0 0h600v450H0z"/><path fill="url(#mesh)" d="M0 0h600v450H0z"/>
+ <circle fill="#ff8154" cx="417" cy="165" r="114"/>
+ <circle cx="417" cy="165" r="134" fill="none" stroke="#e68254" stroke-dasharray="1 7" stroke-width="8"/>
+ <path fill="#acc887" d="M0 298 432 155 630 262V460H0Z"/>
+ <path fill="#548e6e" d="M0 213 613 316V460H0Z"/>
+ <path fill="#247366" d="M0 347 620 163V460H0Z"/>
+ <g transform="translate(484 155)" fill="#f9ffe7"><path d="M0-114 4 2H-6Z M1-6l96 61L-5 3ZM-1 5l-100 50L-6-4ZM-4 2h8l4 193H-7Z"/><circle r="8"/></g>
+ <path fill="url(#panel)" d="M-3 234H338L210 450H-3ZM367 234h233v216H241Z"/>
+</svg>

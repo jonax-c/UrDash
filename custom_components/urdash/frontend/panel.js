@@ -1,11 +1,27 @@
+import { settingsView } from "./studio-settings.js";
 import { translated } from "./dashboard-language.js";
 import { Dashboard, el } from "./dashboard.js";
-import { field, operationId, projectTools, referencePicker, scopePicker, transferImport } from "./editor.js";
-import { companionShortcut, projectLibrary, promptExamples, studioElement, studioError, studioHeader, studioHeading, studioLink, studioProgress } from "./studio.js";
+import {
+  field,
+  operationId,
+  projectTools,
+  referencePicker,
+  scopePicker,
+  transferImport,
+} from "./editor.js";
+import {
+  companionShortcut,
+  projectLibrary,
+  promptExamples,
+  studioElement,
+  studioError,
+  studioHeader,
+  studioHeading,
+  studioLink,
+  studioProgress,
+} from "./studio.js";
 
-const contract = fetch(new URL("./contract.json", import.meta.url)).then(
-  (response) => response.json(),
-);
+const contract = fetch(new URL("./contract.json", import.meta.url)).then((response) => response.json());
 export class UrDashPanel extends HTMLElement {
   constructor() {
     super();
@@ -31,6 +47,9 @@ export class UrDashPanel extends HTMLElement {
   }
   reset() {
     this.epoch++;
+    this.switchSpace = null;
+    this.closeSettings?.();
+    this.closeSettings = null;
     this.releaseReference?.();
     this.releaseReference = null;
     this.dashboard?.dispose();
@@ -74,6 +93,7 @@ export class UrDashPanel extends HTMLElement {
   frame(title, { page, description } = {}) {
     this.reset();
     this.editing = null;
+    this.scrollTop = 0;
     const css = el("link");
     css.rel = "stylesheet";
     css.href = new URL("./panel.css", import.meta.url);
@@ -89,7 +109,10 @@ export class UrDashPanel extends HTMLElement {
       this.main.dataset.studio = page;
       this.pageHeading = studioHeading(title, description, page === "library" ? "studio-hero" : undefined);
       this.notice.className = "studio-notice";
-      this.main.append(studioHeader(this), this.pageHeading, this.notice);
+      const header = studioHeader(this);
+      if (page === "generate")
+        header.querySelectorAll("button").forEach((button) => (button.disabled = true));
+      this.main.append(header, this.pageHeading, this.notice);
       this.shadowRoot.replaceChildren(css, style, this.main);
     } else {
       const header = el("header");
@@ -115,89 +138,163 @@ export class UrDashPanel extends HTMLElement {
       this.status(studioError(e, "無法開啟儀表板。"));
     }
   }
-  async home(focus = true) {
-    const epoch = this.frame("打造你的智慧家庭儀表板", {
-      page: "library",
-      description: "描述你想要的儀表板，核准可用裝置。預覽完成後即可發布。",
-    });
-    if (focus) this.focusHeading();
-    const loading = studioProgress("正在載入工作區", "正在從 Home Assistant 取得專案和可用實體。");
+  async home(focus = true, initial = "create") {
+    const epoch = this.frame("一句話，畫出你的家。", { page: "library" });
+    const loading = studioProgress("正在載入工作區", "正在取得專案與可以使用的裝置。");
     this.main.append(loading.panel);
-    let projects, catalog;
+    let projects, catalog, provider;
     try {
-      [projects, catalog] = await Promise.all([
+      [projects, catalog, provider] = await Promise.all([
         this.ws("projects/list"),
         this.ws("capabilities/list"),
+        this.ws("generation/provider"),
       ]);
     } catch (error) {
-      if (this.epoch !== epoch) return;
+      if (epoch !== this.epoch) return;
       loading.panel.remove();
-      this.status(studioError(error, "無法載入工作區。"), "error");
-      this.notice.append(" ", this.button("再試一次", () => this.home()));
+      this.status(studioError(error, "無法載入工作區，請確認 Home Assistant 連線。"), "error");
+      this.notice.append(this.button("再試一次", () => this.home(true, initial)));
       return;
     }
-    if (this.epoch !== epoch) return;
-    const layout = studioElement("div", "studio-home-grid");
-    const form = studioElement("form", "studio-surface studio-composer");
-    form.append(el("h2", "新增專案"));
-    const title = field(form, "專案名稱");
-    const brief = field(form, "描述你的儀表板", "textarea");
-    title.required = true;
-    title.placeholder = "廚房";
-    brief.placeholder = "例如：顯示廚房溫度，並提供燈光調光。";
-    title.maxLength = 160;
+    if (epoch !== this.epoch) return;
+    const ui = studioElement;
+    const form = ui("form", "studio-composer");
+    const desk = ui("div", "creation-desk");
+    const paper = ui("div", "studio-surface creation-paper");
+    const brief = field(paper, "想看見什麼？", "textarea");
+    brief.placeholder = "從「客廳」開始，或寫下想要的色彩、版面和裝置…";
     brief.maxLength = 4000;
     brief.rows = 4;
-    form.append(promptExamples(title, brief));
-    const image = referencePicker(form);
+    const title = field(paper, "專案名稱（選填）");
+    title.maxLength = 160;
+    title.placeholder = "留空時使用描述開頭";
+    const image = referencePicker(paper);
     this.releaseReference = image.clear;
-    const chosen = scopePicker(form, catalog);
-    const actions = studioElement("div", "studio-actions");
-    const create = studioElement("button", "primary", "建立並生成");
+    const examples = promptExamples(title, brief);
+    desk.append(paper, examples);
+    const info = ui("div", "service-hint");
+    const refresh = () => {
+      info.replaceChildren();
+      info.hidden = provider.name === "openai";
+      if (!info.hidden)
+        info.append(
+          el("span", "目前使用本機範例。可以先試用，若要依風格生成或使用參考圖，請設定 OpenAI。"),
+          this.button(this.ha.user?.is_admin ? "設定生成服務" : "查看設定", () =>
+            this.switchSpace("settings"),
+          ),
+        );
+    };
+    refresh();
+    form.append(info, desk);
+    const approvals = ui("div", "studio-surface approvals");
+    const chosen = scopePicker(approvals, catalog);
+    const actions = ui("div", "studio-actions creation-actions");
+    const create = ui("button", "primary create-submit", "建立並生成");
     create.type = "submit";
-    const problem = studioElement("p", "studio-form-error");
+    const problem = ui("p", "studio-form-error");
     problem.setAttribute("role", "alert");
-    actions.append(problem, create);
-    form.append(actions);
+    const hint = ui("p", "approval-hint");
+    const sync = () => {
+      hint.textContent = chosen.size
+        ? "預覽只模擬操作，發布後才會控制裝置。"
+        : "勾選至少一個實體，決定這份儀表板能使用哪些資料。";
+    };
+    approvals.addEventListener("change", () => {
+      sync();
+      problem.textContent = "";
+    });
+    sync();
+    if (!Object.keys(catalog).length) {
+      hint.textContent = "請聯絡管理員加入支援的裝置，或檢查帳號的讀取權限。";
+      if (this.ha.user?.is_admin) actions.append(studioLink("管理裝置", "/config/devices/dashboard"));
+      actions.append(this.button("重新載入實體", () => this.home()));
+      create.disabled = true;
+    }
+    actions.append(hint, problem, create);
+    approvals.append(actions);
+    form.append(approvals);
     form.onsubmit = async (event) => {
       event.preventDefault();
-      if (!title.value.trim() || (!brief.value.trim() && !image.file) || !chosen.size) {
-        problem.textContent = !title.value.trim()
-          ? "請輸入專案名稱。"
-          : !brief.value.trim() && !image.file
-            ? "請描述想要的儀表板，或選擇一張參考圖。"
-            : "請至少核准一個實體。";
+      if (create.disabled) return;
+      const briefText = brief.value.trim();
+      const file = image.file;
+      if (!briefText && !file) {
+        problem.textContent = "請描述想要的儀表板，或選擇一張參考圖。";
+        brief.focus();
+        return;
+      }
+      if (file && provider.name !== "openai") {
+        problem.textContent = "請先設定支援圖片的 OpenAI 模型，或移除圖片使用本機範例。";
+        info.querySelector("button")?.focus();
+        return;
+      }
+      if (!chosen.size) {
+        problem.textContent = "請至少核准一個實體。";
+        approvals.querySelector("input")?.focus();
         return;
       }
       problem.textContent = "";
       create.disabled = true;
+      create.textContent = file ? "正在上傳參考圖…" : "正在建立專案…";
       try {
-        const fields = { title: title.value.trim(), brief: brief.value.trim(), scope: [...chosen] };
-        const file = image.file;
-        const p = file
-          ? await this.startReference(fields, file)
-          : await this.ws("projects/create", fields);
+        const fields = {
+          title:
+            title.value.trim() || [...briefText.split(/\s*\n/)[0]].slice(0, 24).join("") || "參考圖設計",
+          brief: briefText,
+          scope: [...chosen],
+        };
+        const p = file ? await this.startReference(fields, file) : await this.ws("projects/create", fields);
         if (epoch === this.epoch) await this.generate(p.projectId, p.version, {}, p.jobId);
       } catch (e) {
-        if (epoch === this.epoch) problem.textContent = studioError(e, "無法建立專案。");
+        if (epoch === this.epoch) problem.textContent = studioError(e, "無法建立專案。請檢查連線後再試。");
       } finally {
+        create.textContent = "建立並生成";
         create.disabled = false;
       }
     };
-    const library = studioElement("aside", "studio-library-column");
-    library.append(projectLibrary(this, projects));
+    const library = ui("div", "library-page");
     const importer = transferImport(this, catalog);
-    importer.className = "studio-surface studio-import";
-    library.append(importer);
-    layout.append(form, library);
-    loading.panel.replaceWith(layout);
+    importer.className = "studio-tool studio-import";
+    library.append(projectLibrary(this, projects), importer);
+    const settings = settingsView(this, provider, refresh);
+    this.closeSettings = settings.close;
+    const pages = {
+      create: [form, "一句話，畫出你的家。", "描述你的想法或放入參考圖，再選擇要使用的裝置。"],
+      projects: [
+        library,
+        "專案庫",
+        projects.length
+          ? "共 " + projects.length + " 個專案，包含分享給你的儀表板。"
+          : "儲存草稿，隨時回來繼續設計。",
+      ],
+      settings: [settings.section, "生成設定", "管理這個家使用的生成服務。"],
+    };
+    loading.panel.replaceWith(form, library, settings.section);
+    this.switchSpace = (page, move = true) => {
+      for (const [id, [part]] of Object.entries(pages)) part.hidden = page !== id;
+      for (const tab of this.main.querySelectorAll("[data-space]")) {
+        if (tab.dataset.space === page) tab.setAttribute("aria-current", "page");
+        else tab.removeAttribute("aria-current");
+      }
+      this.main.dataset.spaceView = page;
+      this.pageHeading.querySelector("h1").textContent = pages[page][1];
+      this.pageHeading.querySelector("p").textContent = pages[page][2];
+      if (page === "settings") void settings.open?.();
+      else settings.close?.();
+      this.scrollTop = 0;
+      if (move) this.focusHeading();
+    };
+    this.switchSpace(initial, focus);
   }
   async startReference(fields, file) {
     const body = new FormData();
     const locale = fields.brief?.trim() ? {} : { locale: "zh-Hant" };
     body.append("request", JSON.stringify({ ...fields, ...locale }));
     body.append("image", file);
-    const result = await this.ha.fetchWithAuth("/api/urdash/reference-generation", { method: "POST", body });
+    const result = await this.ha.fetchWithAuth("/api/urdash/reference-generation", {
+      method: "POST",
+      body,
+    });
     const data = await result.json();
     if (!result.ok) throw new Error(studioError(data, "無法開始參考圖生成。"));
     return data;
@@ -206,9 +303,14 @@ export class UrDashPanel extends HTMLElement {
     const title = refinement.baseRevisionId ? "正在修訂草稿" : "正在生成儀表板";
     const epoch = this.frame(title, { page: "generate" });
     this.focusHeading();
-    const work = studioProgress("準備生成", existingJob
-      ? "正在分析參考圖，並以核准的實體規劃儀表板。"
-      : "正在準備提示與核准的實體。");
+    const work = studioProgress(
+      "準備生成",
+      existingJob ? "正在分析參考圖，並以核准的實體規劃儀表板。" : "正在準備提示與核准的實體。",
+    );
+    const illustration = studioElement("img", "progress-art");
+    illustration.alt = "";
+    illustration.src = new URL("./scene-dusk.svg", import.meta.url).href;
+    work.panel.prepend(illustration);
     this.main.append(work.panel);
     let jobId = existingJob;
     const issue = async (message, failed) => {
@@ -220,17 +322,21 @@ export class UrDashPanel extends HTMLElement {
         failed ? "error" : "info",
       );
       if (failed && !existingJob)
-        this.notice.append(" ", this.button("重新生成", async () => {
-          const project = await this.ws("projects/get", { projectId: pid });
-          await this.generate(pid, project.version, refinement);
-        }));
+        this.notice.append(
+          " ",
+          this.button("重新生成", async () => {
+            const project = await this.ws("projects/get", { projectId: pid });
+            await this.generate(pid, project.version, refinement);
+          }),
+        );
     };
     try {
-      if (!jobId) ({ jobId } = await this.ws("generation/start", {
-        projectId: pid,
-        expectedVersion: version,
-        ...refinement,
-      }));
+      if (!jobId)
+        ({ jobId } = await this.ws("generation/start", {
+          projectId: pid,
+          expectedVersion: version,
+          ...refinement,
+        }));
     } catch (error) {
       await issue(studioError(error, "無法開始生成。"), true);
       return;
@@ -261,17 +367,13 @@ export class UrDashPanel extends HTMLElement {
         return;
       }
       if (job.status === "failed" || job.status === "canceled") {
-        await issue(studioError(job.diagnostic, job.status === "failed" ? "生成失敗。" : "已取消生成。"), job.status === "failed");
+        await issue(
+          studioError(job.diagnostic, job.status === "failed" ? "生成失敗。" : "已取消生成。"),
+          job.status === "failed",
+        );
         return;
       }
-      const message = job.status === "queued"
-        ? "正在等待生成服務。"
-        : existingJob ? "正在分析參考圖並為核准的實體排版。"
-          : "正在排版並檢查資料綁定，完成後會開啟預覽。";
-      if (!cancelling && work.description.textContent !== message) {
-        work.heading.textContent = job.status === "queued" ? "排隊中" : "正在建立預覽";
-        work.description.textContent = message;
-      }
+      if (!cancelling) work.update(job.status === "queued" ? "queued" : job.phase || "running");
       await new Promise((resolve) => setTimeout(resolve, 350));
     }
   }
@@ -287,26 +389,47 @@ export class UrDashPanel extends HTMLElement {
       if (epoch !== this.epoch) return;
       loading.panel.remove();
       this.status(studioError(error, "無法開啟專案。"), "error");
-      this.notice.append(" ", this.button("再試一次", () => this.edit(pid)));
+      this.notice.append(
+        " ",
+        this.button("再試一次", () => this.edit(pid)),
+      );
       return;
     }
     if (epoch !== this.epoch) return;
     this.pageHeading.querySelector("h1").textContent = p.title;
     this.focusHeading();
     const tools = studioElement("div", "studio-actions studio-project-actions");
-    tools.append(this.button("專案", () => this.home()));
+    this.pageHeading.querySelector("p").textContent =
+      p.draft && p.draft !== p.published
+        ? "草稿 · 尚未發布這次修改"
+        : p.published
+          ? "已發布"
+          : "等待第一次生成";
     if (p.draft) {
       const op = operationId();
-      tools.append(this.button("發布此修訂", async () => {
-        await this.ws("publication/publish", {
-          projectId: pid,
-          expectedVersion: p.version,
-          revisionId: p.draft,
-          operationId: op,
-        });
-        await this.edit(pid);
-        this.status("已發布儀表板。", "success");
-      }, true));
+      tools.append(
+        this.button(
+          "發布此修訂",
+          async () => {
+            await this.ws("publication/publish", {
+              projectId: pid,
+              expectedVersion: p.version,
+              revisionId: p.draft,
+              operationId: op,
+            });
+            await this.edit(pid);
+            this.status("已發布儀表板。", "success");
+            const guide = this.main.querySelector(".lovelace-guide");
+            if (guide) {
+              guide.open = true;
+              this.notice.append(
+                this.button("加入 Lovelace", () => guide.querySelector("summary").focus()),
+              );
+            }
+          },
+          true,
+        ),
+      );
     }
     if (p.published) {
       tools.append(studioLink("開啟已發布的儀表板", "/urdash/" + pid));
@@ -328,8 +451,7 @@ export class UrDashPanel extends HTMLElement {
         preview.append(studioElement("p", "studio-warning", warning.message || warning));
     } else {
       const empty = studioElement("div", "studio-preview-empty");
-      empty.append(el("h3", "尚無草稿"),
-        el("p", "使用文字提示或參考圖生成草稿，發布前可以試用控制項。"));
+      empty.append(el("h3", "尚無草稿"), el("p", "使用文字提示或參考圖生成草稿，發布前可以試用控制項。"));
       if (p.brief?.trim()) empty.append(this.button("再次生成", () => this.generate(pid, p.version), true));
       preview.append(bar, empty);
     }
@@ -346,32 +468,52 @@ export class UrDashPanel extends HTMLElement {
     layout.append(preview, inspector);
     loading.panel.replaceWith(layout);
     const sharing = studioElement("details", "studio-tool");
-    sharing.append(el("summary", "分享給檢視者"));
+    sharing.append(
+      el("summary", "分享給檢視者"),
+      el("p", "只有已發布版本可供檢視。每人仍受自己的裝置權限限制。移除 ID 再儲存即可撤回分享。"),
+    );
     const users = field(sharing, "檢視者的 Home Assistant 使用者 ID（以逗號分隔）");
     users.value = (p.viewers ?? []).join(", ");
-    sharing.append(this.button("儲存檢視權限", async () => {
-      await this.ws("projects/share", {
-        projectId: pid, expectedVersion: p.version,
-        viewers: users.value.split(",").map((value) => value.trim()).filter(Boolean),
+    sharing.append(
+      this.button("儲存檢視權限", async () => {
+        await this.ws("projects/share", {
+          projectId: pid,
+          expectedVersion: p.version,
+          viewers: users.value
+            .split(",")
+            .map((value) => value.trim())
+            .filter(Boolean),
+        });
+        await this.edit(pid);
+        this.status("已更新檢視權限。", "success");
+      }),
+    );
+    const toolLoad = projectTools(this, p, inspector)
+      .then(() => {
+        if (epoch !== this.epoch) return;
+        inspector.append(sharing);
+        if (p.draft && p.brief?.trim())
+          inspector.append(this.button("再次生成", () => this.generate(pid, p.version)));
+      })
+      .catch((error) => {
+        if (epoch !== this.epoch) return;
+        inspector.append(
+          sharing,
+          studioElement("p", "studio-warning", studioError(error, "無法載入專案工具。")),
+          this.button("重新載入專案", () => this.edit(pid)),
+        );
+      })
+      .finally(() => inspectorLoading.remove());
+    const previewLoad =
+      p.draft &&
+      this.watch(pid, true, preview).catch((error) => {
+        if (epoch !== this.epoch) return;
+        preview.querySelector(".viewport")?.remove();
+        preview.append(
+          studioElement("p", "studio-warning", studioError(error, "無法載入預覽。")),
+          this.button("重新載入專案", () => this.edit(pid)),
+        );
       });
-      await this.edit(pid);
-      this.status("已更新檢視權限。", "success");
-    }));
-    const toolLoad = projectTools(this, p, inspector).then(() => {
-      if (epoch !== this.epoch) return;
-      inspector.append(sharing);
-      if (p.draft && p.brief?.trim()) inspector.append(this.button("再次生成", () => this.generate(pid, p.version)));
-    }).catch((error) => {
-      if (epoch !== this.epoch) return;
-      inspector.append(sharing, studioElement("p", "studio-warning", studioError(error, "無法載入專案工具。")),
-        this.button("重新載入專案", () => this.edit(pid)));
-    }).finally(() => inspectorLoading.remove());
-    const previewLoad = p.draft && this.watch(pid, true, preview).catch((error) => {
-      if (epoch !== this.epoch) return;
-      preview.querySelector(".viewport")?.remove();
-      preview.append(studioElement("p", "studio-warning", studioError(error, "無法載入預覽。")),
-        this.button("重新載入專案", () => this.edit(pid)));
-    });
     await Promise.all([previewLoad, toolLoad]);
   }
   async watch(pid, preview, container = this.main) {
@@ -399,7 +541,8 @@ export class UrDashPanel extends HTMLElement {
           host.style.width = width ? width + "px" : "";
           host.style.maxWidth = width ? "none" : "";
           viewport.scrollLeft = 0;
-          for (const choice of tools.children) choice.setAttribute("aria-pressed", String(choice === button));
+          for (const choice of tools.children)
+            choice.setAttribute("aria-pressed", String(choice === button));
         };
         tools.append(button);
       }
@@ -418,8 +561,7 @@ export class UrDashPanel extends HTMLElement {
           if (track) command.track = track;
           if (risk === "confirm") {
             const request = await this.ws("actions/prepare", command);
-            if (!globalThis.confirm(`要啟動「${request.device}」嗎？`))
-              return { status: "canceled" };
+            if (!globalThis.confirm(`要啟動「${request.device}」嗎？`)) return { status: "canceled" };
             command.confirmation = request.confirmation;
           }
           return await this.ws("actions/invoke", command);
@@ -428,9 +570,12 @@ export class UrDashPanel extends HTMLElement {
           throw e;
         }
       },
-      (message) => this.status(translated("zh-Hant", message)
-        .replace(/^Simulated · /, "模擬 · ")
-        .replace(" · Live use requires confirmation", " · 正式操作時須確認")),
+      (message) =>
+        this.status(
+          translated("zh-Hant", message)
+            .replace(/^Simulated · /, "模擬 · ")
+            .replace(" · Live use requires confirmation", " · 正式操作時須確認"),
+        ),
       preview,
       this.ha.locale?.language,
       (revisionId, bindingId) =>
@@ -446,10 +591,9 @@ export class UrDashPanel extends HTMLElement {
           revision: revisionId,
           preview: preview ? "1" : "0",
         });
-        const result = await this.ha.fetchWithAuth(
-          `/api/urdash/images/${pid}/${assetId}?${query}`,
-          { signal },
-        );
+        const result = await this.ha.fetchWithAuth(`/api/urdash/images/${pid}/${assetId}?${query}`, {
+          signal,
+        });
         if (!result.ok) throw new Error("無法取得圖片。");
         return result.blob();
       },
@@ -481,8 +625,7 @@ export class UrDashPanel extends HTMLElement {
       this.status("連線中斷，正在等待儀表板重新載入。");
     };
     connection.addEventListener("disconnected", offline);
-    this.removeDisconnectListener = () =>
-      connection.removeEventListener("disconnected", offline);
+    this.removeDisconnectListener = () => connection.removeEventListener("disconnected", offline);
     const unsub = await connection.subscribeMessage(
       (event) => {
         if (epoch !== this.epoch) return;
