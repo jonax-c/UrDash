@@ -18,12 +18,12 @@ try {
   globalThis.fetch = oldFetch;
 }
 const tick = () => new Promise((r) => setImmediate(r));
-async function workspace(t, { projects = [], catalog = {}, admin = false, api } = {}) {
+async function workspace(t, { projects = [], catalog = {}, admin = false, api, motion = () => ({ enabled: true }) } = {}) {
   const panel = document.createElement("urdash-panel");
   panel.hass = {
     user: { is_admin: admin },
     callApi: api,
-    callWS: async ({ type }) => {
+    callWS: async ({ type, enabled }) => {
       switch (type) {
         case "urdash/projects/list":
           return projects;
@@ -31,6 +31,9 @@ async function workspace(t, { projects = [], catalog = {}, admin = false, api } 
           return catalog;
         case "urdash/generation/provider":
           return { name: admin ? "openai" : "deterministic" };
+        case "urdash/settings/animations":
+          assert.ok(admin);
+          return motion(enabled);
         case "config_entries/get":
           assert.ok(admin);
           return [{ entry_id: "entry" }];
@@ -65,9 +68,42 @@ test("local examples preserve the composition through empty library and restrict
   assert.match(root.querySelector(".library-empty").textContent, /開始創作/);
   tab("settings");
   assert.equal(root.querySelector(".settings-form input"), null);
+  assert.equal(root.querySelector(".animation-setting"), null);
   tab("create");
   assert.equal(root.querySelector('[aria-current="page"]').dataset.space, "create");
   assert.equal(brief.value, "考慮早晨的採光");
+});
+test("global animation switch saves separately, handles a failed save and reloads persisted state", async (t) => {
+  let stored = true;
+  const calls = [];
+  const root = await workspace(t, {
+    admin: true,
+    api: async () => { throw Error("provider flow unavailable"); },
+    motion: (enabled) => {
+      calls.push(enabled);
+      if (enabled === true) throw Error("disconnected");
+      if (enabled !== undefined) stored = enabled;
+      return { enabled: stored };
+    },
+  });
+  const enter = async () => {
+    root.querySelector('[data-space="settings"]').click();
+    await tick();
+    return root.querySelector('.animation-setting [role="switch"]');
+  };
+  const toggle = await enter();
+  assert.equal(toggle.getAttribute("aria-label"), "動畫");
+  assert.equal(toggle.getAttribute("aria-checked"), "true");
+  await toggle.onclick();
+  assert.equal(toggle.getAttribute("aria-checked"), "false");
+  assert.equal(toggle.textContent, "停用");
+  assert.match(root.querySelector(".animation-status").textContent, /已儲存/);
+  root.querySelector('[data-space="create"]').click();
+  assert.equal((await enter()).getAttribute("aria-checked"), "false");
+  await toggle.onclick();
+  assert.match(root.querySelector(".animation-status").textContent, /無法確認/);
+  assert.equal(toggle.getAttribute("aria-checked"), "false");
+  assert.deepEqual(calls, [undefined, false, undefined, true]);
 });
 test("sorting surfaces shared publications with newer drafts without losing filters", async (t) => {
   const root = await workspace(t, {

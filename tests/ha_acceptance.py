@@ -254,6 +254,16 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         await viewer.request("urdash/dashboard/subscribe", preview=False, **project)
         hidden = await viewer.event("snapshot")
         assert hidden["values"] == {} and "Kitchen lamp" not in json.dumps(hidden)
+        assert draft["animations"] is hidden["animations"] is True
+        motion = "urdash/settings/animations"
+        await viewer.request(motion, enabled=False, error="forbidden")
+        assert await owner.request(motion) == {"enabled": True}
+        assert await owner.request(motion, enabled=False) == {"enabled": False}
+        for subscriber in (owner, viewer):
+            assert await subscriber.event("motion") == {
+                "kind": "motion",
+                "animations": False,
+            }
         await viewer.request(
             "urdash/dashboard/subscribe", preview=True, error="forbidden", **project
         )
@@ -277,6 +287,7 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         )
         visible = await viewer.event("snapshot")
         assert len(visible["values"]) == 4
+        assert visible["animations"] is False
         m4 = await prepare_m4(
             owner, viewer, user, viewer_token, session, url, headers, scope, wait_job
         )
@@ -297,16 +308,22 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
             "published"
         ] == rid
         await viewer.request("urdash/dashboard/subscribe", preview=False, **project)
+        assert await owner.request(motion) == {"enabled": False}
+        restored = await viewer.event("snapshot")
+        assert restored["animations"] is False and restored["revisionId"] == rid
         # HA starts the sidebar before all template platforms finish restoring.
         async with asyncio.timeout(30):
+            recovered = restored
             while True:
-                recovered = await viewer.event(None)
                 assert recovered["revisionId"] == rid
                 if (
                     recovered["values"].get(slider["bindingId"], {}).get("status")
                     == "ready"
                 ):
                     break
+                recovered = await viewer.event(None)
+        assert await owner.request(motion, enabled=True) == {"enabled": True}
+        assert (await viewer.event("motion"))["animations"] is True
         await viewer.request(
             "urdash/actions/invoke", actionId=power, input=True, **action
         )

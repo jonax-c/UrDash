@@ -873,6 +873,43 @@ main[data-studio] {
   font-size: 30px;
   font-weight: 740;
 }
+[data-studio] .animation-setting {
+  display: grid;
+  gap: 12px;
+}
+.animation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+[data-studio] .animation-row button[role="switch"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: var(--shell);
+}
+.animation-row button::after {
+  content: "";
+  width: 42px;
+  height: 24px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 12px center, white 8px, transparent 9px), var(--sub);
+}
+[data-studio] .animation-row button[aria-checked="true"] {
+  color: var(--indigo);
+  background: var(--tint);
+}
+.animation-row button[aria-checked="true"]::after {
+  background: radial-gradient(circle at 30px center, white 8px, transparent 9px), var(--indigo);
+}
+[data-studio] .animation-status {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
 .settings-form .studio-actions {
   justify-content: end;
 }

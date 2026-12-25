@@ -434,8 +434,8 @@ existing illustrations, geometry, print treatments and motion contract.
 
 Artwork is inert, decorative and confined to the existing lead or feature.
 It creates neither layout height nor an additional column and cannot cover
-controls. The soundwave can move subtly and shares the dashboard pause
-control. Pause survives view changes, and reduced-motion disables the
+controls. The soundwave can move subtly and shares the global animation
+setting. The setting survives view changes and restarts, and reduced-motion disables the
 animation. No other new recipe animates by default. Short readings keep
 intrinsic height alongside taller controls unless equal height was explicitly
 requested. Compare the 15 published documents pairwise on the four visual
@@ -729,7 +729,7 @@ decorative art uses bundled weather glyphs and local CSS, with a bounded moving
 layer behind the static art. Rain is active for rainy, pouring or
 lightning-rainy, the halo for sunny, and snow for snowy or snowy-rainy. Stop
 the moving layer when the current condition is unavailable or mismatched.
-Respect system reduced motion and the dashboard pause control, pause when off
+Respect system reduced motion and the global animation setting, pause when off
 screen or the page is hidden, and clean up on replacement. Refresh of another
 reading leaves the moving layer intact. A deliberately static treatment has no
 moving descendants.
@@ -741,7 +741,7 @@ clouds, denser clouds in overcast conditions, subdued storm glow, or coastal
 reflections, swells and raindrop rings. Use `precipitation` for rain-only motion
 that must stop when dry. No rapid flashes. Unknown and unavailable states are
 static. Preserve legacy single-effect cards and explicit static requests.
-Test live transitions on the same mounted view, manual pause and system motion
+Test live transitions on the same mounted view, global disable and system motion
 changes, with both daily and hourly forecasts and no changes to device scope.
 
 New weather views also carry a bounded `layout` selected independently of the
@@ -815,10 +815,17 @@ every 1.2 seconds.
   playback position. A weather variant change disposes of the previous tracks and starts
   the new variant at its first frame. Unmounting the icon releases its animation resources.
 - **Accessible static pose.** The underlying artwork must communicate the condition on its
-  own. When the device requests reduced motion or the viewer selects **Pause animations**
-  on the dashboard, display that artwork immediately, including for subsequent weather
+  own. When the device requests reduced motion or the administrator disables
+  **UrDash → 設定 → 動畫**, display that artwork immediately, including for subsequent weather
   changes. Resume motion only when both settings permit it. The accessible name follows
   the weather condition and stays stable throughout each animation cycle.
+
+- **Global animation preference (beta.9).** Default on. Only HA administrators
+  can change the setting. Persist independently of provider options and revisions.
+  Include it in every preview and published snapshot, and notify mounted views
+  (including Lovelace) on change without remounting controls or republishing.
+  Display surfaces never show a pause button. Turning animations off preserves
+  the static artwork, live readings, media controls and normal navigation.
 
 ### Example document
 
@@ -1158,7 +1165,7 @@ and known gaps with each release.
 | Recovery | Restart restores published content and viewers. A timed-out or canceled generation leaves existing revisions available even if a provider response arrives late. |
 | Responsive behavior | At representative phone, tablet, and desktop widths, controls are usable by touch and keyboard. Updating a live value during a slider drag preserves the interaction. |
 | Generated weather icons | Generate two visually distinct icon sets for the same weather entity. Verify current and forecast variant selection, day and night behavior, missing and denied data fallbacks, accessible names, and rejection of invalid or over-budget artwork. A style-only edit preserves the weather binding. |
-| Animated weather icons (beta) | Preview and publish falling rain beneath a stationary cloud. Change a temperature reading mid-loop and verify continuity. Switch the weather fixture to snow and verify rain stops and snow starts. Exercise hidden-view pause/resume, the dashboard pause control, and a live reduced-motion preference change. Verify a readable static snow icon, cleanup on unmount, and validation errors for a missing layer or excess tracks. |
+| Animated weather icons (beta) | Preview and publish falling rain beneath a stationary cloud. Change a temperature reading mid-loop and verify continuity. Switch the weather fixture to snow and verify rain stops and snow starts. Exercise hidden-view pause/resume, the global animation setting, and a live reduced-motion preference change. Verify a readable static snow icon, cleanup on unmount, and validation errors for a missing layer or excess tracks. |
 
 ## 14. Decisions for review
 

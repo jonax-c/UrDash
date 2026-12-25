@@ -352,13 +352,12 @@ test("published visual language is distinct, bounded, decorative and independent
         const pauseButton = [...host.querySelectorAll("button")].find(button => button.textContent==="Pause animations");
         if (direction.motion) {
           assert.ok(host.hasAttribute("data-scene-motion"));
-          assert.ok(pauseButton);
-          pauseButton.click();
-          assert.equal(pauseButton.getAttribute("aria-pressed"),"true");
+          assert.equal(pauseButton,undefined);
+          board.event({kind:"motion",animations:false});
           assert.equal(host.hasAttribute("data-scene-motion"),false);
           board.showView("main");
           assert.equal(host.hasAttribute("data-scene-motion"),false);
-          [...host.querySelectorAll("button")].find(button => button.textContent==="Pause animations").click();
+          board.event({kind:"motion",animations:true});
           assert.ok(host.hasAttribute("data-scene-motion"));
         } else {
           assert.equal(pauseButton,undefined);
@@ -427,10 +426,12 @@ test("open page renders authored artwork across bands, live readings and a pausa
       assert.equal(sheet.querySelectorAll(".edition-band").length,2);
       assert.equal(sheet.querySelector(".edition-band:last-child .edition-cell"),cards.get("sound"));
     }
-    const pause = host.querySelector("nav button");
-    pause.click();
+    assert.equal(host.querySelector("nav button"),null);
+    const mounted = host.querySelector(".edition");
+    board.event({kind:"motion",animations:false});
     assert.equal(host.hasAttribute("data-scene-motion"),false);
-    pause.click();
+    board.event({kind:"motion",animations:true});
+    assert.equal(host.querySelector(".edition"),mounted);
     assert.ok(host.hasAttribute("data-scene-motion"));
     for (const width of [1280,390]) {
       board.resize(width);

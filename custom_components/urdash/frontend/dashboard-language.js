@@ -26,7 +26,7 @@ const ZH = {
   "Scale unavailable": "無法取得滿刻度", "Above scale": "超過量程",
   "No matches": "沒有符合的項目", "No upcoming event": "沒有即將開始的事件",
   "No matching event": "沒有符合的事件", "Live weather": "即時天氣",
-  "Pause animations": "暫停動畫", "Values and times": "時間與讀值",
+  "Values and times": "時間與讀值",
   "Time interval": "時段", "Value": "讀值", "Usage unavailable": "無法取得用量",
   "Partial through": "目前資料截至", "No published tariff today": "今日尚無公布電價",
   "Published elapsed tariff": "已過時段的公布電價",

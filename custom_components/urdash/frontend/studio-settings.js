@@ -22,6 +22,48 @@ export function probeMessage(message = "") {
   return ["error", problem?.[1] ?? "無法連上生成服務。請確認網址與網路狀態。"];
 }
 
+function animationSetting(panel) {
+  const box = ui("div", "studio-surface animation-setting");
+  const row = ui("div", "animation-row");
+  const toggle = el("button");
+  toggle.type = "button";
+  toggle.setAttribute("role", "switch");
+  toggle.setAttribute("aria-label", "動畫");
+  toggle.setAttribute("aria-describedby", "animation-help");
+  const help = el("p", "套用到所有人的預覽、已發布儀表板與 Lovelace 卡片。裝置開啟「減少動態」時，仍會顯示靜態畫面。");
+  help.id = "animation-help";
+  const status = ui("small", "animation-status");
+  status.setAttribute("role", "status");
+  row.append(el("h2", "動畫"), toggle);
+  box.append(row, help, status);
+  let request = 0;
+  async function sync(enabled) {
+    const token = ++request;
+    const saving = enabled !== undefined;
+    toggle.setAttribute("aria-disabled", "true");
+    status.textContent = saving ? "正在儲存…" : "正在讀取…";
+    if (!saving) toggle.hidden = true;
+    try {
+      const result = await panel.ws("settings/animations", saving ? { enabled } : {});
+      if (request !== token) return;
+      toggle.setAttribute("aria-checked", String(result.enabled));
+      toggle.textContent = result.enabled ? "啟用" : "停用";
+      toggle.hidden = false;
+      status.textContent = saving ? "已儲存，所有儀表板已套用。" : "切換後自動儲存。";
+    } catch {
+      if (request !== token) return;
+      status.textContent = saving ? "無法確認是否已儲存。" : "無法讀取動畫設定。";
+      status.append(panel.button("重新讀取", () => sync()));
+    } finally {
+      if (request === token) toggle.removeAttribute("aria-disabled");
+    }
+  }
+  toggle.onclick = () => {
+    if (!toggle.hasAttribute("aria-disabled")) return sync(toggle.getAttribute("aria-checked") !== "true");
+  };
+  return { box, load: () => sync() };
+}
+
 export function settingsView(panel, current, changed) {
   const section = ui("div", "settings-grid");
   const guide = ui("div", "settings-guide");
@@ -40,6 +82,10 @@ export function settingsView(panel, current, changed) {
     );
     return { section };
   }
+  const motion = animationSetting(panel);
+  const preferences = ui("div", "settings-fields");
+  guide.replaceWith(preferences);
+  preferences.append(motion.box, guide);
   guide.append(studioLink("整合設定", "/config/integrations/dashboard"));
   const base = "config/config_entries/options/flow";
   const api = (path, data) => panel.ha.callApi("POST", path, data);
@@ -57,6 +103,7 @@ export function settingsView(panel, current, changed) {
   const open = async () => {
     if (opened) return;
     opened = true;
+    void motion.load();
     const token = ++session;
     card.replaceChildren(ui("p", "studio-caption", "正在讀取服務設定…"));
     try {

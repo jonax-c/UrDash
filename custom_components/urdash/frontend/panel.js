@@ -267,7 +267,7 @@ export class UrDashPanel extends HTMLElement {
           ? "共 " + projects.length + " 個專案，包含分享給你的儀表板。"
           : "儲存草稿，隨時回來繼續設計。",
       ],
-      settings: [settings.section, "生成設定", "管理這個家使用的生成服務。"],
+      settings: [settings.section, "設定", "管理所有儀表板的動畫與生成服務。"],
     };
     loading.panel.replaceWith(form, library, settings.section);
     this.switchSpace = (page, move = true) => {

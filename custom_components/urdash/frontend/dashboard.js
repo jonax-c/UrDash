@@ -72,7 +72,7 @@ export class Dashboard {
     this.width = 0;
     this.layouts = [];
     this.icons = [];
-    this.motionPaused = false;
+    this.animations = true;
     this.charts = [];
     this.selectedTabs = new Map();
     this.panelClosers = new Map();
@@ -123,7 +123,14 @@ export class Dashboard {
     this.selectedTabs.clear();
   }
   event(event) {
+    if (event.kind === "motion") {
+      this.animations = event.animations !== false;
+      this.host.toggleAttribute("data-scene-motion", this.sceneAnimated && this.animations);
+      this.icons.forEach((icon) => icon.motionChanged());
+      return;
+    }
     if (event.kind === "snapshot") {
+      this.animations = event.animations !== false;
       const doc = event.document;
       if (doc.schemaVersion !== this.contract.version) {
         this.clear();
@@ -188,7 +195,8 @@ export class Dashboard {
       if (art?.[name]) this.host.setAttribute(attribute, art[name]);
       else this.host.removeAttribute(attribute);
     }
-    this.host.toggleAttribute("data-scene-motion", art?.motion === true && !this.motionPaused);
+    this.sceneAnimated = art?.motion === true;
+    this.host.toggleAttribute("data-scene-motion", this.sceneAnimated && this.animations);
   }
   draw() {
     this.disposeIcons();
@@ -225,23 +233,6 @@ export class Dashboard {
     this.host.toggleAttribute("data-weather-view", Boolean(active.weather));
     if (active.composition?.layout && !active.weather) this.host.dataset.dashboardLayout = active.composition.layout;
     else this.host.removeAttribute("data-dashboard-layout");
-    if (
-      animated ||
-      (active.weather && active.weather.effect !== "none") ||
-      Object.values(this.doc.assets || {}).some(
-        (asset) => asset.animations?.length,
-      )
-    ) {
-      const motion = el("button", this.text("Pause animations"));
-      motion.setAttribute("aria-pressed", String(this.motionPaused));
-      motion.onclick = () => {
-        this.motionPaused = !this.motionPaused;
-        motion.setAttribute("aria-pressed", String(this.motionPaused));
-        this.host.toggleAttribute("data-scene-motion", animated && !this.motionPaused);
-        this.icons.forEach((icon) => icon.motionChanged());
-      };
-      nav.append(motion);
-    }
     const shell = el("div");
     shell.className = "dashboard-shell";
     if (active.weather) {
@@ -254,7 +245,7 @@ export class Dashboard {
           ? this.measurementCard(node, layout, active.weather.details) : this.node(node),
         icons: this.contract.bundledIcons ?? {},
         locale: this.locale,
-        allowsMotion: () => !this.motionPaused,
+        allowsMotion: () => this.animations,
         layered: this.doc.theme.presentation?.finish === "layered",
       });
       this.icons.push(painter);
@@ -698,7 +689,7 @@ export class Dashboard {
           host.dataset.iconCategory = "weather";
           host.setAttribute("aria-hidden", "true");
           const icon = mountIcon(host, {...node, decorative: true}, this.doc.assets ?? {},
-            () => !this.motionPaused, {locale: this.locale, icons: this.contract.bundledIcons});
+            () => this.animations, {locale: this.locale, icons: this.contract.bundledIcons});
           this.icons.push(icon);
           const update = () => {
             const reading = this.values[node.bindingId];
@@ -718,7 +709,7 @@ export class Dashboard {
         host,
         node,
         this.doc.assets || {},
-        () => !this.motionPaused,
+        () => this.animations,
         {locale: this.locale, icons: this.doc.theme.presentation && this.contract.bundledIcons},
       );
       this.icons.push(icon);

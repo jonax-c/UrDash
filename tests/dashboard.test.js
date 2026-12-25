@@ -1234,10 +1234,11 @@ test("weather tracks retain their node on unrelated updates, switch variants, an
   tick();
   assert.equal(art.getAttribute("aria-label"), "Snowy");
   assert.equal(art.querySelector("[attributeName]").getAttribute("to"), "0 3");
-  const pause = button(host, "Pause animations");
-  pause.click();
+  assert.doesNotMatch(host.textContent, /Pause animations|暫停動畫/);
+  dashboard.event({kind: "motion", animations: false});
   assert.equal(art.querySelector("[attributeName]"), null);
-  pause.click();
+  assert.equal(art.getAttribute("aria-label"), "Snowy");
+  dashboard.event({kind: "motion", animations: true});
   tick();
   assert.ok(art.querySelector("[attributeName]"));
   preference.matches = true;

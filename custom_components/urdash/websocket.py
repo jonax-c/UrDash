@@ -43,6 +43,7 @@ COMMANDS = {
         vol.Optional("limit"): vol.All(int, vol.Range(min=1, max=128)),
     },
     "generation/provider": {},
+    "settings/animations": {vol.Optional("enabled"): bool},
     "projects/list": {},
     "projects/get": PID,
     "projects/create": PROJECT_FIELDS,
@@ -116,10 +117,26 @@ def metadata(p, actor):
 class StateWatches:
     """Share live changes across dashboards with the same entitled entity set."""
 
-    def __init__(self, hass):
+    def __init__(self, hass, entry=None):
         self.hass = hass
+        self.entry = entry
+        self.motion_listeners = set()
         self.scopes = {}
         self.connections = {}
+
+    @property
+    def animations(self):
+        return self.entry.data.get("animations", True)
+
+    def set_animations(self, enabled):
+        if enabled == self.animations:
+            return
+        # Presentation belongs to the integration, independent of provider options.
+        self.hass.config_entries.async_update_entry(
+            self.entry, data={**self.entry.data, "animations": enabled}
+        )
+        for notify in tuple(self.motion_listeners):
+            notify()
 
     def reserve(self, conn):
         count = self.connections.get(conn, 0)
@@ -175,11 +192,19 @@ def subscribe(hass, conn, msg, projects, watches):
     closed = False
 
     @callback
+    def motion_changed():
+        conn.send_event(mid, {"kind": "motion", "animations": watches.animations})
+
+    def send_snapshot(data):
+        conn.send_event(mid, {**data, "animations": watches.animations})
+
+    @callback
     def stop():
         nonlocal closed
         if closed:
             return
         closed = True
+        watches.motion_listeners.discard(motion_changed)
         watches.release(conn)
         if stop_states:
             stop_states()
@@ -206,7 +231,7 @@ def subscribe(hass, conn, msg, projects, watches):
             or current["revisionId"] != snapshot["revisionId"]
             or current.get("controls") != snapshot.get("controls")
         ):
-            conn.send_event(mid, current)
+            send_snapshot(current)
         else:
             changed = {
                 k: v
@@ -238,6 +263,7 @@ def subscribe(hass, conn, msg, projects, watches):
             refresh()
 
     projects.listeners.add(project_changed)
+    watches.motion_listeners.add(motion_changed)
     stop_states = watches.watch(entities, refresh)
     callbacks.extend(
         hass.bus.async_listen(event, refresh)
@@ -246,7 +272,7 @@ def subscribe(hass, conn, msg, projects, watches):
     callbacks.append(async_track_time_interval(hass, refresh, timedelta(seconds=5)))
     conn.subscriptions[mid] = stop
     conn.send_result(mid)
-    conn.send_event(mid, snapshot)
+    send_snapshot(snapshot)
 
 
 def register(hass):
@@ -303,6 +329,13 @@ async def dispatch(hass, conn, msg):
                 "cursor": keys[limit - 1] if len(keys) > limit else None,
             }
         return matching
+    if name == "settings/animations":
+        watches = runtime["watches"]
+        if "enabled" in msg:
+            if not user.is_admin:
+                raise Problem("forbidden")
+            watches.set_animations(msg["enabled"])
+        return {"enabled": watches.animations}
     if name == "generation/provider":
         return {"name": "openai" if jobs.provider else "deterministic"}
     if name == "projects/create":

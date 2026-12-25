@@ -75,7 +75,7 @@ async def async_setup_entry(hass, entry):
         "projects": projects,
         "jobs": jobs,
         "image_uploads": asyncio.Semaphore(2),
-        "watches": StateWatches(hass),
+        "watches": StateWatches(hass, entry),
         "confirmations": Confirmations(),
     }
     await panel_custom.async_register_panel(
