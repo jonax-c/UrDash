@@ -8400,3 +8400,70 @@ summary.wide-volume-summary::-webkit-details-marker {
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   [data-weather-motion] .weather-atmosphere > span { animation: none !important; display: none; }
 }
+
+/* HA owns the drawer. Keep the panel toolbar in flow on direct links too. */
+:host([data-ha-drawer]) {
+  --urdash-bar-height: max(56px, var(--header-height, 56px));
+  scroll-padding-block-start: var(--urdash-bar-height);
+}
+.urdash-app-bar[hidden] {
+  display: none;
+}
+.urdash-app-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  height: var(--urdash-bar-height);
+  padding-inline: 4px 16px;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+  border: 0;
+  background: var(--app-header-background-color, var(--primary-color, #303fc5));
+  color: var(--app-header-text-color, #fff);
+  box-shadow: var(--app-header-box-shadow, 0 1px 3px #1518271f);
+}
+.urdash-app-bar button,
+.urdash-app-bar .urdash-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 12px;
+}
+.urdash-app-bar .urdash-title {
+  font: 750 20px/1.2 system-ui, sans-serif;
+  letter-spacing: -0.04em;
+  gap: 9px;
+}
+.urdash-title img {
+  width: 28px;
+  height: 28px;
+}
+.urdash-menu {
+  width: 48px;
+}
+.urdash-menu span {
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 -5px currentColor, 0 5px currentColor;
+}
+.urdash-app-bar button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.urdash-app-bar button:is(:hover, :active) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+@media (forced-colors: active) {
+  .urdash-menu span {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+}

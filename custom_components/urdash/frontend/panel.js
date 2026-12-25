@@ -31,8 +31,53 @@ export class UrDashPanel extends HTMLElement {
   set hass(value) {
     const changed = this.ha?.connection !== value.connection;
     this.ha = value;
+    this.syncDrawer();
     if (this.isConnected && changed) this.navigate();
     else this.dashboard?.setViewerName(value.user?.name);
+  }
+  // panel_custom supplies narrow, including changes on rotation. Lovelace
+  // embeds use their own frame and never own the HA navigation button.
+  set narrow(value) {
+    this._narrow = Boolean(value);
+    this.syncDrawer();
+  }
+  get narrow() {
+    return this._narrow ?? false;
+  }
+  syncDrawer() {
+    if (!this.appBar) return;
+    const show = !this.ha?.kioskMode && (this.narrow || this.ha?.dockedSidebar === "always_hidden");
+    this.appBar.hidden = !show;
+    this.toggleAttribute("data-ha-drawer", show);
+  }
+  navigationBar(page) {
+    const bar = el("header");
+    bar.className = "urdash-app-bar";
+    const menu = el("button");
+    menu.type = "button";
+    menu.className = "urdash-menu";
+    menu.setAttribute("aria-label", "開啟 Home Assistant 選單");
+    menu.append(el("span"));
+    // Same event as ha-menu-button, including on direct loads where HA
+    // has not loaded the lazy menu-button component yet.
+    menu.onclick = () => menu.dispatchEvent(new CustomEvent("hass-toggle-menu", {
+      bubbles: true, composed: true, detail: {},
+    }));
+    const title = el(page && page !== "generate" ? "button" : "span", "UrDash");
+    title.className = "urdash-title";
+    if (title.tagName === "BUTTON") {
+      title.type = "button";
+      title.setAttribute("aria-label", "UrDash 創作首頁");
+      title.onclick = () => this.switchSpace ? this.switchSpace("create") : this.home();
+    }
+    const mark = el("img");
+    mark.alt = "";
+    mark.src = new URL("./mark.svg", import.meta.url);
+    title.prepend(mark);
+    bar.append(menu, title);
+    this.appBar = bar;
+    this.syncDrawer();
+    return bar;
   }
   set route(value) {
     if (this.routeInfo?.path === value?.path) return;
@@ -102,6 +147,7 @@ export class UrDashPanel extends HTMLElement {
     this.notice = el("div");
     this.notice.setAttribute("role", "status");
     this.toggleAttribute("data-urdash-studio", Boolean(page));
+    const appBar = this.navigationBar(page);
     if (page) {
       const style = el("link");
       style.rel = "stylesheet";
@@ -113,12 +159,12 @@ export class UrDashPanel extends HTMLElement {
       if (page === "generate")
         header.querySelectorAll("button").forEach((button) => (button.disabled = true));
       this.main.append(header, this.pageHeading, this.notice);
-      this.shadowRoot.replaceChildren(css, style, this.main);
+      this.shadowRoot.replaceChildren(css, style, appBar, this.main);
     } else {
       const header = el("header");
       header.append(el("h1", title));
       this.main.append(header, this.notice);
-      this.shadowRoot.replaceChildren(css, this.main);
+      this.shadowRoot.replaceChildren(css, appBar, this.main);
     }
     return this.epoch;
   }

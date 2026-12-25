@@ -1049,3 +1049,21 @@ main[data-studio] {
     appearance: auto;
   }
 }
+
+/* The HA toolbar already contains the brand and home action. */
+:host([data-ha-drawer]) [data-studio] .studio-bar {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 52px;
+}
+:host([data-ha-drawer]) [data-studio] :is(.studio-brand, .beta-tag) {
+  display: none;
+}
+:host([data-ha-drawer]) [data-studio] .studio-nav {
+  justify-self: stretch;
+  justify-content: center;
+}
+:host([data-ha-drawer]) [data-studio] .studio-nav button {
+  flex: 1 1 0;
+  max-width: 10rem;
+  min-height: 52px;
+}

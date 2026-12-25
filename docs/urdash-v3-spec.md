@@ -63,6 +63,12 @@ The job status may include a transient phase from the running coordinator
 (reference, plan, illustrate, layout, repair, compile). Omit skipped stages
 and display no synthetic percentage. See [brand guidelines](brand-guidelines.md).
 
+On narrow screens or when the sidebar is always hidden, the standalone
+panel provides a sticky UrDash title and an accessible Home Assistant menu
+button. Dispatch the composed, bubbling `hass-toggle-menu` event and leave
+drawer state and navigation to HA. Respect kiosk mode. Resizing must not
+reset the current form or subscription. Lovelace owns its own header.
+
 Example prompts fill the name when blank and the editable
 brief. They do not approve entities or start generation. Entity search keeps
 checked selections and displays the approval count. Generation shows the

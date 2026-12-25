@@ -8,7 +8,7 @@ const window = new Window({
   url: "https://fixture.invalid/urdash",
   settings: { disableCSSFileLoading: true, disableJavaScriptFileLoading: true },
 });
-for (const key of ["document", "location", "HTMLElement", "customElements", "ResizeObserver"])
+for (const key of ["document", "location", "HTMLElement", "CustomEvent", "customElements", "ResizeObserver"])
   globalThis[key] = window[key];
 const oldFetch = globalThis.fetch;
 globalThis.fetch = async (uri) => ({ json: async () => JSON.parse(await readFile(uri)) });
@@ -195,4 +195,43 @@ test("the approval picker finds and selects a weather entity by id", async (t) =
   assert.equal(host.querySelectorAll(".studio-entity").length,1);
   host.querySelector("input[type=checkbox]").click();
   assert.deepEqual([...chosen],["weather.openweathermap"]);
+});
+
+test("panel menu follows HA width, hidden sidebar and kiosk without remounting the workspace", async (t) => {
+  const root = await workspace(t);
+  const panel = root.host;
+  const bar = root.querySelector(".urdash-app-bar");
+  assert.ok(bar.hidden);
+  const prompt = root.querySelector("textarea");
+  prompt.value = "保留這段描述";
+  panel.narrow = true;
+  assert.equal(bar.hidden, false);
+  assert.equal(bar.querySelector(".urdash-title").textContent, "UrDash");
+  const button = bar.querySelector(".urdash-menu");
+  assert.equal(button.getAttribute("aria-label"), "開啟 Home Assistant 選單");
+  const events = [];
+  panel.addEventListener("hass-toggle-menu", (event) => events.push(event));
+  for (const tab of ["create", "projects", "settings"]) {
+    root.querySelector('[data-space="' + tab + '"]').click();
+    button.click();
+    assert.equal(root.querySelector("main").dataset.spaceView, tab);
+  }
+  assert.equal(events.length, 3);
+  assert.ok(events.every((event) => event.composed && event.bubbles));
+  bar.querySelector(".urdash-title").click();
+  assert.equal(root.querySelector("main").dataset.spaceView, "create");
+  panel.narrow = false;
+  assert.ok(bar.hidden);
+  panel.hass = { ...panel.ha, dockedSidebar: "always_hidden" };
+  assert.equal(bar.hidden, false);
+  panel.hass = { ...panel.ha, kioskMode: true };
+  assert.ok(bar.hidden);
+  assert.equal(root.querySelector("textarea"), prompt);
+  assert.equal(prompt.value, "保留這段描述");
+  panel.hass = { ...panel.ha, kioskMode: false };
+  panel.frame("正在生成儀表板", { page: "generate" });
+  const menu = root.querySelector(".urdash-menu");
+  assert.equal(menu.disabled, false);
+  menu.click();
+  assert.equal(events.length, 4);
 });

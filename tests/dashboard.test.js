@@ -281,7 +281,9 @@ test("Lovelace card subscribes only to the selected publication and clears revok
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(requests, [{ type: "urdash/dashboard/subscribe", projectId: project, preview: false }]);
   const root = element.shadowRoot;
-  assert.equal(root.querySelector("main, h1, ha-card"), null);
+  element.narrow = true;
+  assert.equal(root.querySelector("main, h1, ha-card, .urdash-app-bar"), null);
+  assert.equal(element.hasAttribute("data-ha-drawer"), false);
   assert.ok(root.querySelector(".viewport > .stage > .dashboard-shell"));
   assert.equal(root.querySelector(".card-status").textContent, "");
   assert.equal(root.textContent.includes("已發布的儀表板"), false);
@@ -329,7 +331,10 @@ test("Lovelace card subscribes only to the selected publication and clears revok
 
   const page = document.createElement("urdash-panel");
   page.hass = element.ha;
+  page.narrow = true;
   await page.openPublished(project);
+  assert.equal(page.shadowRoot.querySelector(".urdash-app-bar").hidden, false);
+  assert.ok(page.shadowRoot.querySelector(".urdash-menu"));
   assert.equal(page.shadowRoot.querySelector("main > header > h1").textContent, "已發布的儀表板");
   assert.equal(page.shadowRoot.querySelector(".card-status"), null);
   page.reset();
