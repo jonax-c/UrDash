@@ -48,6 +48,7 @@ from .reference_style import (
 )
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
+from .tuning import TUNING
 from .ui_details import FIELDS, PRESETS, detail_preset
 from .weather_cards import (
     LIVE_EFFECTS,
@@ -940,15 +941,23 @@ def apply_patch(base, proposal, request, catalog):
         )
         seen.add(key)
         target = targets[key]
+        require(
+            change.get("order") is None or change.get("cardOrder") is None,
+            "$.changes.cardOrder",
+            "Use only one ordering mechanism per group",
+        )
         allowed = set(target) & {
             "label",
             "text",
             "title",
             "bundledIcon",
             *ICON_DEFAULTS,
+            *TUNING,
         }
         if style_only:
-            allowed.clear()
+            allowed.intersection_update(
+                {"cardGap", "cardPadding", "surfaceTone", "accentTone"}
+            )
         if target.get("type") in ("grid", "stack"):
             allowed.update(
                 ("gap", "order", "columns" if target["type"] == "grid" else "direction")
@@ -961,12 +970,15 @@ def apply_patch(base, proposal, request, catalog):
                 f"$.changes.{field}",
                 "Property is unavailable for this refinement",
             )
-            if field == "columns":
+            if field in ("hideNote", "hideIcon") and value is False:
+                target.pop(field, None)
+            elif field == "columns":
                 target["columns"] = value["desktop"]
                 responsive = target.setdefault("responsive", {})
                 for profile, count in value.items():
                     responsive.setdefault(profile, {})["columns"] = count
             elif field == "order":
+                target.pop("cardOrder", None)
                 children = {child["id"]: child for child in target["children"]}
                 require(
                     len(value) == len(children) and set(value) == children.keys(),
@@ -1160,6 +1172,20 @@ async def generate(
             theme_patch = object_schema(
                 **{**theme_patch["properties"], "changes": array(change)}
             )
+        if any(set(TUNING) & item.keys() for item in excerpt.values()):
+            change = object_schema(
+                **theme_patch["properties"]["changes"]["items"]["properties"],
+                surfaceTone=nullable(TEXT),
+                accentTone=nullable(TEXT),
+                cardGap=nullable(NUMBER),
+                cardPadding=nullable(NUMBER),
+                hideNote=nullable({"type": "boolean"}),
+                hideIcon=nullable({"type": "boolean"}),
+                cardOrder=nullable(array(array(TEXT))),
+            )
+            theme_patch = object_schema(
+                **{**theme_patch["properties"], "changes": array(change)}
+            )
         doc, patch = await step(
             "urdash_refinement",
             "Set each changes[].id to the exact key from the targets object, including the node: or view: prefix. "
@@ -1167,6 +1193,9 @@ async def generate(
             "Change bundledIcon only when requested, on nodes already having one, using availableIcons. "
             "Only if requested, adjust an existing iconOffset (x,y integer pixels from -8 to 8) "
             "or an existing iconScale (85, 100 or 115 percent). Otherwise use null. "
+            "Only on targets already containing these settings, when requested: surfaceTone and accentTone are #RRGGBB, "
+            "cardGap and cardPadding are 8..32 pixels, hideNote/hideIcon false restores visibility. "
+            "For cardOrder permute IDs only within each existing inner list. Do not also set order. "
             "Only the whole dashboard can change theme. Use hex #RRGGBB and compact or comfortable density. "
             "For layouts use small, medium or large gap, vertical or horizontal stack direction, "
             "or a grid column count from 1 to 16 for each profile. Order may reorder only direct children. "

@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Window } from "happy-dom";
+import { EditSession } from "../custom_components/urdash/frontend/manual.js";
+import { contrast, displayed, ink, ordered, tuneElement, tuneGroup } from "../custom_components/urdash/frontend/tuning.js";
+import { tuningEditor } from "../custom_components/urdash/frontend/tuning-editor.js";
+
+globalThis.document = new Window().document;
+const doc = {theme:{}, views:[{
+  id:"living",title:"客廳",
+  root:{id:"row",type:"grid",children:[
+    {id:"lamp",type:"switch",label:"主燈",bundledIcon:"bulb",iconScale:85},
+    {id:"caption",type:"text",text:"晚安"},
+    {id:"wall",type:"switch",label:"壁燈"},
+  ]},
+}]};
+const row = "node.living.row.", lamp = "node.living.lamp.";
+const order = row+"cardOrder";
+const draft = {editable:[
+  order,row+"cardGap","node.living.caption.text","node.living.caption.hideNote",
+  ...["label","surfaceTone","accentTone","cardPadding","hideIcon"].map(k=>lamp+k),
+],orderGroups:{[order]:[["lamp","wall"]]}};
+
+function panel(session,key) {
+  const box=document.createElement("div");
+  const item=session.fields.get(key);
+  tuningEditor(box,session,key,item,item,()=>{},()=>{});
+  return box;
+}
+
+test("order changes real sibling order, restores notes, preserves device and symbol metadata",()=>{
+  const session=new EditSession(draft,doc);
+  const list=panel(session,order);
+  list.querySelector('[aria-label="上移壁燈"]').click();
+  const visible=()=>displayed(session.project(false).views[0].root);
+  assert.deepEqual(visible().map(c=>c.id),["wall","caption","lamp"]);
+  session.set("node.living.caption.hideNote",true);
+  session.set(lamp+"hideIcon",true);
+  assert.deepEqual(visible().map(c=>c.id),["wall","lamp"]);
+  assert.equal(visible()[1].iconScale,85);
+  assert.equal(visible()[1].bundledIcon,"bulb");
+  assert.deepEqual(session.project(true),doc);
+  session.move(true);
+  assert.equal(visible()[1].hideIcon,undefined);
+  session.move(false);
+  assert.equal(visible()[1].hideIcon,true);
+  session.set("node.living.caption.hideNote",null,false);
+  assert.equal(visible()[1].text,"晚安");
+  list.querySelector('[aria-label="下移壁燈"]').click();
+  assert.equal(session.changes.has(order),false);
+  assert.deepEqual(ordered(["lamp","fixed"],[["redacted","lamp"]],k=>k),["lamp","fixed"]);
+});
+
+test("color controls reject invalid text and warn on low contrast without applying global style",()=>{
+  const session=new EditSession(draft,doc);
+  const box=panel(session,lamp+"surfaceTone");
+  box.querySelector('.tune-swatches button').click();
+  const other=panel(session,lamp+"accentTone");
+  const field=other.querySelector('input[type="text"]');
+  field.value="red";
+  field.oninput();
+  assert.equal(session.get(lamp+"accentTone").value,null);
+  field.value="#25365f";
+  field.oninput();
+  assert.match(other.querySelector("small").textContent,/低於/);
+  assert.equal(session.get(lamp+"accentTone").value,"#25365F");
+  const [one,,two]=session.project(false).views[0].root.children;
+  const a=document.createElement("div"), b=document.createElement("div");
+  tuneElement(a,one);
+  tuneElement(b,two);
+  assert.equal(a.style.getPropertyValue("--local-ink"),"#ffffff");
+  assert.equal(a.style.getPropertyValue("--local-accent"),"#25365F");
+  assert.equal(b.getAttribute("style"),null);
+  assert.equal(contrast("#ffffff","#000000"),21);
+  for(const color of ["#777777","#FEFAB1","#111111"]) assert.ok(contrast(ink(color),color)>=4.5);
+});
+
+test("spacing is responsive in both directions and slider input is one undo step",()=>{
+  const session=new EditSession(draft,doc);
+  const box=panel(session,row+"cardGap");
+  const slider=box.querySelector('input[type="range"]');
+  for(const value of ["20","32"]) {
+    slider.value=value;
+    slider.oninput();
+  }
+  assert.equal(session.history.length,1);
+  const shell=document.createElement("div");
+  shell.innerHTML='<div class="edition"><div class="edition-cells"></div></div>';
+  for(const mobile of [false,true,false]) {
+    tuneGroup(shell,session.get(row+"cardGap").value,mobile);
+    assert.equal(shell.firstChild.dataset.gap,mobile?"12":"32");
+    assert.equal(shell.querySelector(".edition-cells").style.gap,mobile?"12px":"32px");
+  }
+  session.move(true);
+  assert.deepEqual(session.project(false),doc);
+});

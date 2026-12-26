@@ -1,3 +1,4 @@
+import { displayed } from "./tuning.js";
 import { renderPage } from "./page-design.js";
 import { arrangeDashboard } from "./dashboard-layouts.js";
 import { bundledTileIcon } from "./status-tiles.js";
@@ -197,7 +198,7 @@ export function renderComposition(view, render, translate, {read, bind, layered,
   const devices = new Map(controlGroups.flatMap(group => group.map(id => [id, group])));
   let focus;
   const liveLead = compact && reference.leadContent === "live";
-  for (const node of view.root.children) {
+  for (const node of displayed(view.root)) {
     if (playerIds.has(node.id) || (liveLead && leadWeatherIds.includes(node.id))) continue;
     if (rhythm && node.type === "icon" && !node.assetId && !node.variants?.length
       && valueBindings.has(node.bindingId)) continue;

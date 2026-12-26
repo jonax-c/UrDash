@@ -652,9 +652,34 @@ independent of viewport constraints. Show any reduction in the inspector.
 Do not accept CSS, absolute coordinates, remote images or geometry on live
 state icons. The published renderer shares the same constraints as preview.
 
+### Scoped appearance and sibling order (beta.14)
+
+On supported general layouts the owner can adjust individual presentation fields.
+Unspecified values use existing renderer behavior. Preserve all bindings, actions,
+authorization checks, and the unedited layout. Dedicated reference and weather
+boards retain their authored appearance.
+
+- Independent readings and controls accept local `surfaceTone` and `accentTone`
+  as six-digit hex colors with a leading #. Choose black or white foreground by
+  relative luminance, show the solid-color contrast ratio and warn when the two
+  overrides have less than 3∶1 contrast. Preserve live alarm and confirmation cues.
+- `cardPadding` on a card and `cardGap` on a supported grid or stack are integer
+  CSS pixels in [8,32]. On the phone profile render at most 14 and 12 respectively.
+  Preserve the requested values for larger profiles.
+- `hideIcon: true` suppresses a decorative bundled symbol without deleting its
+  geometry. `hideNote: true` omits a secondary static note with a content sibling.
+  Recovery uses the element list. Keep headings, controls, required labels,
+  warnings, source attributions and access errors visible. Hiding is cosmetic.
+- `cardOrder` holds one exact ID permutation per server-offered order group.
+  Reorder actual rendered siblings, including keyboard reading order, retaining
+  fixed slots, device groups and authored panel boundaries. Reject duplicate,
+  foreign or missing IDs. Buttons support touch, pointer, Enter and Space.
+  Protect each setting independently and recheck semantic identity on refinement.
+
 `urdash/revisions/edit` accepts a project ID, expected version, base revision ID,
 operation ID and 1–64 unique changes. Each change has a typed field key,
-a non-empty value and a boolean `protect`. Only keys offered by the backend for
+a typed value and a boolean `protect`. A null value with protection off resets
+a beta.14 override. Text must remain non-empty. Only keys offered by the backend for
 the current document and capabilities are valid. The server rechecks the owner,
 active job, base version, field list and full resulting document under the write lock.
 Replaying the same operation while its revision is retained returns its first receipt.

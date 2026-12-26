@@ -4,6 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 from json import dumps
 
+from . import tuning
 from .contract import ADJUSTABLE, ICON_DEFAULTS, Problem, iter_nodes, valid_geometry
 from .dashboard_composition import media_groups
 from .icon_catalog import DISPLAY_ICONS
@@ -11,7 +12,7 @@ from .icon_catalog import DISPLAY_ICONS
 LIMITS = {"title": 160, "label": 120, "text": 500, "bundledIcon": 96}
 
 
-def fields(doc, catalog, *, carry_icons=False):
+def fields(doc, catalog, *, carry_icons=False, groups_out=None):
     """Return mutable targets with semantic identities for this authorized document."""
     result = {}
     for view in doc["views"]:
@@ -79,6 +80,41 @@ def fields(doc, catalog, *, carry_icons=False):
                     if kind in ADJUSTABLE:
                         for prop in ICON_DEFAULTS:
                             result[key + prop] = (node, prop, identity)
+        for node, props, groups in tuning.targets(doc, view):
+            key = f"node.{vid}.{node['id']}."
+            members = [node]
+            if groups:
+                ids = {k for group in groups for k in group}
+                members = [child for child in node["children"] if child["id"] in ids]
+            signature = []
+            authorized = True
+            for member in sorted(members, key=lambda item: item["id"]):
+                binding = doc["bindings"].get(member.get("bindingId"))
+                action = doc["actions"].get(member.get("actionId"))
+                if (
+                    binding
+                    and binding.get("entityId")
+                    and binding["entityId"] not in catalog
+                ):
+                    authorized = False
+                if action:
+                    cap = catalog.get(action["entityId"], {})
+                    if (
+                        action["operation"] not in cap.get("operations", ())
+                        or cap.get("controls", {})
+                        .get(action["operation"], {})
+                        .get("risk")
+                        == "confirm"
+                    ):
+                        authorized = False
+                signature.append((member["id"], member["type"], binding, action))
+            if not authorized:
+                continue
+            for attr in props:
+                identity = (node["type"], signature, [sorted(row) for row in groups])
+                result[key + attr] = (node, attr, identity)
+                if attr == "cardOrder" and groups_out is not None:
+                    groups_out[key + attr] = groups
     return result
 
 
@@ -91,7 +127,8 @@ def apply_changes(base, changes, catalog):
     if not 1 <= len(changes) <= 64:
         raise Problem("invalid_input", "每次請修改 1 至 64 個欄位。")
     doc = deepcopy(base["document"])
-    available = fields(doc, catalog)
+    groups = {}
+    available = fields(doc, catalog, groups_out=groups)
     protected = set(base.get("protected", []))
     seen = set()
     for change in changes:
@@ -101,7 +138,13 @@ def apply_changes(base, changes, catalog):
         seen.add(key)
         node, attr, _ = available[key]
         value = change["value"]
-        if attr in ICON_DEFAULTS:
+        if attr in tuning.TUNING:
+            if value is None:
+                if change["protect"]:
+                    raise Problem("invalid_input", "還原預設值時請解除保護。")
+            elif not tuning.valid(attr, value, groups.get(key, ())):
+                raise Problem("invalid_input", "請檢查色碼、間距或排序範圍。")
+        elif attr in ICON_DEFAULTS:
             if not valid_geometry(attr, value):
                 raise Problem("invalid_input", "圖示位置或大小超出可用範圍。")
         elif (
@@ -143,7 +186,9 @@ def carry(base, generated, catalog, release):
             missing += 1
             continue
         target, attr, _ = after[key]
-        if attr in ICON_DEFAULTS and not target.get("bundledIcon"):
+        if (attr in ICON_DEFAULTS or attr == "hideIcon") and not target.get(
+            "bundledIcon"
+        ):
             missing += 1
             continue
         original = before[key][0][attr]

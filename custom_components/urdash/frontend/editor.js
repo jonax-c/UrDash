@@ -1,3 +1,4 @@
+import { isTuning, tuningLabels, tuneText } from "./tuning-editor.js";
 import { adjustmentText } from "./icon-adjuster.js";
 import { el } from "./dashboard.js";
 import { bundledTileIcon } from "./status-tiles.js";
@@ -497,17 +498,19 @@ export async function projectTools(panel, project, container) {
         const attr = key.split(".").at(-1);
         const view = draft.document.views.find(v => v.id === vid);
         const item = nodes.get(id) ?? view ?? draft.document;
-        const property = {bundledIcon:"圖示", iconOffset:"圖示位置", iconScale:"圖示大小"}[attr];
-        const caption = property ? (item.label ?? item.text) + " 的" + property : item[attr];
+        const property = {...tuningLabels,bundledIcon:"圖示", iconOffset:"圖示位置", iconScale:"圖示大小"}[attr];
+        const caption = property ? (item.label ?? item.text ?? view?.title ?? "群組") + " 的" + property : item[attr];
         const check = field(locks, "交給 AI 調整 · " + caption);
         check.type = "checkbox";
         check.parentElement.className = "toggle-line";
-        releases.push({key, check, vid, id});
+        releases.push({key, check, vid, id, attr});
       }
       function scope() {
         const [kind, selected] = target.value.split(":");
-        for (const {check, vid, id} of releases)
-          check.disabled = styleOnly.checked || !!selected && selected !== (kind === "view" ? vid : id);
+        for (const {check, vid, id, attr} of releases) {
+          const appearance = ["cardGap","cardPadding","surfaceTone","accentTone"].includes(attr);
+          check.disabled = (styleOnly.checked && !appearance) || (!!selected && selected !== (kind === "view" ? vid : id));
+        }
       }
       target.addEventListener("change", scope);
       styleOnly.addEventListener("change", scope);
@@ -560,11 +563,20 @@ export async function projectTools(panel, project, container) {
         );
         const changes = compareDocuments(previous.document, current.document);
         const manual = current.provenance === "manual" && current.parent === previous.id;
+        const names = new Map();
+        function collect(node) {
+          names.set(node.id,node.label ?? node.text ?? (node.children ? "卡片群組" : node.id));
+          node.children?.forEach(collect);
+          node.panels?.forEach(panel => collect(panel.root));
+        }
+        if (manual) current.document.views.forEach(view => collect(view.root));
         const protection = new Set([...(previous.protected ?? []), ...(current.protected ?? [])]);
         for (const key of protection) {
           const old = previous.protected?.includes(key) ?? false;
           const next = current.protected?.includes(key) ?? false;
-          if (next !== old) changes.push(["保護", key, old ? "保留" : "開放", next ? "保留" : "開放"]);
+          const [, , id, attr] = key.split(".");
+          const fieldName = names.has(id) && isTuning(attr) ? names.get(id)+" · "+tuningLabels[attr] : key;
+          if (next !== old) changes.push(["保護", fieldName, old ? "保留" : "開放", next ? "保留" : "開放"]);
         }
         report.replaceChildren(
           el("p", changes.length ? `共 ${changes.length} 項變更` : "儀表板內容沒有變更。"),
@@ -572,10 +584,11 @@ export async function projectTools(panel, project, container) {
         const list = el("ul");
         for (const [verb, target, before, after] of changes) {
           if (manual && verb === "變更" && before && after && typeof before === "object") {
-            const context = before.label ?? before.title ?? before.text ?? target;
-            for (const [prop, caption] of Object.entries({label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
+            const context = before.label ?? before.title ?? before.text ?? names.get(before.id) ?? target;
+            for (const [prop, caption] of Object.entries({...tuningLabels,label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
+              const describe = value => isTuning(prop)?tuneText(prop,value,names):adjustmentText(prop,value);
               if (JSON.stringify(before[prop]) !== JSON.stringify(after[prop]))
-                list.append(el("li", context + " · " + caption + "　" + adjustmentText(prop, before[prop]) + " → " + adjustmentText(prop, after[prop])));
+                list.append(el("li", context + " · " + caption + "　" + describe(before[prop]) + " → " + describe(after[prop])));
             }
             continue;
           }

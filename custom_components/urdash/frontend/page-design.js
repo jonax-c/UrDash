@@ -1,3 +1,4 @@
+import { ordered } from "./tuning.js";
 /** Draw a validated numeric display list. Only local geometry and paint enter the DOM. */
 const faces = {
   sans: '"Helvetica Neue", "PingFang TC", system-ui, sans-serif',
@@ -313,7 +314,7 @@ export function renderPage(view, cards) {
   for (const [index, row] of page.rows.entries()) {
     const band = element("div","edition-band");
     for (const [ordinal,panel] of row.panels.entries()) {
-      const units = panel.members.map(key => cards.get(key)).filter(Boolean);
+      const units = ordered(panel.members, view.root?.cardOrder, key => key).map(key => cards.get(key)).filter(Boolean);
       if (!units.length) continue;
       const frame = panelFrame(panel,page,units,minimums?.[index]?.[ordinal]);
       if (page.numbering) {

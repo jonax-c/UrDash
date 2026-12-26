@@ -1165,3 +1165,20 @@ main[data-studio] {
 [data-studio] .adjust-directions button {font-size:21px;}
 [data-studio] .adjust-locks label.toggle-line {flex:1; padding:8px; min-height:44px;}
 [data-editing]:has(.manual-grip) .stage svg[data-manual-selected] {outline:none;box-shadow:none;}
+
+.tune-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(94px,1fr)); gap:6px; }
+[data-studio] .tune-tabs button {padding:7px 4px; font-size:14px;}
+.tune-box {display:grid;gap:10px;padding:12px;background:var(--tint);border-radius:16px;min-width:0;}
+.tune-heading,.tune-custom,.tune-row {display:flex; align-items:center;gap:6px;justify-content:space-between;}
+[data-studio] .tune-box button {min-width:44px;padding:8px;}
+[data-studio] .tune-custom input[type=color] {width:52px; flex:none; padding:4px;cursor:pointer;}
+[data-studio] .tune-custom input[type=text] {width:100%;font:600 15px ui-monospace,monospace;letter-spacing:.05em;}
+[data-studio] .tune-box input[type=range] {padding:0; width:100%; accent-color:var(--cta);}
+.tune-swatches {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+[data-studio] .tune-swatches button::before {content:"";width:100%;height:26px;background:var(--swatch);border-radius:6px;box-shadow:inset 0 0 0 1px #101a3420;}
+.tune-sort > div + div {border-top:1px solid var(--line);margin-top:8px;padding-top:8px;}
+.tune-row {padding:4px 0;}
+.tune-row span {flex:1;overflow-wrap:anywhere;font-size:14px;}
+.tune-box output {font-weight:700;font-variant-numeric:tabular-nums;color:var(--indigo);}
+
+[data-studio] .tune-tabs button[aria-pressed="true"] {background:var(--indigo); color:white; font-weight:700;}

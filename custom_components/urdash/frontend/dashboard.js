@@ -1,3 +1,4 @@
+import { displayed, tuneElement, tuneGroup } from "./tuning.js";
 import { observeIcon } from "./icon-position.js";
 import { playbackControl } from "./playback.js";
 import { sizePage, measurePage } from "./page-design.js";
@@ -215,6 +216,7 @@ export class Dashboard {
     }
     const active = this.doc.views.find((v) => v.id === this.view);
     this.composed = Boolean(active.composition);
+    this.composedGap = this.composed && active.root.cardGap;
     const presentation = this.doc.theme.presentation;
     this.contentFit = this.composed && !active.weather && !presentation?.reference
       && presentation?.defaults === "content-fit";
@@ -349,6 +351,7 @@ export class Dashboard {
     const device = profile(width, this.contract.breakpoints);
     this.host.dataset.profile = device;
     sizeReferenceBands(this.host, this.doc?.theme.presentation?.reference, device);
+    tuneGroup(this.shell,this.composedGap,device === "phone");
     if (this.host.hasAttribute("data-edition")) sizePage(this.shell?.querySelector(".edition"),width);
     if (this.shell)
       this.shell.dataset.navigation =
@@ -359,9 +362,10 @@ export class Dashboard {
   node(node, parentAppearance) {
     const element = this.createNode(node, parentAppearance);
     styleGeneratedCard(element, node, this.doc.theme.presentation, () => this.paintIndex++);
+    tuneElement(element, node);
     this.editNodes?.set(node.id, element);
     const icons = Object.hasOwn(mediaSymbols, node.bundledIcon) ? mediaSymbols : this.contract.bundledIcons ?? {};
-    if (node.bundledIcon && Object.hasOwn(icons, node.bundledIcon)) {
+    if (!node.hideIcon && node.bundledIcon && Object.hasOwn(icons, node.bundledIcon)) {
       const icon = bundledTileIcon(node.bundledIcon, icons[node.bundledIcon]);
       icon.classList.add("bundled-node-icon");
       const label = element.firstElementChild;
@@ -406,7 +410,7 @@ export class Dashboard {
         container.classList.add("layer-with-backdrop");
         container.append(background);
       }
-      container.append(...node.children.map((child) => this.node(child, node.appearance)));
+      container.append(...displayed(node).map((child) => this.node(child, node.appearance)));
       if (wideBlockIcons[node.appearance]) container.prepend(wideIcon(wideBlockIcons[node.appearance]));
       if (node.appearance === "darkGroup") decorateDarkGroup(container);
       if (node.appearance === "utilitiesBoard") {

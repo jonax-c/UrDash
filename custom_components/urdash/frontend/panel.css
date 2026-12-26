@@ -8467,3 +8467,44 @@ summary.wide-volume-summary::-webkit-details-marker {
     color: ButtonText;
   }
 }
+
+/* Local overrides are opt-in. Keep warning colors, control targets and shape. */
+[data-tuned-surface]:not([data-alert-level]) {
+  background:var(--local-surface) !important;
+  color:var(--local-ink) !important;
+}
+[data-tuned-surface]:not([data-alert-level]) :is(strong, h3, .reading-value, .reading-number, .reading-unit) {
+  color:var(--local-ink) !important;
+  opacity:1 !important;
+}
+[data-tuned-surface] .composition-switch-track {
+  border: 1px solid var(--local-ink) !important;
+}
+[data-tuned-surface] input:not(:checked) + .composition-switch-track {
+  background:var(--local-surface) !important;
+}
+[data-tuned-surface] input:not(:checked) + .composition-switch-track::before {
+  background:var(--local-ink) !important;
+}
+[data-tuned-accent]:not([data-alert-level]) {
+  box-shadow:inset 3px 0 var(--local-accent) !important;
+  accent-color:var(--local-accent);
+}
+[data-tuned-accent]:not([data-alert-level]) .composition-icon,
+[data-tuned-accent] input:checked + .composition-switch-track {
+  background:var(--local-accent) !important;
+  color:var(--local-on-accent) !important;
+}
+[data-tuned-accent] input:checked + .composition-switch-track::before {
+  background:var(--local-on-accent) !important;
+}
+[data-tuned-accent] :is(input, select) {accent-color:var(--local-accent) !important;}
+[data-tuned-padding] {
+  padding:var(--local-padding) !important;
+  box-sizing:border-box;
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+}
+[data-tuned-gap] {gap:var(--local-gap) !important;}
+[data-profile="phone"] [data-tuned-padding] {padding:min(14px,var(--local-padding)) !important;}
+[data-profile="phone"] [data-tuned-gap] {gap:min(12px,var(--local-gap)) !important;}

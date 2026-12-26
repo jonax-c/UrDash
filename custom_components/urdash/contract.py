@@ -540,6 +540,7 @@ def validate(doc, catalog):
     from .sculpted_board import validate_sculpted
     from .sensor_history_board import APPEARANCES as SENSOR_APPEARANCES
     from .sensor_history_board import validate_sensor_history
+    from .tuning import TUNING, validate_tuning
     from .ui_details import FIELDS, validate_details
     from .utilities_board import GRID_APPEARANCES as UTILITY_APPEARANCES
     from .utilities_board import ICONS as UTILITY_ICONS
@@ -655,6 +656,7 @@ def validate(doc, catalog):
                 *(("bundledIcon",) if kind in ICON_NODE_TYPES else ()),
                 *(ICON_DEFAULTS if kind in ADJUSTABLE else ()),
                 *PRESENTATION,
+                *TUNING,
                 "responsive",
             ),
         )
@@ -1136,6 +1138,7 @@ def validate(doc, catalog):
             )
         if "weather" in view:
             validate_weather_card(view, theme, doc["bindings"], p + ".weather")
+        validate_tuning(doc, view, p + ".root")
     require(
         isinstance(doc["defaultViewId"], str) and doc["defaultViewId"] in view_ids,
         "$.defaultViewId",

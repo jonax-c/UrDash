@@ -67,6 +67,8 @@ COMMANDS = {
                         vol.Required("value"): vol.Any(
                             vol.All(str, vol.Length(max=500)),
                             int,
+                            None,
+                            vol.All([[ID]], vol.Length(min=1, max=128)),
                             vol.Schema(
                                 {vol.Required("x"): int, vol.Required("y"): int}
                             ),
@@ -429,11 +431,14 @@ async def dispatch(hass, conn, msg):
         ]
     if name == "revisions/get":
         revision = find_revision(p, msg["revisionId"])
+        groups = {}
+        editable = editable_fields(
+            revision["document"], current_catalog(p["scope"]), groups_out=groups
+        )
         return {
             **{k: v for k, v in revision.items() if k != "manual"},
-            "editable": list(
-                editable_fields(revision["document"], current_catalog(p["scope"]))
-            ),
+            "editable": list(editable),
+            "orderGroups": groups,
         }
     if name == "revisions/edit":
         return await projects.manual_edit(
