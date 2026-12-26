@@ -235,3 +235,27 @@ test("panel menu follows HA width, hidden sidebar and kiosk without remounting t
   menu.click();
   assert.equal(events.length, 4);
 });
+
+test("a held icon grip stays centered and transparent under mouse hover and press", async (t) => {
+  const studio = document.createElement("div");
+  studio.dataset.studio = "";
+  const style = document.createElement("style");
+  // Simulate concurrent pointer states with classes of equal specificity.
+  style.textContent = (await readFile(new URL("studio.css", assets), "utf8"))
+    .replaceAll(":active", ".is-active").replaceAll(":hover", ".is-hover");
+  const grip = document.createElement("button");
+  grip.className = "manual-grip is-hover is-active";
+  grip.dataset.dragging = "";
+  const regular = document.createElement("button");
+  regular.className = "is-hover is-active";
+  studio.append(style, grip, regular);
+  document.body.append(studio);
+  t.after(() => studio.remove());
+  assert.equal(window.getComputedStyle(regular).transform, "translateY(1px)");
+  const css = window.getComputedStyle(grip);
+  assert.equal(css.transform.replaceAll(" ", ""), "translate(-50%,-50%)");
+  assert.equal(css.backgroundColor, "transparent");
+  assert.equal(css.boxShadow, "none");
+  assert.equal(css.width, "44px");
+  assert.equal(css.height, "44px");
+});

@@ -100,12 +100,12 @@ main[data-studio] {
   gap: 9px;
   text-decoration: none;
 }
-[data-studio] :is(button, .studio-link, summary):hover:not(:disabled, .stage *) {
+[data-studio] :is(button, .studio-link, summary):hover:not(:disabled, .stage *, .manual-grip) {
   color: var(--cta);
   background: var(--tint);
   border-color: #aab4ff;
 }
-[data-studio] :is(button, .studio-link):active:not(:disabled, .stage *) {
+[data-studio] :is(button, .studio-link):active:not(:disabled, .stage *, .manual-grip) {
   transform: translateY(1px);
 }
 [data-studio] :is(button.primary, button[aria-pressed="true"]):not(:where(.stage *)) {
@@ -119,7 +119,7 @@ main[data-studio] {
   color: white;
 }
 [data-studio]
-  :is(button, a, input, textarea, summary, select, pre, [tabindex]):focus-visible:not(:where(.stage *)) {
+  :is(button, a, input, textarea, summary, select, pre, [tabindex]):focus-visible:not(:where(.stage *, .manual-grip[data-dragging])) {
   outline: 3px solid var(--cta);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px white;
@@ -1132,7 +1132,10 @@ main[data-studio] {
 [data-editing] .studio-preview .viewport { position:relative; }
 [data-studio] button.manual-grip {
   position:absolute;
+  /* Keep the pointer target centered, even while the SVG moves within its slot. */
   transform:translate(-50%,-50%);
+  transition:none;
+  appearance:none;
   touch-action:none;
   user-select:none;
   cursor:grab;
@@ -1145,11 +1148,11 @@ main[data-studio] {
   background:transparent;
   box-shadow:0 0 0 1px white,inset 0 0 0 1px white;
 }
-[data-studio] button.manual-grip:is(:active,:hover,:focus) {
-  transform:translate(-50%,-50%);
-  background:#607fff16;
+[data-studio] button.manual-grip[data-dragging] {
+  cursor:grabbing;
+  border-color:transparent;
+  box-shadow:none;
 }
-[data-studio] button.manual-grip[data-dragging] { cursor:grabbing; border-style:solid; }
 .manual-grip[data-dragging][data-center-x]::before,
 .manual-grip[data-dragging][data-center-y]::after {
   content:""; position:absolute; background:#ffbd6a; height:2px; width:100%; left:0; top:calc(50% - 1px);
