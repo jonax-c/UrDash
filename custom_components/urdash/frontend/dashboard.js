@@ -23,7 +23,7 @@ import { darkCard, darkOverviewToolbar, decorateDarkGroup } from "./dark-board.j
 import { utilitiesChrome, utilitiesRail } from "./utilities-board.js";
 import { kioskHeader, kioskDetails } from "./kiosk-board.js";
 import { wideBlockIcons, wideIcon, wideRoom, wideVolumeControl, wideWeather } from "./wide-weather-board.js";
-import { bundledTileIcon, formatTileValue } from "./status-tiles.js";
+import { bundledTileIcon, formatTileValue, mediaSymbols } from "./status-tiles.js";
 import { greetingText, greetingWithName, nextRelative, observeReading, watchCountdown } from "./phase-two.js";
 import { gaugeMaximum, renderDaily, renderUsage } from "./series-cards.js";
 
@@ -358,7 +358,8 @@ export class Dashboard {
   node(node, parentAppearance) {
     const element = this.createNode(node, parentAppearance);
     styleGeneratedCard(element, node, this.doc.theme.presentation, () => this.paintIndex++);
-    const icons = this.contract.bundledIcons ?? {};
+    this.editNodes?.set(node.id, element);
+    const icons = Object.hasOwn(mediaSymbols, node.bundledIcon) ? mediaSymbols : this.contract.bundledIcons ?? {};
     if (node.bundledIcon && Object.hasOwn(icons, node.bundledIcon)) {
       const icon = bundledTileIcon(node.bundledIcon, icons[node.bundledIcon]);
       icon.classList.add("bundled-node-icon");
@@ -1098,7 +1099,7 @@ export class Dashboard {
               ? input.value
               : Number(input.value);
         if (slider) sliderValue = value;
-        if (this.composed && this.preview && node.type === "switch") simulatedSwitch = value;
+        if ((this.composed || this.editNodes) && this.preview && node.type === "switch") simulatedSwitch = value;
         if (this.preview && node.historyLevel && dimmer)
           this.setPreviewDimmerLevel(node.dimmerPowerId, value);
         pending = !this.preview;

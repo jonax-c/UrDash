@@ -18,6 +18,7 @@ from .devices import action_ready, catalog, permitted, playback, service_call
 from .history import read_history
 from .images import remove_images
 from .interval_data import read_tariff, read_usage
+from .manual import fields as editable_fields
 from .measurement import SERIES_SOURCES
 from .phase_two_runtime import calendar_result, relative_action
 from .projection import project_view
@@ -34,6 +35,7 @@ SCOPE = vol.All([ID], vol.Length(min=1, max=128))
 PROJECT_BRIEF = vol.All(str, vol.Strip, vol.Length(max=4000))
 PROJECT_FIELDS = {"title": SHORT, "brief": PROJECT_BRIEF, "scope": SCOPE}
 PUBLISH = {**WRITE, "revisionId": ID, "operationId": ID}
+FIELD = vol.All(str, vol.Length(min=1, max=225))
 COMMANDS = {
     "capabilities/list": {
         vol.Optional("search"): SHORT,
@@ -53,6 +55,23 @@ COMMANDS = {
     },
     "projects/delete": WRITE,
     "revisions/list": PID,
+    "revisions/edit": {
+        **WRITE,
+        "baseRevisionId": ID,
+        "operationId": ID,
+        "changes": vol.All(
+            [
+                vol.Schema(
+                    {
+                        vol.Required("field"): FIELD,
+                        vol.Required("value"): vol.All(str, vol.Length(max=500)),
+                        vol.Required("protect"): bool,
+                    }
+                )
+            ],
+            vol.Length(min=1, max=64),
+        ),
+    },
     "revisions/get": {**PID, "revisionId": ID},
     "revisions/checkout": {**WRITE, "revisionId": ID},
     "revisions/floor_plan": {**WRITE, "revisionId": ID, "nodeId": ID, "regions": dict},
@@ -64,6 +83,7 @@ COMMANDS = {
         vol.Optional("viewId"): ID,
         vol.Optional("nodeId"): ID,
         vol.Optional("styleOnly"): bool,
+        vol.Optional("release"): vol.All([FIELD], vol.Length(max=64)),
     },
     "generation/status": {**PID, "jobId": ID},
     "generation/cancel": {**PID, "jobId": ID},
@@ -387,15 +407,38 @@ async def dispatch(hass, conn, msg):
     if name == "revisions/list":
         return [
             {
-                key: revision.get(key)
-                for key in ("id", "parent", "created", "provenance")
+                **{
+                    key: revision.get(key)
+                    for key in ("id", "parent", "created", "provenance")
+                },
+                **(
+                    {"editCount": len(revision["manual"]["result"]["changed"])}
+                    if "manual" in revision
+                    else {}
+                ),
             }
             for revision in sorted(
                 p["revisions"].values(), key=lambda r: r["created"], reverse=True
             )
         ]
     if name == "revisions/get":
-        return find_revision(p, msg["revisionId"])
+        revision = find_revision(p, msg["revisionId"])
+        return {
+            **{k: v for k, v in revision.items() if k != "manual"},
+            "editable": list(
+                editable_fields(revision["document"], current_catalog(p["scope"]))
+            ),
+        }
+    if name == "revisions/edit":
+        return await projects.manual_edit(
+            pid,
+            actor,
+            msg["expectedVersion"],
+            msg["baseRevisionId"],
+            msg["operationId"],
+            msg["changes"],
+            current_catalog,
+        )
     if name == "revisions/checkout":
         return await projects.checkout(
             pid, actor, msg["expectedVersion"], msg["revisionId"]

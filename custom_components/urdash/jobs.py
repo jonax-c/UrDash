@@ -84,7 +84,13 @@ class GenerationJobs:
             reference = None
             report("compile")
             await self.projects.save_draft(
-                pid, actor, job_id, *result, catalog, repairs=repairs
+                pid,
+                actor,
+                job_id,
+                *result,
+                catalog,
+                repairs=repairs,
+                release=request.get("release", ()),
             )
         except (Problem, TimeoutError, OSError, HomeAssistantError) as error:
             if isinstance(error, TimeoutError):

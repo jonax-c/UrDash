@@ -5,6 +5,7 @@ import re
 from .contract import CONTRACT, iter_nodes
 
 ICONS = CONTRACT["bundledIcons"]
+DISPLAY_ICONS = frozenset(ICONS) | {"media_playing", "media_paused"}
 ICON_NODE_TYPES = frozenset(
     (
         "text",

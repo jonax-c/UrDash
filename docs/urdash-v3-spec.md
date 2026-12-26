@@ -625,6 +625,29 @@ required component and applicable device coverage, and localized states.
 Verify that the reference boards and published dedicated weather views are
 unaffected. Visual sign-off uses actual Lovelace captures.
 
+### Owner edits in the preview (beta.11)
+
+The owner may change a visible document or view title, fixed text, an independent
+reading or control label, or its existing decorative icon. The client previews
+changes on the authorized draft projection, keeps up to 50 local undo steps, and
+never submits a replacement document. Selecting an element must not invoke a service.
+Trial controls remain simulated. Dragging and resizing are deferred.
+
+`urdash/revisions/edit` accepts a project ID, expected version, base revision ID,
+operation ID and 1–64 unique changes. Each change has a typed field key,
+a non-empty value and a boolean `protect`. Only keys offered by the backend for
+the current document and capabilities are valid. The server rechecks the owner,
+active job, base version, field list and full resulting document under the write lock.
+Replaying the same operation while its revision is retained returns its first receipt.
+A successful edit creates one immutable draft. Only explicit publication or restoration
+updates viewers and Lovelace.
+
+Private field protections belong to a revision. Reapply only exact semantic matches
+after validating a generated document, then validate the final result again.
+An owner may release individual fields for one refinement. Unchanged values retain
+protection. Changes to authorization, device identity or operation prevent carryover.
+Portable exports and viewer snapshots include only the visible result.
+
 ### Bundled SVG icons
 
 A generated `text`, `clock`, `value`, `meter`, `switch`, `slider`, `select`, `chart`,
@@ -649,7 +672,10 @@ followed by letters or digits. Prefer names that describe the subject or action,
 single category and a concise use in the shared contract. A name identifies meaning across
 sizes and themes. Geometry, stroke weight, and layered artwork can evolve independently.
 `media_playing` and `media_paused` are reserved, generator-owned vector asset IDs. They appear
-in the media category and use the vector asset contract.
+in the media category and use the vector asset contract. For manual replacement
+only, the same two names also identify static built-in shapes in the separate
+`bundledIcon` namespace. They never resolve an uploaded asset or change live media
+state. The picker offers these shapes alongside the 244 catalog entries.
 
 Choose an icon that matches the actual operation or reading. Use device class and field when
 available, and the device label and domain when the class is too broad. A decorative icon keeps

@@ -514,8 +514,8 @@ def validate(doc, catalog):
     from .dark_board import ICONS as DARK_ICONS
     from .dark_board import validate_dark
     from .energy_board import APPEARANCES, ICONS, validate_list, validate_number_style
+    from .icon_catalog import DISPLAY_ICONS as BUNDLED_ICONS
     from .icon_catalog import ICON_NODE_TYPES
-    from .icon_catalog import ICONS as BUNDLED_ICONS
     from .kiosk_board import APPEARANCES as KIOSK_APPEARANCES
     from .kiosk_board import TAB_APPEARANCES, validate_kiosk
     from .phase_two import validate_features

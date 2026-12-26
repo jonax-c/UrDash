@@ -51,6 +51,49 @@ async def verify_weather(owner, session, url, headers, wait_job):
             assert points[2]["low"] is None and points[2]["precipitation"] == 0
         else:
             assert len(points) == 6 and points[-1]["condition"] == "clear-night"
+    project = {"projectId": revision["projectId"]}
+    title_key = "view." + doc["views"][0]["id"] + ".title"
+    edit = dict(
+        **project,
+        expectedVersion=3,
+        baseRevisionId=revision["revisionId"],
+        operationId="rename-weather",
+        changes=[{"field": title_key, "value": "客廳窗外", "protect": True}],
+    )
+    saved = await owner.request("urdash/revisions/edit", **edit)
+    assert saved == await owner.request("urdash/revisions/edit", **edit)
+    assert (await owner.request("urdash/projects/get", **project))[
+        "published"
+    ] == revision["revisionId"]
+    edited = await owner.request(
+        "urdash/revisions/get", **project, revisionId=saved["revisionId"]
+    )
+    assert (
+        edited["protected"] == [title_key]
+        and edited["parent"] == revision["revisionId"]
+    )
+    assert edited["document"]["views"][0]["title"] == "客廳窗外"
+    assert edited["document"]["views"][0]["weather"] == doc["views"][0]["weather"]
+    assert edited["document"]["bindings"] == doc["bindings"]
+    await owner.request(
+        "urdash/publication/publish",
+        **project,
+        revisionId=saved["revisionId"],
+        expectedVersion=4,
+        operationId="renamed-weather",
+    )
+    updated = await owner.request(
+        "urdash/dashboard/history",
+        **project,
+        revisionId=saved["revisionId"],
+        bindingId=binding,
+        preview=False,
+    )
+    assert updated["status"] == "ready" and len(updated["points"]) == 6
+    print(
+        "PASS manual weather title, draft isolation, replay and live published forecast",
+        flush=True,
+    )
     legacy = "weather.legacy_station"
     start = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
     attrs = {

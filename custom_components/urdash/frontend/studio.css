@@ -1067,3 +1067,63 @@ main[data-studio] {
   max-width: 10rem;
   min-height: 52px;
 }
+
+/* Manual editing shares the same canvas as the simulated preview. */
+[data-studio] .manual-toolbar,
+[data-studio] .manual-properties,
+[data-studio] .manual-sheet {
+  display:grid;
+  gap:12px;
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+}
+[data-studio] .manual-sheet {
+  position:sticky;
+  top:76px;
+  max-height:calc(100dvh - 92px);
+  overflow:auto;
+  padding:18px;
+  z-index:3;
+  overscroll-behavior:contain;
+}
+.manual-path {font-weight:750; overflow-wrap:anywhere;}
+.manual-actions {display:flex; align-items:center; flex-wrap:wrap; gap:8px;}
+.manual-sheet .manual-actions {justify-content:space-between;}
+.manual-summary {color:var(--indigo); font-weight:650;}
+.manual-notice {color:var(--alert);}
+.manual-notice:empty {display:none;}
+.manual-original {color:var(--sub); font-size:14px; overflow-wrap:anywhere;}
+.manual-picker summary {cursor:pointer; line-height:44px;}
+[data-studio] .manual-actions button {padding:8px 12px; min-height:44px;}
+.manual-icons {display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;max-height:216px;overflow:auto;}
+[data-studio] .manual-icons button {display:grid;place-items:center;padding:6px;min-height:46px;}
+.manual-properties svg {width:26px;height:26px;vertical-align:middle;margin-inline:4px;}
+[data-studio] .manual-icons button[aria-pressed=true] {background:var(--indigo); color:white;}
+.manual-sheet label {min-width:0;}
+.manual-sheet .toggle-line {min-height:44px;}
+[data-editing] .stage [data-manual-field] {cursor:pointer;}
+[data-editing] .stage [data-manual-field]:hover,
+[data-editing] .stage [data-manual-selected] {
+  outline:2px solid #596aff;
+  outline-offset:2px;
+  box-shadow:0 0 0 2px white;
+}
+[data-editing] .stage .bundled-node-icon[data-manual-field] {pointer-events:auto;}
+@container studio (max-width: 860px) {
+  [data-studio] .manual-sheet {
+    position:fixed;
+    inset:auto 0 0;
+    max-height:48dvh;
+    border-radius:24px 24px 0 0;
+    box-shadow:0 -10px 38px #17184522;
+    padding:12px 20px calc(16px + env(safe-area-inset-bottom));
+  }
+  .studio-editor-grid[data-editing]:has(.manual-sheet:not([hidden])) {padding-bottom:50dvh;}
+  .manual-icons {max-height:155px;}
+  [data-studio] .manual-properties {gap:9px;}
+  [data-studio] .manual-sheet {gap:8px;}
+  [data-studio] .manual-sheet .toggle-line {padding:8px;}
+}
+[data-studio] .studio-editor-grid[data-editing]:not([data-properties]) {grid-template-columns:minmax(0,1fr);}
+[data-editing] .stage [data-manual-field] {overflow-wrap:anywhere;}
+[data-studio] .manual-sheet .manual-actions {position:sticky; top:-12px; z-index:1; background:var(--sheet);}

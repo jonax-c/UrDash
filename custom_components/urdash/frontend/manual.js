@@ -1,0 +1,423 @@
+// A local transaction over the authorized preview. Only typed differences go to HA.
+import { el } from "./dashboard.js";
+import { field, operationId } from "./editor.js";
+import { bundledTileIcon, mediaSymbols } from "./status-tiles.js";
+import { studioElement as ui, studioError } from "./studio.js";
+
+const captions = { title: "標題", text: "固定文字", label: "顯示名稱", bundledIcon: "圖示" };
+const limits = { title: 160, text: 500, label: 120 };
+const copy = value => JSON.parse(JSON.stringify(value));
+
+function index(doc) {
+  const map = new Map([["document", doc]]);
+  for (const view of doc.views) {
+    map.set("view." + view.id, view);
+    const visit = node => {
+      map.set("node." + view.id + "." + node.id, node);
+      node.children?.forEach(visit);
+      node.panels?.forEach(panel => visit(panel.root));
+    };
+    visit(view.root);
+  }
+  return map;
+}
+
+export class EditSession {
+  constructor(draft, doc) {
+    this.original = copy(doc);
+    this.fields = new Map();
+    this.changes = new Map();
+    this.history = [];
+    this.future = [];
+    const items = index(doc);
+    for (const field of draft.editable) {
+      const path = field.split(".");
+      const attr = path.pop(), [kind, vid, id] = path;
+      const item = items.get(path.join("."));
+      if (!item || (attr !== "bundledIcon" && !Object.hasOwn(item, attr))) continue;
+      if (id && attr === "bundledIcon" && !item.bundledIcon) continue;
+      if (kind === "node" && !["text", "switch", "slider", "value"].includes(item.type)) continue;
+      const title = items.get("view." + vid)?.title;
+      const label = kind === "document" ? "儀表板" : title + (id ? " › " + (item.label ?? item.text) : "");
+      this.fields.set(field, {
+        key: path.join("."), attr, id, vid, kind, label: label + " · " + captions[attr],
+        value: item[attr] ?? "", protect: draft.protected?.includes(field) ?? false,
+      });
+    }
+  }
+  get(key) {
+    return this.changes.get(key) ?? this.fields.get(key);
+  }
+  set(key, value, protect = true, merge = false) {
+    const original = this.fields.get(key);
+    if (!merge || !this.history.length) {
+      this.history.push(new Map(this.changes));
+      if (this.history.length > 50) this.history.shift();
+    }
+    this.future = [];
+    if (value === original.value && protect === original.protect) this.changes.delete(key);
+    else this.changes.set(key, {field:key, value, protect});
+  }
+  move(back) {
+    const [src, dst] = back ? [this.history, this.future] : [this.future, this.history];
+    if (src.length) {
+      dst.push(this.changes);
+      this.changes = src.pop();
+    }
+  }
+  project(compare) {
+    const doc = copy(this.original);
+    const items = index(doc);
+    if (!compare) for (const [key, {value}] of this.changes) {
+      const {attr, key:path} = this.fields.get(key);
+      if (value) items.get(path)[attr] = value;
+    }
+    return doc;
+  }
+}
+
+export function mountManual(panel, project, draft, { layout, inspector, tools, bar }) {
+  const board = panel.dashboard, host = board.host;
+  const enter = panel.button("手動微調", begin);
+  bar.append(enter);
+  let session, selected, comparing, trial, saving, stale, operation;
+  let sheet, props, notice, save, undo, redo, compare, simulate, summary, toolbar, list, query;
+  const epoch = panel.epoch;
+  const icons = {...board.contract.bundledIcons, ...mediaSymbols};
+  const mode = bar.querySelector(".studio-preview-mode");
+  const changed = () => !!session?.changes.size;
+  const leave = () => !session || !saving && (!changed() || globalThis.confirm("尚未儲存。要放棄這次微調嗎？"));
+  function beforeUnload(event) {
+    if (changed()) { event.preventDefault(); event.returnValue = true; }
+  }
+  function repaint() {
+    if (!session || stale || !board.doc) return;
+    board.doc = session.project(comparing);
+    board.editNodes = new Map();
+    board.draw();
+    for (const [key, item] of session.fields) {
+      if (trial || comparing || item.vid && item.vid !== board.view) continue;
+      const element = item.id ? board.editNodes.get(item.id)
+        : item.vid ? host.querySelector(".composition-title, .weather-title, nav button[aria-pressed=true]")
+          : host.querySelector(":scope > h2");
+      if (!element) continue;
+      const target = item.attr === "bundledIcon" ? element.querySelector(".bundled-node-icon") : element;
+      if (target) {
+        target.dataset.manualField = key;
+        if (selected === key) target.dataset.manualSelected = "";
+      }
+    }
+  }
+  function refresh() {
+    const count = session.changes.size;
+    const invalid = [...session.changes.values()].some(item => !item.value);
+    undo.disabled = !session.history.length || comparing;
+    redo.disabled = !session.future.length || comparing;
+    compare.disabled = !count || trial;
+    compare.setAttribute("aria-pressed", String(comparing));
+    compare.textContent = comparing ? "返回修改" : "比較原稿";
+    simulate.textContent = trial ? "回到微調" : "試用";
+    simulate.disabled = comparing;
+    mode.textContent = comparing ? "原稿" : trial ? "模擬控制" : "點選文字或圖示";
+    save.disabled = stale || !count || invalid || count > 64 || comparing || saving;
+    summary.textContent = stale ? "草稿已更新，請先核對修改" : invalid ? "文字不可留白" :
+      count > 64 ? "一次最多可改 64 項" : count ? count + " 項尚未儲存" : "尚無修改";
+    sheet.hidden = comparing || trial || !selected;
+    layout.toggleAttribute("data-properties", !sheet.hidden);
+    toolbar.dataset.mode = trial ? "trial" : comparing ? "compare" : "edit";
+    if (!saving) operation = null;
+    repaint();
+  }
+  function updateList() {
+    list.replaceChildren();
+    const start = el("option", "選擇可編元素");
+    start.value = "";
+    list.append(start);
+    for (const [key, item] of session.fields) {
+      if (!item.label.toLowerCase().includes(query.value.toLowerCase())) continue;
+      const option = el("option", item.label);
+      option.value = key;
+      list.append(option);
+    }
+    list.value = selected ?? "";
+  }
+  function properties() {
+    props.replaceChildren();
+    if (!selected) return;
+    const key = selected, item = session.fields.get(key);
+    const current = session.get(key);
+    const name = ui("div", "manual-path", item.label);
+    const original = ui("div", "manual-original", "原稿 · " + (item.value || "無圖示"));
+    props.append(name, original);
+    if (item.kind === "view" && board.doc.views.length > 1)
+      props.append(el("small", "頁面與導覽列共用這個標題。"));
+    if (item.attr === "label")
+      props.append(el("small", "只改名稱，即時讀值與操作仍來自原裝置。"));
+    const check = field(props, "保留手動微調，優先於 AI 修訂");
+    check.type = "checkbox";
+    check.parentElement.className = "toggle-line";
+    check.checked = current.protect;
+    check.disabled = !current.value;
+    check.onchange = () => {
+      session.set(key, session.get(key).value, check.checked);
+      refresh();
+    };
+    if (item.attr === "bundledIcon") {
+      const search = field(props, "搜尋圖示", "input");
+      search.type = "search";
+      search.placeholder = "名稱、分類或用途";
+      const results = ui("div", "manual-icons");
+      const count = ui("div", "manual-original");
+      count.setAttribute("role", "status");
+      function filter() {
+        results.replaceChildren();
+        const term = search.value.toLowerCase().trim();
+        for (const [id, definition] of Object.entries(icons)) {
+          const label = definition.usage + " · " + id;
+          if (!(label + " " + definition.category).toLowerCase().includes(term)) continue;
+          const button = el("button");
+          button.type = "button";
+          button.title = label;
+          button.setAttribute("aria-label", label);
+          button.setAttribute("aria-pressed", String(session.get(key).value === id));
+          button.append(bundledTileIcon(id, definition));
+          button.onclick = () => {
+            session.set(key, id, id !== item.value || item.protect);
+            check.checked = session.get(key).protect;
+            check.disabled = false;
+            for (const sibling of results.children)
+              sibling.setAttribute("aria-pressed", String(sibling === button));
+            refresh();
+          };
+          results.append(button);
+        }
+        count.textContent = results.childElementCount + " 個圖示";
+      }
+      search.oninput = filter;
+      filter();
+      props.append(count, results);
+    } else {
+      const input = field(props, captions[item.attr], item.attr === "text" ? "textarea" : "input");
+      input.maxLength = limits[item.attr];
+      input.value = current.value;
+      let typing = false;
+      input.onblur = () => { typing = false; };
+      input.oninput = () => {
+        const value = input.value.trim();
+        check.checked = value !== item.value || item.protect;
+        check.disabled = !value;
+        session.set(key, value, check.checked, typing);
+        typing = true;
+        refresh();
+      };
+      input.onkeydown = event => {
+        if (event.key === "Escape" && !event.isComposing && typing) {
+          event.stopPropagation();
+          move(true);
+          list.focus();
+        }
+      };
+      const iconKey = item.key + ".bundledIcon";
+      if (session.fields.has(iconKey)) {
+        const icon = session.get(iconKey).value;
+        const change = panel.button("更換圖示", () => select(iconKey));
+        if (icon) change.prepend(bundledTileIcon(icon, icons[icon]));
+        props.append(change);
+      }
+    }
+    props.append(panel.button("重設此欄位", () => {
+      session.set(key, item.value, item.protect);
+      refresh();
+      properties();
+    }));
+    props.append(check.parentElement);
+  }
+  function select(key) {
+    if (!session.fields.has(key) || stale) return;
+    trial = comparing = false;
+    selected = key;
+    const item = session.fields.get(key);
+    if (item.vid) board.view = item.vid;
+    query.value = "";
+    updateList();
+    properties();
+    refresh();
+    sheet.scrollTop = 0;
+    notice.textContent = "";
+    revealSelection();
+    props.querySelector("input:not([type=checkbox]),textarea")?.focus({preventScroll:true});
+  }
+  function revealSelection() {
+    const target = host.querySelector("[data-manual-selected]");
+    if (!target || sheet.hidden || typeof panel.scrollBy !== "function") return;
+    const rect = target.getBoundingClientRect();
+    const bounds = panel.getBoundingClientRect();
+    const mobile = sheet.getBoundingClientRect().left < host.getBoundingClientRect().right;
+    const top = bounds.top + (panel.appBar?.offsetHeight || 0) + 12;
+    const bottom = (mobile ? sheet.getBoundingClientRect().top : bounds.bottom) - 20;
+    if (rect.bottom > bottom || rect.top < top) {
+      panel.scrollBy({top: rect.top - top - Math.max(0, bottom - top - rect.height) * 0.65, behavior: "instant"});
+    }
+  }
+  function move(back) {
+    session.move(back);
+    refresh();
+    properties();
+  }
+  function capture(event) {
+    if (!session || trial || stale) return;
+    const nav = event.target.closest("nav button");
+    const item = event.target.closest("[data-manual-field]");
+    if (event.type === "keydown" && ["Tab", "Escape"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (comparing || event.type !== "click" && !(event.type === "keydown" && ["Enter"," "].includes(event.key))) return;
+    if (nav && !item) {
+      const view = board.doc.views[[...nav.parentElement.children].indexOf(nav)];
+      if (view) { board.view = view.id; repaint(); }
+    } else if (item) select(item.dataset.manualField);
+    else notice.textContent = "即時讀值與動作無法修改，請選擇可編元素。";
+  }
+  function keys(event) {
+    if (event.key === "Escape" && !event.isComposing) {
+      selected = null;
+      comparing = trial = false;
+      refresh();
+      simulate.focus();
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z" &&
+      !event.target.matches("input,textarea") && !comparing) {
+      event.preventDefault();
+      move(!event.shiftKey);
+    }
+  }
+  function dispose() {
+    if (!session) return;
+    globalThis.removeEventListener("beforeunload", beforeUnload);
+    globalThis.visualViewport?.removeEventListener("resize", revealSelection);
+    for (const type of ["click","pointerdown","keydown","input","change"]) host.removeEventListener(type, capture, true);
+    layout.removeEventListener("keydown", keys);
+    sheet.remove();
+    toolbar.remove();
+    inspector.hidden = tools.hidden = enter.hidden = false;
+    mode.textContent = "模擬控制";
+    layout.removeAttribute("data-editing");
+    layout.removeAttribute("data-properties");
+    board.editNodes = null;
+    if (!stale && board.doc && board.revision === draft.id) {
+      board.doc = session.original;
+      board.draw();
+    }
+    session = null;
+  }
+  async function submit() {
+    if (saving || stale || !changed()) return;
+    if (trial) { trial = false; refresh(); }
+    const clipped = [...host.querySelectorAll("[data-manual-field]")].find(node =>
+      session.changes.has(node.dataset.manualField) && node.clientWidth > 0 &&
+        (node.scrollWidth > node.clientWidth + 2 || node.scrollHeight > node.clientHeight + 2));
+    if (clipped) {
+      select(clipped.dataset.manualField);
+      notice.textContent = "修改後的內容超出範圍，請縮短文字。";
+      props.prepend(el("p", notice.textContent));
+      return;
+    }
+    saving = true;
+    operation ??= operationId();
+    sheet.inert = toolbar.inert = host.inert = true;
+    try {
+      await panel.ws("revisions/edit", {
+        projectId:project.id, expectedVersion:project.version, baseRevisionId:draft.id,
+        operationId:operation, changes:[...session.changes.values()],
+      });
+      if (epoch !== panel.epoch) return;
+      dispose();
+      await panel.edit(project.id);
+      panel.status("已存草稿，尚未發布。", "success");
+    } catch (error) {
+      if (!session) return;
+      notice.textContent = studioError(error, "未儲存，請重試。");
+      panel.status(notice.textContent, "error");
+      if (error.code === "stale_revision") conflict();
+    } finally {
+      saving = false;
+      sheet.inert = toolbar.inert = host.inert = false;
+    }
+  }
+  function conflict() {
+    stale = true;
+    selected = null;
+    refresh();
+    sheet.hidden = true;
+    toolbar.replaceChildren(summary);
+    for (const [key, {value}] of session.changes)
+      toolbar.append(el("p", session.fields.get(key).label + " → " + value));
+    toolbar.append(panel.button("查看最新草稿", () => panel.edit(project.id)));
+  }
+  function begin() {
+    if (!board.doc || board.revision !== draft.id) {
+      panel.status("請先重新載入最新草稿。", "error");
+      return;
+    }
+    session = new EditSession(draft, board.doc);
+    if (!session.fields.size) { session = null; panel.status("此頁沒有可編欄位，請改用修訂草稿。"); return; }
+    inspector.hidden = tools.hidden = enter.hidden = true;
+    layout.dataset.editing = "";
+    panel.status("");
+    trial = comparing = saving = stale = false;
+    selected = null;
+    toolbar = ui("div", "manual-toolbar");
+    const actions = ui("div","manual-actions");
+    summary = ui("span", "manual-summary");
+    summary.setAttribute("role", "status");
+    notice = ui("div", "manual-notice");
+    notice.setAttribute("role", "alert");
+    undo = el("button", "復原");
+    redo = el("button", "重做");
+    undo.onclick = () => move(true);
+    redo.onclick = () => move(false);
+    compare = el("button", "比較原稿");
+    compare.onclick = () => { comparing = !comparing; refresh(); };
+    simulate = el("button", "試用");
+    simulate.onclick = () => { trial = !trial; refresh(); };
+    save = el("button", "儲存為新草稿");
+    save.className = "primary";
+    save.onclick = submit;
+    actions.append(undo, redo, compare, simulate, panel.button("放棄修改", () => {
+      if (leave()) { dispose(); enter.focus(); }
+    }), save);
+    toolbar.append(summary, actions, notice);
+    bar.after(toolbar);
+    sheet = ui("aside","manual-sheet studio-surface");
+    const top = ui("div", "manual-actions");
+    top.append(el("h2", "微調"), panel.button("收合", () => { selected = null; refresh(); simulate.focus({preventScroll:true}); }));
+    props = ui("div","manual-properties");
+    sheet.append(top, props);
+    layout.append(sheet);
+    const picker = ui("details","manual-picker");
+    picker.append(el("summary","可編元素"));
+    query = field(picker,"搜尋元素");
+    query.type = "search";
+    query.oninput = updateList;
+    list = field(picker,"選擇元素","select");
+    list.onchange = () => select(list.value);
+    picker.ontoggle = () => { if (picker.open) query.focus(); };
+    toolbar.append(picker);
+    updateList();
+    for (const type of ["click","pointerdown","keydown","input","change"]) host.addEventListener(type, capture, true);
+    layout.addEventListener("keydown", keys);
+    globalThis.addEventListener("beforeunload", beforeUnload);
+    globalThis.visualViewport?.addEventListener("resize", revealSelection);
+    refresh();
+    simulate.focus();
+  }
+  function snapshot() {
+    if (!session || saving) return;
+    if (board.revision !== draft.id) { conflict(); return; }
+    const fresh = new EditSession(draft, board.doc);
+    if ([...session.fields.keys()].some(key => !fresh.fields.has(key))) { stale = true; dispose(); return; }
+    session.original = fresh.original;
+    repaint();
+  }
+  return {dispose, snapshot, leave};
+}

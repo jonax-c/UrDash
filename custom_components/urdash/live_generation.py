@@ -229,6 +229,7 @@ PATCH = object_schema(
     changes=array(
         object_schema(
             id=TEXT,
+            bundledIcon=nullable(TEXT),
             label=nullable(TEXT),
             text=nullable(TEXT),
             title=nullable(TEXT),
@@ -872,6 +873,12 @@ def build_document(
 def editable_targets(doc, view_id=None, node_id=None):
     view_ids = {view["id"] for view in doc["views"]}
     targets = {}
+    if (
+        not view_id
+        and not node_id
+        and any(not (v.get("composition") or v.get("weather")) for v in doc["views"])
+    ):
+        targets["document:title"] = doc
     for view in doc["views"]:
         if view_id and view["id"] != view_id:
             continue
@@ -932,7 +939,7 @@ def apply_patch(base, proposal, request, catalog):
         )
         seen.add(key)
         target = targets[key]
-        allowed = set(target) & {"label", "text", "title"}
+        allowed = set(target) & {"label", "text", "title", "bundledIcon"}
         if style_only:
             allowed.clear()
         if target.get("type") in ("grid", "stack"):
@@ -1095,7 +1102,9 @@ async def generate(
         validate(base, catalog)
         targets = editable_targets(base, request.get("viewId"), request.get("nodeId"))
         excerpt = {
-            key: {
+            key: {"title": target["title"]}
+            if key == "document:title"
+            else {
                 k: v
                 for k, v in target.items()
                 if k
@@ -1117,6 +1126,8 @@ async def generate(
         context.update(targets=excerpt, styleOnly=request.get("styleOnly", False))
         if not (request.get("viewId") or request.get("nodeId")):
             context["theme"] = base["theme"]
+        if any("bundledIcon" in item for item in excerpt.values()):
+            context["availableIcons"] = list(ICONS)
         theme_patch = PATCH
         if not (request.get("viewId") or request.get("nodeId")) and (
             base["theme"].get("presentation") or intent(context["brief"])["requested"]
@@ -1137,6 +1148,7 @@ async def generate(
             "urdash_refinement",
             "Set each changes[].id to the exact key from the targets object, including the node: or view: prefix. "
             "Never return a change for a target outside that object. Change labels or text for content edits. "
+            "Change bundledIcon only when requested, on nodes already having one, using availableIcons. "
             "Only the whole dashboard can change theme. Use hex #RRGGBB and compact or comfortable density. "
             "For layouts use small, medium or large gap, vertical or horizontal stack direction, "
             "or a grid column count from 1 to 16 for each profile. Order may reorder only direct children. "

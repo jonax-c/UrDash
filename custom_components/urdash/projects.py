@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from time import time
 from uuid import uuid4
 
+from . import manual
 from .contract import Problem, validate
 
 
@@ -83,7 +84,9 @@ def new_project(actor, title, brief, scope):
     }
 
 
-def add_draft(project, document, *, provenance, diagnostics=(), plan=None):
+def add_draft(
+    project, document, *, provenance, diagnostics=(), plan=None, protected=()
+):
     rid = uid()
     project["revisions"][rid] = {
         "id": rid,
@@ -97,6 +100,8 @@ def add_draft(project, document, *, provenance, diagnostics=(), plan=None):
         "visualChecks": dict.fromkeys(("phone", "tablet", "desktop"), "unevaluated"),
         "created": now(),
     }
+    if protected:
+        project["revisions"][rid]["protected"] = list(protected)
     project.update(draft=rid, version=project["version"] + 1, updated=now())
     ordered = sorted(project["revisions"].values(), key=lambda item: item["created"])
     for old in ordered[:-25]:
@@ -133,6 +138,45 @@ class Projects:
         pid = p["id"]
         return await self.change(pid, lambda _: (p, {"projectId": pid, "version": 1}))
 
+    async def manual_edit(
+        self, pid, actor, expected, revision, operation, changes, catalog
+    ):
+        def edit(p):
+            access({pid: p}, pid, actor, True)
+            digest = manual.fingerprint(revision, expected, changes)
+            for existing in p["revisions"].values():
+                receipt = existing.get("manual")
+                if receipt and receipt["operation"] == operation:
+                    if receipt["digest"] != digest:
+                        raise Problem("operation_conflict", "同一次操作的內容不同。")
+                    return None, receipt["result"]
+            check_version(p, expected)
+            if p["draft"] != revision:
+                raise Problem("stale_revision")
+            if p.get("job", {}).get("status") in ACTIVE:
+                raise Problem("operation_conflict", "請先完成或取消生成。")
+            base = find_revision(p, revision)
+            allowed = catalog(p["scope"])
+            doc, protected = manual.apply_changes(base, changes, allowed)
+            validate_project_document(p, doc, allowed)
+            result = add_draft(
+                p,
+                doc,
+                provenance="manual",
+                diagnostics=base["diagnostics"],
+                plan=base["plan"],
+                protected=protected,
+            )
+            result["changed"] = [item["field"] for item in changes]
+            p["revisions"][result["revisionId"]]["manual"] = {
+                "operation": operation,
+                "digest": digest,
+                "result": result,
+            }
+            return p, result
+
+        return await self.change(pid, edit)
+
     async def save_floor_plan(
         self, pid, actor, expected, revision, node, regions, catalog
     ):
@@ -155,7 +199,11 @@ class Projects:
             set_regions(document, node, regions)
             validate_project_document(p, document, catalog(p["scope"]))
             return p, add_draft(
-                p, document, provenance="floor-plan", diagnostics=base["diagnostics"]
+                p,
+                document,
+                provenance="floor-plan",
+                diagnostics=base["diagnostics"],
+                protected=base.get("protected", []),
             )
 
         return await self.change(pid, edit)
@@ -302,6 +350,7 @@ class Projects:
         catalog,
         *,
         repairs=0,
+        release=(),
     ):
         def edit(p):
             access({pid: p}, pid, actor, True)
@@ -311,12 +360,22 @@ class Projects:
             check_version(p, job["base"])
             if time() >= job["deadline"]:
                 raise Problem("generation_timeout", "Generation timed out. Retry.")
-            validate_project_document(p, doc, catalog(p["scope"]))
+            allowed = catalog(p["scope"])
+            validate_project_document(p, doc, allowed)
+            base = p["revisions"].get(p["draft"], {})
+            document, locks, notes = manual.carry(base, doc, allowed, release)
+            if locks:
+                validate_project_document(p, document, allowed)
             job.update(
                 status="completed",
                 repairs=repairs,
                 **add_draft(
-                    p, doc, provenance=provenance, diagnostics=diagnostics, plan=plan
+                    p,
+                    document,
+                    provenance=provenance,
+                    diagnostics=[*diagnostics, *notes],
+                    plan=plan,
+                    protected=locks,
                 ),
             )
             return p, job

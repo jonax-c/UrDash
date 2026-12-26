@@ -1,0 +1,160 @@
+"""Typed, owner-only presentation edits. Never accept a client document or JSON path."""
+
+from copy import deepcopy
+from hashlib import sha256
+from json import dumps
+
+from .contract import Problem, iter_nodes
+from .dashboard_composition import media_groups
+from .icon_catalog import DISPLAY_ICONS
+
+LIMITS = {"title": 160, "label": 120, "text": 500, "bundledIcon": 96}
+
+
+def fields(doc, catalog, *, carry_icons=False):
+    """Return mutable targets with semantic identities for this authorized document."""
+    result = {}
+    for view in doc["views"]:
+        vid = view["id"]
+        if not (view.get("composition") or view.get("weather")):
+            result["document.title"] = (doc, "title", ())
+        if not doc["theme"].get("sculptedBoard"):
+            result[f"view.{vid}.title"] = (view, "title", (bool(view.get("weather")),))
+        weather = list(view.get("weather", {}).values())
+        players = media_groups(
+            view["root"].get("children", []), doc["bindings"], doc["actions"]
+        )
+        nested = {n for group in players for n in group.values()}
+        for node in iter_nodes(view["root"]):
+            if node["id"] in nested:
+                continue
+            kind = node["type"]
+            if kind not in ("text", "value", "switch", "slider"):
+                continue
+            if node["id"] in weather or any(
+                k in node
+                for k in (
+                    "stateStyle",
+                    "kioskPill",
+                    "kioskDetails",
+                    "viewerName",
+                    "disabledReason",
+                    "playback",
+                    "readout",
+                    "switchTile",
+                    "stepButtons",
+                    "dimmerPowerId",
+                    "kioskSteps",
+                    "energyReading",
+                    "historyLevel",
+                    "sculptedLevel",
+                )
+            ):
+                continue
+            binding = doc["bindings"].get(node.get("bindingId"))
+            action = doc["actions"].get(node.get("actionId"))
+            if binding and binding.get("entityId") not in catalog:
+                continue
+            if action:
+                cap = catalog.get(action["entityId"], {})
+                if (
+                    action["operation"] not in cap.get("operations", ())
+                    or cap.get("controls", {}).get(action["operation"], {}).get("risk")
+                    == "confirm"
+                ):
+                    continue
+            identity = (
+                kind,
+                node.get("role"),
+                node.get("headingLevel"),
+                binding,
+                action,
+            )
+            key = f"node.{vid}.{node['id']}."
+            attr = "text" if kind == "text" else "label"
+            if attr in node:
+                result[key + attr] = (node, attr, identity)
+                if carry_icons or "bundledIcon" in node:
+                    result[key + "bundledIcon"] = (node, "bundledIcon", identity)
+    return result
+
+
+def fingerprint(base, expected, changes):
+    payload = dumps([base, expected, changes], sort_keys=True)
+    return sha256(payload.encode()).hexdigest()
+
+
+def apply_changes(base, changes, catalog):
+    if not 1 <= len(changes) <= 64:
+        raise Problem("invalid_input", "每次請修改 1 至 64 個欄位。")
+    doc = deepcopy(base["document"])
+    available = fields(doc, catalog)
+    protected = set(base.get("protected", []))
+    seen = set()
+    for change in changes:
+        key = change["field"]
+        if key not in available or key in seen:
+            raise Problem("invalid_input", "欄位重複或已不允許編輯。")
+        seen.add(key)
+        node, attr, _ = available[key]
+        value = change["value"].strip()
+        if (
+            not value
+            or len(value) > LIMITS[attr]
+            or (attr == "bundledIcon" and value not in DISPLAY_ICONS)
+        ):
+            raise Problem("invalid_input", "請檢查文字長度或從內建圖示中選擇。")
+        if value == node.get(attr) and change["protect"] == (key in protected):
+            raise Problem("invalid_input", "欄位沒有變更。")
+        node[attr] = value
+        if change["protect"]:
+            protected.add(key)
+        else:
+            protected.discard(key)
+    return doc, sorted(protected)
+
+
+def carry(base, generated, catalog, release):
+    """Reconcile after model validation, before final validation and atomic save."""
+    locks = base.get("protected", [])
+    if not set(release).issubset(locks):
+        raise Problem("invalid_input", "請重新確認可解除保護的欄位。")
+    if not locks:
+        return generated, [], []
+    before = fields(base["document"], catalog)
+    doc = deepcopy(generated)
+    after = fields(doc, catalog, carry_icons=True)
+    retained, missing, overridden = [], 0, 0
+    for key in locks:
+        if key not in before or key not in after or before[key][2] != after[key][2]:
+            missing += 1
+            continue
+        target, attr, _ = after[key]
+        original = before[key][0][attr]
+        if target.get(attr) != original:
+            if key in release:
+                continue
+            target[attr] = original
+            overridden += 1
+        retained.append(key)
+    if overridden and doc == base["document"]:
+        raise Problem(
+            "manual_protected",
+            "修改的欄位受到保護。請勾選要交給 AI 調整的欄位，再試一次。",
+        )
+    warnings = []
+    if overridden:
+        warnings.append(
+            {
+                "code": "manual_retained",
+                "message": f"已優先保留 {overridden} 項手動微調。",
+            }
+        )
+    if missing:
+        warnings.append(
+            {
+                "code": "manual_unmatched",
+                "message": f"結構或授權已改變，有 {missing} 項微調待重新指定。",
+            }
+        )
+    return doc, retained, warnings

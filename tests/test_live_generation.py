@@ -42,7 +42,16 @@ def change(target, **fields):
     return {
         "id": target,
         **dict.fromkeys(
-            ("label", "text", "title", "gap", "direction", "columns", "order")
+            (
+                "bundledIcon",
+                "label",
+                "text",
+                "title",
+                "gap",
+                "direction",
+                "columns",
+                "order",
+            )
         ),
         **fields,
     }

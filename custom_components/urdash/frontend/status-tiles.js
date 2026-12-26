@@ -1,5 +1,10 @@
 const SVG = "http://www.w3.org/2000/svg";
 
+// Static copies of the two vector media symbols. No state rules are imported.
+export const mediaSymbols = {
+  media_playing: {category: "media", usage: "播放符號（靜態）", outline: "M8 5L27 16 8 27Z"},
+  media_paused: {category: "media", usage: "暫停符號（靜態）", outline: "M8 5h5v22H8ZM19 5h5v22h-5Z"},
+};
 const outlines = {
   add: "M16 6v20M6 16h20",
   search: "M22 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-3 7 9 9",

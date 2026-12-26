@@ -1,3 +1,4 @@
+import { mountManual } from "./manual.js";
 import { settingsView } from "./studio-settings.js";
 import { translated } from "./dashboard-language.js";
 import { Dashboard, el } from "./dashboard.js";
@@ -91,6 +92,8 @@ export class UrDashPanel extends HTMLElement {
     this.reset();
   }
   reset() {
+    this.manual?.dispose();
+    this.manual = null;
     this.epoch++;
     this.switchSpace = null;
     this.closeSettings?.();
@@ -185,6 +188,7 @@ export class UrDashPanel extends HTMLElement {
     }
   }
   async home(focus = true, initial = "create") {
+    if (this.manual && !this.manual.leave()) return;
     const epoch = this.frame("一句話，畫出你的家。", { page: "library" });
     const loading = studioProgress("正在載入工作區", "正在取得專案與可以使用的裝置。");
     this.main.append(loading.panel);
@@ -424,6 +428,7 @@ export class UrDashPanel extends HTMLElement {
     }
   }
   async edit(pid) {
+    if (this.manual && !this.manual.leave()) return;
     const epoch = this.frame("正在開啟專案", { page: "editor" });
     this.editing = pid;
     const loading = studioProgress("正在載入專案", "正在從 Home Assistant 取得草稿與發布資訊。");
@@ -535,11 +540,15 @@ export class UrDashPanel extends HTMLElement {
       }),
     );
     const toolLoad = projectTools(this, p, inspector)
-      .then(() => {
+      .then((draft) => {
         if (epoch !== this.epoch) return;
         inspector.append(sharing);
         if (p.draft && p.brief?.trim())
-          inspector.append(this.button("再次生成", () => this.generate(pid, p.version)));
+          inspector.append(this.button("再次生成", () => {
+            if (!draft?.protected?.length || globalThis.confirm("重新生成可能改變結構。無法對應的微調需要重新指定。要繼續嗎？"))
+              return this.generate(pid, p.version);
+          }));
+        return draft;
       })
       .catch((error) => {
         if (epoch !== this.epoch) return;
@@ -560,7 +569,10 @@ export class UrDashPanel extends HTMLElement {
           this.button("重新載入專案", () => this.edit(pid)),
         );
       });
-    await Promise.all([previewLoad, toolLoad]);
+    const [, draft] = await Promise.all([previewLoad, toolLoad]);
+    if (epoch === this.epoch && draft?.editable && this.dashboard && p.owner) {
+      this.manual = mountManual(this, p, draft, { layout, inspector, tools, bar });
+    }
   }
   async watch(pid, preview, container = this.main) {
     const epoch = this.epoch,
@@ -676,6 +688,7 @@ export class UrDashPanel extends HTMLElement {
       (event) => {
         if (epoch !== this.epoch) return;
         if (event.kind === "closed") {
+          this.manual?.dispose();
           view.dispose();
           viewport.removeAttribute("aria-busy");
           this.status("無法開啟儀表板。", "error");
@@ -683,9 +696,10 @@ export class UrDashPanel extends HTMLElement {
         }
         if (event.kind === "snapshot" && !view.revision) {
           viewport.removeAttribute("aria-busy");
-          this.status("");
+          if (!preview || this.notice.dataset.tone === "info") this.status("");
         }
         view.event(event);
+        if (event.kind === "snapshot") this.manual?.snapshot();
       },
       { type: "urdash/dashboard/subscribe", projectId: pid, preview },
     );

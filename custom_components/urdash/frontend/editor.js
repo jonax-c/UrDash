@@ -479,6 +479,38 @@ export async function projectTools(panel, project, container) {
     const styleOnly = field(refinement, "只調整風格");
     styleOnly.type = "checkbox";
     styleOnly.parentElement.className = "toggle-line";
+    const releases = [];
+    if (draft.protected?.length) {
+      const locks = disclosure("已保護 " + draft.protected.length + " 項微調");
+      locks.append(el("p", "預設保留手動內容。勾選後，只有這次真的被 AI 改寫的欄位才會解除保護。"));
+      const nodes = new Map();
+      const visit = node => {
+        nodes.set(node.id, node);
+        node.children?.forEach(visit);
+        node.panels?.forEach(item => visit(item.root));
+      };
+      draft.document.views.forEach(view => visit(view.root));
+      for (const key of draft.protected) {
+        if (!draft.editable.includes(key)) continue;
+        const [, vid, id] = key.split(".");
+        const attr = key.split(".").at(-1);
+        const view = draft.document.views.find(v => v.id === vid);
+        const item = nodes.get(id) ?? view ?? draft.document;
+        const caption = attr === "bundledIcon" ? (item.label ?? item.text) + " 的圖示" : item[attr];
+        const check = field(locks, "交給 AI 調整 · " + caption);
+        check.type = "checkbox";
+        check.parentElement.className = "toggle-line";
+        releases.push({key, check, vid, id});
+      }
+      function scope() {
+        const [kind, selected] = target.value.split(":");
+        for (const {check, vid, id} of releases)
+          check.disabled = styleOnly.checked || !!selected && selected !== (kind === "view" ? vid : id);
+      }
+      target.addEventListener("change", scope);
+      styleOnly.addEventListener("change", scope);
+      refinement.append(locks);
+    }
     refinement.append(
       panel.button("生成修訂", async () => {
         if (provider.name !== "openai") throw new Error("請先在 UrDash 整合設定中設定 OpenAI。");
@@ -488,6 +520,7 @@ export async function projectTools(panel, project, container) {
           baseRevisionId: project.draft,
           brief: instruction.value,
           styleOnly: styleOnly.checked,
+          release: releases.filter(({check}) => check.checked && !check.disabled).map(({key}) => key),
           ...(id ? { [kind + "Id"]: id } : {}),
         });
       }),
@@ -501,6 +534,7 @@ export async function projectTools(panel, project, container) {
     for (const revision of revisions) {
       const label = [
         revision.id.slice(0, 8),
+        ...(revision.provenance === "manual" ? ["手動微調 · " + revision.editCount + " 項"] : []),
         revision.created,
         ...(revision.id === project.draft ? ["草稿"] : []),
         ...(revision.id === project.published ? ["已發布"] : []),
@@ -508,8 +542,10 @@ export async function projectTools(panel, project, container) {
       option(from, label, revision.id);
       option(to, label, revision.id);
     }
-    if (draft?.parent && revisions.some((revision) => revision.id === draft.parent))
-      from.value = draft.parent;
+    if (draft?.parent) {
+      if (revisions.some(revision => revision.id === draft.parent)) from.value = draft.parent;
+      else history.append(el("p", "原始版本已超出保留範圍，請另選比較起點。"));
+    }
     if (draft) to.value = draft.id;
     const report = el("div");
     const restoreId = operationId();
@@ -521,11 +557,26 @@ export async function projectTools(panel, project, container) {
           [from.value, to.value].map((revisionId) => panel.ws("revisions/get", { projectId, revisionId })),
         );
         const changes = compareDocuments(previous.document, current.document);
+        const manual = current.provenance === "manual" && current.parent === previous.id;
+        const protection = new Set([...(previous.protected ?? []), ...(current.protected ?? [])]);
+        for (const key of protection) {
+          const old = previous.protected?.includes(key) ?? false;
+          const next = current.protected?.includes(key) ?? false;
+          if (next !== old) changes.push(["保護", key, old ? "保留" : "開放", next ? "保留" : "開放"]);
+        }
         report.replaceChildren(
           el("p", changes.length ? `共 ${changes.length} 項變更` : "儀表板內容沒有變更。"),
         );
         const list = el("ul");
         for (const [verb, target, before, after] of changes) {
+          if (manual && verb === "變更" && before && after && typeof before === "object") {
+            const context = before.label ?? before.title ?? before.text ?? target;
+            for (const [prop, caption] of Object.entries({label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示"})) {
+              if (before[prop] !== after[prop])
+                list.append(el("li", context + " · " + caption + "　" + before[prop] + " → " + after[prop]));
+            }
+            continue;
+          }
           const detail = disclosure(`${verb}：${target}`);
           const values = el(
             "pre",
@@ -617,4 +668,5 @@ export async function projectTools(panel, project, container) {
     container.append(validation);
   }
   container.append(images, deletion);
+  return draft;
 }

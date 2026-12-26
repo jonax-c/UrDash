@@ -38,6 +38,8 @@ def build():
         for name in (
             "manifest.json",
             "frontend/panel.js",
+            "frontend/manual.js",
+            "manual.py",
             "frontend/studio.js",
             "frontend/brand.js",
             "frontend/mark.svg",

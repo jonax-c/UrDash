@@ -268,6 +268,15 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
             "urdash/dashboard/subscribe", preview=True, error="forbidden", **project
         )
         controls = draft["document"]["views"][1]["root"]["children"]
+        await viewer.request(
+            "urdash/revisions/edit",
+            error="forbidden",
+            **project,
+            expectedVersion=4,
+            baseRevisionId=rid,
+            operationId="viewer-edit",
+            changes=[{"field": "document.title", "value": "new", "protect": True}],
+        )
         power = next(
             n["actionId"]
             for n in controls

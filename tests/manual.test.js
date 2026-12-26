@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { Window } from "happy-dom";
+import { Dashboard, el } from "../custom_components/urdash/frontend/dashboard.js";
+import { EditSession, mountManual } from "../custom_components/urdash/frontend/manual.js";
+
+const win = new Window();
+for (const name of ["document","ResizeObserver","HTMLElement"]) globalThis[name] = win[name];
+globalThis.addEventListener = win.addEventListener.bind(win);
+globalThis.removeEventListener = win.removeEventListener.bind(win);
+const json = async path => JSON.parse(await readFile(new URL(path,import.meta.url)));
+const source = await json("./two_views.json");
+const contract = await json("../custom_components/urdash/frontend/contract.json");
+const lamp = source.views[1].root.children[0];
+lamp.bundledIcon = "bulb";
+const key = "node.lighting."+lamp.id+".";
+const draft = {id:"r1",editable:["document.title","view.lighting.title",key+"label",key+"bundledIcon","node.overview.readings.text"]};
+
+test("typed local edits, IME grouping, original comparison and reset keep live documents intact",()=>{
+  const session = new EditSession(draft,source);
+  session.set(key+"label","客");
+  session.set(key+"label","客廳主燈",true,true);
+  session.set(key+"bundledIcon","media_paused");
+  assert.equal(session.history.length,2);
+  assert.deepEqual(session.project(true),source);
+  assert.equal(session.project(false).views[1].root.children[0].label,"客廳主燈");
+  session.move(true);
+  assert.equal(session.get(key+"bundledIcon").value,"bulb");
+  session.move(false);
+  assert.equal(session.get(key+"bundledIcon").value,"media_paused");
+  session.set(key+"label","Main light",false);
+  assert.equal(session.changes.size,1);
+  for(let i=0;i<80;i++)session.set("document.title","v"+i);
+  assert.equal(session.history.length,50);
+  assert.equal(lamp.label,"Main light");
+});
+
+test("weather title edits retain weather settings, reject missing targets and retain field locks",()=>{
+  const view={id:"lighting",title:"風",weather:{effect:"live"},root:{id:"cards",children:[]}};
+  const session=new EditSession({...draft,protected:["view.lighting.title"]},{views:[view]});
+  assert.equal(session.fields.size,1);
+  assert.equal(session.get("view.lighting.title").protect,true);
+  session.set("view.lighting.title","風起");
+  assert.deepEqual(session.project(false).views[0],{...view,title:"風起"});
+});
+
+test("click selects without operating, searchable 246 glyphs, trial stays simulated, save posts only typed changes",async()=>{
+  const layout=el("div"),tools=el("div"),inspector=el("aside"),bar=el("div"),host=el("div");
+  const mode=el("span");
+  mode.className="studio-preview-mode";
+  bar.append(mode);
+  layout.append(tools,bar,host,inspector);
+  document.body.append(layout);
+  let invoked=0, sent, simulated=0;
+  const board=new Dashboard(host,contract,()=>invoked++,()=>simulated++,true,"en");
+  board.event({kind:"snapshot",revisionId:"r1",document:structuredClone(source),values:{[lamp.bindingId]:{status:"ready",value:false}},controls:{[lamp.actionId]:{enabled:true}}});
+  board.showView("lighting");
+  const panel={dashboard:board,button:(label,fn)=>{const b=el("button",label);b.onclick=fn;return b;},edit:async()=>{},status:()=>{},ws:async(name,body)=>{sent={name,body};}};
+  const api=mountManual(panel,{id:"project",version:4},draft,{layout,tools,bar,inspector});
+  const click=name=>[...layout.querySelectorAll("button")].find(b=>b.textContent===name).click();
+  const toggle=()=>host.querySelector("[role=switch]");
+  click("手動微調");
+  toggle().click();
+  assert.equal(invoked+simulated,0);
+  const input=layout.querySelector(".manual-properties input:not([type=checkbox])");
+  input.value="主燈";
+  input.dispatchEvent(new win.Event("input"));
+  assert.equal(toggle().getAttribute("aria-label"),"主燈");
+  click("更換圖示");
+  assert.equal(layout.querySelectorAll(".manual-icons button").length,246);
+  layout.querySelector('.manual-icons [aria-label$="sofa"]').click();
+  click("試用");
+  toggle().click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(invoked,0);
+  assert.equal(simulated,1);
+  click("回到微調");
+  click("儲存為新草稿");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(sent.name,"revisions/edit");
+  assert.deepEqual(sent.body.changes,[{field:key+"label",value:"主燈",protect:true},{field:key+"bundledIcon",value:"sofa",protect:true}]);
+  assert.ok(!sent.body.document);
+  assert.equal(layout.querySelector(".manual-toolbar"),null);
+  api.dispose();
+  board.dispose();
+  layout.remove();
+});

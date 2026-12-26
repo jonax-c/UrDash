@@ -1,0 +1,545 @@
+{
+  "version": "3.0.0-beta.11",
+  "date": "2026-12-26",
+  "homeAssistant": "2025.10.4",
+  "setup": "Local headless Chrome, isolated HA, deterministic generator, owner and shared Lovelace viewer in separate contexts. No real devices or cloud requests.",
+  "prompt": "客廳，深藍科技風，顯示溫度與主燈開關、圖示。",
+  "steps": [
+    "Open the generated project and switch to lighting",
+    "Tap switch, edit name and pick sofa from 246 icons",
+    "Undo, redo, compare, simulate both states",
+    "Save draft, verify viewer still on original",
+    "Publish, verify live Lovelace revision and changed control at both widths",
+    "Compare history, restore publication and verify original label"
+  ],
+  "geometry": "Each entry measures the simulation at the phone preview (1280 viewport, 390 canvas) or fit width (390 viewport). Off then on. Each part is tag, relative x, relative y, width, height in CSS px. Extra width checks for label separation and switch height at 599, 600, 768, 1023, 1024.",
+  "samples": [
+    {
+      "width": 1280,
+      "before": "客廳 lamp",
+      "pid": "017bd42f738d4a78950880bd6d9344de",
+      "rid": "d63059b7008648a1929db60eb25451d1",
+      "draft": "f208534c92834e2385621ebaa92aed72",
+      "checks": [
+        {
+          "w": 358,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              49,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              49,
+              14.796875
+            ],
+            [
+              "INPUT",
+              293,
+              13,
+              52,
+              44
+            ]
+          ]
+        },
+        {
+          "w": 358,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              59.578125,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              59.578125,
+              14.796875
+            ],
+            [
+              "INPUT",
+              293,
+              13,
+              52,
+              44
+            ]
+          ]
+        }
+      ],
+      "commands": 0
+    },
+    {
+      "width": 390,
+      "before": "客廳 lamp",
+      "pid": "1cda32859efb45db8ecef546f30bd0d3",
+      "rid": "100e6ce712164dfc81a5ac51cdd8d892",
+      "draft": "8a921f57ba564fe8865c24f195e657ca",
+      "checks": [
+        {
+          "w": 276,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              49,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              49,
+              14.796875
+            ],
+            [
+              "INPUT",
+              211,
+              13,
+              52,
+              44
+            ]
+          ]
+        },
+        {
+          "w": 276,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              59.578125,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              59.578125,
+              14.796875
+            ],
+            [
+              "INPUT",
+              211,
+              13,
+              52,
+              44
+            ]
+          ]
+        }
+      ],
+      "commands": 0
+    }
+  ],
+  "pageErrors": 0,
+  "baseline": "1b328e9. Identical rendered DOM, frozen time and data. Last 5 use stored animation documents and synthetic weather. Does not establish physical phone or pixel equivalence.",
+  "regression": [
+    {
+      "case": "reference-001",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-002",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-003",
+      "domComparisons": 6,
+      "matched": true
+    },
+    {
+      "case": "reference-004",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-005",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "reference-006",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "reference-007",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-008",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "weather-01",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-02",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-03",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-04",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-05",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "ref007-v3",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-06",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-07",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-08",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-09",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-10",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-06",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-07",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-08",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-09",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-10",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "anim-01",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-02",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-03",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-04",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-05",
+      "domComparisons": 2,
+      "matched": true
+    }
+  ],
+  "captureDirectory": ".cache/beta11/captures/",
+  "screenshots": [
+    {
+      "file": "1280-draft.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "662aa3b90e234b111d4f0e909d2a2f1add47b6215a71c2af2135a4798e7d1859"
+    },
+    {
+      "file": "1280-history.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "4f6ad90b1caba8d20bc61f8f834d1cd6ef6e77181289eb0b71ac35e847cb13da"
+    },
+    {
+      "file": "1280-icons.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "cd40e6530a8b710f4e0b35e25d79541612e67b54996964084c5966710994b20d"
+    },
+    {
+      "file": "1280-label.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "ee29eefa891b19bc46ddafb5b5d1552c0dd69d16522bc939734837e1bf20182d"
+    },
+    {
+      "file": "1280-long.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a8e81163bce54edecd9f7bdd35e78b2eff596154ed1e34c672e0d3b7b50add17"
+    },
+    {
+      "file": "1280-off.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "8acddac599394627d3839dbe1ebb6b764141e1165eb5d1024e45c1d573165f31"
+    },
+    {
+      "file": "1280-on.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c4bea343084f6e4a303c166be4716156a875b3f4891a0300fe6a81c7d22ce178"
+    },
+    {
+      "file": "1280-original.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "eb98d6a1bfd50f4cb0b69fc3780b21d0d682e211dcb53868a29ccf6baa09ec96"
+    },
+    {
+      "file": "1280-other-width.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "800b10acecd4bfdd62abc66bc0d81b7098288fee3ada6a99bd61b93185a6e92b"
+    },
+    {
+      "file": "1280-published.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1591b4730e3b631cb0ac813a699c8b904ee498b2926c9e4db97cbfe0192b8f1b"
+    },
+    {
+      "file": "1280-restored.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f6c0ac3467c1829e00ceb73193fe62bcdcbff8f9e7d90f979fae907d3ac81bbb"
+    },
+    {
+      "file": "1280-wide-off.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0ce691edd231e82eb57592edac7835e8e112c10efe70c6380c7accd0a531710c"
+    },
+    {
+      "file": "1280-wide-on.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "52430685857bd2146ca7869acbae8149b87e6865293695114b5509770dffa56c"
+    },
+    {
+      "file": "390-draft.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "7c4a4672d7d875f7e4dd7672a57f797e8fb39b924f005d4420840193ac487571"
+    },
+    {
+      "file": "390-history.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "3a3e1ac93eaabb491e4e8ad413ffd0260273b1a378d8e4c4c97a5ed8c7586a7b"
+    },
+    {
+      "file": "390-icons.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "f7a14762b3174748d93214da3aaf60557350256cacd35e8e8915ab93aa9bec69"
+    },
+    {
+      "file": "390-label.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "91d3e171f6f94a72669b857f5ac6ba67f9a2d426cb5ee68aa2a2c589d6bcbcf4"
+    },
+    {
+      "file": "390-long.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "5654f3a7000320a96b13b911e2366d1b8d38c31624250b5f27792f9caa545dff"
+    },
+    {
+      "file": "390-off.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "e831177ab49274a470f05bc8aa28c6181afd8f6aa8e8b8cbbce558444639826b"
+    },
+    {
+      "file": "390-on.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "2e3d7070e652d820c7794eeb38026da697c9420058f9fa7c1ffaa15c547db600"
+    },
+    {
+      "file": "390-original.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "f160867ff226d21999120f2c9f34e72ee959313e1e8fb07fe193b1e3c234fa1c"
+    },
+    {
+      "file": "390-other-width.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "0df586d4024c2335daefc4665c1d267c07b3a0d7a400e37ae173b096b2ed34fd"
+    },
+    {
+      "file": "390-published.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "7e3e8ad832fc1a2558dbf5b92718c34d5862de93ccdaca213bb4d5bbb94dec53"
+    },
+    {
+      "file": "390-restored.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "5ba6bf90e6db57b51232b7b538688d75aa0ef578ed1d71bae9916048b7a37101"
+    }
+  ]
+}
