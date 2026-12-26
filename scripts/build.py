@@ -39,6 +39,8 @@ def build():
             "manifest.json",
             "frontend/panel.js",
             "frontend/manual.js",
+            "frontend/icon-position.js",
+            "frontend/icon-adjuster.js",
             "manual.py",
             "frontend/studio.js",
             "frontend/brand.js",

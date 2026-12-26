@@ -6,7 +6,7 @@ import { Dashboard, el } from "../custom_components/urdash/frontend/dashboard.js
 import { EditSession, mountManual } from "../custom_components/urdash/frontend/manual.js";
 
 const win = new Window();
-for (const name of ["document","ResizeObserver","HTMLElement"]) globalThis[name] = win[name];
+for (const name of ["document","ResizeObserver","HTMLElement","MutationObserver"]) globalThis[name] = win[name];
 globalThis.addEventListener = win.addEventListener.bind(win);
 globalThis.removeEventListener = win.removeEventListener.bind(win);
 const json = async path => JSON.parse(await readFile(new URL(path,import.meta.url)));
@@ -85,4 +85,89 @@ test("click selects without operating, searchable 246 glyphs, trial stays simula
   api.dispose();
   board.dispose();
   layout.remove();
+});
+
+test("icon placement intersects optical bounds with an eight pixel cap and never rewrites stored geometry", async () => {
+  const {fitIcon} = await import("../custom_components/urdash/frontend/icon-position.js");
+  const {pointerOffset} = await import("../custom_components/urdash/frontend/icon-adjuster.js");
+  const rect = {left:40, top:40, width:20, height:20};
+  const desired = {x:8,y:-8};
+  const fit = (start, end) => fitIcon(rect,{left:start,top:start,right:end,bottom:end},desired,115);
+  assert.equal(fit(0,100).x,8);
+  const narrow = fit(37,63);
+  assert.deepEqual([narrow.x,narrow.y,narrow.percent,narrow.limited],[1,-1,115,true]);
+  assert.equal(fit(40,60).percent,100);
+  assert.equal(fit(45,55),null);
+  assert.equal(fit(0,100).y,-8);
+  assert.deepEqual(pointerOffset(desired,-6,9),{x:0,y:0});
+  assert.deepEqual(pointerOffset({x:1,y:0},0,3.4),{x:1,y:3});
+});
+
+test("placement can be compared, undone per gesture, redone and reset as one edit", () => {
+  const offset = key+"iconOffset", size = key+"iconScale";
+  const session = new EditSession({ ...draft,editable:[offset,size] },source);
+  session.set(offset,{x:3,y:-2});
+  session.set(size,115);
+  assert.deepEqual(session.project(true),source);
+  session.move(true);
+  assert.equal(session.get(size).value,100);
+  assert.deepEqual(session.get(offset).value,{x:3,y:-2});
+  session.move(false);
+  assert.equal(session.project(false).views[1].root.children[0].iconScale,115);
+  session.set(offset,{x:0,y:0},false);
+  session.set(size,100,false,true);
+  assert.equal(session.changes.size,0);
+  session.move(true);
+  assert.equal(session.get(size).protect,true);
+  assert.equal(session.changes.size,2);
+  assert.deepEqual(session.project(true),source);
+});
+
+test("icon grip cancels captured pointers, snaps to center, and preserves an untouched constrained axis", async () => {
+  const {iconAdjuster} = await import("../custom_components/urdash/frontend/icon-adjuster.js");
+  const offset = key+"iconOffset", size = key+"iconScale";
+  const session = new EditSession({...draft,editable:[offset,size]},source);
+  session.set(offset,{x:4,y:-8});
+  const viewport = el("div"), host = el("div"), slot = el("span"), icon = el("span"), props = el("div");
+  viewport.className = "viewport";
+  slot.className = "composition-icon";
+  icon.className = "bundled-node-icon";
+  slot.append(icon);
+  host.append(slot);
+  viewport.append(host,props);
+  document.body.append(viewport);
+  slot.getBoundingClientRect = () => ({left:0,top:0,right:32,bottom:32});
+  icon.getBoundingClientRect = () => ({left:7,top:7,right:25,bottom:25,width:18,height:18});
+  const adjuster = iconAdjuster(props,session,key,()=>{});
+  adjuster.attach(host,host);
+  try {
+    const grip = viewport.querySelector(".manual-grip");
+    assert.equal(grip.hidden,false);
+    grip.setPointerCapture = () => {};
+    grip.hasPointerCapture = () => false;
+    const pointer = {pointerId:3,clientX:16,clientY:16,button:0,isPrimary:true,preventDefault(){}};
+    const keydown = key => grip.onkeydown({key,preventDefault(){},stopPropagation(){}});
+    for (const cancel of [()=>grip.onpointercancel(pointer),()=>grip.onlostpointercapture(pointer),()=>keydown("Escape")]) {
+      grip.onpointerdown(pointer);
+      grip.onpointermove({...pointer,clientX:14,clientY:21});
+      assert.ok(grip.hasAttribute("data-center-x") && grip.hasAttribute("data-center-y"));
+      cancel();
+      grip.onpointerup(pointer);
+      assert.match(icon.style.transform, /translate\(4px,\s*-5px\)/);
+      assert.equal(session.history.length,1);
+      assert.deepEqual(session.get(offset).value,{x:4,y:-8});
+    }
+    keydown("ArrowLeft");
+    assert.deepEqual(session.get(offset).value,{x:3,y:-8});
+    grip.onpointerdown(pointer);
+    for (const clientX of [20,15,12,-50]) grip.onpointermove({...pointer,clientX});
+    grip.onpointerup(pointer);
+    assert.deepEqual(session.get(offset).value,{x:-5,y:-8});
+    assert.equal(session.history.length,3);
+    session.move(true);
+    assert.deepEqual(session.get(offset).value,{x:3,y:-8});
+  } finally {
+    adjuster.detach();
+    viewport.remove();
+  }
 });

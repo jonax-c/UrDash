@@ -9,6 +9,7 @@ from .art_briefs import SCENE_BRIEFS, design_brief_for_request
 from .composition import add_shortcuts
 from .contract import (
     CONTRACT,
+    ICON_DEFAULTS,
     Problem,
     identifier,
     iter_nodes,
@@ -939,7 +940,13 @@ def apply_patch(base, proposal, request, catalog):
         )
         seen.add(key)
         target = targets[key]
-        allowed = set(target) & {"label", "text", "title", "bundledIcon"}
+        allowed = set(target) & {
+            "label",
+            "text",
+            "title",
+            "bundledIcon",
+            *ICON_DEFAULTS,
+        }
         if style_only:
             allowed.clear()
         if target.get("type") in ("grid", "stack"):
@@ -1144,11 +1151,22 @@ async def generate(
                     ),
                 }
             )
+        if any(ICON_DEFAULTS.keys() & item.keys() for item in excerpt.values()):
+            change = object_schema(
+                **PATCH["properties"]["changes"]["items"]["properties"],
+                iconOffset=nullable(object_schema(x=NUMBER, y=NUMBER)),
+                iconScale=nullable(NUMBER),
+            )
+            theme_patch = object_schema(
+                **{**theme_patch["properties"], "changes": array(change)}
+            )
         doc, patch = await step(
             "urdash_refinement",
             "Set each changes[].id to the exact key from the targets object, including the node: or view: prefix. "
             "Never return a change for a target outside that object. Change labels or text for content edits. "
             "Change bundledIcon only when requested, on nodes already having one, using availableIcons. "
+            "Only if requested, adjust an existing iconOffset (x,y integer pixels from -8 to 8) "
+            "or an existing iconScale (85, 100 or 115 percent). Otherwise use null. "
             "Only the whole dashboard can change theme. Use hex #RRGGBB and compact or comfortable density. "
             "For layouts use small, medium or large gap, vertical or horizontal stack direction, "
             "or a grid column count from 1 to 16 for each profile. Order may reorder only direct children. "

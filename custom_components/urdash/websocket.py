@@ -64,7 +64,13 @@ COMMANDS = {
                 vol.Schema(
                     {
                         vol.Required("field"): FIELD,
-                        vol.Required("value"): vol.All(str, vol.Length(max=500)),
+                        vol.Required("value"): vol.Any(
+                            vol.All(str, vol.Length(max=500)),
+                            int,
+                            vol.Schema(
+                                {vol.Required("x"): int, vol.Required("y"): int}
+                            ),
+                        ),
                         vol.Required("protect"): bool,
                     }
                 )

@@ -1,3 +1,4 @@
+import { adjustmentText } from "./icon-adjuster.js";
 import { el } from "./dashboard.js";
 import { bundledTileIcon } from "./status-tiles.js";
 import { studioError } from "./studio.js";
@@ -496,7 +497,8 @@ export async function projectTools(panel, project, container) {
         const attr = key.split(".").at(-1);
         const view = draft.document.views.find(v => v.id === vid);
         const item = nodes.get(id) ?? view ?? draft.document;
-        const caption = attr === "bundledIcon" ? (item.label ?? item.text) + " 的圖示" : item[attr];
+        const property = {bundledIcon:"圖示", iconOffset:"圖示位置", iconScale:"圖示大小"}[attr];
+        const caption = property ? (item.label ?? item.text) + " 的" + property : item[attr];
         const check = field(locks, "交給 AI 調整 · " + caption);
         check.type = "checkbox";
         check.parentElement.className = "toggle-line";
@@ -571,9 +573,9 @@ export async function projectTools(panel, project, container) {
         for (const [verb, target, before, after] of changes) {
           if (manual && verb === "變更" && before && after && typeof before === "object") {
             const context = before.label ?? before.title ?? before.text ?? target;
-            for (const [prop, caption] of Object.entries({label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示"})) {
-              if (before[prop] !== after[prop])
-                list.append(el("li", context + " · " + caption + "　" + before[prop] + " → " + after[prop]));
+            for (const [prop, caption] of Object.entries({label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
+              if (JSON.stringify(before[prop]) !== JSON.stringify(after[prop]))
+                list.append(el("li", context + " · " + caption + "　" + adjustmentText(prop, before[prop]) + " → " + adjustmentText(prop, after[prop])));
             }
             continue;
           }

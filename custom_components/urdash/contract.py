@@ -47,6 +47,21 @@ def identifier(value):
     return isinstance(value, str) and IDENT.fullmatch(value)
 
 
+ICON_DEFAULTS = {"iconOffset": {"x": 0, "y": 0}, "iconScale": 100}
+ADJUSTABLE = ("switch", "slider", "value")
+
+
+def valid_geometry(attr, value):
+    if attr == "iconScale":
+        return type(value) is int and value in (85, 100, 115)
+    return (
+        attr == "iconOffset"
+        and isinstance(value, dict)
+        and set(value) == {"x", "y"}
+        and all(type(v) is int and -8 <= v <= 8 for v in value.values())
+    )
+
+
 def iter_nodes(root):
     yield root
     for child in root.get("children", []):
@@ -638,6 +653,7 @@ def validate(doc, catalog):
                 *FIELDS.get(kind, ()),
                 *TILE_FIELDS.get(kind, ()),
                 *(("bundledIcon",) if kind in ICON_NODE_TYPES else ()),
+                *(ICON_DEFAULTS if kind in ADJUSTABLE else ()),
                 *PRESENTATION,
                 "responsive",
             ),
@@ -678,6 +694,14 @@ def validate(doc, catalog):
                 "A large clock must display time",
             )
 
+        for prop in ICON_DEFAULTS.keys() & node.keys():
+            require(
+                "bundledIcon" in node
+                and "stateStyle" not in node
+                and valid_geometry(prop, node[prop]),
+                path + "." + prop,
+                "Expected bounded geometry on a static bundled icon",
+            )
         if "bundledIcon" in node:
             icon = node["bundledIcon"]
             require(

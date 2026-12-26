@@ -4,7 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 from json import dumps
 
-from .contract import Problem, iter_nodes
+from .contract import ADJUSTABLE, ICON_DEFAULTS, Problem, iter_nodes, valid_geometry
 from .dashboard_composition import media_groups
 from .icon_catalog import DISPLAY_ICONS
 
@@ -76,6 +76,9 @@ def fields(doc, catalog, *, carry_icons=False):
                 result[key + attr] = (node, attr, identity)
                 if carry_icons or "bundledIcon" in node:
                     result[key + "bundledIcon"] = (node, "bundledIcon", identity)
+                    if kind in ADJUSTABLE:
+                        for prop in ICON_DEFAULTS:
+                            result[key + prop] = (node, prop, identity)
     return result
 
 
@@ -97,16 +100,25 @@ def apply_changes(base, changes, catalog):
             raise Problem("invalid_input", "欄位重複或已不允許編輯。")
         seen.add(key)
         node, attr, _ = available[key]
-        value = change["value"].strip()
-        if (
-            not value
+        value = change["value"]
+        if attr in ICON_DEFAULTS:
+            if not valid_geometry(attr, value):
+                raise Problem("invalid_input", "圖示位置或大小超出可用範圍。")
+        elif (
+            not isinstance(value, str)
+            or not (value := value.strip())
             or len(value) > LIMITS[attr]
             or (attr == "bundledIcon" and value not in DISPLAY_ICONS)
         ):
             raise Problem("invalid_input", "請檢查文字長度或從內建圖示中選擇。")
-        if value == node.get(attr) and change["protect"] == (key in protected):
+        if value == node.get(attr, ICON_DEFAULTS.get(attr)) and change["protect"] == (
+            key in protected
+        ):
             raise Problem("invalid_input", "欄位沒有變更。")
-        node[attr] = value
+        if value == ICON_DEFAULTS.get(attr) and not change["protect"]:
+            node.pop(attr, None)
+        else:
+            node[attr] = deepcopy(value)
         if change["protect"]:
             protected.add(key)
         else:
@@ -125,13 +137,17 @@ def carry(base, generated, catalog, release):
     doc = deepcopy(generated)
     after = fields(doc, catalog, carry_icons=True)
     retained, missing, overridden = [], 0, 0
-    for key in locks:
+    # Restore a protected symbol before considering the geometry attached to it.
+    for key in sorted(locks):
         if key not in before or key not in after or before[key][2] != after[key][2]:
             missing += 1
             continue
         target, attr, _ = after[key]
+        if attr in ICON_DEFAULTS and not target.get("bundledIcon"):
+            missing += 1
+            continue
         original = before[key][0][attr]
-        if target.get(attr) != original:
+        if target.get(attr, ICON_DEFAULTS.get(attr)) != original or attr not in target:
             if key in release:
                 continue
             target[attr] = original

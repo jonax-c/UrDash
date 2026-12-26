@@ -1,10 +1,12 @@
 // A local transaction over the authorized preview. Only typed differences go to HA.
+import { iconAdjuster } from "./icon-adjuster.js";
+import { defaults, same } from "./icon-position.js";
 import { el } from "./dashboard.js";
 import { field, operationId } from "./editor.js";
 import { bundledTileIcon, mediaSymbols } from "./status-tiles.js";
 import { studioElement as ui, studioError } from "./studio.js";
 
-const captions = { title: "標題", text: "固定文字", label: "顯示名稱", bundledIcon: "圖示" };
+const captions = { title: "標題", text: "固定文字", label: "顯示名稱", bundledIcon: "圖示", iconOffset: "位置與大小", iconScale: "圖示大小" };
 const limits = { title: 160, text: 500, label: 120 };
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -34,14 +36,17 @@ export class EditSession {
       const path = field.split(".");
       const attr = path.pop(), [kind, vid, id] = path;
       const item = items.get(path.join("."));
-      if (!item || (attr !== "bundledIcon" && !Object.hasOwn(item, attr))) continue;
+      if (!item) continue;
+      if (Object.hasOwn(defaults,attr)) {
+        if (!item.bundledIcon || !["value","switch","slider"].includes(item.type)) continue;
+      } else if (!Object.hasOwn(item, attr)) continue;
       if (id && attr === "bundledIcon" && !item.bundledIcon) continue;
       if (kind === "node" && !["text", "switch", "slider", "value"].includes(item.type)) continue;
       const title = items.get("view." + vid)?.title;
       const label = kind === "document" ? "儀表板" : title + (id ? " › " + (item.label ?? item.text) : "");
       this.fields.set(field, {
         key: path.join("."), attr, id, vid, kind, label: label + " · " + captions[attr],
-        value: item[attr] ?? "", protect: draft.protected?.includes(field) ?? false,
+        value: item[attr] ?? defaults[attr] ?? "", protect: draft.protected?.includes(field) ?? false,
       });
     }
   }
@@ -55,7 +60,7 @@ export class EditSession {
       if (this.history.length > 50) this.history.shift();
     }
     this.future = [];
-    if (value === original.value && protect === original.protect) this.changes.delete(key);
+    if (same(value, original.value) && protect === original.protect) this.changes.delete(key);
     else this.changes.set(key, {field:key, value, protect});
   }
   move(back) {
@@ -70,7 +75,8 @@ export class EditSession {
     const items = index(doc);
     if (!compare) for (const [key, {value}] of this.changes) {
       const {attr, key:path} = this.fields.get(key);
-      if (value) items.get(path)[attr] = value;
+      if (value && same(value,defaults[attr]) && !this.get(key).protect) delete items.get(path)[attr];
+      else if (value) items.get(path)[attr] = value;
     }
     return doc;
   }
@@ -81,6 +87,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
   const enter = panel.button("手動微調", begin);
   bar.append(enter);
   let session, selected, comparing, trial, saving, stale, operation;
+  let adjuster;
   let sheet, props, notice, save, undo, redo, compare, simulate, summary, toolbar, list, query;
   const epoch = panel.epoch;
   const icons = {...board.contract.bundledIcons, ...mediaSymbols};
@@ -92,20 +99,29 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
   }
   function repaint() {
     if (!session || stale || !board.doc) return;
+    const refocus = adjuster?.focused();
+    adjuster?.detach();
+    const editing = selected && !trial && !comparing ? session.fields.get(selected) : null;
+    board.adjustingIcon = editing && adjuster ? editing.id : null;
     board.doc = session.project(comparing);
     board.editNodes = new Map();
     board.draw();
     for (const [key, item] of session.fields) {
-      if (trial || comparing || item.vid && item.vid !== board.view) continue;
+      if (Object.hasOwn(defaults, item.attr) || trial || comparing || item.vid && item.vid !== board.view) continue;
       const element = item.id ? board.editNodes.get(item.id)
         : item.vid ? host.querySelector(".composition-title, .weather-title, nav button[aria-pressed=true]")
           : host.querySelector(":scope > h2");
       if (!element) continue;
       const target = item.attr === "bundledIcon" ? element.querySelector(".bundled-node-icon") : element;
       if (target) {
-        target.dataset.manualField = key;
-        if (selected === key) target.dataset.manualSelected = "";
+        const geometry = item.key + ".iconOffset";
+        target.dataset.manualField = item.attr === "bundledIcon" && session.fields.has(geometry) ? geometry : key;
+        if (selected === key || selected === target.dataset.manualField) target.dataset.manualSelected = "";
       }
+    }
+    if (adjuster && editing) {
+      adjuster.attach(board.editNodes.get(editing.id),host);
+      if (refocus) adjuster.focus();
     }
   }
   function refresh() {
@@ -134,6 +150,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     start.value = "";
     list.append(start);
     for (const [key, item] of session.fields) {
+      if (item.attr === "iconScale") continue;
       if (!item.label.toLowerCase().includes(query.value.toLowerCase())) continue;
       const option = el("option", item.label);
       option.value = key;
@@ -142,11 +159,22 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     list.value = selected ?? "";
   }
   function properties() {
+    adjuster?.detach();
+    adjuster = null;
     props.replaceChildren();
     if (!selected) return;
     const key = selected, item = session.fields.get(key);
     const current = session.get(key);
     const name = ui("div", "manual-path", item.label);
+    const placement = item.key + ".iconOffset";
+    if (item.attr === "iconOffset") {
+      const label = session.get(item.key + ".label")?.value;
+      if (label) name.textContent = label + " · 位置與大小";
+      props.append(name);
+      adjuster = iconAdjuster(props, session, item.key + ".", refresh);
+      props.append(panel.button("更換圖示", () => select(item.key + ".bundledIcon")));
+      return;
+    }
     const original = ui("div", "manual-original", "原稿 · " + (item.value || "無圖示"));
     props.append(name, original);
     if (item.kind === "view" && board.doc.views.length > 1)
@@ -163,6 +191,8 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
       refresh();
     };
     if (item.attr === "bundledIcon") {
+      if (session.fields.has(placement))
+        props.append(panel.button("調整位置與大小", () => select(placement)));
       const search = field(props, "搜尋圖示", "input");
       search.type = "search";
       search.placeholder = "名稱、分類或用途";
@@ -223,6 +253,8 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
         const change = panel.button("更換圖示", () => select(iconKey));
         if (icon) change.prepend(bundledTileIcon(icon, icons[icon]));
         props.append(change);
+        if (session.fields.has(placement))
+          props.append(panel.button("調整位置與大小", () => select(placement)));
       }
     }
     props.append(panel.button("重設此欄位", () => {
@@ -245,7 +277,8 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     sheet.scrollTop = 0;
     notice.textContent = "";
     revealSelection();
-    props.querySelector("input:not([type=checkbox]),textarea")?.focus({preventScroll:true});
+    if (adjuster) adjuster.focus();
+    else props.querySelector("input:not([type=checkbox]),textarea")?.focus({preventScroll:true});
   }
   function revealSelection() {
     const target = host.querySelector("[data-manual-selected]");
@@ -261,8 +294,8 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
   }
   function move(back) {
     session.move(back);
-    refresh();
     properties();
+    refresh();
   }
   function capture(event) {
     if (!session || trial || stale) return;
@@ -297,6 +330,9 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     globalThis.visualViewport?.removeEventListener("resize", revealSelection);
     for (const type of ["click","pointerdown","keydown","input","change"]) host.removeEventListener(type, capture, true);
     layout.removeEventListener("keydown", keys);
+    adjuster?.detach();
+    adjuster = null;
+    board.adjustingIcon = null;
     sheet.remove();
     toolbar.remove();
     inspector.hidden = tools.hidden = enter.hidden = false;
@@ -346,12 +382,13 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
   }
   function conflict() {
     stale = true;
+    adjuster?.detach();
     selected = null;
     refresh();
     sheet.hidden = true;
     toolbar.replaceChildren(summary);
     for (const [key, {value}] of session.changes)
-      toolbar.append(el("p", session.fields.get(key).label + " → " + value));
+      toolbar.append(el("p", session.fields.get(key).label + " → " + (typeof value === "object" ? [value.x,value.y].join(", ") : value)));
     toolbar.append(panel.button("查看最新草稿", () => panel.edit(project.id)));
   }
   function begin() {

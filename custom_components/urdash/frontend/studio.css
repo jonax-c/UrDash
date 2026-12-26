@@ -1127,3 +1127,38 @@ main[data-studio] {
 [data-studio] .studio-editor-grid[data-editing]:not([data-properties]) {grid-template-columns:minmax(0,1fr);}
 [data-editing] .stage [data-manual-field] {overflow-wrap:anywhere;}
 [data-studio] .manual-sheet .manual-actions {position:sticky; top:-12px; z-index:1; background:var(--sheet);}
+
+/* The grip is outside the dashboard so no label ever embeds another button. */
+[data-editing] .studio-preview .viewport { position:relative; }
+[data-studio] button.manual-grip {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  touch-action:none;
+  user-select:none;
+  cursor:grab;
+  z-index:2;
+  width:44px;
+  height:44px;
+  padding:0;
+  border:2px dashed var(--indigo);
+  border-radius:14px;
+  background:transparent;
+  box-shadow:0 0 0 1px white,inset 0 0 0 1px white;
+}
+[data-studio] button.manual-grip:is(:active,:hover,:focus) {
+  transform:translate(-50%,-50%);
+  background:#607fff16;
+}
+[data-studio] button.manual-grip[data-dragging] { cursor:grabbing; border-style:solid; }
+.manual-grip[data-dragging][data-center-x]::before,
+.manual-grip[data-dragging][data-center-y]::after {
+  content:""; position:absolute; background:#ffbd6a; height:2px; width:100%; left:0; top:calc(50% - 1px);
+}
+.manual-grip[data-dragging][data-center-x]::before {transform:rotate(90deg);}
+.adjust-controls {display:grid; gap:10px; padding:12px; border-radius:16px; background:var(--tint);}
+.adjust-controls output {color:var(--indigo); font-weight:700; text-align:center; font-size:14px;}
+.adjust-directions,.adjust-sizes,.adjust-locks {display:flex;gap:6px;}
+[data-studio] .adjust-controls button {flex:1; min-width:44px; padding:6px;}
+[data-studio] .adjust-directions button {font-size:21px;}
+[data-studio] .adjust-locks label.toggle-line {flex:1; padding:8px; min-height:44px;}
+[data-editing]:has(.manual-grip) .stage svg[data-manual-selected] {outline:none;box-shadow:none;}

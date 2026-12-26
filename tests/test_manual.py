@@ -1,6 +1,7 @@
 """Owner edits through the same immutable draft store and generation jobs as HA."""
 
 import asyncio
+import json
 import unittest
 from copy import deepcopy
 from unittest.mock import AsyncMock
@@ -13,6 +14,7 @@ from custom_components.urdash.icon_catalog import DISPLAY_ICONS
 from custom_components.urdash.jobs import GenerationJobs
 from custom_components.urdash.manual import carry, fields
 from custom_components.urdash.projects import Projects
+from custom_components.urdash.transfer import encode_bundle, parse_import
 
 
 def catalog(scope):
@@ -62,6 +64,95 @@ class ManualTest(unittest.IsolatedAsyncioTestCase):
             self.edits if changes is None else changes,
             catalog,
         )
+
+    async def test_icon_geometry_locked_and_released_individually(self):
+        offset, scale = self.key + "iconOffset", self.key + "iconScale"
+        await self.edit([update(offset, {"x": 5, "y": -8}), update(scale, 115)])
+        base = self.current
+        self.assertEqual(set(base["protected"]), {offset, scale})
+        self.assertEqual(self.project["published"], self.rid)
+        self.jobs.provider = ProviderStub(
+            proposed_edit(
+                changes=[
+                    change(
+                        "node:" + self.node, iconScale=85, iconOffset={"x": 1, "y": 1}
+                    )
+                ]
+            )
+        )
+        job = await self.jobs.start(
+            self.pid,
+            "o",
+            {
+                "brief": "縮小圖示，向右下移動",
+                "baseRevisionId": base["id"],
+                "expectedVersion": 4,
+                "release": [scale],
+            },
+            catalog,
+        )
+        await self.jobs.tasks[job["jobId"]]
+        self.assertEqual(self.current["protected"], [offset])
+        lamp = self.current["document"]["views"][1]["root"]["children"][0]
+        self.assertEqual(lamp["iconOffset"], {"x": 5, "y": -8})
+        self.assertEqual(lamp["iconScale"], 85)
+        self.assertEqual(self.project["published"], self.rid)
+
+    async def test_icon_placement_export_keeps_geometry_without_private_locks(self):
+        await self.edit(
+            [
+                update(self.key + "iconScale", 115),
+                update(self.key + "iconOffset", {"x": -8, "y": 5}),
+            ]
+        )
+        source = self.current["document"]
+        exported = json.loads(encode_bundle(self.project, source, None))
+        scope, bundle = parse_import(
+            json.dumps({"scope": self.project["scope"], "bundle": exported})
+        )
+        result = await self.db.import_draft(
+            "new-owner",
+            bundle["document"],
+            scope,
+            {},
+            catalog,
+            AsyncMock(),
+            AsyncMock(),
+        )
+        imported = self.db.records[result["projectId"]]
+        revision = imported["revisions"][imported["draft"]]
+        self.assertEqual(revision["document"], source)
+        self.assertFalse(revision.get("protected"))
+        self.assertFalse(imported.get("published"))
+
+    async def test_icon_geometry_validation_and_reset(self):
+        for prop, values in [
+            ("iconScale", [83, 116, True, "115%", 115.0]),
+            (
+                "iconOffset",
+                [
+                    {"x": 9, "y": 0},
+                    {"x": -8, "y": False},
+                    {"x": 1},
+                    {"x": 1, "y": 0, "z": 1},
+                    "translate(1px)",
+                    0,
+                ],
+            ),
+        ]:
+            for value in values:
+                with self.assertRaises(Problem):
+                    await self.edit([*self.edits, update(self.key + prop, value)])
+                self.assertEqual(self.current, self.original)
+        await self.edit([update(self.key + "iconScale", 85)])
+        await self.edit(
+            [update(self.key + "iconScale", 100, False)],
+            revision=self.current["id"],
+            version=4,
+            op="reset",
+        )
+        self.assertEqual(self.original["document"], self.current["document"])
+        self.assertFalse(self.current.get("protected"))
 
     async def test_snapshot_replay_checkout_and_restore(self):
         original = deepcopy(self.original)

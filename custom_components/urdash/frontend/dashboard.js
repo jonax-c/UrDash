@@ -1,3 +1,4 @@
+import { observeIcon } from "./icon-position.js";
 import { playbackControl } from "./playback.js";
 import { sizePage, measurePage } from "./page-design.js";
 import {
@@ -376,6 +377,8 @@ export class Dashboard {
           && (this.contentFit || this.doc.theme.presentation?.reference?.arrangement === "bands");
         (switchInfo ?? (compactReading ? element : target)).prepend(base);
       } else target.prepend(icon);
+      if ((node.iconOffset || node.iconScale) && node.id !== this.adjustingIcon)
+        this.charts.push(observeIcon(element, icon, node));
     }
     if (
       ["grid", "stack", "layer"].includes(node.type) ||

@@ -1,0 +1,709 @@
+{
+  "version": "3.0.0-beta.12",
+  "date": "2026-12-26",
+  "homeAssistant": "2025.10.4",
+  "setup": "Independent HA, deterministic generation. Local headless Chrome. Mouse at 1280 and CDP touch at 390. Separate owner and Lovelace viewer. No physical phone or live provider.",
+  "prompt": "客廳，深藍科技風，顯示溫度與主燈開關、圖示。",
+  "steps": [
+    "Select the living room light, test a long name, change to 客廳主燈 and choose sofa from 246 icons.",
+    "Drag past the safe area. Nudge left from x=5 to 4. Enlarge to 115%, undo, redo, compare.",
+    "Simulate off and on, verify no device calls. Check control separation at canvas widths 599, 600, 768, 1023 and 1024.",
+    "Save as an unpublished draft, then publish and observe Lovelace at both widths. Compare history and restore the prior release."
+  ],
+  "geometry": "CSS px. Inside is the smallest SVG-to-slot inset. Checks list off then on. Each part records tag, relative x, y, width, height. Other-width screenshots change the viewer viewport from the filename prefix to the opposite width.",
+  "pageErrors": [],
+  "samples": [
+    {
+      "width": 1280,
+      "before": "客廳 lamp",
+      "pid": "39f324dca7da4e77874ca885ca872998",
+      "rid": "36c083caf6434c1bb0e6974106312a45",
+      "draft": "8a44428eea1d4cceb7465816447981a0",
+      "measurements": {
+        "drag": {
+          "size": 17.6875,
+          "inside": 2.15625,
+          "labelGap": 10.15625,
+          "transform": "translate(5px, -5px) scale(1)"
+        },
+        "arrow": {
+          "size": 17.6875,
+          "inside": 2.15625,
+          "labelGap": 11.15625,
+          "transform": "translate(4px, -5px) scale(1)"
+        },
+        "scaled": {
+          "size": 20.34063720703125,
+          "inside": 2.829681396484375,
+          "labelGap": 10.829681396484375,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        },
+        "undo": {
+          "size": 17.6875,
+          "inside": 2.15625,
+          "labelGap": 11.15625,
+          "transform": "translate(4px, -5px) scale(1)"
+        },
+        "redo": {
+          "size": 20.34063720703125,
+          "inside": 2.829681396484375,
+          "labelGap": 10.829681396484375,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        },
+        "wide-off": {
+          "right": 13,
+          "width": 52,
+          "height": 44,
+          "labelGap": 10.829681396484375,
+          "switchGap": 664.0625
+        },
+        "wide-on": {
+          "right": 13,
+          "width": 52,
+          "height": 44,
+          "labelGap": 10.829681396484375,
+          "switchGap": 653.484375
+        },
+        "off": {
+          "right": 13,
+          "width": 52,
+          "height": 44,
+          "labelGap": 10.8297119140625,
+          "switchGap": 191
+        },
+        "on": {
+          "right": 13,
+          "width": 52,
+          "height": 44,
+          "labelGap": 10.8297119140625,
+          "switchGap": 180.421875
+        },
+        "published": {
+          "size": 20.340576171875,
+          "inside": 2.829681396484375,
+          "labelGap": 10.8297119140625,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        },
+        "resize": {
+          "size": 20.340621948242188,
+          "inside": 2.829681396484375,
+          "labelGap": 10.829689025878906,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        }
+      },
+      "checks": [
+        {
+          "w": 358,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              49,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              49,
+              14.796875
+            ],
+            [
+              "INPUT",
+              293,
+              13,
+              52,
+              44
+            ]
+          ]
+        },
+        {
+          "w": 358,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              59.578125,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              59.578125,
+              14.796875
+            ],
+            [
+              "INPUT",
+              293,
+              13,
+              52,
+              44
+            ]
+          ]
+        }
+      ],
+      "commands": 0
+    },
+    {
+      "width": 390,
+      "before": "客廳 lamp",
+      "pid": "cf2a71601b994203b97368569cbe2d7b",
+      "rid": "533334e54d3a4a22b7bca1f41f99eb79",
+      "draft": "d4b1549813a54631be4ea3e4dfc634bf",
+      "measurements": {
+        "drag": {
+          "size": 17.6875,
+          "inside": 2.15625,
+          "labelGap": 10.15625,
+          "transform": "translate(5px, -5px) scale(1)"
+        },
+        "arrow": {
+          "size": 17.6875,
+          "inside": 2.15625,
+          "labelGap": 11.15625,
+          "transform": "translate(4px, -5px) scale(1)"
+        },
+        "scaled": {
+          "size": 20.340621948242188,
+          "inside": 2.829681396484375,
+          "labelGap": 10.829689025878906,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        },
+        "undo": {
+          "size": 17.6875,
+          "inside": 2.15625,
+          "labelGap": 11.15625,
+          "transform": "translate(4px, -5px) scale(1)"
+        },
+        "redo": {
+          "size": 20.340621948242188,
+          "inside": 2.8296890258789062,
+          "labelGap": 10.829689025878906,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        },
+        "off": {
+          "right": 13,
+          "width": 52,
+          "height": 44,
+          "labelGap": 10.829689025878906,
+          "switchGap": 109
+        },
+        "on": {
+          "right": 13,
+          "width": 52,
+          "height": 44,
+          "labelGap": 10.829689025878906,
+          "switchGap": 98.421875
+        },
+        "published": {
+          "size": 20.340621948242188,
+          "inside": 2.829681396484375,
+          "labelGap": 10.829689025878906,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        },
+        "resize": {
+          "size": 20.340576171875,
+          "inside": 2.829681396484375,
+          "labelGap": 10.8297119140625,
+          "transform": "translate(3px, -3px) scale(1.15)"
+        }
+      },
+      "checks": [
+        {
+          "w": 276,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              49,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              49,
+              14.796875
+            ],
+            [
+              "INPUT",
+              211,
+              13,
+              52,
+              44
+            ]
+          ]
+        },
+        {
+          "w": 276,
+          "h": 70,
+          "parts": [
+            [
+              "SPAN",
+              13,
+              19,
+              32,
+              32
+            ],
+            [
+              "STRONG",
+              53,
+              17.03125,
+              59.578125,
+              17.140625
+            ],
+            [
+              "SPAN",
+              53,
+              38.171875,
+              59.578125,
+              14.796875
+            ],
+            [
+              "INPUT",
+              211,
+              13,
+              52,
+              44
+            ]
+          ]
+        }
+      ],
+      "commands": 0
+    }
+  ],
+  "domBaseline": "bada2f4",
+  "domComparisons": [
+    {
+      "case": "reference-001",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-002",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-003",
+      "domComparisons": 6,
+      "matched": true
+    },
+    {
+      "case": "reference-004",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-005",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "reference-006",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "reference-007",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "reference-008",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "weather-01",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-02",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-03",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-04",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "weather-05",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "ref007-v3",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-06",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-07",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-08",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-09",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "style-10",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-06",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-07",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-08",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-09",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "test-10",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-01",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-02",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-03",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-04",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "short-05",
+      "domComparisons": 3,
+      "matched": true
+    },
+    {
+      "case": "anim-01",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-02",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-03",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-04",
+      "domComparisons": 2,
+      "matched": true
+    },
+    {
+      "case": "anim-05",
+      "domComparisons": 2,
+      "matched": true
+    }
+  ],
+  "captures": [
+    {
+      "file": "1280-compare.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "3bd78a0b637038d267d6882d231d22888e7259534c1decd0d8b63b1ffbe6d565"
+    },
+    {
+      "file": "1280-draft.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "dcca4e7ab3343bfe3fca9e449a4b4f59ecfd0930af20b0b6d105eb27c088f48d"
+    },
+    {
+      "file": "1280-drag.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "1f71d5286166ae1091265c4bc78de2f5d3b1d75db030d9cfaffb34536d69862c"
+    },
+    {
+      "file": "1280-history.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "444d9aee0fe65484ace294fe1c2cc314cc57e3508cb9ce59b09f191dd58acd4f"
+    },
+    {
+      "file": "1280-icons.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "681ef951298a12642c83e80e820123f5f75bb912cd747f1cd40d0492a7c56f17"
+    },
+    {
+      "file": "1280-label.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "48cca80730d8491ee7801ef383b3c118bd739e144a977983e0553574f6d4f73b"
+    },
+    {
+      "file": "1280-long.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "a258f26e7420ca0300d65f09d17f85ce3249fb332b7ac3cb71b916e967cac958"
+    },
+    {
+      "file": "1280-off.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "485de63417ff109a9a16b5efcf3118d612728aed283844a0aa2535a61b647965"
+    },
+    {
+      "file": "1280-on.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "127e904c9109b406651ccb5006a2e672e3e0aeef8f170d60911c74091267ae99"
+    },
+    {
+      "file": "1280-original.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9679e5b9a5de0658a0e424d5fcb892ce0870a666f7beaadcdec780d0cfa68964"
+    },
+    {
+      "file": "1280-other-width.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "70760ea736cc2b14180142621e650c46ce5fc7ef43d9c0f0b418f64a309568a5"
+    },
+    {
+      "file": "1280-published.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "9f5c797b5f05127bd922a8e5926ec1bcc48baf509d1f5b05f920e5a0dfc762dc"
+    },
+    {
+      "file": "1280-restored.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "f6c0ac3467c1829e00ceb73193fe62bcdcbff8f9e7d90f979fae907d3ac81bbb"
+    },
+    {
+      "file": "1280-scaled.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "d038cff6989782e7e076e8fc56495e1b295401a06f228a20fcff4fc5f1ecce45"
+    },
+    {
+      "file": "1280-wide-off.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "dc667cc7a588cd6ec854bfd1f4ab0ca1e52651e5b679e2425f689487c329b685"
+    },
+    {
+      "file": "1280-wide-on.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "429b78d0ed54bdf08bcea18bf9424ac2df35758e8500c7fe75076d83af651ac1"
+    },
+    {
+      "file": "390-compare.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "20dbed92e9e2d98bdf9b0883df4958c5c5826ad8f698e0a1ea23048330615e30"
+    },
+    {
+      "file": "390-draft.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "7c4a4672d7d875f7e4dd7672a57f797e8fb39b924f005d4420840193ac487571"
+    },
+    {
+      "file": "390-drag.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "d6aed4685b30e5f62b3dc60ee4e120a3717d7a8f7901e4ba71121fb7a1ce0d9c"
+    },
+    {
+      "file": "390-history.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "1bf9c4f736e1dd7309470306ece893791617ea6c1b3a0bb17068a1f18f14238e"
+    },
+    {
+      "file": "390-icons.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "82dfd81ef49a0598e3e4ad7167e526635e1b1ef5f8e2481db6074c3ee606a9db"
+    },
+    {
+      "file": "390-label.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "d22a9b1126f40a1b35b6287627d6c9eefacaa5bacc26036b3930a779d6f28b54"
+    },
+    {
+      "file": "390-long.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "30558ee8c8600ec8897c095d5f12dcc9f96ebadfccd4ed1b326bf4b881770cab"
+    },
+    {
+      "file": "390-off.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "7db83703a2ec8349513b980170bc9372c09ed75a5a4d60025542618d6599bdb0"
+    },
+    {
+      "file": "390-on.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "9e228e0743492e9318059e56b654f445bf091c97ca11b5f08bfd3e45b42ded96"
+    },
+    {
+      "file": "390-original.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "f160867ff226d21999120f2c9f34e72ee959313e1e8fb07fe193b1e3c234fa1c"
+    },
+    {
+      "file": "390-other-width.png",
+      "width": 1280,
+      "height": 960,
+      "sha256": "c82c9355c261dcf5c165b32e2724b82a6c38687ca3a062396dc3e46f661d8d94"
+    },
+    {
+      "file": "390-published.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "6f97ac337e3317b659ef2324bba65af4ddf5b4d45bc0edef2bfcb930e6bcb802"
+    },
+    {
+      "file": "390-restored.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "5ba6bf90e6db57b51232b7b538688d75aa0ef578ed1d71bae9916048b7a37101"
+    },
+    {
+      "file": "390-scaled.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "ce5b55f63f9316ab3469708751cb1e3ce23d081999031fdd2b72affea64a637d"
+    }
+  ],
+  "packageSHA256": "2ebb99991e6997507ffbda6e68e443aa7fabd4bae0b2d738157357f247d38eba"
+}

@@ -631,7 +631,26 @@ The owner may change a visible document or view title, fixed text, an independen
 reading or control label, or its existing decorative icon. The client previews
 changes on the authorized draft projection, keeps up to 50 local undo steps, and
 never submits a replacement document. Selecting an element must not invoke a service.
-Trial controls remain simulated. Dragging and resizing are deferred.
+Trial controls remain simulated.
+
+### Optical adjustment of bundled icons (beta.12)
+
+An independently editable value, switch or slider with a static bundled icon
+can have an optional integer pair `iconOffset` (x and y in local CSS pixels,
+−8 through +8) and/or `iconScale` (85, 100 or 115 percent). Absent fields
+mean centered at the original position and 100 percent. No schema migration
+is needed to read an existing document. Older builds may reject new fields.
+Neither property grants a new action or changes input hit boxes. The fields
+are protected separately, only on a semantically matching target with an icon.
+A gesture makes one undo step. Pointer cancellation and Escape discard it.
+Drag snapping is within two pixels of either original axis. Arrows and
+step buttons can reach every safe integer position, including ±1.
+
+Recompute the effective transform from the original SVG slot and available
+space on each resize, font change or data reflow. Keep authored offsets
+independent of viewport constraints. Show any reduction in the inspector.
+Do not accept CSS, absolute coordinates, remote images or geometry on live
+state icons. The published renderer shares the same constraints as preview.
 
 `urdash/revisions/edit` accepts a project ID, expected version, base revision ID,
 operation ID and 1–64 unique changes. Each change has a typed field key,
