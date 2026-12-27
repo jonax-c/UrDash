@@ -47,3 +47,47 @@
 插畫用大色面、分層遠景、一道光源。拱窗、太陽能板格線與斜雨形成三種節奏。左上保留讀值區，文字疊在高對比底上。專案封面只協助辨識，範例讀值註明示意。發布版及 Lovelace 沿用各自的生成設計，不加品牌浮水印。
 
 操作用繁體中文與直接動詞，先說結果再給下一步。例如「找不到這個模型，或帳號無權使用。請核對模型名稱。」核准前說明範圍，預覽標記模擬控制。不要顯示無根據的進度、洩露內部錯誤或代替使用者勾選實體。
+
+## HACS 與 Marketplace 圖示查核 · 2026-12-27
+
+同一個 `urdash` domain 會經過不同的讀圖路徑。版本基準為 3.0.0-beta.15。
+
+| 位置 | 讀取方式 | UrDash 能控制的部分 |
+| --- | --- | --- |
+| HACS 儲存庫檢查 | [品牌檢查器](https://github.com/hacs/integration/blob/main/custom_components/hacs/validate/brands.py)優先查整合目錄下的 `brand/icon.png` | `hacs.json` 位於根目錄，保留 `content_in_root` 預設 false。唯一整合目錄為 `custom_components/urdash/`，manifest domain 須一致。 |
+| HACS 2.0.5 清單 | [前端版本](https://github.com/hacs/integration/blob/2.0.5/scripts/install/frontend)固定為 20250128065759。[清單](https://github.com/hacs/frontend/blob/20250128065759/src/dashboards/hacs-dashboard.ts)用 domain、深色狀態與 fallback 組成 32 px 圖片的 [CDN 網址](https://github.com/home-assistant/frontend/blob/3ffbd435e0e5cf23872057187f3da53bb62441a2/src/util/brands-url.ts)。 | [hacs.json 規格](https://www.hacs.xyz/docs/publish/start/#hacsjson)沒有覆寫清單圖示的欄位。[HACS 驗證器](https://github.com/hacs/integration/blob/2.0.5/custom_components/hacs/utils/validate.py)拒絕未知欄位。README 的圖只用於專案說明。 |
+| HA 2026.3 起的「裝置與服務」 | [本機品牌 API](https://contributors.home-assistant.io/blog/2026/02/24/brands-proxy-api/) 使用 `/api/brands/integration/urdash/{image}` | 安裝後，隨整合提供的品牌檔優先。較早版本沒有這項本機讀取能力。 |
+| HA 2026.11 起的內建 Marketplace | [Core 品牌路由](https://github.com/home-assistant/core/blob/2026.11.0/homeassistant/components/brands/__init__.py#L278-L317) 使用 `/api/brands/marketplace/urdash/{image}` | 已安裝時先查整合內品牌檔。安裝前另有[目錄及遠端圖源](https://github.com/home-assistant/brands#marketplace-icons)，不能從安裝後的結果推論。 |
+
+### 重現與判讀
+
+在儲存庫根目錄執行下列指令，模擬 HACS 2.0.5 清單的兩個請求。此處只測官方公開圖源，不需 HA 認證。
+
+```sh
+mkdir -p .cache/hacs-icons
+for image in icon.png dark_icon.png
+do
+  curl -fsSL "https://brands.home-assistant.io/_/urdash/$image" \
+    -w '%{http_code} %{content_type} %{size_download}\n' \
+    -o ".cache/hacs-icons/$image"
+  shasum -a 256 ".cache/hacs-icons/$image" "custom_components/urdash/brand/$image"
+done
+```
+
+現場取回兩張 256 × 256 灰階「icon not available」圖，各 3039 bytes，SHA-256 前 12 碼同為 `37fb00d31bbd`。HTTP 200 只能證明取回圖片。請開啟檔案確認內容，雜湊不同本身也可能只是重新壓縮。原始淺色圖為 8732 bytes、`e8e99f92cd05`，深色圖為 8665 bytes、`cbf0efe100aa`。
+
+`make check` 檢查目錄、manifest、圖檔尺寸、32 與 40 px 識別點及 ZIP。另在安裝對應版本 HA Core 和 frontend 的隔離環境執行 `python tests/ha_brand.py`。測試只綁 loopback，解壓新封包、建立拋棄式帳號、加入 UrDash，以 WebSocket 取得短期品牌存取權。逐張檢查 HTTP 200、PNG、回應與 ZIP 解壓檔及原始檔完全一致。2026.3 測整合端點，2026.11 以上加測 Marketplace 端點。不要張貼含 token 的網址。
+
+### 實測結果
+
+| 隔離環境 | 已安裝後的端點 | 與封包和原圖逐位元組相符 |
+| --- | --- | --- |
+| Core 2026.3.0 | integration | 8/8 |
+| Core 2026.12.3 | integration | 8/8 |
+| Core 2026.12.3 | marketplace | 8/8 |
+
+兩版都用 beta.15 ZIP 及各自對應的 HA 前端。2026.12.3 的 Intel Mac 隔離環境因缺少對應的預編譯套件，僅在該環境使用 cryptography 48.0.1 取代 50.0.2。UrDash 未更改這項依賴。驗證覆蓋實際圖檔請求，未擷取 Chi 裝置的畫面，也未測試 Marketplace 目錄收錄。
+
+### 外部處理
+
+[HACS 維護者說明](https://github.com/hacs/integration/issues/5402#issuecomment-6222988328)指向內建 Marketplace。[官方升級說明](https://www.home-assistant.io/blog/2026/11/04/release-202611/)說明舊 HACS 清單的移轉。若已安裝後仍顯示替代圖，先記錄 Core 版本、介面名稱、淺深模式及不含查詢參數的路徑，再核對八張品牌圖。使用 Marketplace 時，若端點與顯示結果不符，附版本、公開儲存庫網址、雜湊和遮去個資的畫面回報至 Home Assistant Core。[品牌庫會自動關閉新增自訂整合圖示的 PR](https://github.com/home-assistant/brands/blob/master/.github/workflows/close-new-custom-integrations.yml)，不需再送圖到該庫。公開目錄收錄是另一項[獨立流程](https://contributors.home-assistant.io/marketplace/guides/catalog/)，單純推送標籤不會加入目錄。

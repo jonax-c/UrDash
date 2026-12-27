@@ -1,6 +1,6 @@
-# UrDash 3.0.0-beta.14
+# UrDash 3.0.0-beta.15
 
-**一句話，畫出你的家。**
+<img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
 在 Home Assistant 裡輸入「客廳」，或描述你想要的配色、版面與操作方式。UrDash 會用你核准的裝置生成儀表板。你可以先看即時讀值、試用控制項，滿意後再發布給家人使用。
 
@@ -20,9 +20,13 @@
 
 UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 Home Assistant 內建的圖片處理套件，無需自行安裝 Pillow。
 
-以下兩種方式擇一。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.14**。
+依 Home Assistant 版本選擇下列一種安裝方式。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.15**。
 
-### 透過 HACS 安裝
+### 透過內建 Marketplace 安裝（Core 2026.11 起）
+
+開啟 **設定 → Marketplace**，先搜尋 UrDash。若尚未列出，選 **Add from link**，依提示連結 GitHub，輸入 `https://github.com/jonax-c/UrDash`，類型選 **Integration**。選取 UrDash 安裝後，跟著畫面完成設定。升級前已用 HACS 安裝的使用者，請先查看已安裝清單，無須重複加入。
+
+### 透過 HACS 安裝（Core 2026.10 及更早版本）
 
 1. 開啟 HACS，點右上角 **⋮ → Custom repositories**。
 2. 在 Repository 填入 `https://github.com/jonax-c/UrDash`，類型選 **Integration**，按 **Add**。
@@ -37,7 +41,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 重新啟動 Home Assistant，再重新整理頁面。首次安裝請以管理員身分前往 **設定 → 裝置與服務 → 新增整合**，搜尋並加入 **UrDash**。接著從側邊欄開啟 UrDash。
 
-**整合圖示**　從 Home Assistant Core 2026.3 起，「裝置與服務」會自動載入 UrDash 隨附的品牌圖示。若更新後仍顯示舊圖示，請重新啟動 Home Assistant 並重新整理頁面。較舊的 Core 可能仍顯示通用圖示，不影響功能。
+**找不到圖示？**　HACS 2.0.5 清單可能顯示「icon not available」。請核對作者與儲存庫 `jonax-c/UrDash`，這不影響操作，無須重裝。安裝後，Home Assistant Core 2026.3 起可在 **設定 → 裝置與服務** 看到隨附的 UrDash 圖示。使用 2026.11 起內建的 **Marketplace** 時，已安裝的整合也可使用本機圖示。較舊版本與尚未安裝時的清單可能仍顯示通用圖示。
 
 手機上點左上角的 **☰** 即可開啟 Home Assistant 側邊欄，切換到其他儀表板或設定。點標頭的 **UrDash** 可從專案庫或設定回到創作。桌面若已顯示側邊欄，可直接從側邊欄切換。
 

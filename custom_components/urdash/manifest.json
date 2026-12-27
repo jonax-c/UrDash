@@ -1,9 +1,11 @@
 {
   "domain": "urdash",
   "name": "UrDash",
-  "version": "3.0.0-beta.14",
+  "version": "3.0.0-beta.15",
   "config_flow": true,
   "dependencies": ["panel_custom", "websocket_api"],
+  "documentation": "https://github.com/jonax-c/UrDash#readme",
+  "issue_tracker": "https://github.com/jonax-c/UrDash/issues",
   "integration_type": "service",
   "iot_class": "local_push",
   "codeowners": []

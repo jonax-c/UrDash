@@ -1,6 +1,7 @@
 """Run against a local HA >= 2026.3 with the matching frontend after make build."""
 
 import asyncio
+import hashlib
 import secrets
 import socket
 import tempfile
@@ -44,16 +45,31 @@ async def verify(folder, url, session):
         brand = await client.request("brands/access_token")
         images = sorted((folder / "custom_components/urdash/brand").glob("*.png"))
         assert len(images) == 8
-        for image in images:
-            path = "/api/brands/integration/urdash/" + image.name
-            async with session.get(
-                url + path, params={"token": brand["token"]}
-            ) as response:
-                assert (
-                    response.status == 200 and response.content_type == "image/png"
-                ), path
-                assert await response.read() == image.read_bytes(), path
-                print("PASS", path, flush=True)
+        routes = ["integration"]
+        if tuple(map(int, config["version"].split(".")[:2])) >= (2026, 11):
+            routes.append("marketplace")
+        for route in routes:
+            for image in images:
+                path = f"/api/brands/{route}/urdash/{image.name}"
+                async with session.get(
+                    url + path, params={"token": brand["token"]}, allow_redirects=False
+                ) as response:
+                    assert response.status == 200, path
+                    assert response.content_type == "image/png", path
+                    # A successful CDN response can still be a placeholder.
+                    data = await response.read()
+                    assert (
+                        data
+                        == image.read_bytes()
+                        == (ROOT / image.relative_to(folder)).read_bytes()
+                    ), path
+                    print(
+                        "PASS",
+                        path,
+                        len(data),
+                        hashlib.sha256(data).hexdigest()[:12],
+                        flush=True,
+                    )
     finally:
         await client.ws.close()
 
