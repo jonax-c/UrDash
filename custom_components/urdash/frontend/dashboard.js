@@ -1,3 +1,4 @@
+import { mountReading } from "./reading-position.js";
 import { displayed, tuneElement, tuneGroup } from "./tuning.js";
 import { observeIcon } from "./icon-position.js";
 import { playbackControl } from "./playback.js";
@@ -244,6 +245,12 @@ export class Dashboard {
       const {card, painter} = renderWeatherCard(active, {
         read: (id) => this.values[id],
         bind: (id, update) => this.bind(id, update),
+        adjusting: this.adjustingReading,
+        register: (node, element) => {
+          this.editNodes?.set(node.id, element);
+          tuneElement(element,node);
+          mountReading(this,element,node);
+        },
         render: (node, layout) => layout && ["seriesDay", "chart"].includes(node.type)
           ? this.measurementCard(node, layout, active.weather.details) : this.node(node),
         icons: this.contract.bundledIcons ?? {},
@@ -363,10 +370,20 @@ export class Dashboard {
     const element = this.createNode(node, parentAppearance);
     styleGeneratedCard(element, node, this.doc.theme.presentation, () => this.paintIndex++);
     tuneElement(element, node);
+    mountReading(this,element,node);
+    if (node.hideReading) {
+      const updateVisibility=()=>{
+        // Keep missing/permission messages visible and leave the binding live.
+        element.toggleAttribute("data-reading-hidden",this.values[node.bindingId]?.status==="ready");
+      };
+      this.bind(node.bindingId,updateVisibility);
+      updateVisibility();
+    }
     this.editNodes?.set(node.id, element);
-    const icons = Object.hasOwn(mediaSymbols, node.bundledIcon) ? mediaSymbols : this.contract.bundledIcons ?? {};
-    if (!node.hideIcon && node.bundledIcon && Object.hasOwn(icons, node.bundledIcon)) {
-      const icon = bundledTileIcon(node.bundledIcon, icons[node.bundledIcon]);
+    const symbol = node.readingIcon ?? node.bundledIcon;
+    const icons = Object.hasOwn(mediaSymbols, symbol) ? mediaSymbols : this.contract.bundledIcons ?? {};
+    if (!node.hideIcon && symbol && Object.hasOwn(icons, symbol)) {
+      const icon = bundledTileIcon(symbol, icons[symbol]);
       icon.classList.add("bundled-node-icon");
       const label = element.firstElementChild;
       const target = label?.matches("strong, h3") ? label : element;
@@ -374,7 +391,7 @@ export class Dashboard {
         const base = el("span");
         base.className = "composition-icon";
         base.setAttribute("aria-hidden", "true");
-        base.dataset.iconCategory = icons[node.bundledIcon].category;
+        base.dataset.iconCategory = icons[symbol].category;
         base.append(icon);
         const switchInfo = element.querySelector(":scope > .composition-switch-info");
         const compactReading = node.type === "value"
@@ -640,6 +657,13 @@ export class Dashboard {
           (id) => this.values[id], (id, update) => this.bind(id, update));
         showExtrema({});
       }
+      // A chart without explicit point labels still needs a real data handle.
+      const latest = this.adjustingReading === node.id || node.readingOffset || node.readingScale
+        ? el("span", "—") : null;
+      if (latest) {
+        latest.className="chart-live";
+        tile.append(latest);
+      }
       tile.append(graph);
       const revision = this.revision;
       let open = true;
@@ -650,6 +674,11 @@ export class Dashboard {
       const timeOnly = compactBars && node.shape === "bars" && reference.barAxes === "time";
       if (timeOnly) graph.classList.add("reference-plot-time");
       const render = (resizeOnly = false) => {
+        if (latest && !resizeOnly) {
+          const point=series?.status==="ready" ? series.points?.findLast(p=>Number.isFinite(p.value)) : null;
+          latest.textContent=point ? new Intl.NumberFormat(this.locale).format(point.value)+(series.unit?" "+series.unit:"") : "—";
+          latest.setAttribute("aria-label",(this.locale==="zh-Hant"?"最新讀值":"Latest")+" · "+latest.textContent);
+        }
         if (showExtrema && !resizeOnly) showExtrema(series);
         drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, {
           width, resizeOnly, composed: this.composed, compactBars, timeOnly, barColors: reference?.barColors,
@@ -666,7 +695,9 @@ export class Dashboard {
         : null;
       annotationObserver?.observe(graph);
       const data = observeReading(
-        () => true,
+        // Invalidate in-flight history before a revoked binding can repaint a
+        // previously authorized chart or its manually positioned latest value.
+        () => this.values[node.bindingId]?.status !== "unavailable",
         () => this.fetchHistory(revision, node.bindingId),
         (result) => { series = result; render(); },
         this.timeZone,
@@ -1260,7 +1291,7 @@ export class Dashboard {
   measurementCard(node, forecastLayout, details = false) {
     const tile = el("section"), output = el(forecastLayout || node.type === "seriesDay" ? "div" : "span");
     tile.className = "tile";
-    tile.append(el("h3", node.label), output);
+    tile.append(el("h3", node.readingLabel ?? node.label), output);
     const daily = node.type === "seriesDay";
     if (forecastLayout) {
       tile.classList.add("weather-forecast-data");
@@ -1291,7 +1322,7 @@ export class Dashboard {
     const tile = el("section"), output = el("span", "Loading…");
     tile.className = "tile";
     output.setAttribute("role", "status");
-    tile.append(el("h3", node.label), output);
+    tile.append(el("h3", node.readingLabel ?? node.label), output);
     const revision = this.revision;
     const observer = watchCountdown(
       output,

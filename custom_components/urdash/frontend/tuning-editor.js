@@ -3,7 +3,7 @@ import { contrast, ink } from "./tuning.js";
 
 export const tuningLabels = {
   surfaceTone:"卡面主色", accentTone:"強調色", cardPadding:"卡片內距",
-  cardGap:"群組間距", hideIcon:"圖示顯隱", hideNote:"說明顯隱", cardOrder:"卡片排序",
+  cardGap:"群組間距", hideReading:"讀值顯隱", hideIcon:"圖示顯隱", hideNote:"說明顯隱", cardOrder:"卡片排序",
 };
 export const isTuning = attr => Object.hasOwn(tuningLabels,attr);
 const palette = ["#25365E","#5C49BF","#0D716B","#C44E34","#FFD18F","#FCF6E8"];
@@ -137,7 +137,7 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
   } else if (attr.startsWith("hide")) {
     const toggle=button(box,"",()=>change(read()?null:true));
     paint=()=>{
-      toggle.textContent=(read()?"顯示":"隱藏")+(attr==="hideIcon"?"圖示":"說明");
+      toggle.textContent=(read()?"顯示":"隱藏")+(attr==="hideIcon"?"圖示":attr==="hideReading"?"讀值":"說明");
       help.textContent="只影響外觀，裝置綁定保持不變。隱藏後可從「可編元素」找回。";
     };
   } else {
@@ -145,7 +145,7 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
     list.className="tune-sort";
     box.append(list);
     const original=session.groups[key];
-    const name=id=>session.get("node."+item.vid+"."+id+".label")?.value ?? session.names.get(id) ?? id;
+    const name=id=>session.get("node."+item.vid+"."+id+".readingLabel")?.value ?? session.get("node."+item.vid+"."+id+".label")?.value ?? session.names.get(id) ?? id;
     paint=()=>{
       list.replaceChildren();
       const groups=read()??original;

@@ -28,6 +28,92 @@ class TuningTest(unittest.TestCase):
         self.a, self.b = self.groups[self.order][0]
         self.first = "node.lighting." + self.a + "."
 
+    def test_readings_protect_only_presentation_and_reject_spoofing(self):
+        available = fields(self.doc, self.cat)
+        key = next(
+            k
+            for k in available
+            if k.startswith("node.overview.") and k.endswith(".readingScale")
+        )
+        offset = key.removesuffix("Scale") + "Offset"
+        prefix = key.rsplit(".", 1)[0] + "."
+        node = available[key][0]
+        doc, locks = apply_changes(
+            self.base, [update(key, 130), update(offset, {"x": -8, "y": 4})], self.cat
+        )
+        validate(doc, self.cat)
+        self.assertEqual(doc["bindings"], self.doc["bindings"])
+        self.assertNotIn("readingScale", node)
+        self.assertNotIn(key, fields(doc, {}))
+        changed = apply_patch(
+            doc,
+            proposed_edit(
+                changes=[
+                    change(
+                        "node:" + node["id"],
+                        readingScale=85,
+                        readingOffset={"x": 1, "y": 1},
+                    )
+                ]
+            ),
+            {"styleOnly": True},
+            self.cat,
+        )
+        result, retained, _ = carry(
+            {"document": doc, "protected": locks}, changed, self.cat, [key]
+        )
+        self.assertEqual(retained, [offset])
+        target = fields(result, self.cat)[key][0]
+        self.assertEqual(
+            (target["readingScale"], target["readingOffset"]), (85, {"x": -8, "y": 4})
+        )
+        for prop, value in (
+            ("value", 30),
+            ("unit", "%"),
+            ("bindingId", "other"),
+            ("readingScale", True),
+            ("readingScale", 200),
+            ("readingOffset", {"x": 0, "y": 9}),
+            ("readingOffset", {"x": 1.1, "y": 1}),
+        ):
+            with self.subTest(prop=prop), self.assertRaises(Problem):
+                apply_changes(self.base, [update(prefix + prop, value)], self.cat)
+
+    def test_weather_fields_and_series_keep_live_bindings(self):
+        from test_weather_cards import CATALOG as weather
+
+        doc, _ = compose({"title": "窗外", "brief": "雨夜天氣卡，三日預報"}, weather)
+        view = doc["views"][0]
+        roles = view["weather"]
+        prefix = "node." + view["id"] + "."
+        temp = prefix + roles["temperatureId"] + "."
+        edits = [
+            update(temp + "readingLabel", "窗外溫度"),
+            update(temp + "readingIcon", "sun"),
+            update(temp + "readingScale", 115),
+            update(temp + "accentTone", "#5F2244"),
+            update(temp + "cardPadding", 24),
+            update(temp + "hideIcon", True),
+            update(prefix + roles["forecastId"] + ".readingOffset", {"x": 1, "y": 2}),
+            update(
+                prefix + view["root"]["id"] + ".cardOrder",
+                [[roles["humidityId"], roles["temperatureId"]]],
+            ),
+        ]
+        result, locks = apply_changes({"document": doc}, edits, weather)
+        validate(result, weather)
+        self.assertEqual(result["bindings"], doc["bindings"])
+        self.assertEqual(len(locks), len(edits))
+        for prop, value in (
+            ("readingLabel", "   "),
+            ("readingIcon", "foreign"),
+            ("readingLabel", "x" * 121),
+            ("hideNote", True),
+            ("temperature", 98),
+        ):
+            with self.assertRaises(Problem):
+                apply_changes({"document": doc}, [update(temp + prop, value)], weather)
+
     def test_immutable_changes_and_reset(self):
         changes = [
             update(self.first + "surfaceTone", "#FEFFEA"),

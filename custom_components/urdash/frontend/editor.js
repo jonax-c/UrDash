@@ -1,3 +1,4 @@
+import { readingKeys } from "./reading-position.js";
 import { isTuning, tuningLabels, tuneText } from "./tuning-editor.js";
 import { adjustmentText } from "./icon-adjuster.js";
 import { el } from "./dashboard.js";
@@ -498,7 +499,7 @@ export async function projectTools(panel, project, container) {
         const attr = key.split(".").at(-1);
         const view = draft.document.views.find(v => v.id === vid);
         const item = nodes.get(id) ?? view ?? draft.document;
-        const property = {...tuningLabels,bundledIcon:"圖示", iconOffset:"圖示位置", iconScale:"圖示大小"}[attr];
+        const property = {...readingKeys,...tuningLabels,bundledIcon:"圖示", iconOffset:"圖示位置", iconScale:"圖示大小"}[attr];
         const caption = property ? (item.label ?? item.text ?? view?.title ?? "群組") + " 的" + property : item[attr];
         const check = field(locks, "交給 AI 調整 · " + caption);
         check.type = "checkbox";
@@ -508,7 +509,7 @@ export async function projectTools(panel, project, container) {
       function scope() {
         const [kind, selected] = target.value.split(":");
         for (const {check, vid, id, attr} of releases) {
-          const appearance = ["cardGap","cardPadding","surfaceTone","accentTone"].includes(attr);
+          const appearance = ["cardGap","cardPadding","surfaceTone","accentTone","readingScale","readingOffset"].includes(attr);
           check.disabled = (styleOnly.checked && !appearance) || (!!selected && selected !== (kind === "view" ? vid : id));
         }
       }
@@ -585,7 +586,7 @@ export async function projectTools(panel, project, container) {
         for (const [verb, target, before, after] of changes) {
           if (manual && verb === "變更" && before && after && typeof before === "object") {
             const context = before.label ?? before.title ?? before.text ?? names.get(before.id) ?? target;
-            for (const [prop, caption] of Object.entries({...tuningLabels,label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
+            for (const [prop, caption] of Object.entries({...readingKeys,...tuningLabels,label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
               const describe = value => isTuning(prop)?tuneText(prop,value,names):adjustmentText(prop,value);
               if (JSON.stringify(before[prop]) !== JSON.stringify(after[prop]))
                 list.append(el("li", context + " · " + caption + "　" + describe(before[prop]) + " → " + describe(after[prop])));

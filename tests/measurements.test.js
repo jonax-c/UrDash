@@ -136,3 +136,79 @@ test("F08 timestamps and intervals use original source slots despite gaps and vi
   assert.equal(host.querySelector(".chart-annotation").dataset.time, points[2].time);
   assert.equal(host.querySelectorAll("tbody tr").length, 4);
 });
+
+test("reading adjustments preserve live percentages and reveal missing data on hidden secondary readings", async t=>{
+  const fixture=setup([
+    {id:"load",type:"value",label:"負載",bindingId:"load",readingScale:115,readingOffset:{x:5,y:1},readingIcon:"sun"},
+    {id:"secondary",type:"value",label:"濕度",bindingId:"rh",hideReading:true},
+  ],{load:ready(27,"%"),rh:ready(42,"%")});
+  t.after(fixture.close);
+  const [load,rh]=fixture.host.querySelectorAll(".tile");
+  assert.match(load.textContent,/27\s*%/);
+  assert.ok(load.querySelector(".bundled-node-icon"));
+  assert.ok(rh.hasAttribute("data-reading-hidden"));
+  fixture.update({load:ready(0,"%"),rh:{status:"unavailable"}});
+  await tick();
+  assert.match(load.textContent,/0\s*%/);
+  assert.ok(load.querySelector("[data-reading-slot]"));
+  assert.ok(!rh.hasAttribute("data-reading-hidden"));
+  assert.doesNotMatch(rh.textContent,/42/);
+});
+
+test("chart geometry follows new source points, preserves annotations and never fills a missing value", async t=>{
+  const chart={id:"plot",type:"chart",bindingId:"power",shape:"bars",label:"用電",readingScale:115,
+    readingOffset:{x:3,y:-2},annotations:[{select:"max",size:10}]};
+  const series={status:"ready",unit:"W",points:[14,28,null].map((value,i)=>({value,time:new Date(1700000000000+i*3600000).toISOString(),end:new Date(1700000000000+(i+1)*3600000).toISOString()}))};
+  const fixture=setup([chart],{},async()=>series);
+  t.after(fixture.close);
+  await tick();
+  const output=fixture.host.querySelector(".chart-live");
+  assert.equal(output.textContent,"28 W");
+  const mark=fixture.host.querySelector(".chart-annotation");
+  assert.equal(mark.dataset.time,series.points[1].time);
+  assert.ok(Number(mark.querySelector("text").getAttribute("font-size"))>10);
+  assert.deepEqual(chart.annotations,[{select:"max",size:10}]);
+  series.points[2].value=0;
+  fixture.update({power:ready(0,"W")});
+  await tick();
+  assert.equal(output.textContent,"0 W");
+  series.status="unavailable";
+  fixture.update({power:{status:"unavailable"}});
+  await tick();
+  assert.equal(output.textContent,"—");
+});
+
+test("revocation clears adjusted chart and percentage immediately, even with an outstanding refresh", async t => {
+  for (const preview of [true, false]) {
+    const chart = {id:"plot", type:"chart", bindingId:"watts", shape:"bars", label:"功率", readingScale:115};
+    const gauge = {id:"load", type:"value", bindingId:"ratio", label:"負載", readingOffset:{x:2,y:3}};
+    const points = [{time:"2026-12-27T01:00:00Z",end:"2026-12-27T02:00:00Z",value:812}];
+    const series = {status:"ready",points,unit:"W"};
+    let resolve, calls=0;
+    const fixture=setup([chart,gauge],{watts:{status:"loading"},ratio:ready(73,"%")},()=>{
+      calls++;
+      return new Promise(done=>{resolve=done;});
+    },preview);
+    t.after(fixture.close);
+    resolve(series);
+    await tick();
+    assert.equal(fixture.host.querySelector(".chart-live").textContent,"812 W");
+    assert.match(fixture.host.textContent,/73\s*%/);
+    fixture.update({watts:{status:"loading",version:2}});
+    fixture.update({watts:{status:"unavailable"},ratio:{status:"unavailable"}});
+    assert.equal(fixture.host.querySelector(".chart-live").textContent,"—");
+    assert.doesNotMatch(fixture.host.textContent,/812|73\s*%/);
+    assert.equal(fixture.host.querySelector(".chart-svg"),null);
+    resolve(series);
+    await tick();
+    assert.equal(calls,2);
+    assert.doesNotMatch(fixture.host.textContent,/812|73\s*%/);
+    fixture.update({watts:{status:"loading",version:3},ratio:ready(100,"%")});
+    resolve({...series,points:[{...points[0],value:35}]});
+    await tick();
+    assert.equal(fixture.host.querySelector(".chart-live").textContent,"35 W");
+    assert.match(fixture.host.textContent,/100\s*%/);
+    fixture.board.clear();
+    assert.equal(fixture.host.childElementCount,0);
+  }
+});

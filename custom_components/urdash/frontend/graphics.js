@@ -507,11 +507,11 @@ function annotation(graph, sample, rule, occupied, text, assets, width, height) 
   const position = rule.position ?? "above";
   const clamp = (n, max) => Math.min(max, Math.max(0, n));
   const left = clamp(
-    position === "left" ? x - w - offset : position === "right" ? x + offset : x - w / 2,
+    (position === "left" ? x - w - offset : position === "right" ? x + offset : x - w / 2) + (rule.shift?.x ?? 0),
     width - w,
   );
   const top = clamp(
-    position === "above" ? y - h - offset : position === "below" ? y + offset : y - h / 2,
+    (position === "above" ? y - h - offset : position === "below" ? y + offset : y - h / 2) + (rule.shift?.y ?? 0),
     height - h,
   );
   if (w > width || h > height || occupied.some(([ox, oy, ow, oh]) =>
@@ -664,7 +664,14 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
     value, barColors[ranked.length < 3 ? 1 : Math.floor(index * 3 / ranked.length)],
   ]));
   const defaultHeight = lowPlot ? 76 : compactBars ? 105 : activity ? 148 : node.sensorCard ? 68 : node.darkHours ? 94 : options.composed ? 156 : 112;
+  const scale = Math.min(node.readingScale ?? 100, (options.width || host.clientWidth) < 390 ? 115 : 130)/100;
   const rules = annotationLayout(node.annotations ?? [], width, options.width || host.clientWidth);
+  if (node.readingScale || node.readingOffset) {
+    for (const rule of rules) {
+      rule.size*=scale;
+      rule.shift=node.readingOffset;
+    }
+  }
   const bounds = activity ? { left: 0, right: 320, top: 5, bottom: 119 }
     : node.sensorCard ? { left: 0, right: width, top: 6, bottom: defaultHeight }
       : node.darkHours ? { left: 2, right: width - 2, top: 3, bottom: 75 }
@@ -883,7 +890,7 @@ export function drawChart(host, node, series, locale, assets = {}, options = {})
       graph.append(bar);
       if (singleBucket) {
         const label = svg("text", {x:left + barWidth + 12,y:42,fill:"currentColor",
-          class:"chart-single-value","font-size":19,"font-weight":650});
+          class:"chart-single-value","font-size":19*scale,"font-weight":650});
         label.textContent = text(point.value,series.unit);
         graph.append(label);
       }

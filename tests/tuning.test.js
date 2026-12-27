@@ -94,3 +94,20 @@ test("spacing is responsive in both directions and slider input is one undo step
   session.move(true);
   assert.deepEqual(session.project(false),doc);
 });
+
+test("reading edits use server keys, compare without mutation and undo per property",()=>{
+  const root={id:"root",type:"grid",children:[{id:"temp",type:"value",bindingId:"outside",label:"氣溫"}]};
+  const doc={views:[{id:"v",title:"天氣",root}]};
+  const prefix="node.v.temp.";
+  const edit=new EditSession({editable:["label","readingScale","readingOffset","readingIcon"].map(k=>prefix+k)},doc);
+  assert.equal(edit.fields.has(prefix+"value"),false);
+  assert.equal(edit.get(prefix+"readingScale").value,100);
+  edit.set(prefix+"readingScale",130);
+  edit.set(prefix+"readingOffset",{x:2,y:5});
+  assert.deepEqual(edit.project(true),doc);
+  edit.move(true);
+  assert.equal(edit.project(false).views[0].root.children[0].readingOffset,undefined);
+  edit.move(false);
+  const value=edit.project(false).views[0].root.children[0];
+  assert.deepEqual(value,{...root.children[0],readingScale:130,readingOffset:{x:2,y:5}});
+});

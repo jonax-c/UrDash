@@ -30,7 +30,7 @@ export function fitIcon(rect, area, offset = defaults.iconOffset, scale = 100) {
   return {x, y, percent, limits, cx, cy, limited: x !== offset.x || y !== offset.y || percent !== scale};
 }
 
-function safeArea(card, svg, rect) {
+export function safeArea(card, svg, rect) {
   const base = svg.closest(".composition-icon");
   const bounds = (base ?? card).getBoundingClientRect();
   // Keep the original footprint if the label has no padding at one edge.

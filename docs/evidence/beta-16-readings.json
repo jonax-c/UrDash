@@ -1,0 +1,542 @@
+{
+  "version": "3.0.0-beta.16",
+  "homeAssistant": "2025.10.4",
+  "setup": "Local isolated HA, simulated entities, separate owner and Lovelace viewer, headless Chrome. Desktop mouse and mobile-width emulated touch. No physical device or production account.",
+  "steps": [
+    "Generate and publish initial projects, then share read-only.",
+    "Set 115% reading size, drag, undo, redo, rename, change icon, compare. Simulate lights off/on in living room.",
+    "Save and check viewer remains on old revision. Publish and verify live Lovelace replacement. Change HA temperature without republishing. Compare history and restore the original publication."
+  ],
+  "samples": [
+    {
+      "kind": "living",
+      "width": 1280,
+      "before": "22.5 °C",
+      "after": "27.8\n°C",
+      "geometry": {
+        "x": 569,
+        "y": 199.5,
+        "w": 100.296875,
+        "h": 45.875,
+        "margin": 3,
+        "size": "38.2375px",
+        "transform": "translate(6px, 5px)"
+      },
+      "transform": "translate(6px, 5px)",
+      "measurements": {
+        "off": {
+          "checked": false,
+          "gap": 91.15625,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 88.765625,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        }
+      },
+      "commands": 0
+    },
+    {
+      "kind": "living",
+      "width": 390,
+      "before": "27.8 °C",
+      "after": "19.6\n°C",
+      "geometry": {
+        "x": 56,
+        "y": 196.5,
+        "w": 100.296875,
+        "h": 45.875,
+        "margin": 2,
+        "size": "38.2375px",
+        "transform": "translate(7px, 6px)"
+      },
+      "transform": "translate(7px, 6px)",
+      "measurements": {
+        "off": {
+          "checked": false,
+          "gap": 8,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 8,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        }
+      },
+      "commands": 0
+    },
+    {
+      "kind": "weather",
+      "width": 1280,
+      "before": "25\n°C",
+      "after": "27.8\n°C",
+      "geometry": {
+        "x": 583.03125,
+        "y": 272.421875,
+        "w": 88.125,
+        "h": 43.453125,
+        "margin": 3,
+        "size": "36.225px",
+        "transform": "translate(6px, 5px)"
+      },
+      "transform": "translate(6px, 5px)",
+      "measurements": {},
+      "commands": 0
+    },
+    {
+      "kind": "weather",
+      "width": 390,
+      "before": "27.8\n°C",
+      "after": "19.6\n°C",
+      "geometry": {
+        "x": 64.84375,
+        "y": 278.609375,
+        "w": 88.125,
+        "h": 43.453125,
+        "margin": 2,
+        "size": "36.225px",
+        "transform": "translate(7px, 6px)"
+      },
+      "transform": "translate(7px, 6px)",
+      "measurements": {},
+      "commands": 0
+    }
+  ],
+  "comparison": {
+    "baseline": "cd31a13",
+    "type": "DOM, not pixel snapshots",
+    "cases": [
+      {
+        "case": "reference-001",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "reference-002",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "reference-003",
+        "domComparisons": 6,
+        "matched": true
+      },
+      {
+        "case": "reference-004",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "reference-005",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "reference-006",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "reference-007",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "reference-008",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "weather-01",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "weather-02",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "weather-03",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "weather-04",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "weather-05",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "ref007-v3",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-01",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-02",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-03",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-04",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-05",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-06",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-07",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-08",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-09",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "style-10",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-01",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-02",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-03",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-04",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-05",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-06",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-07",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-08",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-09",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "test-10",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "short-01",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "short-02",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "short-03",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "short-04",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "short-05",
+        "domComparisons": 3,
+        "matched": true
+      },
+      {
+        "case": "anim-01",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "anim-02",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "anim-03",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "anim-04",
+        "domComparisons": 2,
+        "matched": true
+      },
+      {
+        "case": "anim-05",
+        "domComparisons": 2,
+        "matched": true
+      }
+    ]
+  },
+  "captures": [
+    {
+      "file": "living-1280-original.png",
+      "bytes": 205944,
+      "sha256": "802dfb772e4825b714f6646bdf596a3c6c59df7b5c0a2ea041c708fdb43e2265"
+    },
+    {
+      "file": "living-1280-drag.png",
+      "bytes": 229849,
+      "sha256": "088ce4327bc5939591ac174736cc7a83a9b064f881a20635d4b3262ffe1706bd"
+    },
+    {
+      "file": "living-1280-edit.png",
+      "bytes": 211474,
+      "sha256": "029ae86e5aaeb20193fd19636abd8edcebef47baa4a54b1f770b9794a3ea0078"
+    },
+    {
+      "file": "living-1280-compare.png",
+      "bytes": 191799,
+      "sha256": "1205f33ce41ac01305cfa4eddca4535866ed2158713a11955e4c9d99716eddc6"
+    },
+    {
+      "file": "living-1280-off.png",
+      "bytes": 203323,
+      "sha256": "939fee6e071b6a597925ae0cdbe1597cde7d8a9646446ebe40219e9e4ca68e3d"
+    },
+    {
+      "file": "living-1280-on.png",
+      "bytes": 208725,
+      "sha256": "5438723ab155e09e0f019d0a247b123b1fc4e63325d88b318e5c1c962bffa0af"
+    },
+    {
+      "file": "living-1280-draft.png",
+      "bytes": 220883,
+      "sha256": "a82184a13959c649231dd0d0802f4892eb280222207be0f19af2400896d9c3e7"
+    },
+    {
+      "file": "living-1280-published.png",
+      "bytes": 111780,
+      "sha256": "40e1ab80e4da71f0aaa774e9ed3fe4ecb896e3262b34533f2b441a9653f49840"
+    },
+    {
+      "file": "living-1280-live.png",
+      "bytes": 111860,
+      "sha256": "4ed3281b5705bc3c417a40fa36fa612be13c782119877f6cdedd2a27b5706cd1"
+    },
+    {
+      "file": "living-1280-history.png",
+      "bytes": 114011,
+      "sha256": "a06fb0924b41219cddb1dd8e01d6fff6c8360d91f9b16acdb51612ea3ac3b104"
+    },
+    {
+      "file": "living-1280-restored.png",
+      "bytes": 102497,
+      "sha256": "b7dae37338ef20ff13af4925a1d10dc3f9913a265e3f84850139c89e78035f48"
+    },
+    {
+      "file": "living-390-original.png",
+      "bytes": 93443,
+      "sha256": "8466020736dc5ad4d9e407339a38d662375d0284c9ded601575fe00ceabedfbe"
+    },
+    {
+      "file": "living-390-drag.png",
+      "bytes": 104971,
+      "sha256": "f99890f2efd1f7104d740fa6e0cdb3630f6b8cea7c2b45457c76f76b4447e8f9"
+    },
+    {
+      "file": "living-390-edit.png",
+      "bytes": 92064,
+      "sha256": "55646815fae32fd983a7b94040612363720d6cb55e198c115b5ab6de25ba373c"
+    },
+    {
+      "file": "living-390-compare.png",
+      "bytes": 86977,
+      "sha256": "e38af1cfed375bdece268ed32cdf4fb15184fe34b1323ba81803a544e615e880"
+    },
+    {
+      "file": "living-390-off.png",
+      "bytes": 90349,
+      "sha256": "d253d69527985c077d3e48970d5013f484d160778f957b025a9ffe752edec098"
+    },
+    {
+      "file": "living-390-on.png",
+      "bytes": 94472,
+      "sha256": "01d8049c3de5af0bb54f4c2ebe4d039de3a0b5e2c8012d42bbaacd872d6c0ffb"
+    },
+    {
+      "file": "living-390-draft.png",
+      "bytes": 101349,
+      "sha256": "964e0e01e898a3e427805da2c529b1af8787250d464f7e275a0d2e273f5566fd"
+    },
+    {
+      "file": "living-390-published.png",
+      "bytes": 74455,
+      "sha256": "6c320400bfe6e9e733a8b74672e78f0dda93978459a8b4f1c149fdf6d235c907"
+    },
+    {
+      "file": "living-390-live.png",
+      "bytes": 74526,
+      "sha256": "4404a3b41a96866ce1ec73fe9f18ef7187395b3ae76f2ce0931f91d64a3f5591"
+    },
+    {
+      "file": "living-390-history.png",
+      "bytes": 57121,
+      "sha256": "65963a42b466a88d1d3c2ebc93708d772f80faaf292ee131de8b120e75af6ff5"
+    },
+    {
+      "file": "living-390-restored.png",
+      "bytes": 67247,
+      "sha256": "880b33a426c647308d54f75879238767e354e25aa7aeac980115fc26d851f975"
+    },
+    {
+      "file": "weather-1280-original.png",
+      "bytes": 271265,
+      "sha256": "54198988bddf3ce761cf534bb4da329b7eac3b43bd308c83f549b99b203f0024"
+    },
+    {
+      "file": "weather-1280-drag.png",
+      "bytes": 274225,
+      "sha256": "2a396201fa4ad619a44d1e10e6213476d21be46ece3a03e3864fa5d79bfd56de"
+    },
+    {
+      "file": "weather-1280-edit.png",
+      "bytes": 302059,
+      "sha256": "338f32dd5f7319857f15529b0115efdaa148acb97ab59cbd7350a0b52a0e3364"
+    },
+    {
+      "file": "weather-1280-compare.png",
+      "bytes": 297325,
+      "sha256": "5cd88f8592e9fc7a8848318998c6850e65c42bdfd782cddb9f86e63a4b4d6295"
+    },
+    {
+      "file": "weather-1280-draft.png",
+      "bytes": 266349,
+      "sha256": "63e99ec9eee39cdf77d1ca0b777c18754cbf3b53ea94070ea6103894914b4d50"
+    },
+    {
+      "file": "weather-1280-published.png",
+      "bytes": 163034,
+      "sha256": "eaadef1b2033f2cccee4e8512c5a1188e118f1716881125f41a9381e03cafc27"
+    },
+    {
+      "file": "weather-1280-live.png",
+      "bytes": 163898,
+      "sha256": "8f9c8266ded2042228aeab6f58a82b838fa36b6f048dd74074910b48b5379864"
+    },
+    {
+      "file": "weather-1280-history.png",
+      "bytes": 158239,
+      "sha256": "a0d489a0b44c7dbd2fd2a402b28692b72c3a54f0ed96cfa549bca1d6846368b1"
+    },
+    {
+      "file": "weather-1280-restored.png",
+      "bytes": 164374,
+      "sha256": "0c864005f9ab640ad069f9f095fbd9e1954afdfeff7814133c301e2523a68565"
+    },
+    {
+      "file": "weather-390-original.png",
+      "bytes": 110796,
+      "sha256": "cb71c3f951b5f11de6d57e73727ea6e56f110ddb4f5844a35b520d578941cb3d"
+    },
+    {
+      "file": "weather-390-drag.png",
+      "bytes": 123759,
+      "sha256": "bcce00da3b3681beb758e53b41f7f0272dac8d807ca9630c3ad726a26fb79c6e"
+    },
+    {
+      "file": "weather-390-edit.png",
+      "bytes": 115164,
+      "sha256": "71462617b89dae057790f96eae99d054e4391c1e237bd9c4700b88431ef78df5"
+    },
+    {
+      "file": "weather-390-compare.png",
+      "bytes": 116315,
+      "sha256": "dff56e5b08edaeaedf3e7b2d57a661e05b2d3f0e4bcf0bcd0a052d841c6110cb"
+    },
+    {
+      "file": "weather-390-draft.png",
+      "bytes": 110095,
+      "sha256": "434f30e9259f90fd7b5d700a0d6a4e1d12fe97572e43ed5eb1bef69a6e406ad0"
+    },
+    {
+      "file": "weather-390-published.png",
+      "bytes": 116449,
+      "sha256": "8e272bfb5cff69b118b534e92957bb501ca6cf80215cfebf314ccd0bf1d17603"
+    },
+    {
+      "file": "weather-390-live.png",
+      "bytes": 116785,
+      "sha256": "7429c2cd48130ad4000e1411a71e40f230a0d7dbcde2a8655d04a2fbf1fc4188"
+    },
+    {
+      "file": "weather-390-history.png",
+      "bytes": 57389,
+      "sha256": "7ea31365b4b8accba6112d0e264ebee928c57cb6077470139d294bb2d8997e2e"
+    },
+    {
+      "file": "weather-390-restored.png",
+      "bytes": 116144,
+      "sha256": "3e31579b33fb04ed590b08299367abd5b159e389ac113922bc7346339edaa0dc"
+    }
+  ]
+}

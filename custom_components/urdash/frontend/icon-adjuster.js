@@ -1,3 +1,4 @@
+import { observeReadings, outputSelector, positionReadings } from "./reading-position.js";
 import { el } from "./dashboard.js";
 import { defaults, observeIcon, positionIcon, same, scales } from "./icon-position.js";
 
@@ -8,13 +9,16 @@ export function pointerOffset(origin, dx, dy) {
 }
 
 export function adjustmentText(prop, value) {
-  if (prop === "iconScale") return (value ?? 100) + "%";
-  if (prop === "iconOffset") return "水平 " + (value?.x ?? 0) + "、垂直 " + (value?.y ?? 0) + " px";
+  if (prop === "iconScale" || prop === "readingScale") return (value ?? 100) + "%";
+  if (prop === "iconOffset" || prop === "readingOffset") return "水平 " + (value?.x ?? 0) + "、垂直 " + (value?.y ?? 0) + " px";
   return value;
 }
 
-export function iconAdjuster(root, session, prefix, refresh) {
-  const read = prop => session.get(prefix + prop);
+export function iconAdjuster(root, session, prefix, refresh, reading = false) {
+  const source = reading ? "讀值" : "圖示";
+  const key = prop => prefix + (reading ? prop.replace("icon","reading") : prop);
+  const sizesAvailable = reading ? [...scales,130] : scales;
+  const read = prop => session.get(key(prop));
   const geometry = () => ({iconScale:read("iconScale").value, iconOffset:read("iconOffset").value});
   const row = (parent, name) => {
     const group = el("div");
@@ -42,11 +46,11 @@ export function iconAdjuster(root, session, prefix, refresh) {
     return choice;
   });
   const sizes = row(controls,"sizes");
-  const presets = scales.map(size => button(sizes, size + "%", () => change("iconScale", size)));
+  const presets = sizesAvailable.map(size => button(sizes, size + "%", () => change("iconScale", size)));
   controls.append(hint);
   const locks = row(root,"locks");
   const checkboxes = new Map();
-  for (const [prop, caption] of [["iconOffset","位置"],["iconScale","大小"]]) {
+  for (const [prop, caption] of [["iconOffset","位置"],["iconScale",reading?"字級":"大小"]]) {
     const label = el("label", "保護" + caption);
     label.className = "toggle-line";
     const check = el("input");
@@ -60,7 +64,7 @@ export function iconAdjuster(root, session, prefix, refresh) {
     let merge = false;
     for (const [prop,value] of Object.entries(defaults)) {
       if (same(read(prop).value,value) && !read(prop).protect) continue;
-      session.set(prefix + prop,value,false,merge);
+      session.set(key(prop),value,false,merge);
       merge = true;
     }
     if (merge) refresh();
@@ -69,7 +73,7 @@ export function iconAdjuster(root, session, prefix, refresh) {
   let fit, detach, drag, handle;
   function change(prop, value, protect = !same(defaults[prop],value)) {
     if (same(read(prop).value,value) && read(prop).protect === protect) return;
-    session.set(prefix + prop,value,protect);
+    session.set(key(prop),value,protect);
     refresh();
   }
   function commitPosition(origin, x, y) {
@@ -89,13 +93,13 @@ export function iconAdjuster(root, session, prefix, refresh) {
   }
   function attach(card, host) {
     fit = null;
-    const svg = card?.querySelector(".bundled-node-icon");
+    const svg = card?.querySelector(reading ? outputSelector : ".bundled-node-icon");
     const viewport = host.parentElement;
-    const ready = !!svg && viewport?.classList.contains("viewport");
+    const ready = !!card && (reading || !!svg) && viewport?.classList.contains("viewport");
     handle = button(viewport, "", null);
     handle.className = "manual-grip";
     handle.hidden = true;
-    handle.setAttribute("aria-label","拖曳圖示或按方向鍵微調");
+    handle.setAttribute("aria-label","拖曳"+source+"或按方向鍵微調");
     handle.setAttribute("aria-keyshortcuts",Object.keys(arrows).join(" "));
     const update = result => {
       fit = result;
@@ -103,6 +107,10 @@ export function iconAdjuster(root, session, prefix, refresh) {
       const {x,y,percent,limits} = fit ?? {};
       const locked = !fit || limits.left === limits.right && limits.top === limits.bottom;
       handle.hidden = locked;
+      if (reading && fit) {
+        const anchor=card.querySelector(outputSelector);
+        if (anchor) handle.style.width=Math.max(44,anchor.getBoundingClientRect().width+4)+"px";
+      }
       if (fit) {
         const box = viewport.getBoundingClientRect();
         handle.style.left = (fit.cx - box.left + viewport.scrollLeft - viewport.clientLeft) + "px";
@@ -113,7 +121,7 @@ export function iconAdjuster(root, session, prefix, refresh) {
       steps.forEach((b,i) => { b.disabled = locked || [limits.left === x,limits.right === x,limits.top === y,limits.bottom === y][i]; });
       presets.forEach((b,i) => {
         b.disabled = !fit;
-        b.setAttribute("aria-pressed",String(scales[i] === iconScale));
+        b.setAttribute("aria-pressed",String(sizesAvailable[i] === iconScale));
       });
       for (const [prop,check] of checkboxes) {
         check.checked = read(prop).protect;
@@ -123,7 +131,7 @@ export function iconAdjuster(root, session, prefix, refresh) {
       hint.textContent = locked ? "這個位置沒有移動空間。" :
         fit.limited && !drag ? "目前寬度已收斂。原設定為 " + adjustmentText("iconOffset",iconOffset) + "、" + iconScale + "%" :
         drag && fit.limited ? "已到安全邊界，放開即可套用。" :
-        drag ? "靠近中心線時自動吸附，放開即可套用。" : "拖曳預覽中的圖示，或用方向鍵逐像素調整。";
+        drag ? "靠近中心線時自動吸附，放開即可套用。" : "拖曳預覽中的"+source+"，或用方向鍵逐像素調整。";
     };
     if (!ready) {
       update(null);
@@ -133,12 +141,12 @@ export function iconAdjuster(root, session, prefix, refresh) {
     function place() {
       const desired = geometry();
       if (drag) desired.iconOffset = drag.preview;
-      update(positionIcon(card,svg,desired));
+      update((reading ? positionReadings : positionIcon)(card,svg,desired));
     }
     const resize = new ResizeObserver(place);
     resize.observe(host);
     resize.observe(viewport);
-    const stop = observeIcon(card, svg, geometry(), result => drag ? place() : update(result));
+    const stop = (reading ? observeReadings : observeIcon)(card, svg, geometry(), result => drag ? place() : update(result));
     place();
     handle.onpointerdown = event => {
       if (drag || !fit || handle.hidden || event.button !== 0 || !event.isPrimary) return;

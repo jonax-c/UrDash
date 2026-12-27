@@ -110,8 +110,21 @@ def fields(doc, catalog, *, carry_icons=False, groups_out=None):
                 signature.append((member["id"], member["type"], binding, action))
             if not authorized:
                 continue
+            if "readingScale" in props and "readingLabel" not in props:
+                # These are label/icon fields, never the bound value or series.
+                for prop in ("label", "bundledIcon"):
+                    if prop in node and key + prop not in result:
+                        result[key + prop] = (node, prop, (node["type"], signature))
             for attr in props:
-                identity = (node["type"], signature, [sorted(row) for row in groups])
+                identity = (
+                    node["type"],
+                    signature,
+                    [sorted(row) for row in groups],
+                    node.get("item"),
+                    bool(view.get("weather", {}).get("details"))
+                    if node["id"] == view.get("weather", {}).get("conditionId")
+                    else None,
+                )
                 result[key + attr] = (node, attr, identity)
                 if attr == "cardOrder" and groups_out is not None:
                     groups_out[key + attr] = groups
@@ -138,6 +151,8 @@ def apply_changes(base, changes, catalog):
         seen.add(key)
         node, attr, _ = available[key]
         value = change["value"]
+        if attr == "readingLabel" and isinstance(value, str):
+            value = value.strip()
         if attr in tuning.TUNING:
             if value is None:
                 if change["protect"]:
@@ -158,7 +173,11 @@ def apply_changes(base, changes, catalog):
             key in protected
         ):
             raise Problem("invalid_input", "欄位沒有變更。")
-        if value == ICON_DEFAULTS.get(attr) and not change["protect"]:
+        if (
+            value is None
+            or value == ICON_DEFAULTS.get(attr)
+            or value == tuning.READING_DEFAULTS.get(attr)
+        ) and not change["protect"]:
             node.pop(attr, None)
         else:
             node[attr] = deepcopy(value)
@@ -186,9 +205,7 @@ def carry(base, generated, catalog, release):
             missing += 1
             continue
         target, attr, _ = after[key]
-        if (attr in ICON_DEFAULTS or attr == "hideIcon") and not target.get(
-            "bundledIcon"
-        ):
+        if attr in ICON_DEFAULTS and not target.get("bundledIcon"):
             missing += 1
             continue
         original = before[key][0][attr]

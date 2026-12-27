@@ -48,7 +48,7 @@ from .reference_style import (
 )
 from .reference_tiles import GROUP_IDS, assignments, requested
 from .sculpted_board import SLOTS as SCULPTED_SLOTS
-from .tuning import TUNING
+from .tuning import READING_DEFAULTS, TUNING
 from .ui_details import FIELDS, PRESETS, detail_preset
 from .weather_cards import (
     LIVE_EFFECTS,
@@ -956,7 +956,13 @@ def apply_patch(base, proposal, request, catalog):
         }
         if style_only:
             allowed.intersection_update(
-                {"cardGap", "cardPadding", "surfaceTone", "accentTone"}
+                {
+                    "cardGap",
+                    "cardPadding",
+                    "surfaceTone",
+                    "accentTone",
+                    *READING_DEFAULTS,
+                }
             )
         if target.get("type") in ("grid", "stack"):
             allowed.update(
@@ -970,7 +976,7 @@ def apply_patch(base, proposal, request, catalog):
                 f"$.changes.{field}",
                 "Property is unavailable for this refinement",
             )
-            if field in ("hideNote", "hideIcon") and value is False:
+            if field in ("hideNote", "hideIcon", "hideReading") and value is False:
                 target.pop(field, None)
             elif field == "columns":
                 target["columns"] = value["desktop"]
@@ -1145,7 +1151,9 @@ async def generate(
         context.update(targets=excerpt, styleOnly=request.get("styleOnly", False))
         if not (request.get("viewId") or request.get("nodeId")):
             context["theme"] = base["theme"]
-        if any("bundledIcon" in item for item in excerpt.values()):
+        if any(
+            "bundledIcon" in item or "readingIcon" in item for item in excerpt.values()
+        ):
             context["availableIcons"] = list(ICONS)
         theme_patch = PATCH
         if not (request.get("viewId") or request.get("nodeId")) and (
@@ -1180,8 +1188,23 @@ async def generate(
                 cardGap=nullable(NUMBER),
                 cardPadding=nullable(NUMBER),
                 hideNote=nullable({"type": "boolean"}),
+                hideReading=nullable({"type": "boolean"}),
                 hideIcon=nullable({"type": "boolean"}),
                 cardOrder=nullable(array(array(TEXT))),
+            )
+            theme_patch = object_schema(
+                **{**theme_patch["properties"], "changes": array(change)}
+            )
+        if any(
+            (READING_DEFAULTS.keys() | {"readingLabel", "readingIcon"}) & item.keys()
+            for item in excerpt.values()
+        ):
+            change = object_schema(
+                **theme_patch["properties"]["changes"]["items"]["properties"],
+                readingOffset=nullable(object_schema(x=NUMBER, y=NUMBER)),
+                readingScale=nullable(NUMBER),
+                readingLabel=nullable(TEXT),
+                readingIcon=nullable(TEXT),
             )
             theme_patch = object_schema(
                 **{**theme_patch["properties"], "changes": array(change)}
@@ -1194,7 +1217,9 @@ async def generate(
             "Only if requested, adjust an existing iconOffset (x,y integer pixels from -8 to 8) "
             "or an existing iconScale (85, 100 or 115 percent). Otherwise use null. "
             "Only on targets already containing these settings, when requested: surfaceTone and accentTone are #RRGGBB, "
-            "cardGap and cardPadding are 8..32 pixels, hideNote/hideIcon false restores visibility. "
+            "cardGap and cardPadding are 8..32 pixels, hideNote/hideIcon/hideReading false restores visibility. "
+            "Only refine existing readingOffset (integer x,y -8..8), readingScale (85/100/115/130%), "
+            "readingLabel (caption only), readingIcon (availableIcons). Never invent or override a live value. "
             "For cardOrder permute IDs only within each existing inner list. Do not also set order. "
             "Only the whole dashboard can change theme. Use hex #RRGGBB and compact or comfortable density. "
             "For layouts use small, medium or large gap, vertical or horizontal stack direction, "

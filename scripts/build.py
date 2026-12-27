@@ -40,6 +40,7 @@ def build():
             "frontend/panel.js",
             "frontend/manual.js",
             "frontend/tuning.js",
+            "frontend/reading-position.js",
             "frontend/tuning-editor.js",
             "tuning.py",
             "frontend/icon-position.js",

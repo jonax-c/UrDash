@@ -279,3 +279,38 @@ test("live weather routes current conditions without restarting on readings, and
     painter.dispose();
   }
 });
+
+test("weather editing keeps units, wind, updates and role ordering across the five designs",async t=>{
+  const env=new Window();
+  globalThis.document=env.document;
+  globalThis.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});
+  t.after(()=>env.happyDOM.close());
+  const ids={conditionId:"current",temperatureId:"temperature",humidityId:"humidity"};
+  const values={current:{...ready("rainy"),windSpeed:5,windUnit:"m/s"},temperature:ready(25,"°C"),humidity:ready(61,"%")};
+  for(const layout of ["cinematic","collage","ledger","fieldnotes","panorama"]){
+    const callbacks=new Map(), nodes=new Map();
+    const children=Object.values(ids).map(id=>({type:"value",id,bindingId:id}));
+    Object.assign(children[0],{readingLabel:"風",readingScale:85});
+    Object.assign(children[1],{readingLabel:"窗外氣溫",readingIcon:"sun"});
+    Object.assign(children[2],{hideIcon:true,readingLabel:"相對濕度"});
+    const root={children,cardOrder:[["humidity","temperature"]]};
+    const {card,painter}=renderWeatherCard({title:"天氣",weather:{layout,details:true,look:"nocturne",effect:"none",...ids},root},{
+      bind:(id,callback)=>callbacks.set(id,callback),read:id=>values[id],register:(n,e)=>nodes.set(n.id,e),
+      icons:bundledIcons,locale:"zh-Hant",allowsMotion:()=>false,
+    });
+    const temp=card.querySelector(".weather-temperature");
+    assert.match(temp.getAttribute("aria-label"),/窗外氣溫.*°C/);
+    assert.equal(card.querySelector(".weather-wind-value").textContent,"5 m/s");
+    assert.ok(nodes.get("temperature").querySelector(".bundled-node-icon"));
+    assert.ok(!nodes.get("humidity").querySelector("svg"));
+    assert.ok(card.textContent.indexOf("61%")<card.textContent.indexOf("窗外氣溫"));
+    values.temperature=ready(0,"°C");
+    callbacks.get("temperature")();
+    assert.match(temp.textContent,/0\s*°C/);
+    values.temperature={status:"unavailable"};
+    callbacks.get("temperature")();
+    assert.equal(temp.textContent,"—");
+    values.temperature=ready(25,"°C");
+    painter.dispose();
+  }
+});

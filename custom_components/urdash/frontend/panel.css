@@ -8508,3 +8508,26 @@ summary.wide-volume-summary::-webkit-details-marker {
 [data-tuned-gap] {gap:var(--local-gap) !important;}
 [data-profile="phone"] [data-tuned-padding] {padding:min(14px,var(--local-padding)) !important;}
 [data-profile="phone"] [data-tuned-gap] {gap:min(12px,var(--local-gap)) !important;}
+
+/* Opt in on adjusted readings only. Reserve room in flow for the optical offset. */
+[data-reading-slot] {
+  box-sizing:border-box;
+  display:inline-flex !important;
+  flex-wrap:wrap;
+  align-items:baseline;
+  min-width:0;
+  width:fit-content !important;
+  max-width:calc(100% - 16px) !important;
+  line-height:1.2 !important;
+  margin:8px !important;
+  overflow-wrap:anywhere;
+  white-space:normal !important;
+}
+[data-reading-block] {min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-reading-block] > .bundled-node-icon {width:1.3em;height:1.3em;vertical-align:middle;margin-inline-end:6px}
+[data-tuned-accent] :is(.reading-value,.weather-temperature,.weather-humidity-value,.weather-condition,.weather-wind-value,.weather-high,.weather-low,.chart-live,.bundled-node-icon) {color:var(--local-accent) !important}
+[data-reading-block][data-tuned-surface] {color:var(--local-ink) !important}
+[data-reading-slot].chart-live {font-weight:700;font-variant-numeric:tabular-nums}
+[data-reading-hidden], .composition-item:has(> [data-reading-hidden]) {display:none !important}
+.weather-forecast[data-tuned-gap] {display:grid}
+.weather-forecast[data-tuned-gap] > * {margin-block:0 !important}

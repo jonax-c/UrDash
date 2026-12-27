@@ -53,12 +53,21 @@ async def verify_weather(owner, session, url, headers, wait_job):
             assert len(points) == 6 and points[-1]["condition"] == "clear-night"
     project = {"projectId": revision["projectId"]}
     title_key = "view." + doc["views"][0]["id"] + ".title"
+    view = doc["views"][0]
+    prefix = f"node.{view['id']}.{view['weather']['temperatureId']}."
+    edits = {
+        title_key: "客廳窗外",
+        prefix + "readingLabel": "窗外溫度",
+        prefix + "readingIcon": "sun",
+        prefix + "readingScale": 115,
+        prefix + "readingOffset": {"x": 4, "y": -2},
+    }
     edit = dict(
         **project,
         expectedVersion=3,
         baseRevisionId=revision["revisionId"],
         operationId="rename-weather",
-        changes=[{"field": title_key, "value": "客廳窗外", "protect": True}],
+        changes=[{"field": k, "value": v, "protect": True} for k, v in edits.items()],
     )
     saved = await owner.request("urdash/revisions/edit", **edit)
     assert saved == await owner.request("urdash/revisions/edit", **edit)
@@ -69,7 +78,7 @@ async def verify_weather(owner, session, url, headers, wait_job):
         "urdash/revisions/get", **project, revisionId=saved["revisionId"]
     )
     assert (
-        edited["protected"] == [title_key]
+        sorted(edited["protected"]) == sorted(edits)
         and edited["parent"] == revision["revisionId"]
     )
     assert edited["document"]["views"][0]["title"] == "客廳窗外"

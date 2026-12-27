@@ -1,5 +1,6 @@
+import { ordered } from "./tuning.js";
 import { translated, stateText, weatherIcons } from "./dashboard-language.js";
-import { bundledTileIcon } from "./status-tiles.js";
+import { bundledTileIcon, mediaSymbols } from "./status-tiles.js";
 import { renderReading } from "./dashboard-composition.js";
 import { weatherGlyph, weatherScenery } from "./weather-artwork.js";
 import { liveScene, paintMotion } from "./weather-motion.js";
@@ -91,7 +92,7 @@ function mountArt(host, {effect, look, layout}, icons, allowsMotion) {
   };
 }
 
-export function renderWeatherCard(view, {read, bind, render, icons, locale, allowsMotion, layered}) {
+export function renderWeatherCard(view, {read, bind, render, icons, locale, allowsMotion, layered, adjusting, register}) {
   const configuration = view.weather;
   const nodes = new Map(view.root.children.map((node) => [node.id, node]));
   const role = (name) => nodes.get(configuration[name]);
@@ -110,6 +111,8 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   humidity.append(bundledTileIcon("water", icons.water), humidityLabel, humidityValue);
   const forecast = el("div", "weather-forecast");
   const wind = el("span", "weather-wind");
+  const windName=locale==="zh-Hant" ? "風速" : "Wind";
+  const windValue=el("span","weather-wind-value");
   if (configuration.details) {
     temperature.style.display = "flex";
     temperature.style.alignItems = "baseline";
@@ -119,11 +122,28 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     wind.style.fontSize = ".84rem";
     wind.style.marginBlockEnd = ".8rem";
     forecast.append(wind);
+    // Wind is HA metadata of the condition binding, not a second sensor.
+    if (custom(role("conditionId"))) {
+      wind.append(el("span","weather-label",windName),windValue);
+    }
   }
-  for (const key of ["forecastId", "hourlyId"]) {
-    if (!role(key)) continue;
-    const panel = render(role(key), layout);
-    if (key === "hourlyId" && role("forecastId")) panel.style.marginBlockStart = "1rem";
+  const forecasts = ordered([role("forecastId"),role("hourlyId")].filter(Boolean),view.root.cardOrder);
+  function addIcon(node, parent) {
+    const def=icons[node.readingIcon] ?? mediaSymbols[node.readingIcon];
+    if (!node.hideIcon && node.readingIcon && def) {
+      const glyph=bundledTileIcon(node.readingIcon,def);
+      glyph.classList.add("bundled-node-icon");
+      parent.prepend(glyph);
+    }
+  }
+  for (const [i,node] of forecasts.entries()) {
+    const panel=render(node,layout);
+    if (layout) {
+      const heading=panel.querySelector("h3");
+      if (heading) addIcon(node,heading);
+      register?.(node,panel);
+    }
+    if (i) panel.style.marginBlockStart = "1rem";
     forecast.append(panel);
   }
   if (layout) {
@@ -135,8 +155,54 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     top.append(info, art);
     card.append(top, forecast);
   }
-  // The standalone page header uses space-between. Scene headers need
-  // a full grid track so their percentage-width title overlay can expand.
+  // Weather layouts own their slots. Keep each live output and its label
+  // together, even when moving a ledger's dt/dd or two forecast sections.
+  function custom(node) {
+    return node.readingLabel || node.readingIcon || node.cardPadding || node.surfaceTone ||
+      node.accentTone || node.readingOffset || node.readingScale || node.id===adjusting || node.hideIcon;
+  }
+  function wire(name, output, group) {
+    const node=role(name);
+    let box=group ?? output;
+    const ledger=layout==="ledger" ? box.closest("dd") : null;
+    if (custom(node)) {
+      if (box===output) {
+        box=el("div","weather-reading");
+        output.replaceWith(box);
+        box.append(output);
+      }
+      box.dataset.readingBlock="";
+      const label=ledger?.previousElementSibling ?? box.querySelector(".weather-label,.weather-humidity-label");
+      if (node.readingLabel) {
+        if (label) label.textContent=node.readingLabel;
+        else box.prepend(el("span","weather-label",node.readingLabel));
+      }
+      if (node.readingIcon || node.hideIcon) box.querySelector("svg")?.remove();
+      addIcon(node,box);
+    }
+    register?.(node,box);
+    return ledger ?? box;
+  }
+  if (configuration.details) wire("conditionId",windValue,wind);
+  else wire("conditionId",description);
+  const tempBox=wire("temperatureId",temperature,temperature.closest(".weather-metric-temperature"));
+  const wetBox=wire("humidityId",humidityValue,humidity);
+  const wetSlot=wetBox.closest(".weather-sticker-humidity") ?? wetBox;
+  const rail=tempBox.parentElement;
+  if (view.root.cardOrder?.[0]?.[0]===configuration.humidityId && rail===wetSlot.parentElement) {
+    if (layout==="ledger") tempBox.previousElementSibling.before(wetBox.previousElementSibling,wetBox);
+    else {
+      const marker=document.createComment("slot");
+      tempBox.replaceWith(marker);
+      wetSlot.replaceWith(tempBox);
+      marker.replaceWith(wetSlot);
+    }
+  }
+  if (view.root.cardGap) {
+    register?.(view.root,rail);
+    register?.(view.root,forecast);
+  }
+  // Allow full-bleed scene headers to stretch into the complete track.
   const scene = card.querySelector(".weather-full-scene");
   if (configuration.details && scene) {
     scene.style.justifyContent = "stretch";
@@ -154,7 +220,9 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     if (configuration.details) {
       const speed = reading?.status === "ready" && Number.isFinite(reading.windSpeed)
         ? format.format(reading.windSpeed) + " " + reading.windUnit : "—";
-      wind.textContent = (locale === "zh-Hant" ? "風速 " : "Wind ") + speed;
+      if (windValue.parentElement) windValue.textContent=speed;
+      else wind.textContent=windName+" "+speed;
+      if (role("conditionId").hideReading) wind.style.display=speed==="—" ? "block" : "none";
     }
     description.textContent = reading?.status === "ready"
       ? stateText(locale, "condition", reading.value)
@@ -162,6 +230,7 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     painter.update(reading);
   });
   function numeric(node, output, label) {
+    label=node.readingLabel ?? label;
     follow(node, (reading) => {
       if (reading?.status !== "ready" || !Number.isFinite(reading.value)) {
         output.textContent = configuration.details ? "—" : translated(locale, "Unavailable");

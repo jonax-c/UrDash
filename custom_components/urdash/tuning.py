@@ -1,17 +1,36 @@
 """Presentation-only edits. The same policy applies to imports and manual changes."""
 
-from .contract import COLOR, iter_nodes, require
+from .contract import COLOR, CONTRACT, iter_nodes, require, valid_geometry
 from .dashboard_composition import control_groups, media_groups
 from .dashboard_theme import PRESET_FLAGS
+from .icon_catalog import DISPLAY_ICONS
 
 COLORS = ("surfaceTone", "accentTone")
 SPACING = {"cardPadding": (8, 32), "cardGap": (8, 32)}
-VISIBILITY = ("hideNote", "hideIcon")
-TUNING = (*COLORS, *SPACING, *VISIBILITY, "cardOrder")
+VISIBILITY = ("hideNote", "hideIcon", "hideReading")
+READINGS = ("value", "meter", "slider", "chart", "seriesDay", "periodUsage")
+READING_DEFAULTS = {"readingOffset": {"x": 0, "y": 0}, "readingScale": 100}
+TUNING = (
+    *COLORS,
+    *SPACING,
+    *VISIBILITY,
+    "cardOrder",
+    *READING_DEFAULTS,
+    "readingLabel",
+    "readingIcon",
+)
 CONTROLS = ("switch", "slider", "select", "button")
 
 
 def valid(prop, value, groups=()):
+    if prop == "readingScale":
+        return type(value) is int and value in (85, 100, 115, 130)
+    if prop == "readingOffset":
+        return valid_geometry("iconOffset", value)
+    if prop == "readingLabel":
+        return isinstance(value, str) and bool(value.strip()) and len(value) <= 120
+    if prop == "readingIcon":
+        return isinstance(value, str) and value in DISPLAY_ICONS
     if prop in COLORS:
         return isinstance(value, str) and COLOR.fullmatch(value) is not None
     if prop in SPACING:
@@ -95,17 +114,52 @@ def order_groups(doc, view, parent):
 
 def targets(doc, view):
     """Yield (node, properties, order groups) for generic layout surfaces."""
-    if "weather" in view or any(doc["theme"].get(k) for k in PRESET_FLAGS):
+    if any(doc["theme"].get(k) for k in PRESET_FLAGS):
         return
     root = view["root"]
+    weather = view.get("weather")
+    weather_ids = set()
+    if weather:
+        weather_ids = {v for k, v in weather.items() if k.endswith("Id")}
+        # Keep condition artwork, station, units and day order under HA control.
+        pairs = [[weather["temperatureId"], weather["humidityId"]]]
+        if "forecastId" in weather and "hourlyId" in weather:
+            pairs.append([weather["forecastId"], weather["hourlyId"]])
+        yield root, ["cardGap", "cardOrder"], pairs
+        for node in root["children"]:
+            if node["id"] in weather_ids and not node.get("disabledReason"):
+                yield (
+                    node,
+                    [
+                        *READING_DEFAULTS,
+                        *(
+                            ["hideReading"]
+                            if weather.get("details")
+                            and node["id"] == weather["conditionId"]
+                            else []
+                        ),
+                        "readingLabel",
+                        "readingIcon",
+                        "hideIcon",
+                        *COLORS,
+                        "cardPadding",
+                    ],
+                    [],
+                )
     comp = view.get("composition", {})
-    fixed = set(comp.get("openingIds", [])) | set(comp.get("leadWeatherIds", []))
+    fixed = (
+        weather_ids
+        | set(comp.get("openingIds", []))
+        | set(comp.get("leadWeatherIds", []))
+    )
     for group in media_groups(
         root.get("children", []), doc["bindings"], doc["actions"]
     ):
-        fixed.update(group.values())
+        fixed.update(
+            k for role, k in group.items() if role not in ("volume", "set_volume")
+        )
 
-    def visit(n, allow_note=False):
+    def visit(n, allow_note=False, secondary=False):
         if n["id"] in fixed or any(
             k in n
             for k in (
@@ -117,8 +171,6 @@ def targets(doc, view):
                 "switchTile",
                 "viewerName",
                 "readout",
-                "dimmerToggleId",
-                "dimmerPowerId",
             )
         ):
             return
@@ -133,8 +185,17 @@ def targets(doc, view):
             has_content = any(
                 c["type"] != "text" or c.get("headingLevel") for c in n["children"]
             )
+            # A secondary reading may disappear only alongside a permanent
+            # reading. Never remove a control, alert, or the last measurement.
+            principal = False
             for child in n["children"]:
-                yield from visit(child, has_content)
+                yield from visit(child, has_content, principal)
+                if (
+                    child["type"] in ("value", "meter")
+                    and child.get("bindingId")
+                    and child["id"] not in fixed
+                ):
+                    principal = True
         elif kind == "text":
             if (
                 allow_note
@@ -155,15 +216,38 @@ def targets(doc, view):
         ):
             props = ["cardPadding"]
             binding = doc["bindings"].get(n.get("bindingId"), {})
-            if kind in ("switch", "slider", "value", "select") and binding.get(
-                "field"
-            ) not in ("active", "alarm", "lock", "smoke", "leak"):
+            if kind in ("switch", "select", *READINGS) and binding.get("field") not in (
+                "active",
+                "alarm",
+                "lock",
+                "smoke",
+                "leak",
+            ):
                 props.extend(COLORS)
-                if "bundledIcon" in n:
+                if kind in READINGS and n.get("bindingId"):
+                    props.extend(READING_DEFAULTS)
+                    if (
+                        secondary
+                        and kind in ("value", "meter")
+                        and binding.get("source") == "entity"
+                        and CONTRACT["fieldTypes"].get(binding.get("field")) == "number"
+                        and n["id"] not in (comp.get("heroId"), comp.get("featureId"))
+                        and not comp.get("edition")
+                        and not n.get("actionId")
+                    ):
+                        props.append("hideReading")
+                    if "bundledIcon" not in n:
+                        props.append("readingIcon")
+                if "bundledIcon" in n or "readingIcon" in props:
                     props.append("hideIcon")
             yield n, props, []
 
-    yield from visit(root)
+    if weather:
+        for child in root["children"]:
+            if child["id"] not in weather_ids:
+                yield from visit(child)
+    else:
+        yield from visit(root)
 
 
 def validate_tuning(doc, view, path):

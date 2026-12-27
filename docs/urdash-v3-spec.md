@@ -656,8 +656,8 @@ state icons. The published renderer shares the same constraints as preview.
 
 On supported general layouts the owner can adjust individual presentation fields.
 Unspecified values use existing renderer behavior. Preserve all bindings, actions,
-authorization checks, and the unedited layout. Dedicated reference and weather
-boards retain their authored appearance.
+authorization checks, and the unedited layout. Dedicated reference boards retain their authored appearance. Weather slots
+accept the opt-in adjustments described below.
 
 - Independent readings and controls accept local `surfaceTone` and `accentTone`
   as six-digit hex colors with a leading #. Choose black or white foreground by
@@ -676,10 +676,40 @@ boards retain their authored appearance.
   foreign or missing IDs. Buttons support touch, pointer, Enter and Space.
   Protect each setting independently and recheck semantic identity on refinement.
 
+### Live reading presentation (beta.16)
+
+A reading edit is a typed presentation delta on an authorized node. Never
+accept a sample, unit, binding, entity, formatter, service, or action as an
+edit. Keep live values, missing-data messages and permission failures under HA
+control in preview, publication and Lovelace. Invalidate pending chart requests
+on access loss so delayed results cannot repopulate a cleared reading.
+
+- Offer `readingOffset` (integer x and y, −8…8 CSS px) and `readingScale`
+  (85, 100, 115 or 130 percent) independently on supported value, meter,
+  slider, chart, daily-series and period-usage nodes. Absent settings keep the
+  original layout. Use the existing safe drag, keyboard, undo and protection
+  model. Refit when values, fonts or sizes change. Limit the phone profile to
+  115 percent without rewriting the stored preference.
+- Keep existing label and bundled icon fields where applicable. Dedicated
+  weather slots use `readingLabel` (1–120 trimmed characters) and
+  `readingIcon` (registered decorative symbol). The latter is also available
+  for readings without a bundled icon. Detailed weather displays expose wind
+  speed from the condition binding separately from the live condition artwork.
+  Weather order groups are temperature/humidity and daily/hourly panels when
+  both exist. Keep forecast times chronological and apply adjustments by role.
+- A chart with adjusted geometry exposes its latest finite sample and unit.
+  Keep point labels associated with the same sample, inside the plot and clear
+  of other labels. A missing series never supplies a synthetic value.
+- Reuse local tones, padding, gap, icon visibility and sibling order in safe
+  slots. Only secondary numeric readings with a permanent sibling and the
+  supplementary wind reading can opt into `hideReading: true`. Keep the source
+  subscribed and reveal unavailability. Never hide primary readings, controls
+  or alerts. Preserve dedicated fixed layouts and inseparable component parts.
+
 `urdash/revisions/edit` accepts a project ID, expected version, base revision ID,
 operation ID and 1–64 unique changes. Each change has a typed field key,
 a typed value and a boolean `protect`. A null value with protection off resets
-a beta.14 override. Text must remain non-empty. Only keys offered by the backend for
+a presentation override. Text must remain non-empty. Only keys offered by the backend for
 the current document and capabilities are valid. The server rechecks the owner,
 active job, base version, field list and full resulting document under the write lock.
 Replaying the same operation while its revision is retained returns its first receipt.
