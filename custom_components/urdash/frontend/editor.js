@@ -69,7 +69,14 @@ export function scopePicker(parent, catalog, selected = []) {
         }
       };
       const text = el("span");
-      text.append(el("strong", name), el("small", meta));
+      text.title = [name, where, id].filter(Boolean).join("\n");
+      text.append(el("strong", name));
+      if (where) text.append(el("small", where));
+      if (name !== id) {
+        const identifier = el("small", id);
+        identifier.dir = "ltr";
+        text.append(identifier);
+      }
       label.append(box, text);
       options.append(label);
     }

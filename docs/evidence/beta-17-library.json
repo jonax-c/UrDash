@@ -1,0 +1,355 @@
+{
+  "version": "3.0.0-beta.17",
+  "date": "2026-12-28",
+  "homeAssistant": "2025.10.4",
+  "method": "Local isolated HA and headless Chrome, 1280×960 mouse, 390×844 emulated touch, keyboard Tab and Enter at both widths. Project gets count outbound urdash/projects/get calls per action. CSS rectangles are measured in pixels. Each entity sample checks the complete name and original ID.",
+  "views": [
+    {
+      "width": 1280,
+      "samples": [
+        {
+          "i": 0,
+          "checked": false,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.609375,
+          "top": 14,
+          "bottom": 13.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            3,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        },
+        {
+          "i": 0,
+          "checked": true,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.609375,
+          "top": 14,
+          "bottom": 13.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            3,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        },
+        {
+          "i": 1,
+          "checked": false,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.171875,
+          "top": 14,
+          "bottom": 57.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            1,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        },
+        {
+          "i": 1,
+          "checked": true,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.171875,
+          "top": 14,
+          "bottom": 57.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            1,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        }
+      ],
+      "actions": [
+        {
+          "action": "cover",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "badge",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "padding",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "title",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "keyboard",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "preview",
+          "projectGets": 0,
+          "published": true
+        },
+        {
+          "action": "keyboard-preview",
+          "projectGets": 0,
+          "published": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "samples": [
+        {
+          "i": 0,
+          "checked": false,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.3125,
+          "top": 14,
+          "bottom": 13.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            4,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        },
+        {
+          "i": 0,
+          "checked": true,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.3125,
+          "top": 14,
+          "bottom": 13.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            4,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        },
+        {
+          "i": 1,
+          "checked": false,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.3125,
+          "top": 14,
+          "bottom": 13.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            1,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        },
+        {
+          "i": 1,
+          "checked": true,
+          "gap": 14,
+          "alignment": 0,
+          "padding": 15,
+          "right": 15.3125,
+          "top": 14,
+          "bottom": 13.796875,
+          "rowOverflow": 0,
+          "listOverflow": 0,
+          "lines": [
+            1,
+            3
+          ],
+          "separation": 3,
+          "viewport": true
+        }
+      ],
+      "actions": [
+        {
+          "action": "cover",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "badge",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "padding",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "title",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "keyboard",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "preview",
+          "projectGets": 0,
+          "published": true
+        },
+        {
+          "action": "keyboard-preview",
+          "projectGets": 0,
+          "published": true
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "deviceCommands": [],
+  "regression": {
+    "baseline": "9b16f00",
+    "cases": 44,
+    "identicalDOM": 121
+  },
+  "screenshots": [
+    {
+      "file": "1280-editor-cover.png",
+      "bytes": 202369,
+      "sha256": "59886d125dc720732fba7b66662445b616d6e0ac2140e83a7b28d70ce2335ae2"
+    },
+    {
+      "file": "1280-editor-keyboard.png",
+      "bytes": 202977,
+      "sha256": "6bb163f307782a653c05e2d5a57b138b721a741d1bc0fa54d0569a61fd478962"
+    },
+    {
+      "file": "1280-entity-0-off.png",
+      "bytes": 270262,
+      "sha256": "899ec53ddbd8512a4bfa0c38209d0ac89be4c2e90d1000ddcf1a15b9d7877e33"
+    },
+    {
+      "file": "1280-entity-0-on.png",
+      "bytes": 269119,
+      "sha256": "e9fff7b95ad942091c678723faea2f685af8cf71a1a68ddf70eb14265f08065d"
+    },
+    {
+      "file": "1280-entity-1-off.png",
+      "bytes": 269119,
+      "sha256": "e9fff7b95ad942091c678723faea2f685af8cf71a1a68ddf70eb14265f08065d"
+    },
+    {
+      "file": "1280-entity-1-on.png",
+      "bytes": 268201,
+      "sha256": "16ca4d97f8acf4a37a2266d92f2555077665c764be4b93b997d0dcdf71ebf249"
+    },
+    {
+      "file": "1280-keyboard-preview.png",
+      "bytes": 125076,
+      "sha256": "920ca5e61e2e060b6feff9f1368fd9e947be0d855be5a134ff00fdb111b9c37a"
+    },
+    {
+      "file": "1280-keyboard-project.png",
+      "bytes": 125497,
+      "sha256": "1f57603661a1c5cd6e7f22ab8c048bef201bda7687f2804e8b545e37b0f87790"
+    },
+    {
+      "file": "1280-library.png",
+      "bytes": 123675,
+      "sha256": "2b5953c022befe5f2d0e3105d0ec33a51044be6c3d90c3b3d23e5cde6c5c3ec4"
+    },
+    {
+      "file": "1280-published-keyboard-preview.png",
+      "bytes": 162484,
+      "sha256": "4ba6d7725f91020707b07bb7d5f58b258660c45ebc818dd1ae83b4562e8f31d0"
+    },
+    {
+      "file": "1280-published-preview.png",
+      "bytes": 162484,
+      "sha256": "4ba6d7725f91020707b07bb7d5f58b258660c45ebc818dd1ae83b4562e8f31d0"
+    },
+    {
+      "file": "390-editor-cover.png",
+      "bytes": 91844,
+      "sha256": "8cac21e29585017e34b56a806ec5ab150cb80d3264321f0e41be5c99acadc682"
+    },
+    {
+      "file": "390-editor-keyboard.png",
+      "bytes": 91844,
+      "sha256": "8cac21e29585017e34b56a806ec5ab150cb80d3264321f0e41be5c99acadc682"
+    },
+    {
+      "file": "390-entity-0-off.png",
+      "bytes": 81745,
+      "sha256": "3aa448825c54d374d285acf79ad7e67b4b13b68e97e41d103733bca99f21b5e2"
+    },
+    {
+      "file": "390-entity-0-on.png",
+      "bytes": 80985,
+      "sha256": "9fc753238d275940e650db9d0b083dda355a0a0700344b95b544b9fb0a7a4fd7"
+    },
+    {
+      "file": "390-entity-1-off.png",
+      "bytes": 78436,
+      "sha256": "c61d9eafd5ae65d82fc538b1629ca2c7268c3dbdeeca463324ce62a6b42baf8e"
+    },
+    {
+      "file": "390-entity-1-on.png",
+      "bytes": 78499,
+      "sha256": "b918b1d93cd0e45d4dd6c027c901a36517244f686788e60c1b3c7ed288e2b830"
+    },
+    {
+      "file": "390-keyboard-preview.png",
+      "bytes": 83130,
+      "sha256": "c9d1fea6762b0eac26c5851d36c689f465a4aff2ac18e64bf8a55aea689512e1"
+    },
+    {
+      "file": "390-keyboard-project.png",
+      "bytes": 83399,
+      "sha256": "865267fc4cc752b29dba436a47a8f9f1b9e11534d1a3f42efa9e10f3ae9c90c6"
+    },
+    {
+      "file": "390-library.png",
+      "bytes": 82001,
+      "sha256": "f69f63bda7164e2be44eef93f993cb65328c53012ee6073a496173ca5b89c980"
+    },
+    {
+      "file": "390-published-keyboard-preview.png",
+      "bytes": 71439,
+      "sha256": "f8de350b7f2df8beaf2141ba3b8a38233d1c9eafe4bb1880af271e1097fec7da"
+    },
+    {
+      "file": "390-published-preview.png",
+      "bytes": 71439,
+      "sha256": "f8de350b7f2df8beaf2141ba3b8a38233d1c9eafe4bb1880af271e1097fec7da"
+    }
+  ]
+}

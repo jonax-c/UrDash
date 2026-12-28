@@ -171,6 +171,9 @@ test("approval rows keep accessible padding and gaps in both states at phone and
   style.textContent = await readFile(new URL("studio.css", assets), "utf8");
   root.append(style);
   const row = root.querySelector(".studio-entity");
+  assert.equal(window.getComputedStyle(row.parentElement).gridAutoRows, "max-content");
+  assert.equal(window.getComputedStyle(row).gridTemplateColumns, "22px minmax(0, 1fr)");
+  assert.equal(window.getComputedStyle(row.querySelector("strong")).overflowWrap, "anywhere");
   for (const width of [390, 1280]) {
     window.happyDOM.setWindowSize({ width, height: 900 });
     for (const checked of [false, true]) {
@@ -258,4 +261,60 @@ test("a held icon grip stays centered and transparent under mouse hover and pres
   assert.equal(css.boxShadow, "none");
   assert.equal(css.width, "44px");
   assert.equal(css.height, "44px");
+});
+
+test("project cover, badges and padding route to the same native button without hijacking preview or shortcuts", async (t) => {
+  const root = await workspace(t, {
+    projects: [
+      {id:"own", owner:true, title:"自己的客廳", published:"r"},
+      {id:"other", owner:false, title:"家人的客廳", published:"v"},
+    ],
+  });
+  const opened = [];
+  root.host.edit = id => opened.push(id);
+  const owner = root.querySelector("button.studio-project-name").closest("li");
+  const viewer = root.querySelector("a.studio-project-name").closest("li");
+  for (const target of [owner, owner.querySelector("img"), owner.querySelector(".published"), owner.querySelector("button")]) {
+    target.click();
+    await tick();
+  }
+  assert.deepEqual(opened, ["own","own","own","own"]);
+  assert.equal(owner.querySelectorAll('button,a,[tabindex]').length,2);
+  const preview=owner.querySelector("a");
+  let previewClicks=0, bubbled=0;
+  assert.equal(preview.getAttribute("href"),"/urdash/own");
+  preview.addEventListener("click", event=>{previewClicks++;event.preventDefault();});
+  owner.addEventListener("click", ()=>bubbled++);
+  preview.click();
+  assert.equal(previewClicks,1);
+  assert.equal(bubbled,0);
+  let views=0;
+  viewer.querySelector("a.studio-project-name").addEventListener("click", event=>{views++; event.preventDefault();});
+  viewer.querySelector("img").click();
+  viewer.querySelector("details summary").click();
+  assert.equal(views,1);
+  assert.equal(opened.length,4);
+});
+
+test("entity approval keeps long unbroken device and identifier text readable and searchable", async t=>{
+  const {scopePicker}=await import("../custom_components/urdash/frontend/editor.js");
+  const host=document.createElement("div");
+  document.body.append(host);
+  t.after(()=>host.remove());
+  const id="sensor."+"humidity_".repeat(16)+"west";
+  const label="客廳溫度"+"Room".repeat(30);
+  const device="Zigbee"+"RoomMonitor".repeat(12);
+  const chosen=scopePicker(host,{[id]:{label,device,area:"三樓"}});
+  const input=host.querySelector("input[type=search]");
+  for(const key of ["west","溫度","RoomMonitor","三樓"]){
+    input.value=key;
+    input.oninput();
+    const row=host.querySelector(".studio-entity");
+    assert.equal(row.querySelector("strong").textContent,label);
+    assert.deepEqual([...row.querySelectorAll("small")].map(n=>n.textContent),["三樓 · "+device,id]);
+    assert.equal(row.querySelector("span").title,[label,"三樓 · "+device,id].join("\n"));
+    assert.equal(row.querySelector("input").checked,chosen.has(id));
+    row.querySelector("input").click();
+  }
+  assert.equal(chosen.size,0);
 });

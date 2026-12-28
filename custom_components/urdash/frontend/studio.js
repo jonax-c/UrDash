@@ -78,7 +78,7 @@ export function studioHeader(panel) {
     btn.dataset.space = id;
     nav.append(btn);
   }
-  bar.append(home, nav, ui("span", "beta-tag", "Beta 16"));
+  bar.append(home, nav, ui("span", "beta-tag", "Beta 17"));
   return bar;
 }
 
@@ -213,10 +213,18 @@ export function projectLibrary(panel, projects) {
     if (project.published) state.append(ui("span", "published", "已發布"));
     if (draft(project) || !project.published) state.append(el("span", project.draft ? "草稿" : "待生成"));
     if (shared(project)) state.append(el("span", project.owner ? "已分享" : "分享給我"));
+    cover.draggable = false;
     item.append(cover, name, state);
+    // Delegate non-interactive space to the existing native action. Preserve
+    // one tab stop for project entry and the viewer-only publication link.
+    item.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.target.closest("button, a, details")) return;
+      name.click();
+    });
     if (project.owner && project.published) {
       const preview = studioLink("開啟儀表板", "/urdash/" + project.id);
       preview.setAttribute("aria-label", "開啟已發布的儀表板：" + project.title);
+      preview.addEventListener("click", (event) => event.stopPropagation());
       item.append(preview);
     }
     if (!project.owner && project.published) item.append(companionShortcut(project.id));
