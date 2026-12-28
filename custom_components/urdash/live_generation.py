@@ -901,6 +901,27 @@ def editable_targets(doc, view_id=None, node_id=None):
     return targets
 
 
+def switch_effect(brief):
+    """Extract explicit switch directions without borrowing weather art cues."""
+    for clause in reversed(re.split(r"[，。；、,;.!！]", brief.lower())):
+        control = re.search(
+            r"開關|开关|燈|灯|\b(?:switch(?:es)?|toggle|lights?)\b", clause
+        )
+        fade = re.search(r"淡入淡出|fade[ -](?:in|out)", clause)
+        if not control and not (fade and fade.start() == 0):
+            continue
+        if re.search(
+            r"預設轉場|默认过渡|平滑過渡|狀態轉移|default transition|不要(?:淡入淡出|光暈)|no (?:fade|glow)",
+            clause,
+        ):
+            return "transition"
+        if fade or re.search(r"淡入|淡出|\bfade\b", clause):
+            return "fade"
+        if re.search(r"光暈|光晕|\bglow\b", clause):
+            return "glow"
+    return None
+
+
 def apply_patch(base, proposal, request, catalog):
     doc = deepcopy(base)
     view_id, node_id = request.get("viewId"), request.get("nodeId")
@@ -938,10 +959,10 @@ def apply_patch(base, proposal, request, catalog):
         enabled = request.get("generateAnimations")
         if enabled is None and motion is not None:
             enabled = motion != "none"
-        if enabled is None and re.search(
-            r"淡入淡出|fade (?:in|out)", brief, re.IGNORECASE
-        ):
-            enabled = True
+        if effect := switch_effect(brief):
+            doc["theme"]["switchEffect"] = effect
+            if enabled is None:
+                enabled = True
         if enabled is not None:
             doc["theme"]["stateMotion"] = enabled
             if not enabled:
@@ -1060,6 +1081,8 @@ async def generate(
             and weather_motion(authored) != "none"
         )
         source["theme"]["stateMotion"] = enabled
+        if effect := switch_effect(authored):
+            source["theme"]["switchEffect"] = effect
         for view in source["views"]:
             if weather := view.get("weather"):
                 if not enabled:

@@ -394,6 +394,46 @@ class LiveGenerationTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(doc["bindings"], old["bindings"])
             self.assertIs(doc["theme"]["stateMotion"], expected)
 
+    async def test_switch_effect_defaults_and_explicit_edits(self):
+        for brief, expected in [
+            ("客廳燈與天氣，太陽光暈", None),
+            ("燈光不要淡入淡出", "transition"),
+            ("燈光開關加上光暈", "glow"),
+            ("Lights fade in and out", "fade"),
+            ("開關圖示淡入淡出", "fade"),
+        ]:
+            doc, *_ = await generate(None, PROJECT, CATALOG, {"brief": brief})
+            self.assertEqual(doc["theme"].get("switchEffect"), expected)
+        for text, effect in [
+            ("換成深藍色", "fade"),
+            ("開關恢復預設轉場", "transition"),
+        ]:
+            edit = (
+                proposed_edit(
+                    theme={
+                        "accentColor": "#334488",
+                        "secondaryColor": None,
+                        "density": None,
+                    }
+                )
+                if effect == "fade"
+                else proposed_edit()
+            )
+            doc, *_ = await generate(
+                ProviderStub(edit),
+                {**PROJECT, "revisions": {"old": {"document": doc}}},
+                CATALOG,
+                {"brief": text, "baseRevisionId": "old"},
+            )
+            self.assertEqual(doc["theme"]["switchEffect"], effect)
+        static, *_ = await generate(
+            None,
+            PROJECT,
+            CATALOG,
+            {"brief": "開關淡入淡出", "generateAnimations": False},
+        )
+        self.assertFalse(static["theme"]["stateMotion"])
+
     async def test_style_then_node_refinement_preserves_unrelated_content(self):
         base, _ = compose(PROJECT, CATALOG)
         project = {**PROJECT, "revisions": {"old": {"document": base}}}

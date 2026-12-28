@@ -208,7 +208,7 @@ export class Dashboard {
   draw() {
     this.disposeIcons();
     if (this.doc.theme.stateMotion !== undefined)
-      this.motion = new StateMotion(this.host, () => this.animations);
+      this.motion = new StateMotion(this.host, () => this.animations, this.doc.theme.switchEffect);
     this.layouts = [];
     this.bound = new Map();
     const nav = el("nav");
@@ -906,9 +906,9 @@ export class Dashboard {
     const volume = parentAppearance === "wideMediaControls" && wideVolumeControl(card, slider);
     const compactHumidity = parentAppearance === "wideBathroom";
     const powerButton = node.dimmerToggleId ? el("button", "Power") : null;
-    const transition = this.motion?.watch(node.stateEffect, card, out);
-    const powerTransition = powerButton && node.stateEffect === "brightness"
-      ? this.motion?.watch("light", powerButton, powerButton) : null;
+    const transition = this.motion?.watch(node.stateEffect, card, out, node.type === "switch");
+    const powerTransition = powerButton
+      ? this.motion?.watch("light", powerButton, powerButton, true) : null;
     let dimmerTimeout, toggleBusy = false;
     if (dimmer && !node.historyLevel) card.classList.add("dimmer-row");
     if (powerButton) {
@@ -1010,8 +1010,9 @@ export class Dashboard {
         if (powerButton) {
           powerButton.setAttribute("aria-checked", String(knownPower && shownPower === true));
           powerTransition?.(knownPower ? shownPower : null);
-          powerButton.disabled = !knownPower || toggleBusy || pending
-            || this.controls?.[node.dimmerToggleId]?.enabled !== true;
+          const canToggle = knownPower && this.controls?.[node.dimmerToggleId]?.enabled === true;
+          if (powerTransition) powerButton.setAttribute("aria-busy", String(canToggle && (toggleBusy || pending)));
+          powerButton.disabled = !canToggle || toggleBusy || pending;
         }
       }
       if (ready && Number.isSafeInteger(data?.matches)) {
@@ -1044,7 +1045,7 @@ export class Dashboard {
       }
       if (simulatedSwitch !== null && ready) value += " · " + this.text("Simulated");
       const text = node.sculptedLevel && ready ? displayed + "%"
-        : pending && !slider ? this.text("Sending…") : value;
+        : pending && !slider && !card.hasAttribute("data-switch-state") ? this.text("Sending…") : value;
       if (this.composed && ready && Number.isFinite(displayed)) {
         const number = new Intl.NumberFormat(this.locale).format(displayed);
         const unit = dimmer ? "%" : data.unit ? " " + data.unit : "";
@@ -1075,7 +1076,11 @@ export class Dashboard {
         if (node.type === "switch") input.checked = false;
         if (slider) input.value = input.min;
       }
-      if (this.composed && slider) updateRange(input);
+      // Keep the last confirmed presentation until HA reports the new state.
+      if (node.type === "switch" && this.motion)
+        input.setAttribute("aria-busy", String(pending && ready));
+      if (slider && (this.composed || powerTransition) && !this.motion?.levels.has(input))
+        updateRange(input);
       transition?.(ready ? displayed : null, dragging);
     };
     if (["switch", "slider", "select"].includes(node.type)) {
@@ -1710,7 +1715,7 @@ export class Dashboard {
     }
     let pending = false;
     let simulated = null;
-    const transition = this.motion?.watch(node.stateEffect, button, caption);
+    const transition = this.motion?.watch(node.stateEffect, button, caption, true);
     const update = () => {
       const data = this.values[node.bindingId];
       const ready = data?.status === "ready" && typeof data.value === "boolean";

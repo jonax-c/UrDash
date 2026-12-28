@@ -42,6 +42,12 @@ class ContractTest(unittest.TestCase):
                 doc["theme"]["stateMotion"] = value
                 self.check_bad(doc, "$.theme.stateMotion")
 
+    def test_switch_effect_is_a_closed_choice(self):
+        for value in (True, "blink", "url(foo)", [], None):
+            doc = deepcopy(self.doc)
+            doc["theme"]["switchEffect"] = value
+            self.check_bad(doc, "$.theme.switchEffect")
+
     def test_spec_sample(self):
         blocks = re.findall(
             r"```json\n(.*?)\n```",

@@ -1564,36 +1564,71 @@ test("live transitions deduplicate, cancel on mute, and never replay skipped sam
   assert.equal(board.motion.running.size,0);
 });
 
-test("light transitions follow simulated toggles, and static cards cannot be enabled globally", async (t) => {
+test("switches interpolate stable endpoints without pulsing, including preview and static designs", async (t) => {
   const host = document.createElement("section");
   document.body.append(host);
   const board = new Dashboard(host, spec, assert.fail, () => {}, true, "zh-Hant");
   t.after(() => { board.dispose(); host.remove(); });
-  for (const enabled of [true,false]) {
+  for (const effect of [undefined, "fade", "glow", "static"]) {
     const shot = snapshot();
+    const enabled = effect !== "static";
     shot.document.theme.stateMotion = enabled;
+    if (enabled && effect) shot.document.theme.switchEffect = effect;
     shot.document.defaultViewId = "lighting";
-    shot.document.views[1].root.children[0].stateEffect = "light";
+    if (enabled) shot.document.views[1].root.children[0].stateEffect = "light";
     board.event(shot);
     board.event({kind:"motion",animations:true});
-    const card = host.querySelector('[data-state-effect="light"]');
-    const power = card.querySelector("input");
-    const output = card.querySelector(".reading-value");
-    const calls = [];
-    const animate = output.animate.bind(output);
-    output.animate = (...params) => {
-      const animation = animate(...params);
-      calls.push(animation);
-      return animation;
-    };
-    for (const state of [true,false]) {
+    const power = host.querySelector('input[aria-label="Main light"]');
+    const card = power.closest(".tile");
+    assert.equal(card.dataset.switchState, "off");
+    assert.equal(card.dataset.switchEffect, enabled && effect || "transition");
+    assert.equal(card.hasAttribute("data-switch-easing"),false);
+    for (const state of [true,false,true]) {
       power.checked = state;
       await power.onchange();
       assert.equal(power.checked,state);
-      if (enabled) assert.equal(calls.at(-1).id,state ? "urdash-fade-in" : "urdash-fade-out");
+      assert.equal(card.dataset.switchState, state ? "on" : "off");
+      assert.equal(card.hasAttribute("data-switch-easing"),enabled);
+      assert.equal(board.motion.running.size,0);
     }
-    assert.equal(calls.length, enabled ? 2 : 0);
+    board.event({kind:"motion",animations:false});
+    assert.ok(host.hasAttribute("data-motion-muted"));
     board.clear();
-    assert.ok(calls.every(animation=>animation.playState==="idle"));
   }
+});
+
+test("an in-flight light command cannot bounce through a temporary state", async (t) => {
+  const host = document.createElement("section");
+  document.body.append(host);
+  let accept;
+  const board = new Dashboard(host, spec, () => new Promise(resolve => { accept = resolve; }), () => {}, false, "zh-Hant");
+  t.after(() => { board.dispose(); host.remove(); });
+  const shot = snapshot();
+  shot.document.theme.stateMotion = true;
+  shot.document.defaultViewId = "lighting";
+  const node = shot.document.views[1].root.children[0];
+  node.stateEffect = "light";
+  board.event(shot);
+  const input = host.querySelector('input[aria-label="Main light"]');
+  const card = input.closest(".tile");
+  const caption = card.querySelector(".reading-value");
+  const before = caption.textContent;
+  input.checked = true;
+  const command = input.onchange();
+  assert.equal(input.getAttribute("aria-busy"),"true");
+  assert.equal(input.disabled,true);
+  assert.equal(caption.textContent,before);
+  assert.equal(card.dataset.switchState,"off");
+  const report = reading => board.event({kind:"update",revisionId:"r1",values:{[node.bindingId]:reading}});
+  report({status:"ready",value:true});
+  assert.equal(card.dataset.switchState,"on");
+  accept({});
+  await command;
+  assert.equal(input.getAttribute("aria-busy"),"false");
+  assert.equal(card.dataset.switchState,"on");
+  assert.equal(board.motion.running.size,0);
+  report({status:"unavailable"});
+  assert.ok(!card.hasAttribute("data-switch-state"));
+  report({status:"ready",value:false});
+  assert.ok(!card.hasAttribute("data-switch-easing"));
 });

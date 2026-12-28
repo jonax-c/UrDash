@@ -933,7 +933,13 @@ every 1.2 seconds.
   the draft. Absence on an older document preserves legacy playback. Keep
   the choice through edits unless whole-dashboard revision text changes it.
   For authorized entity bindings project a renderer-owned effect role only.
-  Fade lights, ease level fills, distinguish opening and closing, cue transport
+  From beta.19, switch background, ink, icon, track and thumb transition
+  directly between stable endpoints in 280 ms (ease). Reverse from the current
+  paint on rapid changes. No default pulses, opacity dips or temporary highlights.
+  Optional theme.switchEffect accepts transition (default), fade (icon opacity
+  endpoints), or glow (persistent lit inset), from explicit switch instructions.
+  Preserve it through unrelated edits. A pending command alone does not
+  change the confirmed switch state. Ease level fills, distinguish opening and closing, cue transport
   changes, transition live readings and signal the start of an alert once.
   Weather cards default to current-condition motion. Never animate the
   first sample, repeated values or loss of permission as a device transition.

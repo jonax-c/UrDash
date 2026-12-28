@@ -737,3 +737,30 @@ test("Live reference lead uses approved weather and chips, compact bars and whol
   }
   assert.deepEqual(fixture.calls,[]);
 });
+
+test("a dimmer power button stays at the confirmed endpoint until the light responds", async () => {
+  const node = { id:"lamp", type:"slider", label:"Lamp brightness", bindingId:"brightness",
+    actionId:"dim", dimmerPowerId:"power", dimmerToggleId:"toggle", stateEffect:"brightness" };
+  const fixture = mount([node], {
+    theme:{stateMotion:true},
+    controls:{dim:{enabled:true,min:0,max:100,step:1}, toggle:{enabled:true}},
+    values:{power:ready(false),brightness:ready(72,"%")},
+  });
+  try {
+    const power = fixture.host.querySelector('[role="switch"]');
+    const request = power.onclick();
+    assert.equal(power.getAttribute("aria-busy"), "true");
+    assert.equal(power.dataset.switchState, "off");
+    await request;
+    assert.equal(power.dataset.switchState, "off");
+    fixture.update({power:ready(true)});
+    assert.equal(power.dataset.switchState, "on");
+    assert.equal(power.getAttribute("aria-busy"), "false");
+    assert.ok(power.hasAttribute("data-switch-easing"));
+    fixture.update({power:{status:"unavailable"}});
+    assert.equal(power.disabled, true);
+    assert.ok(!power.hasAttribute("data-switch-state"));
+  } finally {
+    fixture.dispose();
+  }
+});

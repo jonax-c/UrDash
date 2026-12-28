@@ -87,6 +87,15 @@ class Illustrator:
 
 
 class PageDesignTest(unittest.IsolatedAsyncioTestCase):
+    async def test_compiled_edition_retains_explicit_switch_effect(self):
+        doc, *_ = await generate(
+            Illustrator(),
+            {"title": "家", "brief": "北極蝕刻版畫儀表板，開關使用淡入淡出。"},
+            CATALOG,
+            {},
+        )
+        self.assertEqual(doc["theme"]["switchEffect"], "fade")
+
     async def test_unchecked_disables_motion_in_both_page_passes(self):
         author = Illustrator()
         doc, *_ = await generate(

@@ -239,6 +239,7 @@ def validate(doc, catalog):
             "navigation",
             "navigationClock",
             "stateMotion",
+            "switchEffect",
             "energyBoard",
             "widgetBoard",
             "sculptedBoard",
@@ -249,6 +250,11 @@ def validate(doc, catalog):
             "utilitiesBoard",
             "sculptedCredit",
         ),
+    )
+    require(
+        theme.get("switchEffect", "transition") in ("transition", "fade", "glow"),
+        "$.theme.switchEffect",
+        "Expected transition, fade or glow",
     )
     require(
         type(theme.get("stateMotion", False)) is bool,

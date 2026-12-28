@@ -1,0 +1,197 @@
+{
+  "version": "3.0.0-beta.19",
+  "date": "2026-12-28",
+  "method": "Isolated packaged HA Core 2025.10.4, simulated light reports via HA REST and real publication subscription. Local generator. Headless Chrome 1280×960 and 390×844. Independent rAF sampling and screenshots (transitions held at 100 ms only for mid-transition PNGs). No real-device claim.",
+  "checks": "From off to on and back. Check each sampled frame against the previous frame on background tint alpha (0–255), icon and text RGB, track luma (0.2126R + 0.7152G + 0.0722B), and thumb x. Background paint is the same accent over transparency. Check all five computed element opacities stay 1. Muted cases must reach target without intermediate frames or active transitions.",
+  "durationMs": 280,
+  "easing": "ease",
+  "domBaseline": "0269e21",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "measurements": [
+    {
+      "width": 1280,
+      "to": "on",
+      "sampledFrames": 43,
+      "transitionFrames": 17,
+      "trackRedRange": [60, 62],
+      "reverseFrames": 0,
+      "opacityDips": 0,
+      "samples": "time since first transition sample (ms), background tint alpha, icon red, text red, track luma, thumb x (px)",
+      "frames": [
+        [0.0, 0, 208, 245, 66.38, 3],
+        [5.2, 0, 208, 245, 66.38, 3],
+        [28.3, 2, 210, 243, 68.18, 4.05],
+        [39.5, 6, 214, 238, 70.9, 6.15],
+        [78.6, 18, 226, 225, 80.21, 12.54],
+        [89.4, 23, 232, 219, 85.01, 15.71],
+        [111.9, 28, 237, 213, 89.38, 18.41],
+        [126.7, 32, 241, 208, 92.25, 20.63],
+        [139.8, 36, 244, 205, 94.97, 22.44],
+        [161.9, 38, 247, 202, 96.7, 23.88],
+        [174.3, 40, 249, 199, 98.49, 25.04],
+        [195.4, 42, 251, 198, 99.49, 25.95],
+        [208.0, 43, 252, 196, 100.42, 26.67],
+        [228.6, 44, 253, 195, 101.28, 27.2],
+        [243.4, 45, 254, 194, 101.43, 27.58],
+        [261.0, 46, 255, 194, 102.22, 27.83],
+        [276.4, 46, 255, 194, 102.29, 27.96],
+        [539.0, 46, 255, 193, 102.29, 28]
+      ]
+    },
+    {
+      "width": 1280,
+      "to": "off",
+      "sampledFrames": 41,
+      "transitionFrames": 17,
+      "trackRedRange": [60, 62],
+      "reverseFrames": 0,
+      "opacityDips": 0,
+      "samples": "time since first transition sample (ms), background tint alpha, icon red, text red, track luma, thumb x (px)",
+      "frames": [
+        [0.0, 46, 255, 193, 102.29, 28],
+        [7.2, 44, 253, 196, 100.5, 26.94],
+        [26.6, 40, 249, 200, 97.7, 24.83],
+        [41.2, 35, 243, 206, 94.04, 21.82],
+        [64.8, 28, 237, 213, 89.38, 18.44],
+        [76.7, 23, 231, 219, 84.87, 15.29],
+        [97.9, 18, 226, 225, 80.93, 12.58],
+        [109.1, 14, 222, 230, 77.42, 10.35],
+        [131.4, 10, 218, 233, 74.69, 8.55],
+        [142.9, 8, 216, 236, 72.83, 7.1],
+        [164.8, 5, 214, 239, 70.83, 5.95],
+        [176.3, 4, 212, 241, 69.9, 5.03],
+        [198.4, 2, 211, 242, 68.25, 4.32],
+        [207.9, 1, 210, 243, 67.32, 3.79],
+        [231.5, 1, 209, 244, 67.24, 3.41],
+        [241.1, 0, 209, 245, 66.46, 3.16],
+        [264.9, 0, 208, 245, 66.38, 3.02],
+        [512.5, 0, 208, 245, 66.38, 3]
+      ]
+    },
+    {
+      "width": 390,
+      "to": "on",
+      "sampledFrames": 41,
+      "transitionFrames": 17,
+      "trackRedRange": [60, 62],
+      "reverseFrames": 0,
+      "opacityDips": 0,
+      "samples": "time since first transition sample (ms), background tint alpha, icon red, text red, track luma, thumb x (px)",
+      "frames": [
+        [0.0, 0, 208, 245, 66.38, 3],
+        [10.0, 2, 210, 243, 68.18, 4.05],
+        [27.9, 6, 214, 238, 70.9, 6.15],
+        [44.4, 11, 220, 232, 75.63, 9.17],
+        [61.2, 18, 226, 225, 80.21, 12.53],
+        [77.8, 23, 232, 219, 85.01, 15.7],
+        [95.4, 28, 237, 213, 89.38, 18.41],
+        [111.1, 32, 241, 208, 92.25, 20.64],
+        [129.6, 36, 244, 205, 94.97, 22.44],
+        [142.8, 38, 247, 202, 96.7, 23.89],
+        [162.1, 40, 249, 199, 98.49, 25.04],
+        [177.9, 42, 251, 198, 99.49, 25.95],
+        [197.5, 43, 252, 196, 100.42, 26.67],
+        [211.2, 44, 253, 195, 101.28, 27.2],
+        [227.9, 45, 254, 194, 101.43, 27.58],
+        [244.6, 46, 255, 194, 102.22, 27.83],
+        [261.2, 46, 255, 194, 102.29, 27.96],
+        [512.5, 46, 255, 193, 102.29, 28]
+      ]
+    },
+    {
+      "width": 390,
+      "to": "off",
+      "sampledFrames": 40,
+      "transitionFrames": 17,
+      "trackRedRange": [60, 62],
+      "reverseFrames": 0,
+      "opacityDips": 0,
+      "samples": "time since first transition sample (ms), background tint alpha, icon red, text red, track luma, thumb x (px)",
+      "frames": [
+        [0, 46, 255, 193, 102.29, 28],
+        [9.8, 44, 253, 196, 100.5, 26.93],
+        [26.6, 40, 249, 200, 97.7, 24.83],
+        [43.1, 35, 243, 206, 94.04, 21.82],
+        [59.8, 28, 237, 213, 89.38, 18.44],
+        [76.4, 23, 231, 219, 84.87, 15.29],
+        [93.1, 18, 226, 225, 80.93, 12.58],
+        [109.9, 14, 222, 230, 77.42, 10.35],
+        [126.5, 10, 218, 233, 74.69, 8.56],
+        [143.3, 8, 216, 236, 72.83, 7.1],
+        [159.9, 5, 214, 239, 70.83, 5.94],
+        [176.5, 4, 212, 241, 69.9, 5.03],
+        [193.2, 2, 211, 242, 68.25, 4.32],
+        [209.8, 1, 210, 243, 67.32, 3.79],
+        [226.6, 1, 209, 244, 67.24, 3.4],
+        [243.3, 0, 209, 245, 66.46, 3.16],
+        [259.8, 0, 208, 245, 66.38, 3.02],
+        [509.9, 0, 208, 245, 66.38, 3]
+      ]
+    }
+  ],
+  "noMotionChecks": [
+    "1280-static-on",
+    "1280-static-off",
+    "1280-reduce-on",
+    "1280-global-off",
+    "390-static-on",
+    "390-static-off",
+    "390-reduce-on",
+    "390-global-off"
+  ],
+  "controls": [
+    {
+      "width": 1280,
+      "off": {
+        "surface": "tile",
+        "left": 796,
+        "right": 10,
+        "top": 14.5,
+        "bottom": 14.5,
+        "gap": 721.0625,
+        "overflow": 0
+      },
+      "on": {
+        "surface": "tile",
+        "left": 796,
+        "right": 10,
+        "top": 14.5,
+        "bottom": 14.5,
+        "gap": 721.0625,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 390,
+      "off": {
+        "surface": "tile",
+        "left": 63.40625,
+        "right": 10,
+        "top": 58.4375,
+        "bottom": 14.5,
+        "gap": 16.5,
+        "overflow": 0
+      },
+      "on": {
+        "surface": "tile",
+        "left": 63.40625,
+        "right": 10,
+        "top": 58.4375,
+        "bottom": 14.5,
+        "gap": 16.5,
+        "overflow": 0
+      }
+    }
+  ],
+  "screenshots": {
+    "1280-on-off.png": "56d2ade8bb9d90f93eab285bd5b65e2ceda14917a15b0bb27e60375ca1f23210",
+    "1280-on-to-on.png": "2a71de4f99042fee97e144217448f2903b9db31537c9ec7488885ab0be27f4a2",
+    "1280-on-on.png": "7407a6564d47997949080e51c91706da974f06af4253c5275df9d4592f985048",
+    "1280-on-to-off.png": "45528c844f2db7253b2c82713ebe6f000beaadcb587b5d291ceb02ee55bc3a95",
+    "390-on-off.png": "ce681399507d93005d81204b29c4e19b78b2de82cfd3d6bcf08393f506fa878d",
+    "390-on-to-on.png": "8ac4a2898c246155abdb03f79f2221624619da446a85c416b5e4708b5a19a2e8",
+    "390-on-on.png": "501f777eedafe4b9ff8204cb5194b190b48100394f6031e3b0e81f5f39a913ea",
+    "390-on-to-off.png": "81ace4d34a5c032a0b7c7063ac14caef06379452e49311d6ec97f4d44055a48b"
+  }
+}

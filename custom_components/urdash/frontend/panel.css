@@ -8537,3 +8537,78 @@ summary.wide-volume-summary::-webkit-details-marker {
   transition: none !important;
 }
 [data-motion-muted] .playback-control progress:not([value]) { display: none; }
+
+/* The whole switch, including a row inside a compound control, has two
+   persistent endpoints. No extra layer, replayed pulse or opacity trough. */
+[data-switch-state] {
+  --switch-tone: var(--local-accent, var(--prompt-control, var(--accent)));
+  --switch-ink: var(--local-ink, var(--prompt-card-text, currentColor));
+  --switch-base: var(--prompt-card-tint, var(--card-ground, var(--prompt-card, transparent)));
+}
+.composition-device-card .device-control .tile[data-switch-state] {
+  --switch-base: transparent;
+  --status-positive: var(--switch-tone);
+  padding: 6px 10px;
+}
+[data-edition] [data-switch-state] { --switch-base: var(--ed-surface); }
+[data-switch-state="on"] input:checked + .composition-switch-track {
+  background-color: var(--switch-tone) !important;
+}
+[data-switch-state="on"] input:checked + .composition-switch-track::before {
+  background-color: var(--local-on-accent, var(--prompt-on-control, var(--prompt-on-accent))) !important;
+}
+[data-switch-state="on"]:not([data-alert-level]) {
+  background-color: color-mix(in srgb, var(--switch-tone) 18%, var(--local-surface, var(--switch-base))) !important;
+}
+[data-switch-state="on"]:not([data-alert-level]) :is(.reading-value, .composition-switch-copy strong) {
+  color: color-mix(in srgb, var(--switch-tone) 28%, var(--switch-ink)) !important;
+}
+[data-switch-state="off"] .composition-icon {
+  background-color: color-mix(in srgb, var(--switch-ink) 10%, transparent) !important;
+  color: color-mix(in srgb, var(--switch-ink) 80%, var(--switch-tone)) !important;
+}
+[data-switch-state="on"] .composition-icon {
+  background-color: var(--switch-tone) !important;
+  color: var(--local-on-accent, var(--prompt-on-control, var(--prompt-on-accent))) !important;
+}
+button[data-switch-state][aria-busy="true"],
+.dimmer-row:has(button[data-switch-state][aria-busy="true"]) > input:disabled {
+  opacity: 1;
+}
+.dimmer-row:has(button[data-switch-state]) > input:is(:enabled, :disabled) {
+  background: linear-gradient(to right, var(--accent) var(--composition-range), #d3dfdb var(--composition-range));
+  border-radius: 999px;
+}
+[data-switch-state] input[aria-busy="true"] + .composition-switch-track {
+  opacity: 1 !important;
+  border-style: solid !important;
+}
+[data-switch-state] .composition-switch-track::before {
+  inset-inline: 3px auto !important;
+  translate: 0 0;
+}
+[data-switch-state="on"] .composition-switch-track::before {
+  inset-inline-start: calc(100% - 3px) !important;
+  translate: -100% 0;
+}
+[data-switch-state="on"]:dir(rtl) .composition-switch-track::before { translate: 100% 0; }
+[data-switch-state="off"][data-switch-effect="fade"] :is(.composition-icon, .bundled-node-icon) { opacity: .65; }
+[data-switch-state="on"][data-switch-effect="glow"] {
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--switch-tone) 32%, transparent) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-switch-easing][data-switch-state],
+  [data-switch-easing][data-switch-state] :is(.composition-icon, .bundled-node-icon, .reading-value, .composition-switch-copy strong, .composition-switch-track),
+  [data-switch-easing][data-switch-state] .composition-switch-track::before,
+  .composition-device-card:has([data-switch-easing][data-switch-state]) {
+    transition-property: background-color, color, border-color, box-shadow, left, right, translate, opacity, transform;
+    transition-duration: 280ms;
+    transition-timing-function: ease;
+  }
+}
+[data-motion-muted] [data-switch-state],
+[data-motion-muted] [data-switch-state] *,
+[data-motion-muted] [data-switch-state] .composition-switch-track::before,
+[data-motion-muted] .composition-device-card:has([data-switch-state]) {
+  transition: none !important;
+}

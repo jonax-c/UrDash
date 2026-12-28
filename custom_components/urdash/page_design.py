@@ -590,6 +590,8 @@ def compile_page(proposal, source, groups, slots, openings, brief, locale):
         illustration="vector",
     )
     theme = theme_for(page, locale)
+    if "switchEffect" in source["theme"]:
+        theme["switchEffect"] = source["theme"]["switchEffect"]
     if "stateMotion" in source["theme"]:
         theme["stateMotion"] = source["theme"]["stateMotion"]
         if not theme["stateMotion"]:
