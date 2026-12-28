@@ -12,6 +12,40 @@ from .measurement import DATA_SOURCES
 from .projects import access
 
 
+def state_effect(binding, capability):
+    """Project only a safe effect role, never an entity name or animation code."""
+    if binding.get("source") != "entity":
+        return None
+    domain = binding["entityId"].partition(".")[0]
+    field = binding["field"]
+    if domain == "light" and field == "power":
+        return "light"
+    if domain == "cover" and field in ("cover_position", "state"):
+        return "curtain"
+    if domain == "media_player" and field == "state":
+        return "media"
+    if field == "active" and capability.get("deviceClass") in (
+        "smoke",
+        "moisture",
+        "gas",
+        "carbon_monoxide",
+        "safety",
+        "problem",
+        "tamper",
+        "sound",
+    ):
+        return "alert"
+    if field in ("power", "active", "oscillation"):
+        return "toggle"
+    if field == "condition":
+        return "weather"
+    if field == "brightness":
+        return "brightness"
+    if field in ("media_position", "media_duration", "calendar_event", "camera_state"):
+        return None
+    return "reading"
+
+
 def project_view(hass, records, pid, user, preview):
     p = access(records, pid, user.id, write=preview)
     if not user.is_active:
@@ -131,6 +165,10 @@ def project_view(hass, records, pid, user, preview):
                 }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
+        if doc["theme"].get("stateMotion") and node.get("bindingId") in values:
+            binding = doc["bindings"][node["bindingId"]]
+            if effect := state_effect(binding, caps.get(binding.get("entityId"), {})):
+                result["stateEffect"] = effect
         if (
             node["type"] == "slider"
             and doc["bindings"].get(node.get("bindingId"), {}).get("field")

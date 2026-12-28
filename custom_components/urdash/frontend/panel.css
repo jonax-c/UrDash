@@ -8531,3 +8531,9 @@ summary.wide-volume-summary::-webkit-details-marker {
 [data-reading-hidden], .composition-item:has(> [data-reading-hidden]) {display:none !important}
 .weather-forecast[data-tuned-gap] {display:grid}
 .weather-forecast[data-tuned-gap] > * {margin-block:0 !important}
+
+/* Explicitly static designs and playback opt-outs also skip control easing. */
+[data-motion-muted] .dashboard-shell :is(button, .composition-switch-track) {
+  transition: none !important;
+}
+[data-motion-muted] .playback-control progress:not([value]) { display: none; }

@@ -71,8 +71,8 @@ def weather_motion(brief):
         flags=re.IGNORECASE,
     )
     static = re.search(
-        r"(?:完全|保持)?[靜静][態态]|(?:不(?:要|加|用|需|需要)?|無|无|關閉|关闭|停用)(?:任何|加上|有)?(?:動[畫態]|动[画态])|"
-        r"\bstatic\b|\b(?:no|without|disable) (?:any )?(?:animations?|motion)\b",
+        r"(?:完全|保持)?[靜静][態态]|(?:不(?:要|加|用|需|需要)?|無|无|關閉|关闭|停用|取消|移除|關掉|去掉)(?:所有|全部|任何|加上|有)?(?:動[畫態]|动[画态])|(?:動[畫態]|动[画态])(?:效果)?(?:關掉|關閉|停用|取消|移除)|"
+        r"\bstatic\b|\b(?:no|without|disable|turn off) (?:(?:any|all|the) )?(?:animations?|motion)\b",
         intent,
         re.IGNORECASE,
     )

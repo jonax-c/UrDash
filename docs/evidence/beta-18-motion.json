@@ -1,0 +1,520 @@
+{
+  "version": "3.0.0-beta.18",
+  "date": "2026-12-28",
+  "method": "Isolated HA Core 2025.10.4. Packaged UrDash local generator, 4 first drafts published. Headless Chrome with emulated touch, 1280×960 and 390×844. HA simulated state changes, no device commands. Sample computed style on requestAnimationFrame for each Web Animation. Weather counts use getAnimations({subtree:true}).",
+  "cases": [
+    {
+      "title": "暮色客廳",
+      "brief": "深藍科技風客廳，玻璃擬態，顯示室溫、主燈開關與亮度、窗簾、媒體和漏水警報。",
+      "events": [
+        "off → on (67%) → 88% → off",
+        "closed → opening",
+        "23 °C → 26.5 °C",
+        "paused → playing",
+        "moisture off → on"
+      ]
+    },
+    {
+      "title": "雨夜玻璃",
+      "brief": "深藍玻璃雨夜天氣卡",
+      "events": [
+        "rainy → sunny → reduced motion"
+      ]
+    }
+  ],
+  "DOM": {
+    "baseline": "fef83ee",
+    "cases": 44,
+    "matched": 121
+  },
+  "screenshots": [
+    {
+      "file": "1280-choice-off.png",
+      "sha256": "1ea3b127a8f630ccebae6916a76e961454120ee6b89b3f3a8fcba33b6747db1d"
+    },
+    {
+      "file": "1280-choice-on.png",
+      "sha256": "a2750438aa9167344ed68b1c4803fec3e325c50be42d29b2adefdd2078810a52"
+    },
+    {
+      "file": "1280-living-off-events.png",
+      "sha256": "28cad9688e020c9729da6f123d60e381de9b8a66fe999b1cc79e8a25101de499"
+    },
+    {
+      "file": "1280-living-off-mid.png",
+      "sha256": "9ea6d67427afd072b71fd212d7053bd13a2add755a173676f987ca02ffd58cb8"
+    },
+    {
+      "file": "1280-living-off-off.png",
+      "sha256": "e9ac3ae9c3a48ff3430cb46c42519073a29d508aec6cf3ea1652fbb62d5c9e45"
+    },
+    {
+      "file": "1280-living-off-on.png",
+      "sha256": "9ea6d67427afd072b71fd212d7053bd13a2add755a173676f987ca02ffd58cb8"
+    },
+    {
+      "file": "1280-living-off-out.png",
+      "sha256": "e9ac3ae9c3a48ff3430cb46c42519073a29d508aec6cf3ea1652fbb62d5c9e45"
+    },
+    {
+      "file": "1280-living-on-events.png",
+      "sha256": "7e9acab0f1fcf2c6ec1c03c8c8b6804b79389cc4e328ab9e7b98dfd6bdc1465b"
+    },
+    {
+      "file": "1280-living-on-mid.png",
+      "sha256": "0be3eb8a576e320d5cd270fbdba6f2ce560c7458d3f2d32351367e5dbfe33f36"
+    },
+    {
+      "file": "1280-living-on-off.png",
+      "sha256": "e9ac3ae9c3a48ff3430cb46c42519073a29d508aec6cf3ea1652fbb62d5c9e45"
+    },
+    {
+      "file": "1280-living-on-on.png",
+      "sha256": "9ea6d67427afd072b71fd212d7053bd13a2add755a173676f987ca02ffd58cb8"
+    },
+    {
+      "file": "1280-living-on-out.png",
+      "sha256": "bd45fed26d9af2e85c94f1ba884fef31f666ae4d07a3aaca5c9fa0cbc591857f"
+    },
+    {
+      "file": "1280-weather-off.png",
+      "sha256": "d3746698c6187d621bddcde27d379b43a813eae5dd6ac4db201dd8919c2b5aa8"
+    },
+    {
+      "file": "1280-weather-on.png",
+      "sha256": "dac35095ad3d93c65fdf04d6e6758723219addf7859083535e995d5596be7fe8"
+    },
+    {
+      "file": "390-choice-off.png",
+      "sha256": "9948aa41a8f91b9107abd135298fb49bd43e961107abc0091a4c56dd1bdc965b"
+    },
+    {
+      "file": "390-choice-on.png",
+      "sha256": "f11f7b175a195526ac46e2c42a620a0f88f18a735eece9ca143eb7814166f5fb"
+    },
+    {
+      "file": "390-living-off-events.png",
+      "sha256": "f32ae346d33d59e7d2680ca7d628142c49891bfca9d246d9e19afeb0607b0381"
+    },
+    {
+      "file": "390-living-off-mid.png",
+      "sha256": "1633663644762721227d97d3d588748bfbcd4e1e51bc6f5432ec9d10ea5580aa"
+    },
+    {
+      "file": "390-living-off-off.png",
+      "sha256": "5b1f66b234cdbf1f5712911dc2a91e998ba5365f40adf3358b7ec3acf78a6341"
+    },
+    {
+      "file": "390-living-off-on.png",
+      "sha256": "1633663644762721227d97d3d588748bfbcd4e1e51bc6f5432ec9d10ea5580aa"
+    },
+    {
+      "file": "390-living-off-out.png",
+      "sha256": "5b1f66b234cdbf1f5712911dc2a91e998ba5365f40adf3358b7ec3acf78a6341"
+    },
+    {
+      "file": "390-living-on-events.png",
+      "sha256": "81f68f19a49e3d00309ea13f7e9300c083c19be0aef58e4fe1a4a6b1cf479ce4"
+    },
+    {
+      "file": "390-living-on-mid.png",
+      "sha256": "337e59eec6f3cfd8bc944518836c5554730a41214906c6ef49db4626b440ce9c"
+    },
+    {
+      "file": "390-living-on-off.png",
+      "sha256": "5b1f66b234cdbf1f5712911dc2a91e998ba5365f40adf3358b7ec3acf78a6341"
+    },
+    {
+      "file": "390-living-on-on.png",
+      "sha256": "1633663644762721227d97d3d588748bfbcd4e1e51bc6f5432ec9d10ea5580aa"
+    },
+    {
+      "file": "390-living-on-out.png",
+      "sha256": "0e3dca42bd838669ae9b41439cc82bbd2687d4acc678f3bbf5f4e4dc8430bb4f"
+    },
+    {
+      "file": "390-weather-off.png",
+      "sha256": "1c941eaa605c9a7366590369adb5dae98450f08baad4a234ca8ec4f26fd0d074"
+    },
+    {
+      "file": "390-weather-on.png",
+      "sha256": "deae8433e915108c7039955fac52d4d152da72b4ecfcc79ec6062730b6c2d8e1"
+    }
+  ],
+  "views": [
+    {
+      "width": 1280,
+      "name": "on",
+      "layout": [
+        940,
+        940,
+        586
+      ],
+      "off": {
+        "surface": "composition-item composition-device-card",
+        "left": 823,
+        "right": 17,
+        "top": 25.5,
+        "bottom": 176.46875,
+        "gap": 741.0625,
+        "overflow": 0
+      },
+      "on": {
+        "surface": "composition-item composition-device-card",
+        "left": 823,
+        "right": 17,
+        "top": 25.5,
+        "bottom": 176.46875,
+        "gap": 741.0625,
+        "overflow": 0
+      },
+      "transitions": [
+        {
+          "effect": "urdash-fade-in",
+          "durationMs": 380,
+          "frames": 20,
+          "measured": "opacity",
+          "distinct": 19,
+          "opacityRange": [
+            0.46,
+            1.0
+          ]
+        },
+        {
+          "effect": "urdash-light",
+          "durationMs": 520,
+          "frames": 29,
+          "measured": "boxShadow",
+          "distinct": 28
+        },
+        {
+          "effect": "urdash-brightness",
+          "durationMs": 400,
+          "frames": 22,
+          "measured": "rangeFill",
+          "distinct": 16
+        },
+        {
+          "effect": "urdash-brightness",
+          "durationMs": 400,
+          "frames": 26,
+          "measured": "rangeFill",
+          "distinct": 21
+        },
+        {
+          "effect": "urdash-fade-out",
+          "durationMs": 380,
+          "frames": 24,
+          "measured": "opacity",
+          "distinct": 23,
+          "opacityRange": [
+            0.56933,
+            1.0
+          ]
+        },
+        {
+          "effect": "urdash-light",
+          "durationMs": 520,
+          "frames": 33,
+          "measured": "boxShadow",
+          "distinct": 33
+        },
+        {
+          "effect": "urdash-brightness",
+          "durationMs": 400,
+          "frames": 25,
+          "measured": "rangeFill",
+          "distinct": 21
+        },
+        {
+          "effect": "urdash-open",
+          "durationMs": 650,
+          "frames": 37,
+          "measured": "boxShadow",
+          "distinct": 37
+        },
+        {
+          "effect": "urdash-reading",
+          "durationMs": 290,
+          "frames": 20,
+          "measured": "opacity",
+          "distinct": 19,
+          "opacityRange": [
+            0.7,
+            1.0
+          ]
+        },
+        {
+          "effect": "urdash-play",
+          "durationMs": 340,
+          "frames": 21,
+          "measured": "translate",
+          "distinct": 20
+        },
+        {
+          "effect": "urdash-alert",
+          "durationMs": 850,
+          "frames": 49,
+          "measured": "boxShadow",
+          "distinct": 49
+        }
+      ],
+      "globalStopAndResume": true,
+      "reducedMotionAddedTransitions": 0
+    },
+    {
+      "width": 1280,
+      "name": "off",
+      "layout": [
+        940,
+        940,
+        572
+      ],
+      "off": {
+        "surface": "composition-item composition-device-card",
+        "left": 823,
+        "right": 17,
+        "top": 25.5,
+        "bottom": 176.46875,
+        "gap": 741.0625,
+        "overflow": 0
+      },
+      "on": {
+        "surface": "composition-item composition-device-card",
+        "left": 823,
+        "right": 17,
+        "top": 25.5,
+        "bottom": 176.46875,
+        "gap": 741.0625,
+        "overflow": 0
+      },
+      "transitions": [],
+      "reducedMotionAddedTransitions": 0
+    },
+    {
+      "width": 1280,
+      "weather": true,
+      "rain": [
+        "showers",
+        "playing",
+        55
+      ],
+      "sunny": [
+        "sunlight",
+        "playing",
+        3
+      ],
+      "reduced": [
+        "sunlight",
+        "static",
+        0
+      ]
+    },
+    {
+      "width": 1280,
+      "weather": false,
+      "rain": [
+        null,
+        "static",
+        0
+      ],
+      "sunny": [
+        null,
+        "static",
+        0
+      ],
+      "reduced": [
+        null,
+        "static",
+        0
+      ]
+    },
+    {
+      "width": 390,
+      "name": "on",
+      "layout": [
+        359,
+        359,
+        529
+      ],
+      "off": {
+        "surface": "composition-item composition-device-card",
+        "left": 90.40625,
+        "right": 17,
+        "top": 69.4375,
+        "bottom": 163.28125,
+        "gap": 16.5,
+        "overflow": 0
+      },
+      "on": {
+        "surface": "composition-item composition-device-card",
+        "left": 90.40625,
+        "right": 17,
+        "top": 69.4375,
+        "bottom": 163.28125,
+        "gap": 16.5,
+        "overflow": 0
+      },
+      "transitions": [
+        {
+          "effect": "urdash-fade-in",
+          "durationMs": 380,
+          "frames": 25,
+          "measured": "opacity",
+          "distinct": 24,
+          "opacityRange": [
+            0.46,
+            1.0
+          ]
+        },
+        {
+          "effect": "urdash-light",
+          "durationMs": 520,
+          "frames": 34,
+          "measured": "boxShadow",
+          "distinct": 33
+        },
+        {
+          "effect": "urdash-brightness",
+          "durationMs": 400,
+          "frames": 27,
+          "measured": "rangeFill",
+          "distinct": 21
+        },
+        {
+          "effect": "urdash-brightness",
+          "durationMs": 400,
+          "frames": 26,
+          "measured": "rangeFill",
+          "distinct": 22
+        },
+        {
+          "effect": "urdash-fade-out",
+          "durationMs": 380,
+          "frames": 23,
+          "measured": "opacity",
+          "distinct": 22,
+          "opacityRange": [
+            0.569492,
+            1.0
+          ]
+        },
+        {
+          "effect": "urdash-light",
+          "durationMs": 520,
+          "frames": 32,
+          "measured": "boxShadow",
+          "distinct": 32
+        },
+        {
+          "effect": "urdash-brightness",
+          "durationMs": 400,
+          "frames": 25,
+          "measured": "rangeFill",
+          "distinct": 20
+        },
+        {
+          "effect": "urdash-open",
+          "durationMs": 650,
+          "frames": 40,
+          "measured": "boxShadow",
+          "distinct": 40
+        },
+        {
+          "effect": "urdash-reading",
+          "durationMs": 290,
+          "frames": 18,
+          "measured": "opacity",
+          "distinct": 18,
+          "opacityRange": [
+            0.7,
+            1.0
+          ]
+        },
+        {
+          "effect": "urdash-play",
+          "durationMs": 340,
+          "frames": 21,
+          "measured": "translate",
+          "distinct": 21
+        },
+        {
+          "effect": "urdash-alert",
+          "durationMs": 850,
+          "frames": 51,
+          "measured": "boxShadow",
+          "distinct": 51
+        }
+      ],
+      "globalStopAndResume": true,
+      "reducedMotionAddedTransitions": 0
+    },
+    {
+      "width": 390,
+      "name": "off",
+      "layout": [
+        359,
+        359,
+        515
+      ],
+      "off": {
+        "surface": "composition-item composition-device-card",
+        "left": 90.40625,
+        "right": 17,
+        "top": 69.4375,
+        "bottom": 163.28125,
+        "gap": 16.5,
+        "overflow": 0
+      },
+      "on": {
+        "surface": "composition-item composition-device-card",
+        "left": 90.40625,
+        "right": 17,
+        "top": 69.4375,
+        "bottom": 163.28125,
+        "gap": 16.5,
+        "overflow": 0
+      },
+      "transitions": [],
+      "reducedMotionAddedTransitions": 0
+    },
+    {
+      "width": 390,
+      "weather": true,
+      "rain": [
+        "showers",
+        "playing",
+        55
+      ],
+      "sunny": [
+        "sunlight",
+        "playing",
+        3
+      ],
+      "reduced": [
+        "sunlight",
+        "static",
+        0
+      ]
+    },
+    {
+      "width": 390,
+      "weather": false,
+      "rain": [
+        null,
+        "static",
+        0
+      ],
+      "sunny": [
+        null,
+        "static",
+        0
+      ],
+      "reduced": [
+        null,
+        "static",
+        0
+      ]
+    }
+  ]
+}

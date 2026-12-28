@@ -267,7 +267,10 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         await viewer.request(
             "urdash/dashboard/subscribe", preview=True, error="forbidden", **project
         )
+        assert draft["document"]["theme"]["stateMotion"] is True
         controls = draft["document"]["views"][1]["root"]["children"]
+        assert {node["stateEffect"] for node in controls} == {"light", "brightness"}
+        assert "stateEffect" not in json.dumps(hidden)
         await viewer.request(
             "urdash/revisions/edit",
             error="forbidden",

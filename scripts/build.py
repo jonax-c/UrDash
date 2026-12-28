@@ -72,6 +72,7 @@ def build():
             "weather_cards.py",
             "frontend/weather-card.js",
             "frontend/weather-motion.js",
+            "frontend/state-motion.js",
             "frontend/weather-layout.js",
             "frontend/weather-artwork.js",
             "frontend/dashboard-composition.js",

@@ -442,7 +442,8 @@ Artwork is inert, decorative and confined to the existing lead or feature.
 It creates neither layout height nor an additional column and cannot cover
 controls. The soundwave can move subtly and shares the global animation
 setting. The setting survives view changes and restarts, and reduced-motion disables the
-animation. No other new recipe animates by default. Short readings keep
+animation. Other recipe artwork stays still unless requested. This is separate
+from the live state transitions introduced in beta.18. Short readings keep
 intrinsic height alongside taller controls unless equal height was explicitly
 requested. Compare the 15 published documents pairwise on the four visual
 criteria, excluding palette changes. The supervisor reviews actual renders
@@ -840,7 +841,7 @@ screen or the page is hidden, and clean up on replacement. Refresh of another
 reading leaves the moving layer intact. A deliberately static treatment has no
 moving descendants.
 
-Explicit animation requests use `live` in the plan, structured weather design
+New cards with animation enabled default to `live` in the plan, structured weather design
 and compiled card. Choose the layers from the authorized condition at runtime:
 rain streaks and surface trails, slow snowfall, breathing sun and drifting
 clouds, denser clouds in overcast conditions, subdued storm glow, or coastal
@@ -925,6 +926,20 @@ every 1.2 seconds.
   **UrDash → 設定 → 動畫**, display that artwork immediately, including for subsequent weather
   changes. Resume motion only when both settings permit it. The accessible name follows
   the weather condition and stays stable throughout each animation cycle.
+
+- **Generated state transitions (beta.18).** For a new text or reference
+  generation, `generateAnimations` defaults to true. An unchecked option
+  or explicit static brief wins. Record a boolean `theme.stateMotion` on
+  the draft. Absence on an older document preserves legacy playback. Keep
+  the choice through edits unless whole-dashboard revision text changes it.
+  For authorized entity bindings project a renderer-owned effect role only.
+  Fade lights, ease level fills, distinguish opening and closing, cue transport
+  changes, transition live readings and signal the start of an alert once.
+  Weather cards default to current-condition motion. Never animate the
+  first sample, repeated values or loss of permission as a device transition.
+  Suppress and cancel movement on global opt-out or reduced motion. The
+  live value, accessible state and service calls never wait for animation.
+  Publishing a revision, rather than changing a draft, updates Lovelace.
 
 - **Global animation preference (beta.9).** Default on. Only HA administrators
   can change the setting. Persist independently of provider options and revisions.

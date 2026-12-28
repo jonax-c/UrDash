@@ -3,6 +3,7 @@ import { settingsView } from "./studio-settings.js";
 import { translated } from "./dashboard-language.js";
 import { Dashboard, el } from "./dashboard.js";
 import {
+  animationChoice,
   field,
   operationId,
   projectTools,
@@ -261,6 +262,7 @@ export class UrDashPanel extends HTMLElement {
       create.disabled = true;
     }
     actions.append(hint, problem, create);
+    const motion = animationChoice(approvals);
     approvals.append(actions);
     form.append(approvals);
     form.onsubmit = async (event) => {
@@ -293,8 +295,9 @@ export class UrDashPanel extends HTMLElement {
           brief: briefText,
           scope: [...chosen],
         };
-        const p = file ? await this.startReference(fields, file) : await this.ws("projects/create", fields);
-        if (epoch === this.epoch) await this.generate(p.projectId, p.version, {}, p.jobId);
+        const options = { generateAnimations: motion.checked };
+        const p = file ? await this.startReference({ ...fields, ...options }, file) : await this.ws("projects/create", fields);
+        if (epoch === this.epoch) await this.generate(p.projectId, p.version, options, p.jobId);
       } catch (e) {
         if (epoch === this.epoch) problem.textContent = studioError(e, "無法建立專案。請檢查連線後再試。");
       } finally {
@@ -503,7 +506,10 @@ export class UrDashPanel extends HTMLElement {
     } else {
       const empty = studioElement("div", "studio-preview-empty");
       empty.append(el("h3", "尚無草稿"), el("p", "使用文字提示或參考圖生成草稿，發布前可以試用控制項。"));
-      if (p.brief?.trim()) empty.append(this.button("再次生成", () => this.generate(pid, p.version), true));
+      if (p.brief?.trim()) {
+        const motion = animationChoice(empty);
+        empty.append(this.button("再次生成", () => this.generate(pid, p.version, { generateAnimations: motion.checked }), true));
+      }
       preview.append(bar, empty);
     }
 
@@ -543,11 +549,13 @@ export class UrDashPanel extends HTMLElement {
       .then((draft) => {
         if (epoch !== this.epoch) return;
         inspector.append(sharing);
-        if (p.draft && p.brief?.trim())
+        if (p.draft && p.brief?.trim()) {
+          const motion = animationChoice(inspector, draft?.document.theme.stateMotion !== false);
           inspector.append(this.button("再次生成", () => {
             if (!draft?.protected?.length || globalThis.confirm("重新生成可能改變結構。無法對應的微調需要重新指定。要繼續嗎？"))
-              return this.generate(pid, p.version);
+              return this.generate(pid, p.version, { generateAnimations: motion.checked });
           }));
+        }
         return draft;
       })
       .catch((error) => {

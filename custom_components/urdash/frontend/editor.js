@@ -13,6 +13,21 @@ export function field(parent, name, tag = "input") {
   return input;
 }
 
+export function animationChoice(parent, checked = true) {
+  const label = el("label");
+  label.className = "toggle-line generation-motion";
+  const choice = el("input");
+  choice.type = "checkbox";
+  choice.name = "generateAnimations";
+  choice.checked = checked;
+  choice.setAttribute("aria-label", "生成動畫");
+  const copy = el("span");
+  copy.append(el("strong", "生成動畫"), el("small", "依裝置狀態加入轉場與天氣動態。取消勾選會生成靜態卡片。「設定 → 動畫」控制全域播放。"));
+  label.append(choice, copy);
+  parent.append(label);
+  return choice;
+}
+
 export function scopePicker(parent, catalog, selected = []) {
   const scope = el("fieldset");
   scope.className = "studio-scope";
@@ -486,6 +501,7 @@ export async function projectTools(panel, project, container) {
     instruction.maxLength = 4000;
     instruction.rows = 4;
     instruction.placeholder = "例如，改成深藍夜色，讓室溫更醒目。";
+    refinement.append(el("small", "修訂會保留動畫設計。選「整個儀表板」並輸入「開啟動畫」或「關閉動畫」即可變更。"));
     const styleOnly = field(refinement, "只調整風格");
     styleOnly.type = "checkbox";
     styleOnly.parentElement.className = "toggle-line";
@@ -639,13 +655,14 @@ export async function projectTools(panel, project, container) {
   direction.maxLength = 4000;
   direction.placeholder = "例如：保留深色配色，並突顯用電資訊。";
   const image = referencePicker(reference);
+  const motion = animationChoice(reference, draft?.document.theme.stateMotion !== false);
   panel.releaseReference = image.clear;
   reference.append(
     panel.button(
       "使用參考圖生成",
       async () => {
         if (!image.file) throw new Error("請選擇一張參考圖。");
-        const job = await panel.startReference({ ...base, brief: direction.value.trim() }, image.file);
+        const job = await panel.startReference({ ...base, brief: direction.value.trim(), generateAnimations: motion.checked }, image.file);
         if (epoch === panel.epoch) await panel.generate(projectId, expectedVersion, {}, job.jobId);
       },
       true,

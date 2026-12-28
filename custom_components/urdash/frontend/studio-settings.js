@@ -30,7 +30,7 @@ function animationSetting(panel) {
   toggle.setAttribute("role", "switch");
   toggle.setAttribute("aria-label", "動畫");
   toggle.setAttribute("aria-describedby", "animation-help");
-  const help = el("p", "套用到所有人的預覽、已發布儀表板與 Lovelace 卡片。裝置開啟「減少動態」時，仍會顯示靜態畫面。");
+  const help = el("p", "控制所有人的預覽、已發布儀表板與 Lovelace 卡片是否播放動畫。生成時未勾選「生成動畫」的卡片會維持靜態。裝置開啟「減少動態」時，仍會顯示靜態畫面。");
   help.id = "animation-help";
   const status = ui("small", "animation-status");
   status.setAttribute("role", "status");

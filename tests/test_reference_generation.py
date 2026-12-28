@@ -219,13 +219,14 @@ class ReferenceGenerationTest(unittest.IsolatedAsyncioTestCase):
                     provider,
                     {"title": "Reference", "brief": brief},
                     CATALOG,
-                    {},
+                    {"generateAnimations": not brief},
                     reference=image,
                 )
                 self.assertEqual(
                     calls, ["urdash_reference_style", "urdash_plan", "urdash_layout"]
                 )
                 self.assertEqual(warnings, [])
+                self.assertIs(doc["theme"]["stateMotion"], not brief)
                 self.assertEqual(doc["theme"]["colorScheme"], scheme)
                 self.assertEqual(
                     doc["theme"]["presentation"]["reference"]["icons"], "disc"

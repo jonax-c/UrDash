@@ -91,6 +91,7 @@ COMMANDS = {
         vol.Optional("viewId"): ID,
         vol.Optional("nodeId"): ID,
         vol.Optional("styleOnly"): bool,
+        vol.Optional("generateAnimations"): bool,
         vol.Optional("release"): vol.All([FIELD], vol.Length(max=64)),
     },
     "generation/status": {**PID, "jobId": ID},

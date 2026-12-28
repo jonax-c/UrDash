@@ -158,7 +158,7 @@ WEATHER_BRIEFS = {
         "Matte newsprint.",
         "Monochrome ink and warm off-white.",
         "section",
-        "No glow frame, weather glyph in an otherwise empty box, or animation.",
+        "No glow frame, weather glyph in an otherwise empty box, or moving type.",
     ),
     "cinematic": (
         "Full-bleed scene leading into a compact forecast instrument rail.",

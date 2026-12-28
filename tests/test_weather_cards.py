@@ -48,8 +48,22 @@ class WeatherCardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(changed["views"][0]["weather"]["effect"], "live")
         self.assertEqual(changed["bindings"], doc["bindings"])
         self.assertEqual(
-            apply_patch(changed, patch, {"brief": "關閉動畫"}, CATALOG), doc
+            apply_patch(changed, patch, {"brief": "關閉動畫"}, CATALOG),
+            {**doc, "theme": {**doc["theme"], "stateMotion": False}},
         )
+
+    async def test_weather_motion_defaults_and_static_override(self):
+        for brief, options, expected in (
+            ("天氣卡", {}, "live"),
+            ("天氣卡，雨停後停止動畫", {}, "precipitation"),
+            ("天氣卡，雨絲動畫", {"generateAnimations": False}, "none"),
+            ("靜態天氣卡", {"generateAnimations": True}, "none"),
+        ):
+            result, *_ = await generate(
+                None, {"title": "窗外", "brief": brief}, CATALOG, options
+            )
+            self.assertEqual(result["views"][0]["weather"]["effect"], expected)
+            self.assertEqual(result["theme"]["stateMotion"], expected != "none")
 
     def test_distinct_looks_and_motion_defaults(self):
         examples = (

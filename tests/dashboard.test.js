@@ -589,6 +589,9 @@ test("prompt form through generated preview and publication uses the HA command 
   search.value = "";
   search.dispatchEvent(new window.Event("input"));
   assert.ok(form.querySelector("[type=checkbox]").checked);
+  const motion = form.querySelector('[name="generateAnimations"]');
+  assert.ok(motion.checked);
+  motion.click();
   const create = form.onsubmit({ preventDefault() {} });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(root.querySelector("main").dataset.studio, "generate");
@@ -600,6 +603,7 @@ test("prompt form through generated preview and publication uses the HA command 
     calls.find((c) => c.type === "urdash/projects/create").scope,
     ["light.kitchen"],
   );
+  assert.equal(calls.find(c => c.type === "urdash/generation/start").generateAnimations, false);
   assert.equal(root.querySelector("main").dataset.studio, "editor");
   assert.match(root.textContent, /22.5 °C/);
   assert.match(root.querySelector(".studio-preview").textContent, /模擬控制/);
@@ -642,6 +646,7 @@ test("prompt form through generated preview and publication uses the HA command 
     .filter((call) => call.type === "urdash/generation/start")
     .at(-1);
   assert.equal(request.baseRevisionId, "r1");
+  assert.equal(request.generateAnimations, undefined);
   assert.equal(request.nodeId, light.value.slice("node:".length));
   assert.equal(request.brief, "Rename this control");
   await button(root, "比較修訂").onclick();
@@ -801,7 +806,7 @@ test("reference upload previews, removes, and submits an image-only generation",
   form.querySelector("[type=checkbox]").click();
   await form.onsubmit({preventDefault() {}});
   assert.equal(uploads.length,1);
-  assert.deepEqual(uploads[0].request, {title:"Reference",brief:"",scope:["light.kitchen"],locale:"zh-Hant"});
+  assert.deepEqual(uploads[0].request, {title:"Reference",brief:"",scope:["light.kitchen"],locale:"zh-Hant",generateAnimations:true});
   assert.equal(uploads[0].file.name,"reference.jpg");
   assert.deepEqual(revoked, ["blob:reference-test","blob:reference-test"]);
   assert.match(root.querySelector(".studio-notice").textContent, /請重新選擇參考圖/);
@@ -1495,5 +1500,100 @@ test("generic weather badges keep their size and fall back for missing or broken
     assert.equal(badge.dataset.iconSource,"glyph");
     assert.equal(badge.textContent,"—");
     assert.equal(badge.getAttribute("aria-label"),"無法取得天氣");
+  }
+});
+
+test("live transitions deduplicate, cancel on mute, and never replay skipped samples", async (t) => {
+  const preference = new window.EventTarget();
+  preference.matches = false;
+  const media = globalThis.matchMedia;
+  globalThis.matchMedia = () => preference;
+  const host = document.createElement("section");
+  document.body.append(host);
+  const board = new Dashboard(host, spec, assert.fail, () => {}, false, "zh-Hant");
+  t.after(() => {
+    board.dispose();
+    host.remove();
+    if (media) globalThis.matchMedia = media;
+    else delete globalThis.matchMedia;
+  });
+  const shot = snapshot();
+  shot.document.theme.stateMotion = true;
+  const node = shot.document.views[0].root.children[1];
+  node.stateEffect = "reading";
+  const send = (value) => board.event({kind:"update",revisionId:"r1",
+    values:{[node.bindingId]:value === null ? {status:"unavailable"} : {status:"ready",value,unit:"°C"}}});
+  board.event(shot);
+  const reading = host.querySelector(".reading-value");
+  const calls = [];
+  const animate = reading.animate.bind(reading);
+  reading.animate = (...params) => {
+    const animation = animate(...params);
+    calls.push(animation);
+    return animation;
+  };
+  send(22.5);
+  assert.equal(calls.length, 0);
+  send(25);
+  send(25);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].id, "urdash-reading");
+  board.event({kind:"motion",animations:false});
+  assert.equal(calls[0].playState, "idle");
+  send(26);
+  assert.match(reading.textContent, /26/);
+  board.event({kind:"motion",animations:true});
+  send(26);
+  assert.equal(calls.length, 1);
+  send(27);
+  preference.matches = true;
+  preference.dispatchEvent(new window.Event("change"));
+  assert.equal(calls[1].playState, "idle");
+  send(28);
+  assert.equal(calls.length, 2);
+  preference.matches = false;
+  preference.dispatchEvent(new window.Event("change"));
+  send(29);
+  send(null);
+  assert.equal(calls[2].playState,"idle");
+  send(30);
+  assert.equal(calls.length,3);
+  send(31);
+  board.showView("lighting");
+  assert.equal(calls[3].playState,"idle");
+  assert.equal(board.motion.running.size,0);
+});
+
+test("light transitions follow simulated toggles, and static cards cannot be enabled globally", async (t) => {
+  const host = document.createElement("section");
+  document.body.append(host);
+  const board = new Dashboard(host, spec, assert.fail, () => {}, true, "zh-Hant");
+  t.after(() => { board.dispose(); host.remove(); });
+  for (const enabled of [true,false]) {
+    const shot = snapshot();
+    shot.document.theme.stateMotion = enabled;
+    shot.document.defaultViewId = "lighting";
+    shot.document.views[1].root.children[0].stateEffect = "light";
+    board.event(shot);
+    board.event({kind:"motion",animations:true});
+    const card = host.querySelector('[data-state-effect="light"]');
+    const power = card.querySelector("input");
+    const output = card.querySelector(".reading-value");
+    const calls = [];
+    const animate = output.animate.bind(output);
+    output.animate = (...params) => {
+      const animation = animate(...params);
+      calls.push(animation);
+      return animation;
+    };
+    for (const state of [true,false]) {
+      power.checked = state;
+      await power.onchange();
+      assert.equal(power.checked,state);
+      if (enabled) assert.equal(calls.at(-1).id,state ? "urdash-fade-in" : "urdash-fade-out");
+    }
+    assert.equal(calls.length, enabled ? 2 : 0);
+    board.clear();
+    assert.ok(calls.every(animation=>animation.playState==="idle"));
   }
 });

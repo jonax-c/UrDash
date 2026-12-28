@@ -92,7 +92,7 @@ function mountArt(host, {effect, look, layout}, icons, allowsMotion) {
   };
 }
 
-export function renderWeatherCard(view, {read, bind, render, icons, locale, allowsMotion, layered, adjusting, register}) {
+export function renderWeatherCard(view, {read, bind, render, icons, locale, allowsMotion, motion, layered, adjusting, register}) {
   const configuration = view.weather;
   const nodes = new Map(view.root.children.map((node) => [node.id, node]));
   const role = (name) => nodes.get(configuration[name]);
@@ -231,7 +231,9 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   });
   function numeric(node, output, label) {
     label=node.readingLabel ?? label;
+    const transition = motion?.watch(node.stateEffect, output, output);
     follow(node, (reading) => {
+      transition?.(reading?.status === "ready" ? reading.value : null);
       if (reading?.status !== "ready" || !Number.isFinite(reading.value)) {
         output.textContent = configuration.details ? "—" : translated(locale, "Unavailable");
         output.setAttribute("aria-label", label + " · " + output.textContent);

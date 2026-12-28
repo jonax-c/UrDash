@@ -590,6 +590,10 @@ def compile_page(proposal, source, groups, slots, openings, brief, locale):
         illustration="vector",
     )
     theme = theme_for(page, locale)
+    if "stateMotion" in source["theme"]:
+        theme["stateMotion"] = source["theme"]["stateMotion"]
+        if not theme["stateMotion"]:
+            page["motion"] = "still"
     composition = {"statusIds": []}
     if openings:
         composition["openingIds"] = list(openings)
@@ -650,6 +654,10 @@ async def direct_page(
     groups, slots, openings = inventory(source, brief, catalog)
     locale = source["theme"].get("locale", "en")
     request = {"brief": brief, "dashboardLanguage": locale, "groups": groups}
+    if source["theme"].get("stateMotion") is False:
+        request["motionPolicy"] = (
+            "Static card. Use still even when the brief suggests motion."
+        )
     if hint:
         request["sceneHint"] = hint
         if any(m["field"] == "media_title" for group in groups.values() for m in group):

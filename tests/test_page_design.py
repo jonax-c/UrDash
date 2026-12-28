@@ -87,6 +87,21 @@ class Illustrator:
 
 
 class PageDesignTest(unittest.IsolatedAsyncioTestCase):
+    async def test_unchecked_disables_motion_in_both_page_passes(self):
+        author = Illustrator()
+        doc, *_ = await generate(
+            author,
+            {"title": "家", "brief": "北極蝕刻版畫儀表板，讓雪晶有呼吸動畫。"},
+            CATALOG,
+            {"generateAnimations": False},
+        )
+        self.assertIn("still", author.calls[0][2]["motionPolicy"])
+        self.assertEqual(author.calls[1][2]["direction"]["motion"], "still")
+        self.assertIs(doc["theme"]["stateMotion"], False)
+        self.assertEqual(
+            doc["views"][0]["composition"]["edition"]["page"]["motion"], "still"
+        )
+
     async def test_unlisted_art_direction_and_feature_coverage(self):
         phases = []
         author = Illustrator()

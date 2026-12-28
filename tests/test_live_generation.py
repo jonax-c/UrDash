@@ -360,6 +360,40 @@ class LiveGenerationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(doc["actions"]), 3)
         self.assertEqual(warnings, plan["unresolved"])
 
+    async def test_animation_choice_persists_across_revision_and_can_be_reversed(self):
+        default, *_ = await generate(None, PROJECT, CATALOG, {})
+        self.assertIs(default["theme"]["stateMotion"], True)
+        doc, *_ = await generate(None, PROJECT, CATALOG, {"generateAnimations": False})
+        self.assertIs(doc["theme"]["stateMotion"], False)
+        for description, expected in [
+            ("請換成深藍色，保留原本的動畫設定", False),
+            ("加上動畫", True),
+            ("變成淡紫色", True),
+            ("把動畫關掉", False),
+        ]:
+            old = deepcopy(doc)
+            recipe = {**PROJECT, "revisions": {"base": {"document": doc}}}
+            patch = (
+                proposed_edit(
+                    theme={
+                        "accentColor": "#224488" if not expected else "#8174AB",
+                        "secondaryColor": None,
+                        "density": None,
+                    }
+                )
+                if "色" in description
+                else proposed_edit()
+            )
+            doc, *_ = await generate(
+                ProviderStub(patch),
+                recipe,
+                CATALOG,
+                {"brief": description, "baseRevisionId": "base"},
+            )
+            self.assertEqual(recipe["revisions"]["base"]["document"], old)
+            self.assertEqual(doc["bindings"], old["bindings"])
+            self.assertIs(doc["theme"]["stateMotion"], expected)
+
     async def test_style_then_node_refinement_preserves_unrelated_content(self):
         base, _ = compose(PROJECT, CATALOG)
         project = {**PROJECT, "revisions": {"old": {"document": base}}}

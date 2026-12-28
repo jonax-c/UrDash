@@ -617,6 +617,9 @@ def build_document(
                 include_binding(member)
 
     appearances, assets = decoration_nodes(proposal, slots)
+    if source["theme"].get("stateMotion") is False:
+        for asset in assets.values():
+            asset.pop("animations", None)
     require(
         appearances.keys() <= primary_view.keys(),
         "$.decorations",
@@ -864,6 +867,7 @@ def build_document(
         views[0]["weather"] = weather_style(
             weather, brief, proposal.get("weatherDesign")
         )
+        views[0]["weather"]["effect"] = weather["effect"]
     add_shortcuts(views, brief)
     document.pop("assets", None)
     if assets:
@@ -923,6 +927,27 @@ def apply_patch(base, proposal, request, catalog):
     ):
         apply_theme(doc, brief, proposal["theme"])
     motion = weather_motion(brief)
+    if re.search(
+        r"(?:保留|維持|不改|不要改|保持)(?:原本|原有|目前)?(?:的)?動畫|動畫(?:設定)?(?:不變|照舊)|keep (?:the )?(?:existing )?animations?",
+        brief,
+        re.IGNORECASE,
+    ):
+        motion = None
+    if not (node_id or view_id):
+        # Only a whole-document edit can change the playback design.
+        enabled = request.get("generateAnimations")
+        if enabled is None and motion is not None:
+            enabled = motion != "none"
+        if enabled is None and re.search(
+            r"淡入淡出|fade (?:in|out)", brief, re.IGNORECASE
+        ):
+            enabled = True
+        if enabled is not None:
+            doc["theme"]["stateMotion"] = enabled
+            if not enabled:
+                motion = "none"
+            elif motion in (None, "none"):
+                motion = "live"
     if motion is not None and not node_id:
         for view in doc["views"]:
             if "weather" in view and (not view_id or view["id"] == view_id):
@@ -1027,6 +1052,20 @@ async def generate(
         if request.get("locale"):
             source["theme"]["locale"] = request["locale"]
         apply_reference_style(source, style, authored)
+    if not request.get("baseRevisionId"):
+        # Resolve before planning so the request, weather art audit and
+        # renderer agree. A model proposal cannot opt a static card back in.
+        enabled = (
+            request.get("generateAnimations", True)
+            and weather_motion(authored) != "none"
+        )
+        source["theme"]["stateMotion"] = enabled
+        for view in source["views"]:
+            if weather := view.get("weather"):
+                if not enabled:
+                    weather["effect"] = "none"
+                elif weather["effect"] == "none":
+                    weather["effect"] = "live"
     presentation = source["theme"].get("presentation")
     if (
         provider
@@ -1084,6 +1123,10 @@ async def generate(
     async def step(name, instructions, context, schema, accept):
         nonlocal repair_available
         proposal = None
+        if source["theme"].get("stateMotion") is False:
+            instructions += (
+                " Render static artwork only. Return null for optional motion."
+            )
         system = INSTRUCTIONS + instructions
         if selected := context.get("designBrief"):
             excerpt = ART_SYSTEM + "Selected Design brief: " + encode(selected) + "\n"
@@ -1224,7 +1267,7 @@ async def generate(
             "Only the whole dashboard can change theme. Use hex #RRGGBB and compact or comfortable density. "
             "For layouts use small, medium or large gap, vertical or horizontal stack direction, "
             "or a grid column count from 1 to 16 for each profile. Order may reorder only direct children. "
-            "Weather motion is compiled from the brief against the current condition. "
+            "State transitions and weather motion are compiled locally from the instruction. "
             "For motion-only edits leave changes empty. Style-only means theme and layout properties. "
             "Return null for unused fields. Keep all bindings and action definitions.",
             context,
@@ -1261,6 +1304,7 @@ async def generate(
         or node["type"]
         in ("clock", "image", "flow", "tabs", "floorPlan", "layer", "grid")
     }
+    context["generateAnimations"] = source["theme"]["stateMotion"]
     context["slots"] = []
     required = required_slots(slots)
     for key, node in slots.items():

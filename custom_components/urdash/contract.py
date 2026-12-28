@@ -238,6 +238,7 @@ def validate(doc, catalog):
             "density",
             "navigation",
             "navigationClock",
+            "stateMotion",
             "energyBoard",
             "widgetBoard",
             "sculptedBoard",
@@ -248,6 +249,11 @@ def validate(doc, catalog):
             "utilitiesBoard",
             "sculptedCredit",
         ),
+    )
+    require(
+        type(theme.get("stateMotion", False)) is bool,
+        "$.theme.stateMotion",
+        "Expected a state animation preference",
     )
     require(
         theme.get("colorScheme", "light") in ("light", "dark"),

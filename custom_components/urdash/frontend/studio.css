@@ -1221,3 +1221,18 @@ main[data-studio] {
 .tune-box output {font-weight:700;font-variant-numeric:tabular-nums;color:var(--indigo);}
 
 [data-studio] .tune-tabs button[aria-pressed="true"] {background:var(--indigo); color:white; font-weight:700;}
+
+[data-studio] .generation-motion {
+  margin-block: 16px;
+  min-width: 0;
+}
+[data-studio] .generation-motion span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  line-height: 1.5;
+}
+[data-studio] .generation-motion small {
+  color: var(--sub);
+  font-weight: 400;
+}

@@ -35,6 +35,13 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(failure.exception.diagnostic["path"], path)
         self.assertEqual(failure.exception.code, "invalid_document")
 
+    def test_motion_design_must_be_a_boolean(self):
+        for value in (0, 1, "true", None, {}):
+            with self.subTest(value=value):
+                doc = deepcopy(self.doc)
+                doc["theme"]["stateMotion"] = value
+                self.check_bad(doc, "$.theme.stateMotion")
+
     def test_spec_sample(self):
         blocks = re.findall(
             r"```json\n(.*?)\n```",

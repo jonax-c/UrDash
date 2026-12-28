@@ -1,3 +1,4 @@
+import { StateMotion } from "./state-motion.js";
 import { mountReading } from "./reading-position.js";
 import { displayed, tuneElement, tuneGroup } from "./tuning.js";
 import { observeIcon } from "./icon-position.js";
@@ -127,14 +128,15 @@ export class Dashboard {
   }
   event(event) {
     if (event.kind === "motion") {
-      this.animations = event.animations !== false;
+      this.animations = event.animations !== false && this.doc?.theme.stateMotion !== false;
+      this.motion?.sync();
       this.host.toggleAttribute("data-scene-motion", this.sceneAnimated && this.animations);
       this.icons.forEach((icon) => icon.motionChanged());
       return;
     }
     if (event.kind === "snapshot") {
-      this.animations = event.animations !== false;
       const doc = event.document;
+      this.animations = event.animations !== false && doc.theme?.stateMotion !== false;
       if (doc.schemaVersion !== this.contract.version) {
         this.clear();
         this.host.textContent = "Upgrade UrDash to open this version.";
@@ -175,6 +177,8 @@ export class Dashboard {
     }
   }
   disposeIcons() {
+    this.motion?.dispose();
+    this.motion = null;
     this.areaObserver?.disconnect();
     this.areaObserver = null;
     if (this.measureFrame) globalThis.cancelAnimationFrame(this.measureFrame);
@@ -203,6 +207,8 @@ export class Dashboard {
   }
   draw() {
     this.disposeIcons();
+    if (this.doc.theme.stateMotion !== undefined)
+      this.motion = new StateMotion(this.host, () => this.animations);
     this.layouts = [];
     this.bound = new Map();
     const nav = el("nav");
@@ -256,6 +262,7 @@ export class Dashboard {
         icons: this.contract.bundledIcons ?? {},
         locale: this.locale,
         allowsMotion: () => this.animations,
+        motion: this.motion,
         layered: this.doc.theme.presentation?.finish === "layered",
       });
       this.icons.push(painter);
@@ -898,8 +905,11 @@ export class Dashboard {
     const slider = node.type === "slider";
     const volume = parentAppearance === "wideMediaControls" && wideVolumeControl(card, slider);
     const compactHumidity = parentAppearance === "wideBathroom";
-    let dimmerTimeout, toggleBusy = false;
     const powerButton = node.dimmerToggleId ? el("button", "Power") : null;
+    const transition = this.motion?.watch(node.stateEffect, card, out);
+    const powerTransition = powerButton && node.stateEffect === "brightness"
+      ? this.motion?.watch("light", powerButton, powerButton) : null;
+    let dimmerTimeout, toggleBusy = false;
     if (dimmer && !node.historyLevel) card.classList.add("dimmer-row");
     if (powerButton) {
       powerButton.type = "button";
@@ -999,6 +1009,7 @@ export class Dashboard {
         card.style.setProperty("--dimmer-level", ready && Number.isFinite(displayed) ? displayed + "%" : "0%");
         if (powerButton) {
           powerButton.setAttribute("aria-checked", String(knownPower && shownPower === true));
+          powerTransition?.(knownPower ? shownPower : null);
           powerButton.disabled = !knownPower || toggleBusy || pending
             || this.controls?.[node.dimmerToggleId]?.enabled !== true;
         }
@@ -1048,7 +1059,10 @@ export class Dashboard {
         volume.output.textContent = text;
         volume.action.setAttribute("aria-label", text === "—" ? "Volume unavailable" : "Volume " + text);
       }
-      if (!input) return;
+      if (!input) {
+        transition?.(ready ? displayed : null);
+        return;
+      }
       if (node.sculptedLevel || node.historyLevel || dimmer) input.setAttribute("aria-valuetext", value);
       input.disabled =
         !ready || (pending && !slider) || limits?.enabled === false
@@ -1062,6 +1076,7 @@ export class Dashboard {
         if (slider) input.value = input.min;
       }
       if (this.composed && slider) updateRange(input);
+      transition?.(ready ? displayed : null, dragging);
     };
     if (["switch", "slider", "select"].includes(node.type)) {
       input = el(node.type === "select" ? "select" : "input");
@@ -1137,7 +1152,7 @@ export class Dashboard {
               ? input.value
               : Number(input.value);
         if (slider) sliderValue = value;
-        if ((this.composed || this.editNodes) && this.preview && node.type === "switch") simulatedSwitch = value;
+        if ((this.composed || this.editNodes || this.motion) && this.preview && node.type === "switch") simulatedSwitch = value;
         if (this.preview && node.historyLevel && dimmer)
           this.setPreviewDimmerLevel(node.dimmerPowerId, value);
         pending = !this.preview;
@@ -1695,12 +1710,14 @@ export class Dashboard {
     }
     let pending = false;
     let simulated = null;
+    const transition = this.motion?.watch(node.stateEffect, button, caption);
     const update = () => {
       const data = this.values[node.bindingId];
       const ready = data?.status === "ready" && typeof data.value === "boolean";
       const pairedLevel = style.variant === "history" ? this.previewDimmerLevels.get(node.bindingId) : undefined;
       const checked = ready && (pairedLevel === undefined ? simulated ?? data.value : pairedLevel > 0);
       button.setAttribute("aria-checked", String(checked));
+      transition?.(ready ? checked : null);
       button.disabled = !ready || !node.actionId || this.controls?.[node.actionId]?.enabled === false;
       button.setAttribute("aria-disabled", String(button.disabled || pending));
       button.setAttribute("aria-busy", String(pending));

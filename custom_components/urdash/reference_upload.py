@@ -14,7 +14,10 @@ from .images import IMAGE_BYTES, clean_image
 from .projects import access
 from .websocket import ID, PROJECT_BRIEF, PROJECT_FIELDS, VERSION
 
-OPTIONS = {vol.Optional("locale"): vol.In(("en", "zh-Hant"))}
+OPTIONS = {
+    vol.Optional("generateAnimations"): bool,
+    vol.Optional("locale"): vol.In(("en", "zh-Hant")),
+}
 NEW = vol.Schema({**PROJECT_FIELDS, **OPTIONS}, required=True)
 EXISTING = vol.Schema(
     {
