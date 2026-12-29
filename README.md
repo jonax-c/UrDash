@@ -20,22 +20,23 @@
 
 UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 Home Assistant 內建的圖片處理套件，無需自行安裝 Pillow。
 
-依 Home Assistant 版本選擇下列一種安裝方式。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.20**。
+建議透過 **HACS 自訂儲存庫** 安裝。若要手動安裝，可直接下載 GitHub 原始碼 ZIP。更新前請先備份 Home Assistant。
+
+### 透過 HACS 自訂儲存庫安裝（推薦）
+
+1. 開啟 HACS，點右上角 **⋮ → Custom repositories**。
+2. 在 Repository 填入 `https://github.com/jonax-c/UrDash`，類型選 **Integration**，按 **Add**。
+3. 搜尋 **UrDash** 並下載。若只看到舊版，請改用下方的 GitHub 原始碼 ZIP 手動安裝。
+
+### 手動安裝 GitHub 原始碼 ZIP
+
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.20 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.20.zip)。
+2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
+3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
 ### 透過內建 Marketplace 安裝（Core 2026.11 起）
 
 開啟 **設定 → Marketplace**，先搜尋 UrDash。若尚未列出，選 **Add from link**，依提示連結 GitHub，輸入 `https://github.com/jonax-c/UrDash`，類型選 **Integration**。選取 UrDash 安裝後，跟著畫面完成設定。升級前已用 HACS 安裝的使用者，請先查看已安裝清單，無須重複加入。
-
-### 透過 HACS 安裝（Core 2026.10 及更早版本）
-
-1. 開啟 HACS，點右上角 **⋮ → Custom repositories**。
-2. 在 Repository 填入 `https://github.com/jonax-c/UrDash`，類型選 **Integration**，按 **Add**。
-3. 搜尋 **UrDash**，選擇要安裝的版本並下載。若只看到舊版，請改用下方的 beta ZIP 安裝。
-
-### 手動安裝 ZIP
-
-1. 下載 UrDash 的 beta ZIP 並解壓縮。若從 GitHub 下載原始碼 ZIP，請先打開解壓後的專案資料夾。
-2. 將其中的 `custom_components/urdash` 整個資料夾複製到 Home Assistant 設定目錄下的 `custom_components`。完成後應可找到 `/config/custom_components/urdash/manifest.json`，中間不要多一層資料夾。
 
 ### 完成安裝
 
