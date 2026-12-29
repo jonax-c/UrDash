@@ -79,7 +79,7 @@ export function studioHeader(panel) {
     btn.dataset.space = id;
     nav.append(btn);
   }
-  bar.append(home, nav, ui("span", "beta-tag", "Beta 20"));
+  bar.append(home, nav, ui("span", "beta-tag", "Beta 21"));
   return bar;
 }
 
@@ -206,6 +206,8 @@ export function projectLibrary(panel, projects) {
       ? panel.button(project.title, () => panel.edit(project.id))
       : studioLink(project.title, "/urdash/" + project.id);
     name.className = "studio-project-name";
+    name.title = project.title;
+    name.replaceChildren(el("span", project.title));
     const cover = coverSlot(project);
     const state = ui("div", "project-labels");
     if (project.published) state.append(ui("span", "published", "已發布"));

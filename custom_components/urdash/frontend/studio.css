@@ -619,11 +619,14 @@ main[data-studio] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
 .studio-project {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Reserve the action row even for drafts. An expanded shortcut can grow. */
+  grid-template-rows: auto minmax(44px, auto) auto minmax(44px, auto);
+  align-content: start;
   cursor: pointer;
   gap: 10px;
   padding: 12px 16px 16px;
@@ -719,8 +722,8 @@ main[data-studio] {
 .project-cover[data-cover="vector"] > svg { padding: 8px; box-sizing: border-box; }
 [data-studio] .studio-project-name {
   min-width: 0;
-  overflow-wrap: anywhere;
   display: flex;
+  align-items: center;
   text-align: left;
   justify-content: start;
   padding: 4px;
@@ -728,6 +731,12 @@ main[data-studio] {
   font-weight: 730;
   line-height: 1.4;
   border: 0;
+}
+.studio-project-name > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .project-labels {
   display: flex;

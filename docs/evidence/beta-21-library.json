@@ -1,0 +1,196 @@
+{
+  "version": "3.0.0-beta.21",
+  "date": "2026-12-29",
+  "baseline": "5f04f15",
+  "ha": "2025.10.4",
+  "method": "Isolated HA, packaged integration and local fixture projects, headless Chrome at DPR 1 with touch emulation at 390px. Positions relative to each card in CSS pixels, measured using getBoundingClientRect. Two long titles (Chinese and Latin).",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "widths": [
+    {
+      "viewport": 1280,
+      "columns": 3,
+      "cardCount": 9,
+      "statuses": [
+        "已發布",
+        "草稿",
+        "已發布已分享",
+        "已發布",
+        "已發布",
+        "已發布",
+        "已發布",
+        "已發布",
+        "待生成"
+      ],
+      "minHeight": 292.14,
+      "maxHeight": 292.14,
+      "maxOverflow": 0,
+      "ellipsizedTitles": 2,
+      "positions": {
+        "coverTop": 13,
+        "coverHeight": 116,
+        "titleTop": 139,
+        "titleHeight": 44,
+        "statusTop": 193,
+        "statusHeight": 28.14,
+        "actionTop": 231.14,
+        "actionHeight": 44
+      },
+      "actions": [
+        {
+          "action": "draft-space",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "cover",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "badge",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "padding",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "title",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "keyboard",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "preview",
+          "projectGets": 0,
+          "published": true
+        },
+        {
+          "action": "keyboard-preview",
+          "projectGets": 0,
+          "published": true
+        }
+      ],
+      "lightStates": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "viewport": 390,
+      "columns": 1,
+      "cardCount": 9,
+      "statuses": [
+        "已發布",
+        "草稿",
+        "已發布已分享",
+        "已發布",
+        "已發布",
+        "已發布",
+        "已發布",
+        "已發布",
+        "待生成"
+      ],
+      "minHeight": 292.14,
+      "maxHeight": 292.14,
+      "maxOverflow": 0,
+      "ellipsizedTitles": 2,
+      "positions": {
+        "coverTop": 13,
+        "coverHeight": 116,
+        "titleTop": 139,
+        "titleHeight": 44,
+        "statusTop": 193,
+        "statusHeight": 28.14,
+        "actionTop": 231.14,
+        "actionHeight": 44
+      },
+      "actions": [
+        {
+          "action": "draft-space",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "cover",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "badge",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "padding",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "title",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "keyboard",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "preview",
+          "projectGets": 0,
+          "published": true
+        },
+        {
+          "action": "keyboard-preview",
+          "projectGets": 0,
+          "published": true
+        }
+      ],
+      "lightStates": [
+        "on",
+        "off"
+      ]
+    }
+  ],
+  "screenshots": {
+    "1280-editor-cover.png": "e9fb1ab830c225768e50bda52021a4563ec75fb8f2041a66fc8c53e304a852e3",
+    "1280-editor-keyboard.png": "c380974fb425b3eefe8e6e45b1f1c27e053fa7759566821318d627a01264e1b8",
+    "1280-keyboard-preview.png": "747d15d7d8e5b40f791660f7b0cf092472ca999c9da5c67367453e5d14eb0e11",
+    "1280-keyboard-project.png": "f312b487f4d5d7392e07996be25609fd071c257b7d6911b2ec61b6480e52e2da",
+    "1280-library.png": "0a096634ea66d74d8468e5703c8ec9454149c0a7130aca566c2b6ce3988443c8",
+    "1280-light-off.png": "e5132b42e3e7d229c9ee09db34c69a4f064f16fdb6d915ef58e3d51f96b62b36",
+    "1280-light-on.png": "7e6b1a42ac178598ce62510f4d373631fe9d600608792c9c2fbff57ddd0d6c84",
+    "1280-mixed.png": "46bee16bb8f4570a0900fd209bc151de4dfe06d38c4458f7007db564ce12bb08",
+    "1280-published-keyboard-preview.png": "4ba6d7725f91020707b07bb7d5f58b258660c45ebc818dd1ae83b4562e8f31d0",
+    "1280-published-preview.png": "4ba6d7725f91020707b07bb7d5f58b258660c45ebc818dd1ae83b4562e8f31d0",
+    "1280-row-2.png": "0a096634ea66d74d8468e5703c8ec9454149c0a7130aca566c2b6ce3988443c8",
+    "1280-row-5.png": "0a096634ea66d74d8468e5703c8ec9454149c0a7130aca566c2b6ce3988443c8",
+    "1280-row-7.png": "dd7320724e584b0ef647e797fc4aca16c71243cf41766db223f2b1909b70cb82",
+    "1280-row-8.png": "dd7320724e584b0ef647e797fc4aca16c71243cf41766db223f2b1909b70cb82",
+    "390-editor-cover.png": "8cac21e29585017e34b56a806ec5ab150cb80d3264321f0e41be5c99acadc682",
+    "390-editor-keyboard.png": "8cac21e29585017e34b56a806ec5ab150cb80d3264321f0e41be5c99acadc682",
+    "390-keyboard-preview.png": "762e6f9edd0c32741576402df961807ccaf855f82c921d0c9dbb82da6663d8b8",
+    "390-keyboard-project.png": "ff7cf170e8f029239292162e85ff99f553fa132c0da00da13b38a08c41478605",
+    "390-library.png": "7d74ca6842e6c47d4e1e158a98fdca96e492b594823049f191ad06744ea9a522",
+    "390-light-off.png": "eec551a7939e4bc510e862b5d0f24946e4b39922c1d478389781c39c09a9df42",
+    "390-light-on.png": "8d5b7437bc773618a23efc1b919835eed128e49b6dfb90e4343d91b4005f4c03",
+    "390-mixed.png": "dfbc97674bc74d2b023b095811ed067411137616fff3d64f9cbb87361fd16548",
+    "390-published-keyboard-preview.png": "f8de350b7f2df8beaf2141ba3b8a38233d1c9eafe4bb1880af271e1097fec7da",
+    "390-published-preview.png": "f8de350b7f2df8beaf2141ba3b8a38233d1c9eafe4bb1880af271e1097fec7da",
+    "390-row-2.png": "e747712fb46d6656e4bba03b048f5ee6bb2217b9fe936075ae3200d0512e5e60",
+    "390-row-5.png": "9df1d4aa19d1ebbed22ba82f245badd181b17e8ddab0ac629671f8989b2138d7",
+    "390-row-7.png": "34006c19f43e36f0677355aad88e79979e7cca5d7062ccd6c462ed37e345c589",
+    "390-row-8.png": "39d2593b665388fa1815acaf3379ae87e37c5f0345ecfadf28e640bb20f6b4d9",
+    "owner-draft.png": "87d29a4c1ce8064ab7da3715f1d195e622ecc313726e61748d561b72c5cf8615",
+    "shared-after.png": "7c71ca8b56e9582104b535674b5dffd88a4b99d14787f3145f855306afbef479",
+    "shared-before.png": "b944ea12d7c1e66bbabf938e4894c45d1d69d6426bbf2ebd45e33494d0b82cbf"
+  }
+}

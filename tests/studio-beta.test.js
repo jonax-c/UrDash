@@ -296,6 +296,44 @@ test("project cover, badges and padding route to the same native button without 
   assert.equal(opened.length,4);
 });
 
+test("library keeps full titles behind one-line labels and reserves draft space without a fake action", async (t) => {
+  const title = "庭院照明" + "Garden".repeat(10);
+  const root = await workspace(t, {
+    projects: [
+      { id: "draft", owner: true, title, draft: "r" },
+      { id: "live", owner: true, title, published: "r" },
+      { id: "shared", owner: false, title, published: "r" },
+    ],
+  });
+  const style = document.createElement("style");
+  style.textContent = await readFile(new URL("studio.css", assets), "utf8");
+  root.append(style);
+  const list = root.querySelector(".studio-projects");
+  assert.equal(window.getComputedStyle(list).alignItems, "stretch");
+  const cards = [...list.children];
+  assert.equal(cards.length, 3);
+  for (const card of cards) {
+    const [cover, name, labels] = card.children;
+    assert.ok(cover.matches(".project-cover"));
+    assert.ok(name.matches(".studio-project-name"));
+    assert.equal(name.title, title);
+    const label = name.querySelector("span");
+    assert.equal(label.textContent, title);
+    const textStyle = window.getComputedStyle(label);
+    assert.equal(textStyle.whiteSpace, "nowrap");
+    assert.equal(textStyle.textOverflow, "ellipsis");
+    assert.equal(window.getComputedStyle(card).gridTemplateRows, "auto minmax(44px, auto) auto minmax(44px, auto)");
+    assert.ok(labels.matches(".project-labels"));
+  }
+  const draft = cards.find(card => card.querySelector(".project-labels").textContent === "草稿");
+  assert.equal(draft.querySelectorAll("button,a,summary,[tabindex]").length, 1);
+  const opened = [];
+  root.host.edit = id => opened.push(id);
+  draft.click();
+  draft.querySelector(".studio-project-name span").click();
+  assert.deepEqual(opened, ["draft", "draft"]);
+});
+
 test("entity approval keeps long unbroken device and identifier text readable and searchable", async t=>{
   const {scopePicker}=await import("../custom_components/urdash/frontend/editor.js");
   const host=document.createElement("div");

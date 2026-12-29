@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.20
+# UrDash 3.0.0-beta.21
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -30,7 +30,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 手動安裝 GitHub 原始碼 ZIP
 
-1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.20 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.20.zip)。
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.21 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.21.zip)。
 2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
 3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
@@ -112,7 +112,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 **專案縮圖**　專案庫會用原本的插畫和配色製作縮圖。沒有插畫時，會以標題首字、主要圖示和專案配色組成封面。你會看到目前的草稿，分享對象只會看到已發布版本。儲存修訂或發布後，縮圖會自動更新，不需再次呼叫模型。
 
-在 **專案庫** 搜尋名稱、切換排序，或查看草稿、已發布和分享狀態。點選卡片的封面、標題、狀態或空白處即可進入專案。選 **開啟儀表板** 可直接查看已發布的畫面。鍵盤使用者可按 Tab 分別選取專案和預覽連結，再按 Enter。別人分享給你的專案只會開啟發布版。
+在 **專案庫** 搜尋名稱、切換排序，或查看草稿、已發布和分享狀態。草稿和已發布的卡片等高排列，長標題以單行省略顯示。將滑鼠停在標題上可查看全名。點選卡片的封面、標題、狀態或空白處即可進入專案。選 **開啟儀表板** 可直接查看已發布的畫面。鍵盤使用者可按 Tab 分別選取專案和預覽連結，再按 Enter。別人分享給你的專案只會開啟發布版。
 
 開啟自己的專案後，展開 **修訂草稿**，選擇範圍並描述改動，例如「把室溫放大，燈光移到最上面」。若只想換配色與外觀，勾選 **只調整風格**。
 
