@@ -57,7 +57,14 @@ unsent creation input in memory. Leaving Settings discards unsaved credentials.
 When the endpoint origin changes, require a new key before testing or saving.
 A blank name uses the beginning of the brief or a
 reference-only title. Only administrators can configure and probe the service
-through HA options. Project covers and example readings are illustrative.
+through HA options. Example readings are illustrative. Library covers (beta.20) reuse the current
+draft for its owner (otherwise the publication), and only the publication
+for shared viewers. Render static banner geometry, weather or scene artwork
+using the existing palette. Without illustration, combine the title initial,
+primary bundled icon and project colors. Load on approach to the viewport,
+cache by connection and revision, and refresh on checkout, revision,
+publication or access changes. No model request, camera, uploaded photo,
+entity identifiers, readings or animation are required for a cover.
 The library supports search, sorting, and draft, publication and share states.
 The job status may include a transient phase from the running coordinator
 (reference, plan, illustrate, layout, repair, compile). Omit skipped stages
@@ -1169,6 +1176,7 @@ to authorization. Responses expose only the fields permitted for the caller.
 | Commands | Request and response behavior |
 | --- | --- |
 | `capabilities/list` | Returns the permitted entity catalog and an optional page cursor. Query inputs can filter by area, entity domain, or search text. |
+| `projects/library`, `projects/covers` | Subscribe to authorized library rows or fetch static cover recipes for up to eight projects. The server selects each visible revision. |
 | `projects/create`, `projects/list`, `projects/get` | Create a project or return authorized metadata and the current version. A viewer retrieves only the permitted published projection. |
 | `projects/update`, `projects/delete`, `projects/share` | Owner operations with expected project version. Apply changes, delete the project, or replace its viewer grants. |
 | `generation/start`, `generation/status`, `generation/cancel` | Start from a brief and base version, optionally with selected nodes. Return a job ID, status, diagnostics, and a result revision ID when complete. |

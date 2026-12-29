@@ -14,6 +14,7 @@ from homeassistant.helpers.event import (
 )
 
 from .contract import Problem
+from .covers import library_rows, project_covers
 from .devices import action_ready, catalog, permitted, playback, service_call
 from .history import read_history
 from .images import remove_images
@@ -46,7 +47,9 @@ COMMANDS = {
     },
     "generation/provider": {},
     "settings/animations": {vol.Optional("enabled"): bool},
-    "projects/list": {},
+    "projects/list": {vol.Optional("compact"): bool},
+    "projects/library": {},
+    "projects/covers": {"projectIds": vol.All([ID], vol.Length(min=1, max=8))},
     "projects/get": PID,
     "projects/create": PROJECT_FIELDS,
     "projects/update": {
@@ -304,6 +307,27 @@ def subscribe(hass, conn, msg, projects, watches):
     send_snapshot(snapshot)
 
 
+def watch_library(conn, mid, projects):
+    previous = None
+
+    @callback
+    def refresh(_pid):
+        nonlocal previous
+        rows = (
+            library_rows(projects.records, conn.user.id)
+            if conn.user.is_active and _pid is not None
+            else []
+        )
+        if rows != previous:
+            previous = rows
+            conn.send_event(mid, {"kind": "library", "rows": rows})
+
+    projects.listeners.add(refresh)
+    conn.subscriptions[mid] = lambda: projects.listeners.discard(refresh)
+    conn.send_result(mid)
+    refresh("")
+
+
 def register(hass):
     for name, fields in COMMANDS.items():
         schema = {vol.Required("type"): "urdash/" + name}
@@ -318,7 +342,7 @@ def register(hass):
 async def handle(hass, conn, msg):
     try:
         result = await dispatch(hass, conn, msg)
-        if msg["type"] != "urdash/dashboard/subscribe":
+        if msg["type"] not in ("urdash/dashboard/subscribe", "urdash/projects/library"):
             conn.send_result(msg["id"], result)
     except Problem as e:
         conn.send_error(msg["id"], e.code, str(e))
@@ -371,7 +395,18 @@ async def dispatch(hass, conn, msg):
         if set(msg["scope"]) - catalog(hass, user, msg["scope"]).keys():
             raise Problem("capability_unavailable", "Refresh the entity list.")
         return await projects.create(actor, msg["title"], msg["brief"], msg["scope"])
+    if name == "projects/library":
+        return watch_library(conn, msg["id"], projects)
+    if name == "projects/covers":
+        return project_covers(
+            projects.records,
+            actor,
+            msg["projectIds"],
+            lambda eid: permitted(user, eid, POLICY_READ),
+        )
     if name == "projects/list":
+        if msg.get("compact"):
+            return library_rows(projects.records, actor)
         return [
             metadata(p, actor)
             for p in projects.records.values()

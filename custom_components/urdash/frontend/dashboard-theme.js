@@ -22,7 +22,7 @@ const TOKENS = {
   rooms: "--reference-rooms",
 };
 
-function foreground(hex) {
+export function foreground(hex) {
   const channels = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
   const linear = channels.map((x) => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
   const luminance = linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722;

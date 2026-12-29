@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.19
+# UrDash 3.0.0-beta.20
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -20,7 +20,7 @@
 
 UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 Home Assistant 內建的圖片處理套件，無需自行安裝 Pillow。
 
-依 Home Assistant 版本選擇下列一種安裝方式。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.19**。
+依 Home Assistant 版本選擇下列一種安裝方式。更新既有安裝前，請先備份 Home Assistant，並確認下載的版本為 **3.0.0-beta.20**。
 
 ### 透過內建 Marketplace 安裝（Core 2026.11 起）
 
@@ -108,6 +108,8 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 ## 管理與使用儀表板
 
 ### 找回專案與修訂草稿
+
+**專案縮圖**　專案庫會用原本的插畫和配色製作縮圖。沒有插畫時，會以標題首字、主要圖示和專案配色組成封面。你會看到目前的草稿，分享對象只會看到已發布版本。儲存修訂或發布後，縮圖會自動更新，不需再次呼叫模型。
 
 在 **專案庫** 搜尋名稱、切換排序，或查看草稿、已發布和分享狀態。點選卡片的封面、標題、狀態或空白處即可進入專案。選 **開啟儀表板** 可直接查看已發布的畫面。鍵盤使用者可按 Tab 分別選取專案和預覽連結，再按 Enter。別人分享給你的專案只會開啟發布版。
 

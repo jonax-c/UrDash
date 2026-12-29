@@ -1,3 +1,4 @@
+import { coverSlot } from "./project-cover.js";
 import { el } from "./dashboard.js";
 
 const ERRORS = {
@@ -78,7 +79,7 @@ export function studioHeader(panel) {
     btn.dataset.space = id;
     nav.append(btn);
   }
-  bar.append(home, nav, ui("span", "beta-tag", "Beta 19"));
+  bar.append(home, nav, ui("span", "beta-tag", "Beta 20"));
   return bar;
 }
 
@@ -197,7 +198,7 @@ export function projectLibrary(panel, projects) {
   const list = ui("ul", "studio-projects");
   const noResults = ui("p", "studio-empty", "沒有符合的專案。");
   noResults.setAttribute("role", "status");
-  const shared = (p) => !p.owner || Boolean(p.viewers?.length);
+  const shared = (p) => p.shared ?? (!p.owner || Boolean(p.viewers?.length));
   const draft = (p) => Boolean(p.draft && p.draft !== p.published);
   const entries = [...projects].reverse().map((project) => {
     const item = ui("li", "studio-project");
@@ -205,15 +206,11 @@ export function projectLibrary(panel, projects) {
       ? panel.button(project.title, () => panel.edit(project.id))
       : studioLink(project.title, "/urdash/" + project.id);
     name.className = "studio-project-name";
-    const color = [...project.title].reduce((n, c) => n + c.codePointAt(0), 0);
-    const cover = art(color % images.length);
-    cover.loading = "lazy";
-    cover.style.objectPosition = "50% " + (30 + (color % 50)) + "%";
+    const cover = coverSlot(project);
     const state = ui("div", "project-labels");
     if (project.published) state.append(ui("span", "published", "已發布"));
     if (draft(project) || !project.published) state.append(el("span", project.draft ? "草稿" : "待生成"));
     if (shared(project)) state.append(el("span", project.owner ? "已分享" : "分享給我"));
-    cover.draggable = false;
     item.append(cover, name, state);
     // Delegate non-interactive space to the existing native action. Preserve
     // one tab stop for project entry and the viewer-only publication link.

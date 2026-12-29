@@ -47,6 +47,8 @@ def build():
             "frontend/icon-adjuster.js",
             "manual.py",
             "frontend/studio.js",
+            "frontend/project-cover.js",
+            "covers.py",
             "frontend/brand.js",
             "frontend/mark.svg",
             "frontend/studio-settings.js",

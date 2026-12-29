@@ -38,7 +38,7 @@ function geometry({shape, points}) {
   return vector("path", {d:path + (shape === "silhouette" ? " Z" : "")});
 }
 
-function drawing(marks, role, colors) {
+export function drawing(marks, role, colors) {
   const wide = role === "banner";
   const art = vector("svg", {
     viewBox:wide ? "0 0 400 120" : "0 0 100 100",

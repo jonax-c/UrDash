@@ -274,7 +274,7 @@ test("project cover, badges and padding route to the same native button without 
   root.host.edit = id => opened.push(id);
   const owner = root.querySelector("button.studio-project-name").closest("li");
   const viewer = root.querySelector("a.studio-project-name").closest("li");
-  for (const target of [owner, owner.querySelector("img"), owner.querySelector(".published"), owner.querySelector("button")]) {
+  for (const target of [owner, owner.querySelector(".project-cover"), owner.querySelector(".published"), owner.querySelector("button")]) {
     target.click();
     await tick();
   }
@@ -290,7 +290,7 @@ test("project cover, badges and padding route to the same native button without 
   assert.equal(bubbled,0);
   let views=0;
   viewer.querySelector("a.studio-project-name").addEventListener("click", event=>{views++; event.preventDefault();});
-  viewer.querySelector("img").click();
+  viewer.querySelector(".project-cover").click();
   viewer.querySelector("details summary").click();
   assert.equal(views,1);
   assert.equal(opened.length,4);
@@ -317,4 +317,70 @@ test("entity approval keeps long unbroken device and identifier text readable an
     row.querySelector("input").click();
   }
   assert.equal(chosen.size,0);
+});
+
+test("project thumbnails reuse the generated banner, weather artwork and local icon without interactive elements", async () => {
+  const {coverSlot,paintCover} = await import("../custom_components/urdash/frontend/project-cover.js");
+  const icons = JSON.parse(await readFile(new URL("contract.json",assets))).bundledIcons;
+  const row = {id:"p",owner:true,title:"  燈光",draft:"new",published:"old"};
+  const slot = coverSlot(row);
+  assert.equal(slot.dataset.initial, "燈");
+  assert.equal(slot.dataset.revision,"new");
+  assert.equal(coverSlot({...row,owner:false}).dataset.revision,"old");
+  paintCover(slot,{accent:"#2645cc",icon:"bulb"},icons);
+  assert.equal(slot.querySelector("svg").dataset.icon,"bulb");
+  assert.equal(slot.style.getPropertyValue("--cover-tone"),"#2645cc");
+  const banner=coverSlot(row);
+  paintCover(banner,{
+    colors:{primary:"#cb2671",base:"#ffffee"},
+    banner:[{shape:"ellipse",points:[20,30,12,15],fill:"primary",stroke:"none",width:1,opacity:80,copies:2,turn:0,dx:44,dy:0}],
+  },icons);
+  assert.equal(banner.querySelectorAll("ellipse").length,2);
+  assert.equal(banner.querySelector("g").getAttribute("fill"),"#cb2671");
+  for (const weather of ["alpine","editorial","storybook","nocturne","storm","coast","afterglow"]) {
+    const cover=coverSlot(row);
+    paintCover(cover,{weather},icons);
+    assert.ok(cover.querySelector("svg path"));
+    assert.equal(cover.querySelectorAll("img, a, button, [tabindex], animate").length,0);
+  }
+});
+
+test("covers are lazy and batched and never insert responses into a newer revision", async (t) => {
+  const {coverSlot,mountCovers} = await import("../custom_components/urdash/frontend/project-cover.js");
+  const old = globalThis.IntersectionObserver;
+  let visible;
+  globalThis.IntersectionObserver = class {
+    constructor(fn){visible=(...slots)=>fn(slots.map(target=>({isIntersecting:true,target})))}
+    observe(){}
+    unobserve(){}
+    disconnect(){}
+  };
+  t.after(()=>{if(old) globalThis.IntersectionObserver=old; else delete globalThis.IntersectionObserver;});
+  const calls=[],library=document.createElement("div"),rules={bundledIcons:{}};
+  const slots=Array.from({length:11},(_,i)=>coverSlot({id:"p"+i,owner:true,draft:"v1",title:"範例"}));
+  const panel={ha:{connection:{}},ws:async (cmd,{projectIds})=>{
+    assert.equal(cmd,"projects/covers");
+    calls.push(projectIds);
+    return Object.fromEntries(projectIds.map(id=>[id,{revision:"v1",design:{icon:"power"}}]));
+  }};
+  library.append(...slots);
+  let close=mountCovers(panel,library,rules);
+  await tick();
+  assert.equal(calls.length,0);
+  visible(...slots.slice(0,10));
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.deepEqual(calls.map(x=>x.length),[8,2]);
+  assert.equal(library.querySelectorAll("svg").length,10);
+  close();
+  const previous=coverSlot({id:"p0",title:"家",published:"v1"});
+  const changed=coverSlot({id:"p1",title:"家",published:"v2"});
+  library.replaceChildren(previous,changed);
+  close=mountCovers(panel,library,rules);
+  visible(previous,changed);
+  await tick();
+  assert.deepEqual(calls.at(-1),["p1"]);
+  assert.equal(previous.querySelector("svg").dataset.icon,"power");
+  assert.ok(!changed.hasAttribute("data-ready"));
+  assert.notEqual(changed.querySelector("svg").dataset.icon,"power");
+  close();
 });

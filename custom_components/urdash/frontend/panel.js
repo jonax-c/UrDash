@@ -1,3 +1,4 @@
+import { mountCovers } from "./project-cover.js";
 import { mountManual } from "./manual.js";
 import { settingsView } from "./studio-settings.js";
 import { translated } from "./dashboard-language.js";
@@ -97,6 +98,8 @@ export class UrDashPanel extends HTMLElement {
     this.manual = null;
     this.epoch++;
     this.switchSpace = null;
+    this.closeLibrary?.();
+    this.closeLibrary = null;
     this.closeSettings?.();
     this.closeSettings = null;
     this.releaseReference?.();
@@ -196,7 +199,7 @@ export class UrDashPanel extends HTMLElement {
     let projects, catalog, provider;
     try {
       [projects, catalog, provider] = await Promise.all([
-        this.ws("projects/list"),
+        this.ws("projects/list", {compact:true}),
         this.ws("capabilities/list"),
         this.ws("generation/provider"),
       ]);
@@ -308,7 +311,8 @@ export class UrDashPanel extends HTMLElement {
     const library = ui("div", "library-page");
     const importer = transferImport(this, catalog);
     importer.className = "studio-tool studio-import";
-    library.append(projectLibrary(this, projects), importer);
+    let shelf = projectLibrary(this, projects);
+    library.append(shelf, importer);
     const settings = settingsView(this, provider, refresh);
     this.closeSettings = settings.close;
     const pages = {
@@ -323,6 +327,41 @@ export class UrDashPanel extends HTMLElement {
       settings: [settings.section, "設定", "管理所有儀表板的動畫與生成服務。"],
     };
     loading.panel.replaceWith(form, library, settings.section);
+    const watchLibrary = () => {
+      let active = true;
+      let release = mountCovers(this, shelf, contract);
+      const subscription = this.ha.connection?.subscribeMessage?.(({rows}) => {
+        if (!active || !rows || JSON.stringify(projects) === JSON.stringify(rows)) return;
+        projects = rows;
+        const fresh = projectLibrary(this, rows);
+        const current = this.shadowRoot.activeElement;
+        const focused = current?.closest(".studio-project")?.querySelector(".project-cover")?.dataset.project;
+        const search = fresh.querySelector("input");
+        if (search && shelf.querySelector("input")) {
+          search.value = shelf.querySelector("input").value;
+          fresh.querySelector("select").value = shelf.querySelector("select").value;
+          search.oninput();
+        }
+        release();
+        shelf.replaceWith(fresh);
+        shelf = fresh;
+        release = mountCovers(this, shelf, contract);
+        pages.projects[2] = rows.length ? "共 " + rows.length + " 個專案，包含分享給你的儀表板。" : "儲存草稿，隨時回來繼續設計。";
+        this.pageHeading.querySelector("p").textContent = pages.projects[2];
+        if (focused) {
+          const slot = [...fresh.querySelectorAll(".project-cover")].find(s => s.dataset.project === focused);
+          (slot?.parentNode.querySelector("." + current.classList[0]) ?? search)?.focus({preventScroll:true});
+        } else if (current?.matches(".studio-project-search, .library-tools select")) {
+          fresh.querySelector(current.localName)?.focus({preventScroll:true});
+        }
+      }, {type:"urdash/projects/library"}).catch(() => null);
+      this.closeLibrary = () => {
+        active = false;
+        release();
+        subscription?.then(stop => stop?.()).catch(() => {});
+        this.closeLibrary = null;
+      };
+    };
     this.switchSpace = (page, move = true) => {
       for (const [id, [part]] of Object.entries(pages)) part.hidden = page !== id;
       for (const tab of this.main.querySelectorAll("[data-space]")) {
@@ -332,6 +371,8 @@ export class UrDashPanel extends HTMLElement {
       this.main.dataset.spaceView = page;
       this.pageHeading.querySelector("h1").textContent = pages[page][1];
       this.pageHeading.querySelector("p").textContent = pages[page][2];
+      if (page !== "projects") this.closeLibrary?.();
+      else if (!this.closeLibrary) watchLibrary();
       if (page === "settings") void settings.open?.();
       else settings.close?.();
       this.scrollTop = 0;

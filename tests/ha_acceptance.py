@@ -228,6 +228,10 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         )
         project = {"projectId": p["projectId"]}
         assert await viewer.request("urdash/projects/list") == []
+        assert (
+            await viewer.request("urdash/projects/covers", projectIds=[p["projectId"]])
+            == {}
+        )
         await viewer.request("urdash/projects/get", error="not_found", **project)
         rid = (await wait_job(owner, project, expectedVersion=1))["revisionId"]
         await owner.request("urdash/dashboard/subscribe", preview=True, **project)
@@ -355,10 +359,27 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
                 actual["state"] == "on"
                 and round(actual["attributes"]["brightness"] * 100 / 255) == 35
             )
+        # Watch the library from the restricted account. Revocation removes
+        # the row and makes a late artwork request harmless.
+        await viewer.request("urdash/projects/library")
+        subscription = viewer.mid
+        pid = project["projectId"]
+        rows = (await viewer.event("library"))["rows"]
+        visible = next(row for row in rows if row["id"] == pid)
+        assert "draft" not in visible and "scope" not in visible
+        cover = (await viewer.request("urdash/projects/covers", projectIds=[pid]))[pid]
+        assert cover["revision"] == rid and "entityId" not in str(cover)
         await owner.request(
             "urdash/projects/share", expectedVersion=4, viewers=[], **project
         )
-        assert (await viewer.event("closed"))["code"] == "not_found"
+        notifications = {}
+        while not {"closed", "library"}.issubset(notifications):
+            event = await viewer.event(None)
+            notifications[event["kind"]] = event
+        assert not any(row["id"] == pid for row in notifications["library"]["rows"])
+        assert await viewer.request("urdash/projects/covers", projectIds=[pid]) == {}
+        await viewer.request("unsubscribe_events", subscription=subscription)
+        assert notifications["closed"]["code"] == "not_found"
         await viewer.request(
             "urdash/actions/invoke",
             error="not_found",

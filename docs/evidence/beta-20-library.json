@@ -1,0 +1,156 @@
+{
+  "version": "3.0.0-beta.20",
+  "date": "2026-12-29",
+  "ha": "2025.10.4",
+  "method": "Isolated Home Assistant with local generator, four replayed vector designs imported as sensor projects, three weather cards, a lighting dashboard and an empty project. Separate signed-in owner and shared viewer. Headless Chrome with touch emulation. No production accounts or external model calls.",
+  "baseline": "8c8338c",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "viewer": {
+    "before": "30098b42eaba460a9a76d0893794b3db",
+    "ownerNewDraft": "nocturne",
+    "viewerWhileDraft": "afterglow",
+    "afterPublish": "nocturne",
+    "revision": "f6e496fe786b45db8d4635cdb10af208",
+    "viewerAfter": "f6e496fe786b45db8d4635cdb10af208"
+  },
+  "widths": [
+    {
+      "width": 1280,
+      "uniqueCovers": 9,
+      "artTypes": [
+        "monogram",
+        "nocturne",
+        "illustration",
+        "storybook",
+        "illustration",
+        "illustration",
+        "alpine",
+        "illustration",
+        "monogram"
+      ],
+      "maxOverflow": 0,
+      "actions": [
+        {
+          "action": "cover",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "badge",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "padding",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "title",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "keyboard",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "preview",
+          "projectGets": 0,
+          "published": true
+        },
+        {
+          "action": "keyboard-preview",
+          "projectGets": 0,
+          "published": true
+        }
+      ],
+      "lightStates": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "width": 390,
+      "uniqueCovers": 9,
+      "artTypes": [
+        "monogram",
+        "nocturne",
+        "illustration",
+        "storybook",
+        "illustration",
+        "illustration",
+        "alpine",
+        "illustration",
+        "monogram"
+      ],
+      "maxOverflow": 0,
+      "actions": [
+        {
+          "action": "cover",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "badge",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "padding",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "title",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "keyboard",
+          "projectGets": 1,
+          "editor": true
+        },
+        {
+          "action": "preview",
+          "projectGets": 0,
+          "published": true
+        },
+        {
+          "action": "keyboard-preview",
+          "projectGets": 0,
+          "published": true
+        }
+      ],
+      "lightStates": [
+        "on",
+        "off"
+      ]
+    }
+  ],
+  "screenshots": {
+    "1280-editor-cover.png": "73f187926bd2f2dddd416b902a4319f3fdcefe7b753e6c642b09288934ca941b",
+    "1280-editor-keyboard.png": "eac78e1bd530ceee93cb834e0cb70080829c69a3741c2d0472ac484d305ae945",
+    "1280-keyboard-preview.png": "facf684deeef95632dab047043ea00dc0525a71be8521c6db46762e94d943b0b",
+    "1280-keyboard-project.png": "9eb41060e4146a40b37d19d485981de1fdc088430066418a9b411fcfc9149493",
+    "1280-library.png": "883188383536c62f3c12f3de46afe4851266a97b43e0c30536d93a459a155486",
+    "1280-light-off.png": "e5132b42e3e7d229c9ee09db34c69a4f064f16fdb6d915ef58e3d51f96b62b36",
+    "1280-light-on.png": "7e6b1a42ac178598ce62510f4d373631fe9d600608792c9c2fbff57ddd0d6c84",
+    "1280-published-keyboard-preview.png": "4ba6d7725f91020707b07bb7d5f58b258660c45ebc818dd1ae83b4562e8f31d0",
+    "1280-published-preview.png": "4ba6d7725f91020707b07bb7d5f58b258660c45ebc818dd1ae83b4562e8f31d0",
+    "390-editor-cover.png": "8cac21e29585017e34b56a806ec5ab150cb80d3264321f0e41be5c99acadc682",
+    "390-editor-keyboard.png": "8cac21e29585017e34b56a806ec5ab150cb80d3264321f0e41be5c99acadc682",
+    "390-keyboard-preview.png": "2a76adced0b24c4df85460ea7649ccf99d3450c96037448168de43fabc0b5129",
+    "390-keyboard-project.png": "79c4657bf8f658e417b9c96a9c1545d138b5b84e3ff540de039d1ef53b01d5ba",
+    "390-library.png": "e70da3be5529474193f13547b9a081e9b16de309d794118b499f8bb7494667ae",
+    "390-light-off.png": "eec551a7939e4bc510e862b5d0f24946e4b39922c1d478389781c39c09a9df42",
+    "390-light-on.png": "8d5b7437bc773618a23efc1b919835eed128e49b6dfb90e4343d91b4005f4c03",
+    "390-published-keyboard-preview.png": "f8de350b7f2df8beaf2141ba3b8a38233d1c9eafe4bb1880af271e1097fec7da",
+    "390-published-preview.png": "f8de350b7f2df8beaf2141ba3b8a38233d1c9eafe4bb1880af271e1097fec7da",
+    "owner-draft.png": "c0173ee3e3f5fd16e497d17f057aea66f34b0edc018b7dcc6070c3893ef2476d",
+    "shared-after.png": "c325bff1da011eac726c170d8b0627062d4c5955d0262a18e89b72c1ef38823e",
+    "shared-before.png": "7546302b416499778a403b7d7565808a052c15403ef93a3febbd573daddb35db"
+  }
+}
