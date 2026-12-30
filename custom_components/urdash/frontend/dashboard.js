@@ -3,7 +3,7 @@ import { mountReading } from "./reading-position.js";
 import { displayed, tuneElement, tuneGroup } from "./tuning.js";
 import { observeIcon } from "./icon-position.js";
 import { playbackControl } from "./playback.js";
-import { sizePage, measurePage } from "./page-design.js";
+import { drawing, sizePage, measurePage } from "./page-design.js";
 import {
   drawChart,
   drawVector,
@@ -285,7 +285,7 @@ export class Dashboard {
         rhythm: this.contentFit ? presentation.rhythm ?? "tasks" : null,
         packContent, prototype, visual,
       });
-      if (visual) {
+      if (visual && !active.hideIllustration && !active.headerArt) {
         const canvas = sceneArtwork(visual, this.doc.theme);
         const useFeature = visual.anchor
           ? visual.anchor === "section"
@@ -311,7 +311,26 @@ export class Dashboard {
             this.areaObserver.observe(part);
         }
       } else {
-        shell.append(hero);
+        if (active.hideTitle) {
+          const heading = hero.querySelector(".composition-title");
+          const wrap = heading?.parentElement;
+          heading?.remove();
+          if (wrap && wrap !== hero && !wrap.childElementCount) wrap.remove();
+        }
+        if (active.hideIllustration || active.headerArt) {
+          hero.querySelector(".dashboard-scene-frame")?.remove();
+          if (!active.hideIllustration) {
+            const dark = this.doc.theme.colorScheme === "dark";
+            const primary = this.doc.theme.accentColor;
+            const image = drawing(active.headerArt.banner, "banner", {
+              primary, secondary:presentation?.secondaryColor ?? primary, highlight:"#ffd67e",
+              base:dark?"#161b30":"#faf8f5", end:primary, ink:dark?"#fff":"#161b30", paper:dark?"#29304b":"#fff",
+            });
+            Object.assign(image.style,{display:"block", width:"100%", height:"clamp(88px,22cqi,180px)", gridColumn:"1/-1"});
+            hero.append(image);
+          }
+        }
+        if (hero.childElementCount || !(active.hideTitle || active.hideIllustration)) shell.append(hero);
         if (nav.childElementCount > 1) shell.append(nav);
         shell.append(body);
       }
@@ -336,7 +355,8 @@ export class Dashboard {
       shell.append(credit);
     }
     this.shell = shell;
-    this.host.replaceChildren(el("h2", this.doc.title), shell);
+    if (this.doc.hideTitle) this.host.replaceChildren(shell);
+    else this.host.replaceChildren(el("h2", this.doc.title), shell);
     this.resize(this.host.clientWidth);
   }
   sculptedDock(nav) {

@@ -280,6 +280,8 @@ def project_view(hass, records, pid, user, preview):
         key: deepcopy(doc[key])
         for key in ("schemaVersion", "theme", "title", "defaultViewId")
     }
+    if "hideTitle" in doc:
+        public["hideTitle"] = doc["hideTitle"]
     public["views"] = []
     layered = presentation.get("finish") == "layered"
     visible_bindings = {key: doc["bindings"][key] for key in values}

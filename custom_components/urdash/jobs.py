@@ -6,8 +6,9 @@ from time import time
 from homeassistant.exceptions import HomeAssistantError
 
 from .contract import Problem
+from .illustrations import redraw
 from .live_generation import generate
-from .projects import ACTIVE, access, job_record
+from .projects import ACTIVE, access, check_version, find_revision, job_record
 
 DEADLINE_SECONDS = 120
 
@@ -19,6 +20,38 @@ class GenerationJobs:
         self.spawn = spawn
         self.tasks = {}
         self.phases = {}
+        self.illustrating = set()
+
+    async def illustrate(self, pid, actor, request):
+        def current():
+            project = access(self.projects.records, pid, actor, write=True)
+            check_version(project, request["expectedVersion"])
+            if project["draft"] != request["baseRevisionId"]:
+                raise Problem("stale_revision")
+            if project.get("job", {}).get("status") in ACTIVE:
+                raise Problem("operation_conflict")
+            return project
+
+        project = current()
+        if pid in self.illustrating:
+            raise Problem("operation_conflict")
+        self.illustrating.add(pid)
+        try:
+            async with asyncio.timeout(DEADLINE_SECONDS):
+                art = await redraw(
+                    self.provider,
+                    project,
+                    find_revision(project, project["draft"]),
+                    request["viewId"],
+                )
+            current()
+            return {"art": art}
+        except TimeoutError:
+            raise Problem("generation_timeout") from None
+        except (OSError, HomeAssistantError):
+            raise Problem("generation_failed") from None
+        finally:
+            self.illustrating.discard(pid)
 
     async def recover(self):
         for project in list(self.projects.records.values()):

@@ -1,0 +1,336 @@
+{
+  "version": "3.0.0-beta.26",
+  "date": "2026-12-30",
+  "ha": "2025.10.4",
+  "method": "Isolated packaged Home Assistant, owner editor and separate viewer in Lovelace. Headless Chrome 1280x960 and touch emulation 390x844. Local Responses API fixture for page and illustration, including HTTP 503 then success. Simulated devices. No external model or hardware.",
+  "baseline": "9f5b47f",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": 0,
+  "checks": [
+    {
+      "kind": "living",
+      "width": 1280,
+      "heights": {
+        "initial": 186.1875,
+        "artHidden": 35.1875,
+        "bothHidden": 0
+      },
+      "metric": {
+        "visible0": {
+          "inset": 0,
+          "width": 441.53125,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "visible1": {
+          "inset": 0,
+          "width": 441.53125,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "title-hide": {
+          "left": 23.515625,
+          "right": 23.515625,
+          "top": 116.3125,
+          "bottom": 280.453125,
+          "width": 248.96875,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "title-show": {
+          "left": 23.515625,
+          "right": 23.515625,
+          "top": 116.3125,
+          "bottom": 344.453125,
+          "width": 248.96875,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "redraw": {
+          "left": 23.515625,
+          "right": 23.515625,
+          "top": 172.3125,
+          "bottom": 81.703125,
+          "width": 248.96875,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "art-hide": {
+          "left": 23.515625,
+          "right": 23.515625,
+          "top": 116.3125,
+          "bottom": 275.078125,
+          "width": 248.96875,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "art-show": {
+          "left": 23.515625,
+          "right": 23.515625,
+          "top": 116.3125,
+          "bottom": 315.984375,
+          "width": 248.96875,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "hidden0": {
+          "inset": 0,
+          "width": 441.53125,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "hidden1": {
+          "inset": 0,
+          "width": 441.53125,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        }
+      },
+      "measurements": {
+        "off": {
+          "checked": false,
+          "gap": 225.84375,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 200.546875,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "commands": 0,
+      "verified": [
+        "provider-failure-kept-title-and-art",
+        "undo-redo-compare",
+        "bindings/actions",
+        "draft-private",
+        "published-sync",
+        "hide-both-publish",
+        "restore-separately-republish",
+        "four-independent-locks",
+        "publish-rollback"
+      ]
+    },
+    {
+      "kind": "living",
+      "width": 390,
+      "heights": {
+        "initial": 143.25,
+        "artHidden": 34.25,
+        "bothHidden": 0
+      },
+      "metric": {
+        "visible0": {
+          "inset": 0,
+          "width": 156,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "visible1": {
+          "inset": 0,
+          "width": 156,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "title-hide": {
+          "left": 17,
+          "right": 17,
+          "top": 102.796875,
+          "bottom": 244.5625,
+          "width": 356,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "title-show": {
+          "left": 17,
+          "right": 17,
+          "top": 102.796875,
+          "bottom": 258.3125,
+          "width": 356,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "redraw": {
+          "left": 17,
+          "right": 17,
+          "top": 155.796875,
+          "bottom": 72.1875,
+          "width": 356,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "art-hide": {
+          "left": 17,
+          "right": 17,
+          "top": 102.796875,
+          "bottom": 239.1875,
+          "width": 356,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "art-show": {
+          "left": 17,
+          "right": 17,
+          "top": 102.796875,
+          "bottom": 258.3125,
+          "width": 356,
+          "height": 44,
+          "drift": 0,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "hidden0": {
+          "inset": 0,
+          "width": 156,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        },
+        "hidden1": {
+          "inset": 0,
+          "width": 156,
+          "height": 44,
+          "outline": "3px",
+          "focus": true,
+          "overflow": 0
+        }
+      },
+      "measurements": {
+        "off": {
+          "checked": false,
+          "gap": 81.3125,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 56.015625,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "commands": 0,
+      "verified": [
+        "provider-failure-kept-title-and-art",
+        "undo-redo-compare",
+        "bindings/actions",
+        "draft-private",
+        "published-sync",
+        "hide-both-publish",
+        "restore-separately-republish",
+        "four-independent-locks",
+        "publish-rollback"
+      ]
+    }
+  ],
+  "screenshots": {
+    "1280-art-hide-focus.png": "14d3cdef206d285673e32b1f8cbc9c5a26ebea9e578730733c7f4645b54b4304",
+    "1280-art-hide-hover.png": "b05aba6e1fe04a39697aeadb10bfa97104e77584df265d709e79e35cc6e52dcb",
+    "1280-art-only.png": "942fa90811d0c16ec86c51f7cf3bfd0e49e297c9598b21016f056137e4e4d35f",
+    "1280-art-show-focus.png": "784c7baa0ba034a103ed6ebeb58c4515386c235f7dc34fd939db30efd0a2d92c",
+    "1280-art-show-hover.png": "784c7baa0ba034a103ed6ebeb58c4515386c235f7dc34fd939db30efd0a2d92c",
+    "1280-both-hidden.png": "e191ea24d4ff57a2e6b138dbbf0f582c6cbf9ceae284797cbc164edbeadd367e",
+    "1280-both-restored.png": "7c63e16d12aa780c2228a1fa2399b7652d82406e3055ead1ed09e690fcc8d98f",
+    "1280-collapsed.png": "aaeb5c1369a658147f0b7e31b2aa7fe80c0408cd9e006a5c0a01645003bfdcd6",
+    "1280-compare.png": "6359a8afe85b7c1bbfc37ee348d2d4ee52481c290d495e3de975a9a2e3298985",
+    "1280-failed.png": "ad591b1c535379b6614b948fec6acee8627ee435aaea916a6c43056767bd931a",
+    "1280-hidden0-shortcut.png": "3fc592a40d9eb35f82b9fa148a82446400f754de52eacb5e3ef9b4fa89886a45",
+    "1280-hidden1-shortcut.png": "0ba5e87d6d210567e70eb1caab530879fb2ccbbee2d37fd3fc24dab992b79f89",
+    "1280-history.png": "968f3e97411369f01b9dd665812bcbaf391dca82580ef31ded79a73e9e881c54",
+    "1280-new.png": "f1d3bd29bba82499ff2f256b4bbf6a4ec0c823d88a4c2a932e27e1a1deb3d50e",
+    "1280-off.png": "d06ee55355a1f0f3d8b3a5eabfc3023778472aff02abd46ff23480ffd00e470c",
+    "1280-on.png": "ca616fe355c3e8fcc13649f983aab8109b69e3c8d65d3c4189a5dba8c1761ed2",
+    "1280-original.png": "3f209f509cbb1746490a7f37373aebebb73eb609f47419d561caad5835b2d2d8",
+    "1280-progress.png": "095e5d4267f83001f2520ef94648a09684ebe1c5e1e40c162f5d6d72acaca0cb",
+    "1280-published.png": "ad007dfef3381a6cd7d7f921390fc2c66b4ab2744697d0af1b0af15f85c14685",
+    "1280-redraw-focus.png": "de07845a18276cdc11a22d55f737c8dde6e39c33ab55ebabf22cde883f3751f3",
+    "1280-redraw-hover.png": "47d59e9db47aa74816924f9550ac0114cc2a5e0c9e466346abddac1bf4342078",
+    "1280-restored.png": "ad007dfef3381a6cd7d7f921390fc2c66b4ab2744697d0af1b0af15f85c14685",
+    "1280-rollback.png": "5542c626f8ba1c21122dbfc7eac66410196f0d3231f729dc6c9c53e8a455f223",
+    "1280-title-hide-focus.png": "22dfd8d2701154b999129ca8d849b86379fec5fb143fe390907076602e2b3f2c",
+    "1280-title-hide-hover.png": "b92d17aac33aa5819279332f0546ebc7f03aeed04712945d76170532bb5c807f",
+    "1280-title-show-focus.png": "f6a7d9790e58133f2ebb0c7fffb33523d81e49b18c34c785e279e20ee831bbb1",
+    "1280-title-show-hover.png": "f6a7d9790e58133f2ebb0c7fffb33523d81e49b18c34c785e279e20ee831bbb1",
+    "1280-unpublished.png": "5542c626f8ba1c21122dbfc7eac66410196f0d3231f729dc6c9c53e8a455f223",
+    "1280-visible0-shortcut.png": "7ea1f7d9236ee00a5894c6852268533a8e8eeaa3af1d0377e4c1e9a904fb07de",
+    "1280-visible1-shortcut.png": "0786d60f08061e7d618d2735f36681af42394abfc89744ce5d407a2e9e1be74b",
+    "390-art-hide-focus.png": "7fab5a000dc3dcec68c37310f9d5b9987d4ab9323ee8ca7bb4fc3dd13aba2c63",
+    "390-art-hide-hover.png": "ebb17f0cd58b3bacd0ba33b40059d80545a882cfe849be6b7c74603079e846e5",
+    "390-art-only.png": "93023a7a184ba151dee8044ca8e3626ea1d4fddd8440b43a4a6f2acc572f3364",
+    "390-art-show-focus.png": "0668559d86878e6239c6ad41bf6c8868e544836524060b1a62ca201a53461a93",
+    "390-art-show-hover.png": "0668559d86878e6239c6ad41bf6c8868e544836524060b1a62ca201a53461a93",
+    "390-both-hidden.png": "003ce1d9621da052a80961daa81b1d0e73830bede0c43dcb199654813f52a55a",
+    "390-both-restored.png": "b12598c300f4aa4c2a62f3e828ff8e9b13b839d00ac2e8e7f558e9a2ba1b5c29",
+    "390-collapsed.png": "617137de755ca3f023189f1c06110f25bd06752702f88da37c029b8565dcdc2f",
+    "390-compare.png": "250bd145a3889842af6095d575702f5476511666c165f297e30879b267189108",
+    "390-failed.png": "81de85116157ae785071e60f0c3ee5ae290d7c0cc54d49d16abd8b2378594540",
+    "390-hidden0-shortcut.png": "c18fea842bdb16ff5825fb0d141ba20d4ac97764e6d35ee0fdcc2fb12c8b22da",
+    "390-hidden1-shortcut.png": "73b35a89229e5fd60f611e7a145dfd60979ee8666c74535ecec68c9c789a00bc",
+    "390-history.png": "b82fb54d848c0ef82c7c7c597bb79cc3ea228580bde410f2590f70d3c04eaafd",
+    "390-new.png": "a80dee140197c100663201c1eb3ec178961e426c27d04db532a9735953c5da2b",
+    "390-off.png": "a78ce7baf6c349311da2672021eabd35d8d1044daaa07a3e6d3681de732c333c",
+    "390-on.png": "a55e1c5da7099909d20c7a0fac76c66ec21831282af0b65d721343b6be81555c",
+    "390-original.png": "3e07f3db4f83654383fee6a788be8f72b5b3cf6022794497b67e4918b42fe916",
+    "390-progress.png": "2adcb0f28e75d25ce2e7df5e1aea8ef8dfd843c98a0118deeab5f63ea42c57f2",
+    "390-published.png": "6f89f845853e48c4eb11e9f8b488cac92feeef811518ede76719e5eb287902b9",
+    "390-redraw-focus.png": "f4c7ab928be6b7478defa1a7c727dc3edd83737e22736218d53442168df15726",
+    "390-redraw-hover.png": "079a6f1116a90036753f6fc900d04d5e84bb5392b4035d3d505888353d1d8132",
+    "390-restored.png": "6f89f845853e48c4eb11e9f8b488cac92feeef811518ede76719e5eb287902b9",
+    "390-rollback.png": "10c821ab763ff3b087f3b4f641c6531c3cd16e8c6382d47e06fd16fe80d48de8",
+    "390-title-hide-focus.png": "a1640bfd4323f121e7d40b498e7aae1105601b1c6935a2cde7fce1effe764dca",
+    "390-title-hide-hover.png": "69fa0d55246aba2d05f1d1f9a5978d99a6324b9af5552ec248f236f321707afd",
+    "390-title-show-focus.png": "624abb3ea077ff485bf0db68737b78ade4620e03bdfe232588dcd99241c538db",
+    "390-title-show-hover.png": "624abb3ea077ff485bf0db68737b78ade4620e03bdfe232588dcd99241c538db",
+    "390-unpublished.png": "10c821ab763ff3b087f3b4f641c6531c3cd16e8c6382d47e06fd16fe80d48de8",
+    "390-visible0-shortcut.png": "9304b5c3404fbd19655d3eebc46f0f23c14db34b3c325dfed1327697c724dc3e",
+    "390-visible1-shortcut.png": "1fac56d394329771803f02518197906eebec5d43b60d636b2828eb93ff514b7c"
+  }
+}

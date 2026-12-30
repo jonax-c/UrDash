@@ -1205,6 +1205,7 @@ async def generate(
                     "children",
                     "panels",
                     "connections",
+                    "headerArt",
                     "bindingId",
                     "actionId",
                 )

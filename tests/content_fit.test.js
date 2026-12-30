@@ -402,6 +402,19 @@ test("open page renders authored artwork across bands, live readings and a pausa
   try {
     assert.equal(host.querySelectorAll(".edition-band").length,2);
     assert.ok(host.querySelector(".edition-mast [data-shape=bevel]"));
+    for (const arrangement of ["spread","spine","frieze","surround","panorama"]) {
+      for (const hideTitle of [true,false]) for (const hideIllustration of [true,false]) {
+        const design = {...edition,page:{...edition.page,arrangement}};
+        const cards = new Map(["temp","light"].map(id=>[id,document.createElement("div")]));
+        const sheet = renderPage({title:"Home",hideTitle,hideIllustration,
+          headerArt:{...edition.art,banner:[{...mark,copies:1}]},composition:{edition:design}},cards);
+        assert.equal(sheet.querySelectorAll(".edition-band").length,2);
+        assert.equal(sheet.querySelectorAll(".composition-title").length,hideTitle?0:1);
+        assert.equal(sheet.querySelectorAll('[data-illustration="banner"] path').length,hideIllustration?0:1);
+        if (hideTitle && hideIllustration) assert.equal(sheet.querySelector(".edition-mast"),null);
+        if (hideIllustration) assert.equal(sheet.querySelector("[data-illustration]"),null);
+      }
+    }
     assert.equal(host.querySelector(".edition").dataset.note,"manuscript");
     assert.match(host.querySelector(".edition").style.getPropertyValue("--ed-note"),/Kaiti TC/);
     assert.equal(host.querySelector(".edition-panel").style.getPropertyValue("--ed-lead"),"#fbc845");

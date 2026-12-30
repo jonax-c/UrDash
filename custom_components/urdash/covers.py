@@ -32,13 +32,15 @@ def cover_design(doc, readable):
     views = sorted(doc["views"], key=lambda v: v["id"] != doc["defaultViewId"])
     for view in views:
         composition = view.get("composition", {})
-        if edition := composition.get("edition"):
+        if not view.get("hideIllustration") and (edition := composition.get("edition")):
             return dict(
-                cover, colors=edition["page"]["colors"], banner=edition["art"]["banner"]
+                cover,
+                colors=edition["page"]["colors"],
+                banner=view.get("headerArt", edition["art"])["banner"],
             )
         if weather := view.get("weather"):
             return dict(cover, weather=weather["look"])
-        if scene := composition.get("visual"):
+        if not view.get("hideIllustration") and (scene := composition.get("visual")):
             return dict(cover, motif=scene["motif"])
         for node in iter_nodes(view["root"]):
             if node.get("hidden") or node.get("hideIcon"):

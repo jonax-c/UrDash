@@ -1457,3 +1457,30 @@ main[data-studio] {
   color: var(--sub);
   font-weight: 400;
 }
+
+/* Header editing belongs to Studio only. Keep focus rings inside clipped artwork. */
+[data-editing] .stage [data-mast-target] {
+  pointer-events: all;
+  outline-offset: -3px;
+  scroll-margin-block: 80px;
+}
+[data-editing] .stage [data-mast-target]:is(:focus-visible,:hover,[data-manual-selected]) {
+  outline: 3px solid #596aff;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff;
+}
+[data-studio] .mast-shortcuts {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  gap:12px;
+}
+[data-studio] :is(.mast-shortcuts button,.manual-properties > .mast-visibility,.manual-properties > .mast-redraw) {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  scroll-margin-block:12px;
+}
+.mast-progress:empty {display:none;}
+.mast-progress {color:var(--sub); font-size:14px;}

@@ -284,7 +284,8 @@ function panelFrame(panel, page, cards, minimum) {
 }
 
 export function renderPage(view, cards) {
-  const {page, art, minimums} = view.composition.edition;
+  const {page, art: original, minimums} = view.composition.edition;
+  const art = view.headerArt ?? original;
   const sheet = element("div","edition");
   Object.assign(sheet.dataset, {
     titlePosition:page.titlePosition, finish:page.finish, shadow:page.shadow,
@@ -303,12 +304,24 @@ export function renderPage(view, cards) {
   const plate = element("div","edition-plate");
   const banner = drawing(art.banner,"banner",page.colors);
   banner.setAttribute("viewBox","-5 -5 410 130");
-  plate.append(title,banner);
-  if (page.motion !== "still" && !art.banner.some(m=>m.animated) && art.ornament.some(m=>m.animated)) {
+  if (!view.hideTitle) plate.append(title);
+  if (!view.hideIllustration) plate.append(banner);
+  if (view.hideTitle || view.hideIllustration) {
+    // Collapse the unused track, including the spread's dedicated mast column.
+    plate.style.gridTemplateColumns = "minmax(0,1fr)";
+    plate.style.minHeight = "0";
+    plate.style.paddingBlock = "0";
+    if (view.hideIllustration) {
+      sheet.dataset.arrangement = "panorama";
+      title.style.writingMode = "horizontal-tb";
+      title.style.maxInlineSize = "100%";
+    }
+  }
+  if (!view.hideIllustration && page.motion !== "still" && !art.banner.some(m=>m.animated) && art.ornament.some(m=>m.animated)) {
     // Retain an authored animation even if it lives only in the seal.
     title.append(drawing(art.ornament,"ornament",page.colors));
   }
-  mast.append(plate);
+  if (plate.childElementCount) mast.append(plate);
   sheet.append(mast);
   let serial = 0;
   for (const [index, row] of page.rows.entries()) {
@@ -326,16 +339,17 @@ export function renderPage(view, cards) {
       band.append(frame);
     }
     if (!band.childElementCount) continue;
-    if (index === 0 && page.arrangement === "surround") mast.append(band);
+    if (index === 0 && sheet.dataset.arrangement === "surround") mast.append(band);
     else sheet.append(band);
   }
+  if (!mast.childElementCount) mast.remove();
   // A frieze leaves room for a companion rail. Keep authored order and
   // let narrow containers fall back to reading consecutive bands.
   const bands = sheet.querySelectorAll(".edition-band");
-  if (page.arrangement === "spread" && bands[0]?.firstElementChild?.hasAttribute("data-player")) {
+  if (sheet.dataset.arrangement === "spread" && bands[0]?.firstElementChild?.hasAttribute("data-player")) {
     sheet.dataset.listening = "";
   }
-  if (page.arrangement === "frieze" && bands.length === 2
+  if (sheet.dataset.arrangement === "frieze" && bands.length === 2
     && bands[0].childElementCount === 2 && bands[1].childElementCount === 1
     && bands[1].firstElementChild.matches("[data-player][data-single]")) {
     sheet.dataset.playerRail = "";

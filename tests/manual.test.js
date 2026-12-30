@@ -171,3 +171,95 @@ test("icon grip cancels captured pointers, snaps to center, and preserves an unt
     viewport.remove();
   }
 });
+
+test("title and illustration are independent transactions, including explicit show after a saved hide",()=>{
+  const art={banner:[{opacity:80}],ornament:[]};
+  const doc={views:[{id:"main",title:"Home",hideTitle:true,root:{id:"cards",children:[]}}]};
+  const prefix="view.main.";
+  const edit=new EditSession({editable:["hideTitle","headerArt","hideIllustration","title"].map(a=>prefix+a)},doc);
+  edit.set(prefix+"title","客廳");
+  edit.set(prefix+"headerArt",art);
+  edit.set(prefix+"hideIllustration",true);
+  edit.set(prefix+"hideTitle",false);
+  assert.equal(edit.project(false).views[0].hideTitle,false);
+  assert.deepEqual(edit.project(true),doc);
+  edit.move(true);
+  assert.equal(edit.project(false).views[0].hideTitle,true);
+  edit.move(false);
+  assert.deepEqual(edit.project(false).views[0],{...doc.views[0],title:"客廳",hideTitle:false,hideIllustration:true,headerArt:art});
+});
+
+test("a failed redraw retains pending edits and only a separate save sends the replacement",async()=>{
+  const layout=el("div"),tools=el("div"),inspector=el("aside"),bar=el("div"),host=el("div");
+  const mode=el("span");
+  mode.className="studio-preview-mode";
+  bar.append(mode);
+  layout.append(tools,bar,host,inspector);
+  document.body.append(layout);
+  const original={views:[{id:"home",title:"Home",root:{id:"cards",children:[]}}]};
+  const replacement={banner:[{opacity:55}],ornament:[]};
+  const board={revision:"r",host,contract,view:"home",doc:original,draw(){
+    const view=this.doc.views[0];
+    host.replaceChildren();
+    if (!view.hideTitle) {
+      const label=el("h2",view.title);
+      label.className="composition-title";
+      host.append(label);
+    }
+    if (!view.hideIllustration) {
+      const art=el("div",view.headerArt?"new":"original");
+      art.dataset.illustration="banner";
+      host.append(art);
+    }
+  }};
+  let tries=0, saved;
+  const panel={dashboard:board,button:(label,fn)=>{const b=el("button",label);b.onclick=fn;return b;},
+    edit:async()=>{},status:()=>{},ws:async(name,body)=>{
+      if(name==="revisions/edit"){saved=body;return;}
+      assert.equal(name,"revisions/illustrate");
+      assert.deepEqual(body,{projectId:"pid",baseRevisionId:"r",expectedVersion:5,viewId:"home"});
+      if(!tries++) throw new Error("unavailable");
+      return {art:replacement};
+    }};
+  const editable=["title","hideTitle","headerArt","hideIllustration"].map(k=>"view.home."+k);
+  const api=mountManual(panel,{id:"pid",version:5},{id:"r",editable},{layout,tools,bar,inspector});
+  const click=name=>[...layout.querySelectorAll("button")].find(b=>b.textContent===name).click();
+  const frame=()=>new Promise(resolve=>setImmediate(resolve));
+  const art=()=>host.querySelector("[data-illustration]");
+  try {
+    click("手動微調");
+    host.querySelector("h2").click();
+    const input=layout.querySelector(".manual-properties input:not([type=checkbox])");
+    input.value="客廳";
+    input.dispatchEvent(new win.Event("input"));
+    art().click();
+    click("重新生成插畫");
+    assert.match(layout.querySelector(".mast-progress").textContent,/正在/);
+    await frame();
+    assert.match(layout.querySelector(".mast-progress").textContent,/已保留/);
+    assert.equal(art().textContent,"original");
+    assert.equal(host.querySelector("h2").textContent,"客廳");
+    click("重新生成插畫");
+    await frame();
+    assert.equal(art().textContent,"new");
+    click("復原");
+    assert.equal(art().textContent,"original");
+    click("重做");
+    click("隱藏插畫");
+    host.querySelector("h2").click();
+    click("隱藏標題");
+    assert.equal(host.childElementCount,0);
+    click("比較原稿");
+    assert.equal(host.textContent,"Homeoriginal");
+    click("返回修改");
+    click("顯示插畫");
+    assert.equal(host.textContent,"new");
+    click("顯示標題");
+    assert.equal(host.textContent,"客廳new");
+    assert.equal(saved,undefined);
+    click("儲存為新草稿");
+    await frame();
+    assert.deepEqual(saved.changes,[{field:editable[0],value:"客廳",protect:true},
+      {field:editable[2],value:replacement,protect:true}]);
+  } finally {api.dispose(); layout.remove();}
+});

@@ -372,6 +372,8 @@ export function operationId() {
   ).join("");
 }
 
+export const mastLabels = {hideTitle:"標題顯示",hideIllustration:"插畫顯示",headerArt:"主視覺插畫"};
+
 export function compareDocuments(before, after) {
   const summarize = (doc) => {
     const items = new Map();
@@ -389,8 +391,10 @@ export function compareDocuments(before, after) {
     }
     for (const key of ["title", "theme", "defaultViewId"])
       items.set({ title: "標題", theme: "主題", defaultViewId: "預設分頁" }[key], doc[key]);
+    items.set("儀表板標題顯示", doc.hideTitle ? "隱藏" : "顯示");
     doc.views.forEach((view, order) => {
-      items.set("分頁 " + view.id, { title: view.title, order });
+      items.set("分頁 " + view.id, { title: view.title, order, hideTitle:!!view.hideTitle, hideIllustration:!!view.hideIllustration });
+      if (view.headerArt) items.set("主視覺插畫 " + view.id, view.headerArt);
       visit(view.root, view.id, 0);
     });
     for (const group of ["bindings", "actions"]) {
@@ -580,7 +584,7 @@ export async function projectTools(panel, project, container, sharing) {
         const attr = key.split(".").at(-1);
         const view = draft.document.views.find(v => v.id === vid);
         const item = nodes.get(id) ?? view ?? draft.document;
-        const property = {...readingKeys,...tuningLabels,bundledIcon:"圖示", iconOffset:"圖示位置", iconScale:"圖示大小"}[attr];
+        const property = {...mastLabels,...readingKeys,...tuningLabels,bundledIcon:"圖示", iconOffset:"圖示位置", iconScale:"圖示大小"}[attr];
         const caption = property ? (item.label ?? item.text ?? view?.title ?? "群組") + " 的" + property : item[attr];
         const check = field(locks, "交給 AI 調整 · " + caption);
         check.type = "checkbox";
@@ -590,7 +594,7 @@ export async function projectTools(panel, project, container, sharing) {
       function scope() {
         const [kind, selected] = target.value.split(":");
         for (const {check, vid, id, attr} of releases) {
-          const appearance = ["cardGap","cardPadding","surfaceTone","accentTone","readingScale","readingOffset"].includes(attr);
+          const appearance = Object.hasOwn(mastLabels,attr) || ["cardGap","cardPadding","surfaceTone","accentTone","readingScale","readingOffset"].includes(attr);
           check.disabled = (styleOnly.checked && !appearance) || (!!selected && selected !== (kind === "view" ? vid : id));
         }
       }
@@ -659,18 +663,19 @@ export async function projectTools(panel, project, container, sharing) {
           const old = previous.protected?.includes(key) ?? false;
           const next = current.protected?.includes(key) ?? false;
           const [, , id, attr] = key.split(".");
-          const fieldName = names.has(id) && isTuning(attr) ? names.get(id)+" · "+tuningLabels[attr] : key;
+          const fieldName = mastLabels[key.split(".").at(-1)] ?? (names.has(id) && isTuning(attr) ? names.get(id)+" · "+tuningLabels[attr] : key);
           if (next !== old) changes.push(["保護", fieldName, old ? "保留" : "開放", next ? "保留" : "開放"]);
         }
-        report.replaceChildren(
-          el("p", changes.length ? `共 ${changes.length} 項變更` : "儀表板內容沒有變更。"),
-        );
         const list = el("ul");
         for (const [verb, target, before, after] of changes) {
+          if (target.startsWith("主視覺插畫 ")) {
+            list.append(el("li", target + " · " + (after ? "重新生成" : "恢復原始插畫")));
+            continue;
+          }
           if (manual && verb === "變更" && before && after && typeof before === "object") {
             const context = before.label ?? before.title ?? before.text ?? names.get(before.id) ?? target;
-            for (const [prop, caption] of Object.entries({...readingKeys,...tuningLabels,label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
-              const describe = value => isTuning(prop)?tuneText(prop,value,names):adjustmentText(prop,value);
+            for (const [prop, caption] of Object.entries({...mastLabels,...readingKeys,...tuningLabels,label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
+              const describe = value => Object.hasOwn(mastLabels,prop) ? (value ? "隱藏" : "顯示") : isTuning(prop)?tuneText(prop,value,names):adjustmentText(prop,value);
               if (JSON.stringify(before[prop]) !== JSON.stringify(after[prop]))
                 list.append(el("li", context + " · " + caption + "　" + describe(before[prop]) + " → " + describe(after[prop])));
             }
@@ -686,7 +691,8 @@ export async function projectTools(panel, project, container, sharing) {
           row.append(detail);
           list.append(row);
         }
-        report.append(list);
+        const count = list.childElementCount;
+        report.replaceChildren(el("p", count ? `共 ${count} 項變更` : "儀表板內容沒有變更。"), list);
       }),
       panel.button("切換到選取的草稿", async () => {
         await panel.ws("revisions/checkout", { ...base, revisionId: to.value });

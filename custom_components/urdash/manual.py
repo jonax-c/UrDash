@@ -8,6 +8,7 @@ from . import tuning
 from .contract import ADJUSTABLE, ICON_DEFAULTS, Problem, iter_nodes, valid_geometry
 from .dashboard_composition import media_groups
 from .icon_catalog import DISPLAY_ICONS
+from .illustrations import has_illustration, validate_art
 
 LIMITS = {"title": 160, "label": 120, "text": 500, "bundledIcon": 96}
 
@@ -19,8 +20,18 @@ def fields(doc, catalog, *, carry_icons=False, groups_out=None):
         vid = view["id"]
         if not (view.get("composition") or view.get("weather")):
             result["document.title"] = (doc, "title", ())
+            result["document.hideTitle"] = (doc, "hideTitle", ())
         if not doc["theme"].get("sculptedBoard"):
             result[f"view.{vid}.title"] = (view, "title", (bool(view.get("weather")),))
+            if view.get("composition") or view.get("weather"):
+                result[f"view.{vid}.hideTitle"] = (
+                    view,
+                    "hideTitle",
+                    (bool(view.get("weather")),),
+                )
+            if has_illustration(view, doc["theme"]):
+                for attr in ("headerArt", "hideIllustration"):
+                    result[f"view.{vid}.{attr}"] = (view, attr, ())
         weather = list(view.get("weather", {}).values())
         players = media_groups(
             view["root"].get("children", []), doc["bindings"], doc["actions"]
@@ -153,7 +164,15 @@ def apply_changes(base, changes, catalog):
         value = change["value"]
         if attr == "readingLabel" and isinstance(value, str):
             value = value.strip()
-        if attr in tuning.TUNING:
+        if attr in ("headerArt", "hideTitle", "hideIllustration"):
+            if value is None:
+                if change["protect"]:
+                    raise Problem("invalid_input", "還原預設值時請解除保護。")
+            elif attr == "headerArt":
+                validate_art(value)
+            elif type(value) is not bool:
+                raise Problem("invalid_input", "請選擇顯示或隱藏。")
+        elif attr in tuning.TUNING:
             if value is None:
                 if change["protect"]:
                     raise Problem("invalid_input", "還原預設值時請解除保護。")
@@ -205,6 +224,8 @@ def carry(base, generated, catalog, release):
             missing += 1
             continue
         target, attr, _ = after[key]
+        if attr in ("headerArt", "hideTitle", "hideIllustration") and key in release:
+            continue
         if attr in ICON_DEFAULTS and not target.get("bundledIcon"):
             missing += 1
             continue

@@ -204,7 +204,12 @@ def validate(doc, catalog):
             "bindings",
             "actions",
         ),
-        ("assets",),
+        ("assets", "hideTitle"),
+    )
+    require(
+        type(doc.get("hideTitle", False)) is bool,
+        "$.hideTitle",
+        "Expected visibility flag",
     )
     from .derived import binding_type, validate_recipes
     from .layout_contract import (
@@ -1135,7 +1140,18 @@ def validate(doc, catalog):
 
     for i, view in enumerate(views):
         p = f"$.views[{i}]"
-        record(view, p, ("id", "title", "root"), ("composition", "weather"))
+        record(
+            view,
+            p,
+            ("id", "title", "root"),
+            ("composition", "weather", "hideTitle", "hideIllustration", "headerArt"),
+        )
+        for flag in ("hideTitle", "hideIllustration"):
+            require(
+                type(view.get(flag, False)) is bool,
+                p + "." + flag,
+                "Expected visibility flag",
+            )
         require(
             identifier(view["id"]) and view["id"] not in view_ids,
             p + ".id",
@@ -1150,6 +1166,12 @@ def validate(doc, catalog):
             )
         if "weather" in view:
             validate_weather_card(view, theme, doc["bindings"], p + ".weather")
+        if "headerArt" in view or "hideIllustration" in view:
+            from .illustrations import has_illustration, validate_art
+
+            require(has_illustration(view, theme), p, "Missing illustration slot")
+            if "headerArt" in view:
+                validate_art(view["headerArt"])
         validate_tuning(doc, view, p + ".root")
     require(
         isinstance(doc["defaultViewId"], str) and doc["defaultViewId"] in view_ids,

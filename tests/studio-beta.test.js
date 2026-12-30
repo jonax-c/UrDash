@@ -406,7 +406,9 @@ test("covers are lazy and batched and never insert responses into a newer revisi
   await tick();
   assert.equal(calls.length,0);
   visible(...slots.slice(0,10));
-  await new Promise(resolve=>setTimeout(resolve,30));
+  // Rendering yields between batches. Wait for the last painted cover even on a busy CI worker.
+  for (let i=0; i<100 && !slots[9].hasAttribute("data-ready"); i++)
+    await new Promise(resolve=>setTimeout(resolve,10));
   assert.deepEqual(calls.map(x=>x.length),[8,2]);
   assert.equal(library.querySelectorAll("svg").length,10);
   close();

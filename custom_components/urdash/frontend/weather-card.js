@@ -155,6 +155,11 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     top.append(info, art);
     card.append(top, forecast);
   }
+  if (view.hideTitle) {
+    const wrapper = title.parentElement;
+    title.remove();
+    if (wrapper && wrapper !== card && !wrapper.childElementCount) wrapper.remove();
+  }
   // Weather layouts own their slots. Keep each live output and its label
   // together, even when moving a ledger's dt/dd or two forecast sections.
   function custom(node) {

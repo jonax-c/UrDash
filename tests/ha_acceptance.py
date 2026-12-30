@@ -276,6 +276,14 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         assert {node["stateEffect"] for node in controls} == {"light", "brightness"}
         assert "stateEffect" not in json.dumps(hidden)
         await viewer.request(
+            "urdash/revisions/illustrate",
+            error="forbidden",
+            **project,
+            expectedVersion=4,
+            baseRevisionId=rid,
+            viewId="overview",
+        )
+        await viewer.request(
             "urdash/revisions/edit",
             error="forbidden",
             **project,

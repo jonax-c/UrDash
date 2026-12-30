@@ -58,6 +58,7 @@ COMMANDS = {
     },
     "projects/delete": WRITE,
     "revisions/list": PID,
+    "revisions/illustrate": {**WRITE, "baseRevisionId": ID, "viewId": ID},
     "revisions/edit": {
         **WRITE,
         "baseRevisionId": ID,
@@ -69,8 +70,17 @@ COMMANDS = {
                         vol.Required("field"): FIELD,
                         vol.Required("value"): vol.Any(
                             vol.All(str, vol.Length(max=500)),
+                            bool,
                             int,
                             None,
+                            vol.Schema(
+                                {
+                                    vol.Required(k): vol.All(
+                                        [dict], vol.Length(min=1, max=64)
+                                    )
+                                    for k in ("banner", "ornament")
+                                }
+                            ),
                             vol.All([[ID]], vol.Length(min=1, max=128)),
                             vol.Schema(
                                 {vol.Required("x"): int, vol.Required("y"): int}
@@ -476,6 +486,8 @@ async def dispatch(hass, conn, msg):
             "editable": list(editable),
             "orderGroups": groups,
         }
+    if name == "revisions/illustrate":
+        return await jobs.illustrate(pid, actor, msg)
     if name == "revisions/edit":
         return await projects.manual_edit(
             pid,
