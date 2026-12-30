@@ -9,6 +9,7 @@ from .contract import Problem
 from .illustrations import redraw
 from .live_generation import generate
 from .projects import ACTIVE, access, check_version, find_revision, job_record
+from .region import propose_region
 
 DEADLINE_SECONDS = 120
 
@@ -23,6 +24,12 @@ class GenerationJobs:
         self.illustrating = set()
 
     async def illustrate(self, pid, actor, request):
+        return await self._candidate(pid, actor, request)
+
+    async def refine_region(self, pid, actor, request, catalog):
+        return await self._candidate(pid, actor, request, catalog)
+
+    async def _candidate(self, pid, actor, request, catalog=None):
         def current():
             project = access(self.projects.records, pid, actor, write=True)
             check_version(project, request["expectedVersion"])
@@ -38,12 +45,12 @@ class GenerationJobs:
         self.illustrating.add(pid)
         try:
             async with asyncio.timeout(DEADLINE_SECONDS):
-                art = await redraw(
-                    self.provider,
-                    project,
-                    find_revision(project, project["draft"]),
-                    request["viewId"],
-                )
+                revision = find_revision(project, project["draft"])
+                if catalog is not None:
+                    return await propose_region(
+                        self.provider, project, revision, request, catalog, current
+                    )
+                art = await redraw(self.provider, project, revision, request["viewId"])
             current()
             return {"art": art}
         except TimeoutError:

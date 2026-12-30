@@ -1,0 +1,258 @@
+{
+  "version": "3.0.0-beta.28",
+  "date": "2026-12-31",
+  "baseline": "5ea71a5",
+  "ha": "2025.10.4",
+  "method": "Isolated beta.27 to beta.28 HA upgrade. Local OpenAI Responses API test double (invalid extra bindingId first, then valid response), template devices. Headless Chrome, desktop and emulated touch. Owner and separate Lovelace viewer. Compared entire saved draft against old document with just the expected single property changed. No external AI or physical hardware.",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": 0,
+  "checks": [
+    {
+      "kind": "weather",
+      "width": 1280,
+      "prompt": "把降水量改成圖示",
+      "field": "node.overview.prompt_forecast.rainLabelMode",
+      "rect": {
+        "width": 483.40625,
+        "height": 130.546875,
+        "overflow": 0,
+        "outline": "2px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "每日天氣預報\n12/31（週四）\n局部多雲\n26 °C\n19 °C\n0.1 mm\n風速 2.9 m/s\n1/1（週五）\n下雨\n23 °C\n17 °C\n12.5 mm\n風速 4.5 m/"
+      },
+      "rings": 1,
+      "beforeFont": null,
+      "afterFont": null,
+      "permissions": "forbidden",
+      "commands": 0,
+      "difference": [
+        "node.overview.prompt_forecast.rainLabelMode"
+      ],
+      "protected": [
+        "node.overview.prompt_forecast.rainLabelMode"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "19a8750ab3e02f7b81510881291c346d3fd82f42ecc5923f609c9de827db8909",
+      "actions": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "old": "b748f1a45b4843a9b8ed89c8d41a6dcf",
+      "published": "d450b42599b94beca51870051dad9d7b",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    },
+    {
+      "kind": "weather",
+      "width": 390,
+      "prompt": "把降水量改成圖示",
+      "field": "node.overview.prompt_forecast.rainLabelMode",
+      "rect": {
+        "width": 246,
+        "height": 172.90625,
+        "overflow": 0,
+        "outline": "2px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "每日天氣預報\n12/31（週四）\n局部多雲\n26 °C\n19 °C\n0.1 mm\n風速 2.9 m/s\n1/1（週五）\n下雨\n23 °C\n17 °C\n12.5 mm\n風速 4.5 m/"
+      },
+      "rings": 1,
+      "beforeFont": null,
+      "afterFont": null,
+      "permissions": "forbidden",
+      "commands": 0,
+      "difference": [
+        "node.overview.prompt_forecast.rainLabelMode"
+      ],
+      "protected": [
+        "node.overview.prompt_forecast.rainLabelMode"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "19a8750ab3e02f7b81510881291c346d3fd82f42ecc5923f609c9de827db8909",
+      "actions": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "old": "207745b9993946c28272e0a923138cdc",
+      "published": "d752fcc5613246a390d9b823974f259d",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    },
+    {
+      "kind": "living",
+      "width": 1280,
+      "prompt": "標題放大一點",
+      "field": "view.overview.titleScale",
+      "rect": {
+        "width": 518.34375,
+        "height": 37.75,
+        "overflow": 0,
+        "outline": "3px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "Home"
+      },
+      "rings": 1,
+      "beforeFont": 21.7,
+      "afterFont": 24.955,
+      "permissions": "forbidden",
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 225.84375,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 200.546875,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "commands": 0,
+      "difference": [
+        "view.overview.titleScale"
+      ],
+      "protected": [
+        "view.overview.titleScale"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "58bbef1b0756ffc8f2a97d1231fcb397e8e54eead9c75ca7c4994f7ca41fae7f",
+      "actions": "4b32938f0e6ead0677795fac0075f806895bb76ebccc6889a24d816f43c77cf3",
+      "old": "1e9843a2b9b04f3f819f14d53d14bbf4",
+      "published": "06ee265a26d34be187c1ada4434058e0",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    },
+    {
+      "kind": "living",
+      "width": 390,
+      "prompt": "標題放大一點",
+      "field": "view.overview.titleScale",
+      "rect": {
+        "width": 264,
+        "height": 36.71875,
+        "overflow": 0,
+        "outline": "3px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "Home"
+      },
+      "rings": 1,
+      "beforeFont": 21.7,
+      "afterFont": 24.955,
+      "permissions": "forbidden",
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 81.3125,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 56.015625,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "commands": 0,
+      "difference": [
+        "view.overview.titleScale"
+      ],
+      "protected": [
+        "view.overview.titleScale"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "58bbef1b0756ffc8f2a97d1231fcb397e8e54eead9c75ca7c4994f7ca41fae7f",
+      "actions": "4b32938f0e6ead0677795fac0075f806895bb76ebccc6889a24d816f43c77cf3",
+      "old": "f47b01ea0dd4430caff860ff1c1c8e24",
+      "published": "b301d2efea5d41f3b2d7aa4b94b400a9",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    }
+  ],
+  "screenshots": {
+    "1280-living-busy.png": "9a39fb4f8ba72e40c8a5848d2cb53629d6ee36f1021113ea60237ac4b2be6b74",
+    "1280-living-compare.png": "ef65c8986e32e35844d435f29fd8182f3bc08dfe1ded4173e9e7b3a10611164e",
+    "1280-living-denied.png": "65265c10a6162a203b54890e2ed16d8e71eb168b0663f3b5a6716287a0da8f12",
+    "1280-living-draft.png": "00732ac4498aa36fdafeadb9d3090e9e3c332e123a602f2cb24a45001c120ade",
+    "1280-living-original.png": "46c8228911c6d83c2f1451b255e2f9a6b4153ea233d271f2ee47701880c12846",
+    "1280-living-preview.png": "ba25fc93054db391ac8b35c6a56ab1a03e587faf7762b6c0ef1e9eff07ed9348",
+    "1280-living-prompt.png": "6309912908f9aa6177b99e809ec67cb790da7f44289bedabba9e7eb3734c557d",
+    "1280-living-published.png": "d2cb273f2bab7077dc7f93a2ab00672b9c3fcaf717afc992d4816d6899d413a1",
+    "1280-living-selected.png": "980d33b2347f58ced1bf5bfe36eb4f43ff77fdfdae97417b437bec344a490cea",
+    "1280-off.png": "fd97fb0bf6f62e411b48ecac06d7ce1c78e4fc72e464b95ce7670ca96021cd86",
+    "1280-on.png": "c3a0ace2475efcf0bb5b8d69177748c12cfdb65ffe095e4a17f5a5033e2b3bfc",
+    "1280-weather-busy.png": "94eb64ca93123c45a2061cd4e00f8d7a3940130820138e5a226eedca5af83063",
+    "1280-weather-compare.png": "911053d5fa1b443ebf3d950560534c55ee3742b49fbd758116356fd68932db13",
+    "1280-weather-denied.png": "5efd61d5e07d13872100af0d365ce2843fb02d343038faa9018bc671a3bd5749",
+    "1280-weather-draft.png": "2b1d919d3782221d56bd71713e992ac20563518d93a80608f26a7469b3524d33",
+    "1280-weather-original.png": "9f8174c437a7d278ae06bb55e6c6d8ffe4c70239c9c751a0689a6fe15bf02ab5",
+    "1280-weather-preview.png": "52c86936cc4f5074385e15a9301d120d9e507784b4437e0655040963342024aa",
+    "1280-weather-prompt.png": "0200c930dcf5acb6841e9ca920bb6721c52c81c684905766e2d0d241d9d5daf4",
+    "1280-weather-published.png": "2a2b7460f0cedc93b7b015e6396730e0475bd58a7cdfee0772eb5d5f347d31ea",
+    "1280-weather-selected.png": "df81032a5b316f18d2f9a4058258be21b98fbd2fc44421022820b21d03dfc7f8",
+    "390-living-busy.png": "56caa45e418b094c9744ea53d805b235e5f6d9d86ea96c0ac3a54fe35af1c1d8",
+    "390-living-compare.png": "a6371a5379fbd481af05c49541e25c8113264f3df0db4f5f22b031d2a2340757",
+    "390-living-denied.png": "fb80cc81ff5fbbe1cf4e4bdeb634c2d6313a8e3be7ac223f9324ed53b46aa930",
+    "390-living-draft.png": "f074ece5366047feec0db3b35e53bd54c56b52e3c710620cfa0147e5fccacd95",
+    "390-living-original.png": "3e07f3db4f83654383fee6a788be8f72b5b3cf6022794497b67e4918b42fe916",
+    "390-living-preview.png": "a7d84db1f002acade38be38ba8f625e2c2c5fe09f27b2b8462297b87d8922eef",
+    "390-living-prompt.png": "be7e9c4ac08a446d1370879b7c187acac2bedd51e7b9680de91c4bee5bc67107",
+    "390-living-published.png": "24b6ea66b53276ad1d8e923662882256179e25cf94f99406d09595b392e73b73",
+    "390-living-selected.png": "547f1f272b889433f19d1dda5bbe9c85bd4e946b925c3588996f77f6a1a778bf",
+    "390-off.png": "3f2a226f0b906f3d5e92b186c5951c7b6a1404e56a52882c90f2d5cc304783bf",
+    "390-on.png": "051da163a1dd3213459bca5a15883a2263b2d82b9a4d7208825c2572abdf7d52",
+    "390-weather-busy.png": "4cd0fe35016673d702d3aeb73f830c71da79405fd2caf7ee86f0575b745ae51b",
+    "390-weather-compare.png": "f18600eb9b2bf916af3aeb25565e4777ab296166bc6c674a43b795e9e95ed847",
+    "390-weather-denied.png": "7d3928df7c434141cdefa9ae5b641e4ab692734dbcf1217a743d10ad6d7b088b",
+    "390-weather-draft.png": "323cdefacfedb915da34d8d1f586af667dfc3a412728c04bc753452c0f7ac6fe",
+    "390-weather-original.png": "db859127408e6fb0b2ac8c5ca0563e741fc53c9e8f28c5330eb5fb27e1d68dd5",
+    "390-weather-preview.png": "266f7e7e8b87afb040af854c1286f867cfb825c0c733ee0a26ae8b1df5cc758a",
+    "390-weather-prompt.png": "e060dc997e89df73c003d8a6a4d816cde74e3f30d6e27a329d7996b1b723f69b",
+    "390-weather-published.png": "2c579f07c5e5c08459ed7659005fe7372a911b60196632092d723996f911c9f5",
+    "390-weather-selected.png": "2b44a182e80a4119cee9a381b6e199ca73c7c1329a6752ecc3450c55ad8cf090"
+  }
+}

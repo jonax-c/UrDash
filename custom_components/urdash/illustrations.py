@@ -40,7 +40,7 @@ def validate_art(value):
     )
 
 
-async def redraw(provider, project, revision, view_id):
+async def redraw(provider, project, revision, view_id, instruction=None):
     doc = revision["document"]
     view = next((v for v in doc["views"] if v["id"] == view_id), None)
     if not view or not has_illustration(view, doc["theme"]):
@@ -75,7 +75,9 @@ async def redraw(provider, project, revision, view_id):
         "urdash_illustration",
         ILLUSTRATE
         + " Create a fresh variation of the same subject. Change the viewpoint and silhouettes, preserving palette, exclusions and style. Only redraw the illustration.",
-        {"brief": project["brief"], "direction": direction},
+        {"brief": project["brief"], "direction": direction}
+        if not instruction
+        else {"instruction": instruction, "direction": direction},
         ART,
     )
     validate_art(result)

@@ -204,12 +204,18 @@ def validate(doc, catalog):
             "bindings",
             "actions",
         ),
-        ("assets", "hideTitle"),
+        ("assets", "hideTitle", "titleScale"),
     )
     require(
         type(doc.get("hideTitle", False)) is bool,
         "$.hideTitle",
         "Expected visibility flag",
+    )
+    require(
+        doc.get("titleScale", 100) in (85, 100, 115, 130)
+        and type(doc.get("titleScale", 100)) is int,
+        "$.titleScale",
+        "Invalid title size",
     )
     from .derived import binding_type, validate_recipes
     from .layout_contract import (
@@ -1144,8 +1150,23 @@ def validate(doc, catalog):
             view,
             p,
             ("id", "title", "root"),
-            ("composition", "weather", "hideTitle", "hideIllustration", "headerArt"),
+            (
+                "composition",
+                "weather",
+                "hideTitle",
+                "hideIllustration",
+                "headerArt",
+                "titleScale",
+            ),
         )
+        if "titleScale" in view:
+            require(
+                type(view["titleScale"]) is int
+                and view["titleScale"] in (85, 100, 115, 130)
+                and bool(view.get("composition") or view.get("weather")),
+                p + ".titleScale",
+                "Invalid title size",
+            )
         for flag in ("hideTitle", "hideIllustration"):
             require(
                 type(view.get(flag, False)) is bool,

@@ -20,10 +20,16 @@ def fields(doc, catalog, *, carry_icons=False, groups_out=None):
         vid = view["id"]
         if not (view.get("composition") or view.get("weather")):
             result["document.title"] = (doc, "title", ())
+            result["document.titleScale"] = (doc, "titleScale", ())
             result["document.hideTitle"] = (doc, "hideTitle", ())
         if not doc["theme"].get("sculptedBoard"):
             result[f"view.{vid}.title"] = (view, "title", (bool(view.get("weather")),))
             if view.get("composition") or view.get("weather"):
+                result[f"view.{vid}.titleScale"] = (
+                    view,
+                    "titleScale",
+                    (bool(view.get("weather")),),
+                )
                 result[f"view.{vid}.hideTitle"] = (
                     view,
                     "hideTitle",
@@ -164,10 +170,13 @@ def apply_changes(base, changes, catalog):
         value = change["value"]
         if attr == "readingLabel" and isinstance(value, str):
             value = value.strip()
-        if attr in ("headerArt", "hideTitle", "hideIllustration"):
+        if attr in ("headerArt", "hideTitle", "hideIllustration", "titleScale"):
             if value is None:
                 if change["protect"]:
                     raise Problem("invalid_input", "還原預設值時請解除保護。")
+            elif attr == "titleScale":
+                if not tuning.valid("readingScale", value):
+                    raise Problem("invalid_input", "請選擇有效的標題大小。")
             elif attr == "headerArt":
                 validate_art(value)
             elif type(value) is not bool:
@@ -224,7 +233,10 @@ def carry(base, generated, catalog, release):
             missing += 1
             continue
         target, attr, _ = after[key]
-        if attr in ("headerArt", "hideTitle", "hideIllustration") and key in release:
+        if (
+            attr in ("headerArt", "hideTitle", "hideIllustration", "titleScale")
+            and key in release
+        ):
             continue
         if attr in ICON_DEFAULTS and not target.get("bundledIcon"):
             missing += 1

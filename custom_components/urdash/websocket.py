@@ -37,6 +37,28 @@ PROJECT_BRIEF = vol.All(str, vol.Strip, vol.Length(max=4000))
 PROJECT_FIELDS = {"title": SHORT, "brief": PROJECT_BRIEF, "scope": SCOPE}
 PUBLISH = {**WRITE, "revisionId": ID, "operationId": ID}
 FIELD = vol.All(str, vol.Length(min=1, max=225))
+EDIT_LIST = [
+    vol.Schema(
+        {
+            vol.Required("field"): FIELD,
+            vol.Required("value"): vol.Any(
+                vol.All(str, vol.Length(max=500)),
+                bool,
+                int,
+                None,
+                vol.Schema(
+                    {
+                        vol.Required(k): vol.All([dict], vol.Length(min=1, max=64))
+                        for k in ("banner", "ornament")
+                    }
+                ),
+                vol.All([[ID]], vol.Length(min=1, max=128)),
+                vol.Schema({vol.Required("x"): int, vol.Required("y"): int}),
+            ),
+            vol.Required("protect"): bool,
+        }
+    )
+]
 COMMANDS = {
     "capabilities/list": {
         vol.Optional("search"): SHORT,
@@ -63,35 +85,14 @@ COMMANDS = {
         **WRITE,
         "baseRevisionId": ID,
         "operationId": ID,
-        "changes": vol.All(
-            [
-                vol.Schema(
-                    {
-                        vol.Required("field"): FIELD,
-                        vol.Required("value"): vol.Any(
-                            vol.All(str, vol.Length(max=500)),
-                            bool,
-                            int,
-                            None,
-                            vol.Schema(
-                                {
-                                    vol.Required(k): vol.All(
-                                        [dict], vol.Length(min=1, max=64)
-                                    )
-                                    for k in ("banner", "ornament")
-                                }
-                            ),
-                            vol.All([[ID]], vol.Length(min=1, max=128)),
-                            vol.Schema(
-                                {vol.Required("x"): int, vol.Required("y"): int}
-                            ),
-                        ),
-                        vol.Required("protect"): bool,
-                    }
-                )
-            ],
-            vol.Length(min=1, max=64),
-        ),
+        "changes": vol.All(EDIT_LIST, vol.Length(min=1, max=64)),
+    },
+    "revisions/refine_region": {
+        **WRITE,
+        "baseRevisionId": ID,
+        "field": FIELD,
+        "instruction": BRIEF,
+        "pending": vol.All(EDIT_LIST, vol.Length(max=64)),
     },
     "revisions/get": {**PID, "revisionId": ID},
     "revisions/checkout": {**WRITE, "revisionId": ID},
@@ -486,6 +487,8 @@ async def dispatch(hass, conn, msg):
             "editable": list(editable),
             "orderGroups": groups,
         }
+    if name == "revisions/refine_region":
+        return await jobs.refine_region(pid, actor, msg, current_catalog)
     if name == "revisions/illustrate":
         return await jobs.illustrate(pid, actor, msg)
     if name == "revisions/edit":

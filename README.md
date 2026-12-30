@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.27
+# UrDash 3.0.0-beta.28
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -30,7 +30,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 手動安裝 GitHub 原始碼 ZIP
 
-1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.27 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.27.zip)。
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.28 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.28.zip)。
 2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
 3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
@@ -134,7 +134,15 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 2. 改名稱，或用中文用途、分類及英文名稱搜尋內建圖示。可以復原、重做、比較原稿，並切到手機寬度按 **試用**。試用只模擬操作，不會控制裝置。即時數值和安全提示無法改寫。
 3. 點選開關、滑桿或讀值旁的內建圖示，或選 **調整位置與大小**。用滑鼠或手指拖曳時，選取框會暫時隱藏，方便看清圖示與旁邊的文字。靠近中心線會自動吸附。也能按方向鍵或面板上的箭頭，每次移動 1 px。大小可選 **85%、100%、115%**，位置與大小可分別保護。
 4. 切換手機、平板、桌面檢查效果。空間不足時會自動縮小或減少位移，原設定保留。沒有安全空間的圖示無法拖曳。選 **置中並恢復原尺寸** 可一起重設位置與大小。
-5. 按 **儲存為新草稿**。除重新生成插畫外，手動編輯無須設定模型，離開前請儲存。確認後另按 **發布此修訂**，家人的 Lovelace 才會同步。可在 **修訂紀錄** 比較、切換草稿或還原先前的發布版。
+5. 按 **儲存為新草稿**。除了 AI 微調與重新生成插畫，手動編輯無須設定模型，離開前請儲存。確認後另按 **發布此修訂**，家人的 Lovelace 才會同步。可在 **修訂紀錄** 比較、切換草稿或還原先前的發布版。
+
+#### 選取一個區塊交給 AI
+
+用擁有者帳號進入 **手動微調**，點選想改的預報、標題、插畫或卡片，按 **AI 微調這個區塊**。確認藍框與區塊名稱，再輸入「把降水量改成圖示」或「標題放大一點」，按 **套用至預覽**。
+
+每次只處理一個可編元素。每日和逐時預報分開調整。這項功能需要已設定的模型服務，會送出這次提示與該區塊所需的設計資訊，可能產生費用。請勿在提示內填入機密資料。讀值、裝置綁定與其他區塊不交給模型修改。越界或驗證失敗時整次拒絕。
+
+一批 AI 調整可以一起復原、重做或比較原稿。新欄位預設逐項保護。要再改同一欄，請先儲存草稿，再解除該欄保護。按 **發布此修訂** 才會更新 Lovelace。
 
 #### 讀值與預報標籤
 

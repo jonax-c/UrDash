@@ -1,3 +1,4 @@
+import { regionPrompt } from "./region-editor.js";
 import { readingDefaults, readingKeys, outputSelector } from "./reading-position.js";
 import { isLabelMode, isTuning, tuneFields, tuningEditor, tuningLabels, tuneText } from "./tuning-editor.js";
 // A local transaction over the authorized preview. Only typed differences go to HA.
@@ -79,6 +80,19 @@ export class EditSession {
     if ((same(value, original.value) || Array.isArray(value) && JSON.stringify(value)===JSON.stringify(original.value)) && protect === original.protect) this.changes.delete(key);
     else this.changes.set(key, {field:key, value, protect});
   }
+  applyRegion(key,changes) {
+    const selected=this.fields.get(key);
+    const seen=new Set();
+    for (const change of changes) {
+      const target=this.fields.get(change.field);
+      if (!target || target.key!==selected.key || seen.has(change.field) ||
+          (selected.attr==="headerArt") !== (target.attr==="headerArt") ||
+          this.get(change.field).protect || change.protect!==true)
+        throw new Error("AI 修改超出選取範圍或碰到受保護欄位，已拒絕整次修改。");
+      seen.add(change.field);
+    }
+    changes.forEach(({field,value},i)=>this.set(field,value,true,i!==0));
+  }
   move(back) {
     const [src, dst] = back ? [this.history, this.future] : [this.future, this.history];
     if (src.length) {
@@ -103,7 +117,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
   const enter = panel.button("手動微調", begin);
   bar.append(enter);
   let session, selected, comparing, trial, saving, stale, operation;
-  let adjuster, tuneOwner, shortcuts, redrawing;
+  let adjuster, tuneOwner, shortcuts, redrawing, region;
   let sheet, props, notice, save, undo, redo, compare, simulate, summary, toolbar, list, query;
   const epoch = panel.epoch;
   const icons = {...board.contract.bundledIcons, ...mediaSymbols};
@@ -124,7 +138,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     board.editNodes = new Map();
     board.draw();
     for (const [key, item] of session.fields) {
-      if (item.attr === "hideTitle" || item.attr === "hideIllustration") continue;
+      if (["hideTitle","hideIllustration","titleScale"].includes(item.attr)) continue;
       if (item.attr==="labelMode" && !session.fields.has(item.key+".readingOffset")) {
         if (!trial && !comparing) {
           const detail=board.editNodes.get(item.id);
@@ -157,6 +171,17 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
         const geometry = item.key + ".iconOffset";
         target.dataset.manualField = item.attr === "bundledIcon" && session.fields.has(geometry) ? geometry : key;
         if (selected === key || selected === target.dataset.manualField || isTuning(editing?.attr) && tuneOwner?.key===item.key && item.attr!=="bundledIcon") target.dataset.manualSelected = "";
+      }
+    }
+    // The blue frame encloses the complete authorized region, even when
+    // the selected property is a glyph or a live number inside that region.
+    if (editing) {
+      const area=editing.id ? board.editNodes.get(editing.id) : host.querySelector("[data-manual-selected]");
+      region.root.hidden=!area || !!session.get(visibilityKey(editing))?.value;
+      if (area && !region.root.hidden) {
+        for (const part of area.querySelectorAll("[data-manual-selected]")) delete part.dataset.manualSelected;
+        area.dataset.manualSelected="";
+        area.dataset.regionTarget="";
       }
     }
     for (const button of shortcuts.children) {
@@ -198,7 +223,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     start.value = "";
     list.append(start);
     for (const [key, item] of session.fields) {
-      if (["hideTitle","hideIllustration"].includes(item.attr)) continue;
+      if (["hideTitle","hideIllustration","titleScale"].includes(item.attr)) continue;
       if (item.attr === "iconScale" || item.attr==="readingScale") continue;
       if (!item.label.toLowerCase().includes(query.value.toLowerCase())) continue;
       const option = el("option", item.label);
@@ -267,6 +292,45 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
       }
     }
   }
+  async function refineRegion(instruction) {
+    if (!instruction || redrawing || saving || stale || !selected || comparing || trial) return;
+    const transaction=session, key=selected;
+    const pending=[...session.changes.values()];
+    if (pending.length>64 || pending.some(edit=>edit.value==="")) {
+      region.result("請先完成未填的文字或減少待儲存項目。",true);
+      return;
+    }
+    redrawing=true;
+    props.inert=toolbar.inert=host.inert=true;
+    region.busy(true);
+    try {
+      const {changes}=await panel.ws("revisions/refine_region",{
+        projectId:project.id,expectedVersion:project.version,baseRevisionId:draft.id,
+        field:key,instruction,pending,
+      });
+      if (epoch!==panel.epoch || session!==transaction || stale || key!==selected) return;
+      transaction.applyRegion(key,changes);
+      properties();
+      const labels=changes.map(c=>captions[session.fields.get(c.field).attr]);
+      region.result("已預覽修改："+labels.join("、")+"。尚未儲存，可復原。");
+      sheet.scrollTop=0;
+    } catch (error) {
+      if (epoch!==panel.epoch || session!==transaction || stale) return;
+      region.busy(false);
+      region.result(studioError(error,"無法套用 AI 修改。")+" 原稿與微調均已保留。",true);
+      if (error.code==="stale_revision") conflict();
+    } finally {
+      if (transaction===session) {
+        redrawing=false;
+        region.busy(false);
+        props.inert=toolbar.inert=host.inert=false;
+        if (!stale) {
+          refresh();
+          revealSelection();
+        }
+      }
+    }
+  }
   function properties() {
     adjuster?.detach();
     adjuster = null;
@@ -274,6 +338,13 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     if (!selected) return;
     const key = selected, item = session.fields.get(key);
     const current = session.get(key);
+    const forecast=session.fields.has(item.key+".rainLabelMode");
+    const heading=item.attr==="title";
+    const areaName=heading ? "標題 · "+current.value : item.attr==="headerArt" ? "主視覺插畫" :
+      session.names.get(item.id) ?? item.label;
+    region.reset(item.key+(item.attr==="headerArt"?".art":""),areaName,
+      forecast ? "例如：把降水量改成圖示" : heading ? "例如：標題放大一點" :
+      item.attr==="headerArt" ? "例如：改成夜晚的山景" : "例如：改成暖橘色，增加內距");
     const name = ui("div", "manual-path", item.label);
     const placement = item.key + ".iconOffset";
     const flag = visibilityKey(item);
@@ -285,6 +356,23 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
       toggle.setAttribute("aria-pressed",String(!!hidden));
       props.append(name, toggle);
       protection(flag, "保留" + (art ? "插畫" : "標題") + "顯示設定");
+      const scaleKey=item.key+".titleScale";
+      if (heading && session.fields.has(scaleKey)) {
+        const scale=field(props,"標題大小","select");
+        for (const [value,label] of [["","依原設計"],["85","85%"],["100","100%"],["115","115%"],["130","130%"]]) {
+          const option=el("option",label);
+          option.value=value;
+          scale.append(option);
+        }
+        scale.value=session.get(scaleKey).value??"";
+        scale.onchange=()=>{
+          session.set(scaleKey,scale.value?Number(scale.value):null,!!scale.value);
+          properties();
+          refresh();
+          props.querySelector("select").focus({preventScroll:true});
+        };
+        protection(scaleKey,"保護標題大小");
+      }
       if (art) {
         const status = ui("div", "mast-progress");
         status.setAttribute("role","status");
@@ -629,7 +717,8 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     const top = ui("div", "manual-actions");
     top.append(el("h2", "微調"), panel.button("收合", () => { if (redrawing) return; selected = null; refresh(); simulate.focus({preventScroll:true}); }));
     props = ui("div","manual-properties");
-    sheet.append(top, props);
+    region=regionPrompt(panel,refineRegion);
+    sheet.append(top, region.root, props);
     layout.append(sheet);
     const picker = ui("details","manual-picker");
     picker.append(el("summary","可編元素"));

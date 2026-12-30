@@ -372,7 +372,7 @@ export function operationId() {
   ).join("");
 }
 
-export const mastLabels = {hideTitle:"標題顯示",hideIllustration:"插畫顯示",headerArt:"主視覺插畫"};
+export const mastLabels = {titleScale:"標題大小",hideTitle:"標題顯示",hideIllustration:"插畫顯示",headerArt:"主視覺插畫"};
 
 export function compareDocuments(before, after) {
   const summarize = (doc) => {
@@ -391,9 +391,10 @@ export function compareDocuments(before, after) {
     }
     for (const key of ["title", "theme", "defaultViewId"])
       items.set({ title: "標題", theme: "主題", defaultViewId: "預設分頁" }[key], doc[key]);
+    items.set("儀表板標題大小",(doc.titleScale??100)+"%");
     items.set("儀表板標題顯示", doc.hideTitle ? "隱藏" : "顯示");
     doc.views.forEach((view, order) => {
-      items.set("分頁 " + view.id, { title: view.title, order, hideTitle:!!view.hideTitle, hideIllustration:!!view.hideIllustration });
+      items.set("分頁 " + view.id, { title: view.title, order, titleScale:view.titleScale??100, hideTitle:!!view.hideTitle, hideIllustration:!!view.hideIllustration });
       if (view.headerArt) items.set("主視覺插畫 " + view.id, view.headerArt);
       visit(view.root, view.id, 0);
     });
@@ -675,7 +676,7 @@ export async function projectTools(panel, project, container, sharing) {
           if (manual && verb === "變更" && before && after && typeof before === "object") {
             const context = before.label ?? before.title ?? before.text ?? names.get(before.id) ?? target;
             for (const [prop, caption] of Object.entries({...mastLabels,...readingKeys,...tuningLabels,label:"顯示名稱",title:"標題",text:"固定文字",bundledIcon:"圖示",iconOffset:"圖示位置",iconScale:"圖示大小"})) {
-              const describe = value => Object.hasOwn(mastLabels,prop) ? (value ? "隱藏" : "顯示") : isTuning(prop)?tuneText(prop,value,names):adjustmentText(prop,value);
+              const describe = value => prop==="titleScale" ? (value??100)+"%" : Object.hasOwn(mastLabels,prop) ? (value ? "隱藏" : "顯示") : isTuning(prop)?tuneText(prop,value,names):adjustmentText(prop,value);
               if (JSON.stringify(before[prop]) !== JSON.stringify(after[prop]))
                 list.append(el("li", context + " · " + caption + "　" + describe(before[prop]) + " → " + describe(after[prop])));
             }

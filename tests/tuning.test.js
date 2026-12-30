@@ -134,3 +134,25 @@ test("manual label options are independent, reversible, resettable and invisible
   assert.deepEqual(session.project(false),original);
   assert.equal(session.changes.size,0);
 });
+
+test("a scoped AI proposal is a single undo step and rejects cross-region or protected changes in full",()=>{
+  const title="view.living.title", size=title+"Scale";
+  const session=new EditSession({editable:[...draft.editable,title,size]},doc);
+  const change=(field,value)=>({field,value,protect:true});
+  session.set(lamp+"label","保留主燈");
+  const before=session.project(false);
+  const patch=[change(title,"夜間"),change(size,115)];
+  assert.throws(()=>session.applyRegion(title,[...patch,change(lamp+"cardPadding",24)]));
+  assert.deepEqual(session.project(false),before);
+  session.applyRegion(title,patch);
+  const after=session.project(false);
+  assert.equal(after.views[0].titleScale,115);
+  assert.equal(after.views[0].title,"夜間");
+  assert.deepEqual(after.views[0].root,before.views[0].root);
+  assert.deepEqual(session.project(true),doc);
+  assert.throws(()=>session.applyRegion(title,[change(size,85)]));
+  session.move(true);
+  assert.deepEqual(session.project(false),before);
+  session.move(false);
+  assert.deepEqual(session.project(false),after);
+});

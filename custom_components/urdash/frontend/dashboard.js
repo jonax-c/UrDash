@@ -45,6 +45,21 @@ export function profile(width, breaks) {
       : "phone";
 }
 
+// Scale only the title text. The original font, responsive clamp, and any
+// artwork in the heading keep their own layout and remain responsive.
+function scaleTitle(heading, percent) {
+  if (!heading || !percent || percent===100) return;
+  for (const text of [...heading.childNodes]) {
+    if (text.nodeType!==3 || !text.textContent.trim()) continue;
+    const span=el("span",text.textContent);
+    span.dataset.titleScale=String(percent);
+    span.style.fontSize=percent+"%";
+    span.style.lineHeight="1.16";
+    span.style.overflowWrap="anywhere";
+    text.replaceWith(span);
+  }
+}
+
 export class Dashboard {
   constructor(
     host,
@@ -272,6 +287,7 @@ export class Dashboard {
       const extras = active.root.children.filter((node) => !weatherIds.has(node.id));
       shell.append(card, ...extras.map((node) => this.node(node)));
       this.shell = shell;
+      if (active.titleScale) scaleTitle(shell.querySelector(".composition-title, .weather-title"),active.titleScale);
       this.host.replaceChildren(shell);
       this.resize(this.host.clientWidth);
       return;
@@ -337,6 +353,7 @@ export class Dashboard {
         shell.append(body);
       }
       this.shell = shell;
+      if (active.titleScale) scaleTitle(shell.querySelector(".composition-title, .weather-title"),active.titleScale);
       this.host.replaceChildren(shell);
       this.resize(this.host.clientWidth);
       return;
@@ -358,7 +375,11 @@ export class Dashboard {
     }
     this.shell = shell;
     if (this.doc.hideTitle) this.host.replaceChildren(shell);
-    else this.host.replaceChildren(el("h2", this.doc.title), shell);
+    else {
+      const title=el("h2",this.doc.title);
+      scaleTitle(title,this.doc.titleScale);
+      this.host.replaceChildren(title,shell);
+    }
     this.resize(this.host.clientWidth);
   }
   sculptedDock(nav) {

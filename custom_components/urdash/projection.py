@@ -295,6 +295,8 @@ def project_view(hass, records, pid, user, preview):
         key: deepcopy(doc[key])
         for key in ("schemaVersion", "theme", "title", "defaultViewId")
     }
+    if "titleScale" in doc:
+        public["titleScale"] = doc["titleScale"]
     if "hideTitle" in doc:
         public["hideTitle"] = doc["hideTitle"]
     public["views"] = []
