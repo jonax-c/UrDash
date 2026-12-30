@@ -926,15 +926,12 @@ main[data-studio] {
   height: 1px;
   background: var(--line);
 }
+[data-studio] .project-group textarea[readonly] {
+  word-break: break-all;
+  font-family: ui-monospace, monospace;
+}
 [data-studio] .project-group .generation-motion {
   margin: 0;
-}
-[data-studio] .project-group .studio-companion > summary {
-  background: transparent;
-  color: var(--ink);
-}
-[data-studio] .project-group .studio-companion[open] {
-  display: block;
 }
 [data-studio] .studio-heading-copy {
   min-width: 0;
@@ -1194,9 +1191,14 @@ main[data-studio] {
   [data-studio] .studio-projects {
     grid-template-columns: minmax(0, 1fr);
   }
+  [data-studio] .studio-project-actions:has(a[href^="homeassistant:"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   [data-studio] .studio-project-actions > :is(button, .studio-link) {
-    padding-inline: 10px;
-    white-space: nowrap;
+    padding-inline: 8px;
+    text-align: center;
+    text-wrap: balance;
   }
   .creation-actions > *,
   .studio-project-actions > * {

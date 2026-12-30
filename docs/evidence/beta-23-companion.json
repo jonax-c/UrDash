@@ -1,0 +1,187 @@
+{
+  "version": "3.0.0-beta.23",
+  "date": "2026-12-30",
+  "ha": "2025.10.4",
+  "method": "Isolated HA, packaged ZIP, headless Chrome. Trusted click at 1280x1080, emulated tap at 390x844. The test intercepts the default action at window after verifying the app did not cancel it. URI matched the actual fixture ID (redacted here). No native Companion launch or reconnect tested. Clipboard tested with a write stub, then with no clipboard API. Rectangles are x, y, width, height in CSS px.",
+  "baseline": "783da0a",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "orders": [
+    [
+      "編輯",
+      "生成動畫",
+      "修訂草稿",
+      "從參考圖生成",
+      "專案提示與核准實體",
+      "再次生成"
+    ],
+    [
+      "發布",
+      "Lovelace 卡片設定",
+      "複製儀表板路徑"
+    ],
+    [
+      "進階",
+      "修訂紀錄",
+      "分享給檢視者",
+      "儀表板照片"
+    ]
+  ],
+  "evidence": [
+    {
+      "width": 1280,
+      "groups": [
+        [
+          943,
+          200,
+          296,
+          399
+        ],
+        [
+          943,
+          623,
+          296,
+          143
+        ],
+        [
+          943,
+          790,
+          296,
+          219
+        ]
+      ],
+      "buttons": [
+        [
+          735,
+          119,
+          109,
+          44
+        ],
+        [
+          852,
+          119,
+          109,
+          44
+        ],
+        [
+          969,
+          119,
+          168,
+          44
+        ],
+        [
+          1145,
+          119,
+          94,
+          44
+        ]
+      ],
+      "maxOverflow": 0,
+      "states": [
+        {
+          "on": false,
+          "overflow": 0
+        },
+        {
+          "on": true,
+          "overflow": 0
+        }
+      ],
+      "handoff": {
+        "href": "homeassistant://navigate/urdash/<projectId>",
+        "native": true,
+        "trusted": true
+      },
+      "clipboardStub": true,
+      "selected": "/urdash/<projectId>"
+    },
+    {
+      "width": 390,
+      "groups": [
+        [
+          16,
+          914,
+          358,
+          399
+        ],
+        [
+          16,
+          1337,
+          358,
+          143
+        ],
+        [
+          16,
+          1503,
+          358,
+          219
+        ]
+      ],
+      "buttons": [
+        [
+          16,
+          203,
+          175,
+          44
+        ],
+        [
+          199,
+          203,
+          175,
+          44
+        ],
+        [
+          16,
+          255,
+          175,
+          44
+        ],
+        [
+          199,
+          255,
+          175,
+          44
+        ]
+      ],
+      "maxOverflow": 0,
+      "states": [
+        {
+          "on": false,
+          "overflow": 0
+        },
+        {
+          "on": true,
+          "overflow": 0
+        }
+      ],
+      "handoff": {
+        "href": "homeassistant://navigate/urdash/<projectId>",
+        "native": true,
+        "trusted": true
+      },
+      "clipboardStub": true,
+      "selected": "/urdash/<projectId>"
+    }
+  ],
+  "errors": [],
+  "commands": [],
+  "handoffChecks": 2,
+  "screenshots": {
+    "1280-copied.png": "113192d096de9255cd00df5965ac8638532d5fcda220f74edba9ad5007eec43a",
+    "1280-editor.png": "8e9bed87edc64ecb8cd3d24bf9c4da314e354d42eba50279f0ad273d1027c1d5",
+    "1280-handoff.png": "f7678842ea6a6eb066b435d618e8e565f68e5347d7fc1a6f9f6e77c43aa9100c",
+    "1280-light-off.png": "3bdcd0e76d5663420ab1a3e2e28173c3b1b70a0495900bc4d90b0b6d318f6aaf",
+    "1280-light-on.png": "0f46189430d38a0a58c3f298766f9e69716eca2c840526cc086c6286c4219a2e",
+    "1280-manual-copy.png": "57bc279d89f16c898216137813a6c8817bcfab9755466925fa9205d397b920ed",
+    "1280-motion-off.png": "472a0c8367d69523200de00894fcaa6a548ebcd4f47cc26633b8f542d79e8812",
+    "1280-motion-on.png": "f7678842ea6a6eb066b435d618e8e565f68e5347d7fc1a6f9f6e77c43aa9100c",
+    "390-copied.png": "4a66a002a0c55ec32c0caf756c122c8d76544391127b0b5a02064a000f901d94",
+    "390-editor.png": "5812669ec080e1c26311e3c297282c65743feea0a7798f6b37859f17427152bc",
+    "390-handoff.png": "b5dbb721ba5f8a05a8bf0e558b5d0b9c24efef4a4f382b041892d40e9c8f5f3d",
+    "390-light-off.png": "b4f8f0a15e846682fffb66afc8435ec16969d763bb8972620768625455ba270a",
+    "390-light-on.png": "8ff9ba3bce634169d59084655fd7fbecf75ddb2eabbc9d13cf2633555eb561f8",
+    "390-manual-copy.png": "740070d7cb31f0d67afbcdf195f4aff8653ed750e07490081dd6682448d2f541",
+    "390-motion-off.png": "e0a4f95fa85f11bc27b57578e20da4fdd0c7c830422d082abe496a62009f2954",
+    "390-motion-on.png": "e18ed813b0737ea715269b2ed42b63fe3d552f76fdf46b91b718aac1c9825cd7"
+  }
+}

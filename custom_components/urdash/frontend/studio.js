@@ -79,7 +79,7 @@ export function studioHeader(panel) {
     btn.dataset.space = id;
     nav.append(btn);
   }
-  bar.append(home, nav, ui("span", "beta-tag", "Beta 22"));
+  bar.append(home, nav, ui("span", "beta-tag", "Beta 23"));
   return bar;
 }
 
@@ -282,19 +282,26 @@ export function studioProgress(title, text) {
   };
   return { panel, heading, description, update };
 }
+export function dashboardPath(projectId) {
+  return "/urdash/" + encodeURIComponent(projectId);
+}
+
+export function companionLink(projectId) {
+  return studioLink("在 Companion 開啟", "homeassistant://navigate" + dashboardPath(projectId));
+}
+
 export function companionShortcut(projectId) {
-  const path = "/urdash/" + encodeURIComponent(projectId);
   const entry = document.createElement("details");
   entry.className = "studio-companion";
   entry.append(
     studioElement("summary", "", "手機捷徑"),
-    studioLink("在 Companion 開啟", "homeassistant://navigate" + path),
+    companionLink(projectId),
     studioElement(
       "p",
       "",
       "需安裝 Companion 並登入對應伺服器。若未開啟，請在已登入的 HA 使用以下路徑。此捷徑只導覽，不變更手機設定。",
     ),
-    studioElement("code", "", path),
+    studioElement("code", "", dashboardPath(projectId)),
   );
   return entry;
 }

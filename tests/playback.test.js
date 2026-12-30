@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import {Window} from "happy-dom";
 import {Dashboard} from "../custom_components/urdash/frontend/dashboard.js";
-import {companionShortcut} from "../custom_components/urdash/frontend/studio.js";
+import {companionLink, companionShortcut} from "../custom_components/urdash/frontend/studio.js";
 import {elapsed} from "../custom_components/urdash/frontend/playback.js";
 
 const contract = JSON.parse(readFileSync(new URL("../custom_components/urdash/frontend/contract.json", import.meta.url)));
@@ -79,6 +79,13 @@ test("F06 navigation has no service, entity, token or arbitrary handler",()=>{
   assert.equal(link.querySelector("a").getAttribute("href"),"homeassistant://navigate/urdash/abc123");
   assert.equal(link.querySelector("code").textContent,"/urdash/abc123");
   assert.match(link.textContent,/不變更手機設定/);
+});
+
+test("F06 direct editor link and viewer shortcut encode a project as a single route segment", () => {
+  const id = "project/a?token=x#action";
+  const link = companionLink(id);
+  assert.equal(link.getAttribute("href"), "homeassistant://navigate/urdash/project%2Fa%3Ftoken%3Dx%23action");
+  assert.equal(link.href, companionShortcut(id).querySelector("a").href);
 });
 
 test("F09 leaves space for the focus outline between timing, range and preview text", t => {

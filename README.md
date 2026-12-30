@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.22
+# UrDash 3.0.0-beta.23
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -30,7 +30,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 手動安裝 GitHub 原始碼 ZIP
 
-1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.22 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.22.zip)。
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.23 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.23.zip)。
 2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
 3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
@@ -117,7 +117,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 開啟自己的專案後，預覽旁的選單分成三區，手機上則在預覽下方。
 
 - **編輯**　先選擇「生成動畫」，再修訂草稿、從參考圖生成，或調整專案提示與核准實體。變更動畫選項會套用到再次生成、從參考圖生成和整個儀表板的修訂。局部修訂保留原有動畫。
-- **發布**　按頁首的 **發布此修訂** 後，在這裡取得 Lovelace 卡片設定和手機捷徑。
+- **發布**　按頁首的 **發布此修訂** 後，在這裡取得 Lovelace 卡片設定或複製儀表板路徑。
 - **進階**　比較或還原修訂、管理檢視者，或上傳要顯示在儀表板的照片。
 
 在 **編輯** 展開 **修訂草稿**，選擇範圍並描述改動，例如「把室溫放大，燈光移到最上面」。若只想換配色與外觀，勾選 **只調整風格**。
@@ -186,7 +186,9 @@ padding: 0
 
 ### 從手機開啟
 
-先在 Home Assistant Companion 登入同一台伺服器。開啟已發布專案的 **手機捷徑 → 在 Companion 開啟**。若手機沒有自動開啟 App，可複製顯示的 `/urdash/…` 路徑，在已登入的 Home Assistant 中開啟。捷徑只負責導覽，不會更改手機系統設定。
+先在 Home Assistant Companion 登入同一台伺服器。開啟已發布專案的編輯頁，直接按頁首的 **在 Companion 開啟**。若是別人分享給你的專案，請在專案庫的卡片展開 **手機捷徑**。
+
+在桌面上或裝置未開啟 App 時，可按 **開啟儀表板** 在瀏覽器查看，或到 **發布 → 複製儀表板路徑** 取得 `/urdash/…` 站內路徑。若瀏覽器無法自動複製，請手動複製已選取的路徑。捷徑只負責導覽，不會更改手機系統設定。
 
 ## 隱私
 

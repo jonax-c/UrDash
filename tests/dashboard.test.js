@@ -616,9 +616,11 @@ test("prompt form through generated preview and publication uses the HA command 
   assert.equal(phone.getAttribute("aria-pressed"), "false");
   assert.equal(root.querySelector(".stage").style.width, "");
   const menu = () => [...root.querySelectorAll(".studio-inspector > section")].map(group =>
-    [...group.children].map(child => child.querySelector("summary, strong")?.textContent ?? child.textContent));
+    [...group.children].filter(child => !child.hidden).map(child => child.querySelector("summary, strong")?.textContent ?? child.textContent));
   assert.deepEqual(menu()[0], ["編輯", "生成動畫", "修訂草稿", "從參考圖生成", "專案提示與核准實體", "再次生成"]);
   assert.match(menu()[1][1], /發布此修訂/);
+  assert.equal(root.querySelector('a[href^="homeassistant:"]'), null);
+  assert.equal(root.querySelector('[aria-label="儀表板路徑"]'), null);
   assert.deepEqual(menu()[2], ["進階", "修訂紀錄", "分享給檢視者", "儀表板照片"]);
   assert.equal(root.querySelectorAll("[name=generateAnimations]").length, 1);
   assert.doesNotMatch(root.textContent, /視覺檢查|專案工具/);
@@ -634,7 +636,41 @@ test("prompt form through generated preview and publication uses the HA command 
   );
   await button(root, "發布此修訂").onclick();
   assert.ok(root.querySelector('.studio-project-actions a[href="/urdash/kitchen"]'));
-  assert.deepEqual(menu()[1], ["發布", "Lovelace 卡片設定", "手機捷徑"]);
+  assert.deepEqual(menu()[1], ["發布", "Lovelace 卡片設定", "複製儀表板路徑"]);
+  const companion = root.querySelector('.studio-project-actions > a[href^="homeassistant:"]');
+  assert.equal(companion.getAttribute("href"), "homeassistant://navigate/urdash/kitchen");
+  assert.equal(companion.textContent, "在 Companion 開啟");
+  assert.equal(root.querySelectorAll('a[href^="homeassistant:"]').length, 1);
+  const count = calls.length;
+  let native;
+  companion.addEventListener("click", event => {
+    native = !event.defaultPrevented;
+    event.preventDefault(); // stop at the OS handoff in this fixture
+  });
+  companion.click();
+  assert.ok(native);
+  assert.match(root.querySelector(".studio-notice").textContent, /若未開啟 App/);
+  const copyPath = button(root, "複製儀表板路徑");
+  const fallback = root.querySelector('[aria-label="儀表板路徑"]');
+  const previous = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  const copied = [];
+  try {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+    await copyPath.onclick();
+    assert.equal(fallback.hidden, false);
+    assert.equal(fallback.readOnly, true);
+    assert.equal(fallback.value, "/urdash/kitchen");
+    assert.equal(fallback.selectionStart, 0);
+    assert.equal(fallback.selectionEnd, fallback.value.length);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: {writeText: text => copied.push(text)} });
+    await copyPath.onclick();
+    assert.deepEqual(copied, ["/urdash/kitchen"]);
+    assert.equal(fallback.hidden, true);
+  } finally {
+    if (previous) Object.defineProperty(navigator, "clipboard", previous);
+    else delete navigator.clipboard;
+  }
+  assert.equal(calls.length, count);
   assert.ok(root.querySelector(".lovelace-guide").open);
   const command = calls.find((c) => c.type === "urdash/publication/publish");
   assert.equal(command.expectedVersion, 2);

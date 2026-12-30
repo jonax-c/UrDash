@@ -3,7 +3,7 @@ import { isTuning, tuningLabels, tuneText } from "./tuning-editor.js";
 import { adjustmentText } from "./icon-adjuster.js";
 import { el } from "./dashboard.js";
 import { bundledTileIcon } from "./status-tiles.js";
-import { companionShortcut, studioError } from "./studio.js";
+import { dashboardPath, studioError } from "./studio.js";
 
 export function field(parent, name, tag = "input") {
   const label = el("label", name);
@@ -760,12 +760,34 @@ export async function projectTools(panel, project, container, sharing) {
         }
       }),
     );
-    const shortcut = companionShortcut(projectId);
-    shortcut.classList.add("studio-tool");
-    publish.append(lovelace, shortcut);
+    const path = dashboardPath(projectId);
+    const feedback = el("p");
+    feedback.setAttribute("role", "status");
+    feedback.hidden = true;
+    const manual = el("textarea");
+    manual.rows = 2;
+    manual.spellcheck = false;
+    manual.setAttribute("aria-label", "儀表板路徑");
+    manual.value = path;
+    manual.readOnly = true;
+    manual.hidden = true;
+    const copyPath = panel.button("複製儀表板路徑", async () => {
+      try {
+        await navigator.clipboard.writeText(path);
+        manual.hidden = true;
+        feedback.textContent = "已複製儀表板路徑，可貼到 Companion 的捷徑設定。";
+      } catch {
+        manual.hidden = false;
+        manual.focus();
+        manual.select();
+        feedback.textContent = "請使用系統的複製功能複製已選取的路徑。";
+      }
+      feedback.hidden = false;
+    });
+    publish.append(lovelace, copyPath, manual, feedback);
   } else {
     publish.append(el("p", draft
-      ? "按上方「發布此修訂」後，就能取得 Lovelace 卡片設定和手機捷徑。"
+      ? "按上方「發布此修訂」後，就能取得 Lovelace 卡片設定並在 Companion 開啟。"
       : "先生成草稿，確認預覽後即可發布。"));
   }
   advanced.append(sharing, images);

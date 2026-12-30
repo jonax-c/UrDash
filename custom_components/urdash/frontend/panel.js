@@ -14,6 +14,8 @@ import {
   transferImport,
 } from "./editor.js";
 import {
+  companionLink,
+  dashboardPath,
   projectLibrary,
   promptExamples,
   studioElement,
@@ -528,7 +530,13 @@ export class UrDashPanel extends HTMLElement {
       );
     }
     if (p.published) {
-      tools.append(studioLink("開啟儀表板", "/urdash/" + pid));
+      const companion = companionLink(pid);
+      // Keep the native navigation in the click gesture. Browsers cannot
+      // reliably tell us whether the system has a handler for the link.
+      companion.addEventListener("click", () => {
+        this.status("若未開啟 App，請確認 Companion 已登入同一台伺服器，或到「發布」複製儀表板路徑。");
+      });
+      tools.append(studioLink("開啟儀表板", dashboardPath(pid)), companion);
     }
     tools.append(deleteProjectButton(this, p));
     this.pageHeading.append(tools);
