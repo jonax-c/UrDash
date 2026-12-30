@@ -8,12 +8,12 @@ import {
   field,
   operationId,
   projectTools,
+  deleteProjectButton,
   referencePicker,
   scopePicker,
   transferImport,
 } from "./editor.js";
 import {
-  companionShortcut,
   projectLibrary,
   promptExamples,
   studioElement,
@@ -491,6 +491,7 @@ export class UrDashPanel extends HTMLElement {
       return;
     }
     if (epoch !== this.epoch) return;
+    if (!p.owner) return this.openPublished(pid);
     this.pageHeading.querySelector("h1").textContent = p.title;
     this.focusHeading();
     const tools = studioElement("div", "studio-actions studio-project-actions");
@@ -527,9 +528,9 @@ export class UrDashPanel extends HTMLElement {
       );
     }
     if (p.published) {
-      tools.append(studioLink("開啟已發布的儀表板", "/urdash/" + pid));
-      tools.append(companionShortcut(pid));
+      tools.append(studioLink("開啟儀表板", "/urdash/" + pid));
     }
+    tools.append(deleteProjectButton(this, p));
     this.pageHeading.append(tools);
 
     const layout = studioElement("div", "studio-editor-grid");
@@ -547,20 +548,12 @@ export class UrDashPanel extends HTMLElement {
     } else {
       const empty = studioElement("div", "studio-preview-empty");
       empty.append(el("h3", "尚無草稿"), el("p", "使用文字提示或參考圖生成草稿，發布前可以試用控制項。"));
-      if (p.brief?.trim()) {
-        const motion = animationChoice(empty);
-        empty.append(this.button("再次生成", () => this.generate(pid, p.version, { generateAnimations: motion.checked }), true));
-      }
       preview.append(bar, empty);
     }
 
     const inspector = studioElement("aside", "studio-inspector");
-    inspector.setAttribute("aria-label", "專案工具");
-    inspector.tabIndex = -1;
-    const jump = this.button("專案工具", () => inspector.focus());
-    jump.className = "studio-jump-tools";
-    tools.append(jump);
-    const inspectorLoading = studioElement("p", "studio-surface", "正在載入專案工具…");
+    inspector.setAttribute("aria-label", "專案選單");
+    const inspectorLoading = studioElement("p", "studio-surface", "正在載入專案選單…");
     inspectorLoading.setAttribute("role", "status");
     inspector.append(inspectorLoading);
     layout.append(preview, inspector);
@@ -586,24 +579,12 @@ export class UrDashPanel extends HTMLElement {
         this.status("已更新檢視權限。", "success");
       }),
     );
-    const toolLoad = projectTools(this, p, inspector)
-      .then((draft) => {
-        if (epoch !== this.epoch) return;
-        inspector.append(sharing);
-        if (p.draft && p.brief?.trim()) {
-          const motion = animationChoice(inspector, draft?.document.theme.stateMotion !== false);
-          inspector.append(this.button("再次生成", () => {
-            if (!draft?.protected?.length || globalThis.confirm("重新生成可能改變結構。無法對應的微調需要重新指定。要繼續嗎？"))
-              return this.generate(pid, p.version, { generateAnimations: motion.checked });
-          }));
-        }
-        return draft;
-      })
+    const toolLoad = projectTools(this, p, inspector, sharing)
       .catch((error) => {
         if (epoch !== this.epoch) return;
         inspector.append(
           sharing,
-          studioElement("p", "studio-warning", studioError(error, "無法載入專案工具。")),
+          studioElement("p", "studio-warning", studioError(error, "無法載入專案選單。")),
           this.button("重新載入專案", () => this.edit(pid)),
         );
       })

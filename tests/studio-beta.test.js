@@ -422,3 +422,46 @@ test("covers are lazy and batched and never insert responses into a newer revisi
   assert.notEqual(changed.querySelector("svg").dataset.icon,"power");
   close();
 });
+
+test("only the owner can confirm deletion by exact title, cancel sends no request", async (t) => {
+  const root = await workspace(t);
+  const panel = root.host;
+  const project = {id:"d", title:"客廳", version:7, owner:true, scope:[], brief:"燈"};
+  const sends = [];
+  const ws = panel.ws.bind(panel);
+  panel.ws = async (type, fields) => {
+    if (type === "projects/get") return project;
+    if (type === "revisions/list") return [];
+    if (type === "projects/delete") return sends.push(fields);
+    return ws(type, fields);
+  };
+  await panel.edit("d");
+  const trigger = root.querySelector(".studio-project-actions .project-delete");
+  trigger.click();
+  const modal = root.querySelector("dialog[open]");
+  const input = modal.querySelector("input");
+  const confirm = modal.querySelector(".confirm-delete");
+  assert.ok(confirm.disabled);
+  input.value = "客";
+  input.dispatchEvent(new window.Event("input"));
+  assert.ok(confirm.disabled);
+  modal.querySelector("button").click();
+  assert.equal(modal.open, false);
+  assert.deepEqual(sends, []);
+  trigger.click();
+  const retry = root.querySelector("dialog[open]");
+  const valid = retry.querySelector("input");
+  assert.equal(valid.value, "");
+  valid.value = project.title;
+  valid.dispatchEvent(new window.Event("input"));
+  assert.equal(retry.querySelector(".confirm-delete").disabled, false);
+  await retry.querySelector(".confirm-delete").onclick();
+  assert.deepEqual(sends, [{projectId:"d", expectedVersion:7}]);
+  assert.equal(root.querySelector("main").dataset.spaceView, "projects");
+  project.owner = false;
+  let viewed;
+  panel.openPublished = id => { viewed = id; };
+  await panel.edit("d");
+  assert.equal(viewed, "d");
+  assert.equal(root.querySelector(".project-delete"), null);
+});

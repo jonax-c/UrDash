@@ -323,6 +323,9 @@ async def run(folder, session, url, capture_ready, approved_photos, evidence_dir
         assert (await viewer.request("urdash/projects/get", **project))[
             "published"
         ] == rid
+        await viewer.request(
+            "urdash/projects/delete", error="forbidden", expectedVersion=1, **project
+        )
         await viewer.request("urdash/dashboard/subscribe", preview=False, **project)
         assert await owner.request(motion) == {"enabled": False}
         restored = await viewer.event("snapshot")

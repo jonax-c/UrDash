@@ -3,7 +3,7 @@ import { isTuning, tuningLabels, tuneText } from "./tuning-editor.js";
 import { adjustmentText } from "./icon-adjuster.js";
 import { el } from "./dashboard.js";
 import { bundledTileIcon } from "./status-tiles.js";
-import { studioError } from "./studio.js";
+import { companionShortcut, studioError } from "./studio.js";
 
 export function field(parent, name, tag = "input") {
   const label = el("label", name);
@@ -19,6 +19,7 @@ export function animationChoice(parent, checked = true) {
   const choice = el("input");
   choice.type = "checkbox";
   choice.name = "generateAnimations";
+  choice.defaultChecked = checked;
   choice.checked = checked;
   choice.setAttribute("aria-label", "生成動畫");
   const copy = el("span");
@@ -418,7 +419,66 @@ export function compareDocuments(before, after) {
   });
 }
 
-export async function projectTools(panel, project, container) {
+export function deleteProjectButton(panel, project) {
+  const trigger = el("button", "刪除專案");
+  trigger.type = "button";
+  trigger.className = "project-delete";
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.onclick = () => {
+    const epoch = panel.epoch;
+    const dialog = el("dialog");
+    dialog.className = "project-delete-dialog";
+    const heading = el("h2", "確定要刪除這個專案嗎？");
+    heading.id = "project-delete-heading";
+    const warning = el("p", "所有修訂和專案照片都會永久刪除。分享連結與 Lovelace 卡片將無法再開啟這個專案。");
+    warning.id = "project-delete-warning";
+    dialog.setAttribute("aria-labelledby", heading.id);
+    dialog.setAttribute("aria-describedby", warning.id);
+    dialog.append(heading, warning, el("strong", project.title));
+    const name = field(dialog, "輸入上方完整專案名稱以確認");
+    name.autocomplete = "off";
+    name.autofocus = true;
+    const actions = el("div");
+    actions.className = "studio-actions";
+    const cancel = el("button", "取消");
+    cancel.type = "button";
+    cancel.onclick = () => dialog.close();
+    const remove = panel.button("永久刪除", async () => {
+      if (epoch !== panel.epoch || name.value !== project.title || !dialog.open) return;
+      name.disabled = cancel.disabled = true;
+      try {
+        await panel.ws("projects/delete", { projectId: project.id, expectedVersion: project.version });
+      } finally {
+        dialog.close();
+      }
+      if (epoch !== panel.epoch) return;
+      await panel.home(true, "projects");
+      panel.status("已刪除專案。", "success");
+    });
+    remove.className = "confirm-delete";
+    remove.disabled = true;
+    name.oninput = () => { remove.disabled = name.value !== project.title; };
+    dialog.oncancel = event => { if (cancel.disabled) event.preventDefault(); };
+    dialog.onclose = () => dialog.remove();
+    actions.append(cancel, remove);
+    dialog.append(actions);
+    panel.main.append(dialog);
+    dialog.showModal();
+  };
+  return trigger;
+}
+
+function toolGroup(id, title) {
+  const group = el("section");
+  group.className = "project-group";
+  const heading = el("h2", title);
+  heading.id = "project-" + id;
+  group.setAttribute("aria-labelledby", heading.id);
+  group.append(heading);
+  return group;
+}
+
+export async function projectTools(panel, project, container, sharing) {
   const epoch = panel.epoch;
   const projectId = project.id,
     expectedVersion = project.version;
@@ -433,6 +493,10 @@ export async function projectTools(panel, project, container) {
     ? await panel.ws("revisions/get", { projectId, revisionId: project.draft })
     : null;
   if (epoch !== panel.epoch) return;
+  const edit = toolGroup("edit", "編輯");
+  const publish = toolGroup("publish", "發布");
+  const advanced = toolGroup("advanced", "進階");
+  const motion = animationChoice(edit, draft?.document.theme.stateMotion !== false);
   const settings = disclosure("專案提示與核准實體");
   const title = field(settings, "專案名稱");
   const brief = field(settings, "生成提示", "textarea");
@@ -454,10 +518,15 @@ export async function projectTools(panel, project, container) {
       panel.status("已儲存專案設定。再次生成時會使用新的提示與核准範圍。");
     }),
   );
-  const images = disclosure("核准的專案照片");
+  const images = disclosure("儀表板照片");
+  images.append(
+    el("p", "把房間照片或平面圖放進儀表板。照片會保存在這個專案的 Home Assistant 儲存空間，發布後，有檢視權限的人能看到使用中的照片。"),
+    el("p", "若只想參考圖片風格，請改用「從參考圖生成」。"),
+  );
   const file = field(images, "照片", "input");
   file.type = "file";
   file.accept = "image/jpeg,image/png,image/webp";
+  images.append(el("small", "JPEG、PNG 或 WebP 靜態圖片，最大 8 MiB、1,600 萬像素。"));
   const description = field(images, "照片的替代文字");
   description.maxLength = 120;
   const approved = el("ul");
@@ -474,24 +543,12 @@ export async function projectTools(panel, project, container) {
       );
       if (!result.ok) throw new Error(studioError(await result.json(), "無法核准這張照片。"));
       await panel.edit(projectId);
-      panel.status("已核准照片。若要在生成時使用，請在提示中加入 photo。");
+      panel.status("已儲存照片。請在專案提示中加入「照片」或「平面圖」，儲存後再按「再次生成」。");
     }),
     approved,
   );
-  const deletion = disclosure("刪除專案");
-  deletion.append(el("p", "這將刪除儀表板、發布連結與修訂紀錄。"));
-  const confirm = field(deletion, "請輸入完整的專案名稱以確認");
-  deletion.append(
-    panel.button("刪除專案及修訂", async () => {
-      if (confirm.value !== project.title) throw new Error("請輸入專案名稱以確認刪除。");
-      await panel.ws("projects/delete", base);
-      await panel.home();
-      panel.status("已刪除專案。");
-    }),
-  );
   if (draft) {
     const refinement = disclosure("修訂草稿");
-    refinement.open = true;
     if (provider.name !== "openai")
       refinement.append(el("p", "請在 UrDash 整合設定中設定 OpenAI，以修訂這份草稿。"));
     const target = field(refinement, "修訂範圍", "select");
@@ -501,7 +558,7 @@ export async function projectTools(panel, project, container) {
     instruction.maxLength = 4000;
     instruction.rows = 4;
     instruction.placeholder = "例如，改成深藍夜色，讓室溫更醒目。";
-    refinement.append(el("small", "修訂會保留動畫設計。選「整個儀表板」並輸入「開啟動畫」或「關閉動畫」即可變更。"));
+    refinement.append(el("small", "局部修訂保留原本的動畫設定。要變更動畫，請選「整個儀表板」。"));
     const styleOnly = field(refinement, "只調整風格");
     styleOnly.type = "checkbox";
     styleOnly.parentElement.className = "toggle-line";
@@ -547,6 +604,8 @@ export async function projectTools(panel, project, container) {
         const [kind, id] = target.value.split(":");
         await panel.generate(projectId, expectedVersion, {
           baseRevisionId: project.draft,
+          // Leave motion unspecified unless changed, so written instructions still apply.
+          ...(!id && motion.checked !== motion.defaultChecked ? { generateAnimations: motion.checked } : {}),
           brief: instruction.value,
           styleOnly: styleOnly.checked,
           release: releases.filter(({check}) => check.checked && !check.disabled).map(({key}) => key),
@@ -554,7 +613,7 @@ export async function projectTools(panel, project, container) {
         });
       }),
     );
-    container.append(refinement);
+    edit.append(refinement);
   }
   if (revisions.length) {
     const history = disclosure("修訂紀錄");
@@ -644,7 +703,7 @@ export async function projectTools(panel, project, container) {
       }),
       report,
     );
-    container.append(history);
+    advanced.append(history);
   }
   const reference = disclosure("從參考圖生成");
   if (provider.name !== "openai") {
@@ -655,7 +714,6 @@ export async function projectTools(panel, project, container) {
   direction.maxLength = 4000;
   direction.placeholder = "例如：保留深色配色，並突顯用電資訊。";
   const image = referencePicker(reference);
-  const motion = animationChoice(reference, draft?.document.theme.stateMotion !== false);
   panel.releaseReference = image.clear;
   reference.append(
     panel.button(
@@ -668,8 +726,14 @@ export async function projectTools(panel, project, container) {
       true,
     ),
   );
-  container.append(reference, settings);
-  if (draft) floorPlanTools(panel, base, draft, container);
+  edit.append(reference, settings);
+  if (draft) floorPlanTools(panel, base, draft, edit);
+  if (project.brief?.trim()) {
+    edit.append(panel.button("再次生成", () => {
+      if (!draft?.protected?.length || globalThis.confirm("重新生成可能改變結構。無法對應的微調需要重新指定。要繼續嗎？"))
+        return panel.generate(projectId, expectedVersion, { generateAnimations: motion.checked });
+    }, !draft));
+  }
   if (project.published) {
     const lovelace = disclosure("Lovelace 卡片設定");
     lovelace.classList.add("lovelace-guide");
@@ -696,17 +760,15 @@ export async function projectTools(panel, project, container) {
         }
       }),
     );
-    container.append(lovelace);
+    const shortcut = companionShortcut(projectId);
+    shortcut.classList.add("studio-tool");
+    publish.append(lovelace, shortcut);
+  } else {
+    publish.append(el("p", draft
+      ? "按上方「發布此修訂」後，就能取得 Lovelace 卡片設定和手機捷徑。"
+      : "先生成草稿，確認預覽後即可發布。"));
   }
-  if (draft?.visualChecks) {
-    const profiles = { phone: "手機", tablet: "平板", desktop: "桌面" };
-    const checks = Object.entries(draft.visualChecks).map(
-      ([name, state]) => `${profiles[name] ?? name}：${state === "unevaluated" ? "尚未驗證" : state}`,
-    );
-    const validation = disclosure("視覺檢查");
-    validation.append(el("p", checks.join(" · ")));
-    container.append(validation);
-  }
-  container.append(images, deletion);
+  advanced.append(sharing, images);
+  container.append(edit, publish, advanced);
   return draft;
 }

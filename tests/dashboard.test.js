@@ -526,6 +526,7 @@ test("prompt form through generated preview and publication uses the HA command 
         case "urdash/projects/get":
           return {
             id: "kitchen",
+            owner: true,
             title: "Kitchen",
             brief: "Show temperature and lights.",
             scope: ["light.kitchen"],
@@ -614,8 +615,14 @@ test("prompt form through generated preview and publication uses the HA command 
   button(root, "符合容器").click();
   assert.equal(phone.getAttribute("aria-pressed"), "false");
   assert.equal(root.querySelector(".stage").style.width, "");
-  await button(root, "專案工具").onclick();
-  assert.equal(root.activeElement, root.querySelector(".studio-inspector"));
+  const menu = () => [...root.querySelectorAll(".studio-inspector > section")].map(group =>
+    [...group.children].map(child => child.querySelector("summary, strong")?.textContent ?? child.textContent));
+  assert.deepEqual(menu()[0], ["編輯", "生成動畫", "修訂草稿", "從參考圖生成", "專案提示與核准實體", "再次生成"]);
+  assert.match(menu()[1][1], /發布此修訂/);
+  assert.deepEqual(menu()[2], ["進階", "修訂紀錄", "分享給檢視者", "儀表板照片"]);
+  assert.equal(root.querySelectorAll("[name=generateAnimations]").length, 1);
+  assert.doesNotMatch(root.textContent, /視覺檢查|專案工具/);
+  assert.match(root.querySelector(".project-delete").textContent, /刪除專案/);
   button(root, "Lighting").click();
   const power = root.querySelector("[role=switch]");
   power.checked = true;
@@ -627,6 +634,8 @@ test("prompt form through generated preview and publication uses the HA command 
   );
   await button(root, "發布此修訂").onclick();
   assert.ok(root.querySelector('.studio-project-actions a[href="/urdash/kitchen"]'));
+  assert.deepEqual(menu()[1], ["發布", "Lovelace 卡片設定", "手機捷徑"]);
+  assert.ok(root.querySelector(".lovelace-guide").open);
   const command = calls.find((c) => c.type === "urdash/publication/publish");
   assert.equal(command.expectedVersion, 2);
   assert.equal(command.revisionId, "r1");
@@ -661,6 +670,15 @@ test("prompt form through generated preview and publication uses the HA command 
     calls.find((call) => call.type === "urdash/publication/restore")
       .operationId,
   );
+  const full = [...root.querySelectorAll("details")].find(item => item.textContent.startsWith("修訂草稿"));
+  const motionSetting = root.querySelector("[name=generateAnimations]");
+  motionSetting.click();
+  full.querySelector("textarea").value = "調整配色";
+  const starts = [];
+  panel.generate = async (...args) => starts.push(args[2]);
+  await button(full, "生成修訂").onclick();
+  await button(root, "再次生成").onclick();
+  assert.deepEqual(starts.map(request => request.generateAnimations), [motionSetting.checked, motionSetting.checked]);
   panel.remove();
   assert.equal(closed, 5);
 });
@@ -682,7 +700,7 @@ test("workspace finds existing projects and recovers from generation failures wi
         case "urdash/capabilities/list":
           return { "light.kitchen": { label: "Kitchen light" } };
         case "urdash/projects/get":
-          return { id: "kitchen", title: "Kitchen", brief: "Lights", version: 2,
+          return { id: "kitchen", owner: true, title: "Kitchen", brief: "Lights", version: 2,
             scope: ["light.kitchen"], viewers: [], draft: null, diagnostics: [] };
         case "urdash/revisions/list":
           return [];
@@ -709,6 +727,8 @@ test("workspace finds existing projects and recovers from generation failures wi
   assert.match(root.querySelector(".studio-library [role=status]").textContent,/沒有符合的專案/);
   await panel.edit("kitchen");
   assert.match(root.querySelector(".studio-preview-empty").textContent,/尚無草稿/);
+  assert.equal(root.querySelectorAll("[name=generateAnimations]").length, 1);
+  assert.equal(root.querySelector(".project-group").children[1].querySelector("input").name, "generateAnimations");
   await button(root, "再次生成").onclick();
   assert.match(root.querySelector('.studio-notice[data-tone="error"]').textContent,/生成逾時/);
   await button(root, "重新生成").onclick();
@@ -737,7 +757,7 @@ test("reference upload previews, removes, and submits an image-only generation",
         case "urdash/capabilities/list":
           return { "light.kitchen": { label: "Kitchen light" } };
         case "urdash/projects/get":
-          return { id: "reference", title: "Reference", brief: "", version: 2,
+          return { id: "reference", owner: true, title: "Reference", brief: "", version: 2,
             scope: ["light.kitchen"], viewers: [], draft: null, diagnostics: [] };
         case "urdash/generation/provider":
           return { name: "openai" };
@@ -810,6 +830,10 @@ test("reference upload previews, removes, and submits an image-only generation",
   assert.equal(uploads[0].file.name,"reference.jpg");
   assert.deepEqual(revoked, ["blob:reference-test","blob:reference-test"]);
   assert.match(root.querySelector(".studio-notice").textContent, /請重新選擇參考圖/);
+  root.querySelector("[name=generateAnimations]").click();
+  root.querySelector(".studio-reference").ondrop({preventDefault() {}, dataTransfer: {files: [valid]}});
+  await button(root, "使用參考圖生成").onclick();
+  assert.equal(uploads[1].request.generateAnimations, false);
 });
 test("water and utility meters update together and signed flow changes direction", () => {
   const host = document.createElement("section");

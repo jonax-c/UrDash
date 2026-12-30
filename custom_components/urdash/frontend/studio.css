@@ -905,7 +905,90 @@ main[data-studio] {
   border-radius: 14px;
 }
 [data-studio] .studio-inspector {
-  gap: 10px;
+  gap: 24px;
+}
+[data-studio] .project-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+[data-studio] .project-group > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 2px;
+  font-size: 17px;
+  letter-spacing: .06em;
+}
+.project-group > h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+[data-studio] .project-group .generation-motion {
+  margin: 0;
+}
+[data-studio] .project-group .studio-companion > summary {
+  background: transparent;
+  color: var(--ink);
+}
+[data-studio] .project-group .studio-companion[open] {
+  display: block;
+}
+[data-studio] .studio-heading-copy {
+  min-width: 0;
+}
+[data-studio] .studio-project-actions {
+  min-width: 0;
+  gap: 8px;
+}
+[data-studio] .studio-project-actions .project-delete {
+  color: var(--alert);
+  border-color: #e4c7c9;
+  background: transparent;
+}
+[data-studio] .studio-project-actions .project-delete:hover {
+  background: #fff0ec;
+  border-color: var(--alert);
+}
+.project-delete-dialog {
+  width: min(420px, 100% - 32px);
+  max-height: calc(100% - 32px);
+  padding: clamp(20px, 4vw, 28px);
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--card);
+  background: var(--sheet);
+  box-shadow: 0 18px 60px #11152e33;
+}
+.project-delete-dialog::backdrop {
+  background: #10143588;
+}
+.project-delete-dialog[open] {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.project-delete-dialog > strong {
+  padding: 10px 14px;
+  background: var(--shell);
+  border-radius: var(--control);
+  user-select: all;
+}
+.project-delete-dialog .studio-actions {
+  margin-top: 6px;
+  justify-content: end;
+}
+[data-studio] .project-delete-dialog button.confirm-delete {
+  background: var(--alert);
+  color: #fff;
+  border-color: transparent;
+}
+[data-studio] .project-delete-dialog button.confirm-delete:disabled {
+  background: var(--shell);
+  color: var(--sub);
+  opacity: 1;
 }
 [data-studio] details.studio-tool {
   border-radius: 16px;
@@ -1110,6 +1193,10 @@ main[data-studio] {
   .studio-entity-list,
   [data-studio] .studio-projects {
     grid-template-columns: minmax(0, 1fr);
+  }
+  [data-studio] .studio-project-actions > :is(button, .studio-link) {
+    padding-inline: 10px;
+    white-space: nowrap;
   }
   .creation-actions > *,
   .studio-project-actions > * {

@@ -1,0 +1,165 @@
+{
+  "version": "3.0.0-beta.22",
+  "date": "2026-12-30",
+  "ha": "2025.10.4",
+  "method": "Isolated Home Assistant with packaged ZIP. Headless Chrome at 1280x1080 and touch emulation at 390x844. Rectangles are [x,y,width,height] in CSS px. Esc and Cancel sent no delete command; only the exact title enabled confirmation. Preview light states did not send device commands.",
+  "baseline": "feb0a81",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "orders": [
+    [
+      "編輯",
+      "生成動畫",
+      "修訂草稿",
+      "從參考圖生成",
+      "專案提示與核准實體",
+      "再次生成"
+    ],
+    [
+      "發布",
+      "Lovelace 卡片設定",
+      "手機捷徑"
+    ],
+    [
+      "進階",
+      "修訂紀錄",
+      "分享給檢視者",
+      "儀表板照片"
+    ]
+  ],
+  "evidence": [
+    {
+      "width": 1280,
+      "groups": [
+        [
+          943,
+          200,
+          296,
+          399
+        ],
+        [
+          943,
+          623,
+          296,
+          155
+        ],
+        [
+          943,
+          802,
+          296,
+          219
+        ]
+      ],
+      "buttons": [
+        [
+          911,
+          119,
+          109,
+          44
+        ],
+        [
+          1028,
+          119,
+          109,
+          44
+        ],
+        [
+          1145,
+          119,
+          94,
+          44
+        ]
+      ],
+      "maxOverflow": 0,
+      "states": [
+        {
+          "on": false,
+          "overflow": 0
+        },
+        {
+          "on": true,
+          "overflow": 0
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "groups": [
+        [
+          16,
+          923,
+          358,
+          399
+        ],
+        [
+          16,
+          1346,
+          358,
+          155
+        ],
+        [
+          16,
+          1525,
+          358,
+          219
+        ]
+      ],
+      "buttons": [
+        [
+          16,
+          203,
+          119,
+          44
+        ],
+        [
+          143,
+          203,
+          119,
+          44
+        ],
+        [
+          270,
+          203,
+          104,
+          44
+        ]
+      ],
+      "maxOverflow": 0,
+      "states": [
+        {
+          "on": false,
+          "overflow": 0
+        },
+        {
+          "on": true,
+          "overflow": 0
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "commands": [],
+  "canceledWithoutSending": 2,
+  "deletedOnlyIntendedFixture": true,
+  "remaining": 8,
+  "screenshots": {
+    "1280-delete-ready.png": "fc678d7b3a6b3d82f860e065c31620441649eabe2ecb35cb334248f381ed5c43",
+    "1280-delete.png": "571d8febbdeb16ccf1664950688bad1faea9974e14f6f33afaa701cb241b4737",
+    "1280-editor.png": "0b2412e331dce4ef5b5f88709dbe90bca75b4206cd03a8c31352bd3693a8a75b",
+    "1280-light-off.png": "1df69f0e99f099c74f289997c158a6190c70b846dfb68fee52c204d5a5ffd962",
+    "1280-light-on.png": "8d5e539ac188a6aaec836b70bbb1d9b7ce510a017ffbbc473cec4086e56913ee",
+    "1280-motion-off.png": "cb342eb629e44701155c684d149c3e31497f9f60b3821c1e654b732197918a88",
+    "1280-motion-on.png": "0b2412e331dce4ef5b5f88709dbe90bca75b4206cd03a8c31352bd3693a8a75b",
+    "1280-photos.png": "252c5839827288944c58d2f3d52481836586a8af5c0f9beca57e8c9a0dd59a6c",
+    "1280-publish-advanced.png": "0b2412e331dce4ef5b5f88709dbe90bca75b4206cd03a8c31352bd3693a8a75b",
+    "390-delete-ready.png": "00574bf9388af92c3e4316a0f60cfffdf6488e5c3e668aea9a4bdac8dbc3a44f",
+    "390-delete.png": "ea71b25c260e81bc8fea08815690a946a1db7e329bf994660335f5ca967a5459",
+    "390-editor.png": "02ee6e50272acc2c4c58795296abb9dbd4e2c89d6db8a650214fcae6b9531230",
+    "390-light-off.png": "f4ea4dedcbd7b45452995aeba53182d6578232692831878671b68d021a354190",
+    "390-light-on.png": "a893c1c75ceaae0837344044cfacb0510846f236e90b79a792d83c9f890d0d28",
+    "390-motion-off.png": "5f99f684171f9747ee192557751ca28ed3027a302a77b956231f6317ab62b233",
+    "390-motion-on.png": "abc0f45e9bdee8c5209d9ea9e8fb2661babc76c14fdc2fa760ef862fe4ea4989",
+    "390-photos.png": "543afc534fcbe4498f35db4f2654beacaf9718b6442d105ba8edbc5d00c5d518",
+    "390-publish-advanced.png": "486a436d89d730bdf213f51d1272e09995cc54d2acc82a14609a18867ef0d6d2"
+  }
+}
