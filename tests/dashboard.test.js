@@ -578,21 +578,25 @@ test("prompt form through generated preview and publication uses the HA command 
   assert.match(form.querySelector("textarea").value, /沉靜的客廳儀表板/);
   assert.equal(form.querySelector("input").value, "客廳");
   assert.equal(root.activeElement, form.querySelector("textarea"));
-  assert.equal(form.querySelector("[type=checkbox]").checked, false);
+  assert.equal(form.querySelector(".studio-entity input[type=checkbox]").checked, false);
   assert.ok(!calls.some(c => c.type === "urdash/projects/create"));
   form.querySelector("input").value = "Kitchen";
   form.querySelector("textarea").value = "Show temperature and lights.";
-  form.querySelector("[type=checkbox]").click();
+  form.querySelector(".studio-entity input[type=checkbox]").click();
   const search = form.querySelector("[type=search]");
   search.value = "missing";
   search.dispatchEvent(new window.Event("input"));
   assert.match(form.textContent, /沒有符合的實體/);
   search.value = "";
   search.dispatchEvent(new window.Event("input"));
-  assert.ok(form.querySelector("[type=checkbox]").checked);
+  assert.ok(form.querySelector(".studio-entity input[type=checkbox]").checked);
   const motion = form.querySelector('[name="generateAnimations"]');
   assert.ok(motion.checked);
+  assert.equal(form.querySelectorAll("[name=generateAnimations]").length, 1);
+  assert.equal(form.querySelector(".creation-paper > .studio-reference + .generation-motion input"), motion);
+  assert.equal(form.querySelector(".approvals .generation-motion"), null);
   motion.click();
+  assert.ok(form.querySelector(".studio-entity input").checked);
   const create = form.onsubmit({ preventDefault() {} });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(root.querySelector("main").dataset.studio, "generate");
@@ -621,7 +625,7 @@ test("prompt form through generated preview and publication uses the HA command 
   assert.match(menu()[1][1], /發布此修訂/);
   assert.equal(root.querySelector('a[href^="homeassistant:"]'), null);
   assert.equal(root.querySelector('[aria-label="儀表板路徑"]'), null);
-  assert.deepEqual(menu()[2], ["進階", "修訂紀錄", "分享給檢視者", "儀表板照片"]);
+  assert.deepEqual(menu()[2], ["進階", "儀表板照片", "修訂紀錄", "分享給檢視者"]);
   assert.equal(root.querySelectorAll("[name=generateAnimations]").length, 1);
   assert.doesNotMatch(root.textContent, /視覺檢查|專案工具/);
   assert.match(root.querySelector(".project-delete").textContent, /刪除專案/);
@@ -765,6 +769,8 @@ test("workspace finds existing projects and recovers from generation failures wi
   assert.match(root.querySelector(".studio-preview-empty").textContent,/尚無草稿/);
   assert.equal(root.querySelectorAll("[name=generateAnimations]").length, 1);
   assert.equal(root.querySelector(".project-group").children[1].querySelector("input").name, "generateAnimations");
+  assert.deepEqual([...root.querySelectorAll('[aria-labelledby="project-advanced"] > details > summary')]
+    .map(summary => summary.textContent), ["儀表板照片", "分享給檢視者"]);
   await button(root, "再次生成").onclick();
   assert.match(root.querySelector('.studio-notice[data-tone="error"]').textContent,/生成逾時/);
   await button(root, "重新生成").onclick();
@@ -859,7 +865,7 @@ test("reference upload previews, removes, and submits an image-only generation",
   assert.deepEqual(revoked, ["blob:reference-test"]);
   drop(valid);
   form.querySelector("input").value = "Reference";
-  form.querySelector("[type=checkbox]").click();
+  form.querySelector(".studio-entity input[type=checkbox]").click();
   await form.onsubmit({preventDefault() {}});
   assert.equal(uploads.length,1);
   assert.deepEqual(uploads[0].request, {title:"Reference",brief:"",scope:["light.kitchen"],locale:"zh-Hant",generateAnimations:true});

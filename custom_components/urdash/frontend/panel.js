@@ -225,6 +225,7 @@ export class UrDashPanel extends HTMLElement {
     title.maxLength = 160;
     title.placeholder = "留空時使用描述開頭";
     const image = referencePicker(paper);
+    const motion = animationChoice(paper);
     this.releaseReference = image.clear;
     const examples = promptExamples(title, brief);
     desk.append(paper, examples);
@@ -267,7 +268,6 @@ export class UrDashPanel extends HTMLElement {
       create.disabled = true;
     }
     actions.append(hint, problem, create);
-    const motion = animationChoice(approvals);
     approvals.append(actions);
     form.append(approvals);
     form.onsubmit = async (event) => {

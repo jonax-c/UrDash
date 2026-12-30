@@ -289,7 +289,7 @@ main[data-studio] {
 }
 [data-studio] .creation-paper {
   align-content: stretch;
-  grid-template-rows: 1fr auto auto;
+  grid-template-rows: 1fr repeat(3, auto);
 }
 [data-studio] .creation-paper label:first-child {
   font-size: 20px;
@@ -930,9 +930,6 @@ main[data-studio] {
   word-break: break-all;
   font-family: ui-monospace, monospace;
 }
-[data-studio] .project-group .generation-motion {
-  margin: 0;
-}
 [data-studio] .studio-heading-copy {
   min-width: 0;
 }
@@ -1392,7 +1389,7 @@ main[data-studio] {
 [data-studio] .tune-tabs button[aria-pressed="true"] {background:var(--indigo); color:white; font-weight:700;}
 
 [data-studio] .generation-motion {
-  margin-block: 16px;
+  margin: 0;
   min-width: 0;
 }
 [data-studio] .generation-motion span {

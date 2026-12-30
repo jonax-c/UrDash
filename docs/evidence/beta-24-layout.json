@@ -1,0 +1,169 @@
+{
+  "version": "3.0.0-beta.24",
+  "date": "2026-12-30",
+  "ha": "2025.10.4",
+  "method": "Isolated packaged HA, headless Chrome at 1280x1080 and touch emulation at 390x844. Each width submits the default checked value, then a fresh unchecked form using the local provider. Compared generation/start to draft theme.stateMotion and authorized scope. Coordinates in CSS pixels [x,y,width,height]. Light controls simulated in preview.",
+  "baseline": "9fe1c8e",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "evidence": [
+    {
+      "width": 1280,
+      "layout": {
+        "ref": [
+          320,
+          489,
+          446,
+          134
+        ],
+        "animation": [
+          320,
+          641,
+          446,
+          97
+        ],
+        "approvals": [
+          297,
+          780,
+          942,
+          496
+        ],
+        "adjacent": true,
+        "overflow": 0
+      },
+      "generated": [
+        {
+          "sent": true,
+          "motion": true,
+          "scope": [
+            "light.living_lamp"
+          ]
+        },
+        {
+          "sent": false,
+          "motion": false,
+          "scope": [
+            "light.living_lamp"
+          ]
+        }
+      ],
+      "menu": {
+        "labels": [
+          "儀表板照片",
+          "修訂紀錄",
+          "分享給檢視者"
+        ],
+        "top": [
+          825,
+          889,
+          953
+        ],
+        "bottom": [
+          879,
+          943,
+          1007
+        ],
+        "overflow": 0
+      },
+      "states": [
+        {
+          "on": false,
+          "overflow": 0
+        },
+        {
+          "on": true,
+          "overflow": 0
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "layout": {
+        "ref": [
+          33,
+          216,
+          324,
+          171
+        ],
+        "animation": [
+          33,
+          401,
+          324,
+          120
+        ],
+        "approvals": [
+          16,
+          557,
+          358,
+          567
+        ],
+        "adjacent": true,
+        "overflow": 0
+      },
+      "generated": [
+        {
+          "sent": true,
+          "motion": true,
+          "scope": [
+            "light.living_lamp"
+          ]
+        },
+        {
+          "sent": false,
+          "motion": false,
+          "scope": [
+            "light.living_lamp"
+          ]
+        }
+      ],
+      "menu": {
+        "labels": [
+          "儀表板照片",
+          "修訂紀錄",
+          "分享給檢視者"
+        ],
+        "top": [
+          597,
+          661,
+          725
+        ],
+        "bottom": [
+          651,
+          715,
+          779
+        ],
+        "overflow": 0
+      },
+      "states": [
+        {
+          "on": false,
+          "overflow": 0
+        },
+        {
+          "on": true,
+          "overflow": 0
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "commands": [],
+  "screenshots": {
+    "1280-advanced.png": "3b9bc7e0536d12ce357f46866e887f4ce8db659dc8ba79d4da65b41d26260fd4",
+    "1280-create-off.png": "356e51ad50a26d921b398cb2ce84a2622abf4b7945deedc5b4c9ccdfa5527f9f",
+    "1280-create-on.png": "32ce833b64fe8041509a3440c3522b2ec1b58ed848bc18897e82b6b2166e04f3",
+    "1280-create.png": "ce144fa61a5ce41064d1c8facdc383738b07dce3711b548b76064c69a9a46c01",
+    "1280-editor.png": "3b9bc7e0536d12ce357f46866e887f4ce8db659dc8ba79d4da65b41d26260fd4",
+    "1280-light-off.png": "d62570c2f2d9846bacbbbce8c10f8ee41c71e8e7c8f55bd18b615a58fb256086",
+    "1280-light-on.png": "bb22e45f9f165609c87e51dda0bc04a4c37ab746d294a0465b2866a90c88c239",
+    "1280-photos.png": "2d921582cc8f5d846a2ffde5daf18c0ceb4057e7cb6cd9738e0cadb27ca949a7",
+    "390-advanced.png": "a0e5dfa5e4c6f6b7caca13f9cb84e4e4810f27b7457d566f3df9e2d024d7e4da",
+    "390-create-off.png": "58f9d88f4edc744617f524e55280d45e9f8cb2b5ea6fb019e1e389457c9464e1",
+    "390-create-on.png": "77d87e3bbc3cc775540e045fa5884dc7af29e2c1eeb43c20a6d7f8920b06fef2",
+    "390-create.png": "3d55cc6518c3b29ecf09c3f4162235eeac94c521867c4f12e28e17684545624e",
+    "390-editor.png": "5812669ec080e1c26311e3c297282c65743feea0a7798f6b37859f17427152bc",
+    "390-light-off.png": "6e12ff959da65cb38a3d423a6f53b9b3a17cdcaffb7ba05df9158af42587bbf8",
+    "390-light-on.png": "007f7545647f9b259de021fa71bf7b8d9e2bb37da0b84b0e09f228ef5f44df82",
+    "390-photos.png": "69c1aa2d4c938ed3436842702ba670500aecf6ab7d68098639d495053617dcfb"
+  }
+}

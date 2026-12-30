@@ -547,6 +547,7 @@ export async function projectTools(panel, project, container, sharing) {
     }),
     approved,
   );
+  advanced.append(images);
   if (draft) {
     const refinement = disclosure("修訂草稿");
     if (provider.name !== "openai")
@@ -790,7 +791,7 @@ export async function projectTools(panel, project, container, sharing) {
       ? "按上方「發布此修訂」後，就能取得 Lovelace 卡片設定並在 Companion 開啟。"
       : "先生成草稿，確認預覽後即可發布。"));
   }
-  advanced.append(sharing, images);
+  advanced.append(sharing);
   container.append(edit, publish, advanced);
   return draft;
 }
