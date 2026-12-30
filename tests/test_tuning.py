@@ -79,6 +79,56 @@ class TuningTest(unittest.TestCase):
             with self.subTest(prop=prop), self.assertRaises(Problem):
                 apply_changes(self.base, [update(prefix + prop, value)], self.cat)
 
+    def test_independent_label_styles_are_protected_and_scoped(self):
+        from test_weather_cards import CATALOG as weather
+
+        doc, _ = compose({"title": "窗外", "brief": "雨夜天氣卡，三日預報"}, weather)
+        view = doc["views"][0]
+        node_id = view["weather"]["forecastId"]
+        prefix = f"node.{view['id']}.{node_id}."
+        rain, wind = prefix + "rainLabelMode", prefix + "windLabelMode"
+        self.assertNotIn(rain, fields(doc, {}))
+        edited, locks = apply_changes(
+            {"document": doc}, [update(rain, "icon"), update(wind, "both")], weather
+        )
+        validate(edited, weather)
+        self.assertEqual(edited["bindings"], doc["bindings"])
+        changed = apply_patch(
+            edited,
+            proposed_edit(
+                changes=[
+                    change(
+                        "node:" + node_id, rainLabelMode="text", windLabelMode="text"
+                    )
+                ]
+            ),
+            {"styleOnly": True},
+            weather,
+        )
+        result, retained, _ = carry(
+            {"document": edited, "protected": locks}, changed, weather, [wind]
+        )
+        self.assertEqual(retained, [rain])
+        node = fields(result, weather)[rain][0]
+        self.assertEqual(
+            (node["rainLabelMode"], node["windLabelMode"]), ("icon", "text")
+        )
+        restored, locks = apply_changes(
+            {"document": edited, "protected": locks},
+            [update(rain, None, False), update(wind, None, False)],
+            weather,
+        )
+        self.assertEqual((restored, locks), (doc, []))
+        for prop, value in (
+            ("labelMode", "icon"),
+            ("rainLabelMode", "hide"),
+            ("windLabelMode", True),
+        ):
+            with self.subTest(prop=prop), self.assertRaises(Problem):
+                apply_changes(
+                    {"document": doc}, [update(prefix + prop, value)], weather
+                )
+
     def test_weather_fields_and_series_keep_live_bindings(self):
         from test_weather_cards import CATALOG as weather
 

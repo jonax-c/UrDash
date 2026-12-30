@@ -1,5 +1,5 @@
 import { readingKeys } from "./reading-position.js";
-import { isTuning, tuningLabels, tuneText } from "./tuning-editor.js";
+import { isLabelMode, isTuning, tuningLabels, tuneText } from "./tuning-editor.js";
 import { adjustmentText } from "./icon-adjuster.js";
 import { el } from "./dashboard.js";
 import { bundledTileIcon } from "./status-tiles.js";
@@ -594,7 +594,7 @@ export async function projectTools(panel, project, container, sharing) {
       function scope() {
         const [kind, selected] = target.value.split(":");
         for (const {check, vid, id, attr} of releases) {
-          const appearance = Object.hasOwn(mastLabels,attr) || ["cardGap","cardPadding","surfaceTone","accentTone","readingScale","readingOffset"].includes(attr);
+          const appearance = Object.hasOwn(mastLabels,attr) || isLabelMode(attr) || ["cardGap","cardPadding","surfaceTone","accentTone","readingScale","readingOffset"].includes(attr);
           check.disabled = (styleOnly.checked && !appearance) || (!!selected && selected !== (kind === "view" ? vid : id));
         }
       }

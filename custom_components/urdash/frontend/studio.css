@@ -1484,3 +1484,6 @@ main[data-studio] {
 }
 .mast-progress:empty {display:none;}
 .mast-progress {color:var(--sub); font-size:14px;}
+
+[data-studio] .label-choices {grid-template-columns:minmax(0,1fr) minmax(44px,.75fr) minmax(0,1.25fr);gap:6px;}
+[data-studio] .label-choices button {min-height:44px;padding:8px 2px;line-height:1.35;}

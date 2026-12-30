@@ -35,6 +35,21 @@ export function contrast(a,b) {
 }
 export const ink = color => luminance(color) > .179 ? "#000000" : "#ffffff";
 
+// Keep the original name available to assistive technology and tooltips.
+export function formatReadingLabel(element,mode,text) {
+  element.classList.add("manual-reading-label");
+  element.textContent=text;
+  if (mode==="icon") {
+    if (element.tagName==="SPAN") element.setAttribute("role","img");
+    element.title=text;
+    element.setAttribute("aria-label",text);
+    const caption=document.createElement("span");
+    caption.className="reading-label-sr";
+    caption.textContent=text;
+    element.replaceChildren(caption);
+  }
+}
+
 export function tuneElement(element,node) {
   const {surfaceTone,accentTone,cardPadding,cardGap} = node;
   if (surfaceTone) {

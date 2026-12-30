@@ -10,7 +10,10 @@ SPACING = {"cardPadding": (8, 32), "cardGap": (8, 32)}
 VISIBILITY = ("hideNote", "hideIcon", "hideReading")
 READINGS = ("value", "meter", "slider", "chart", "seriesDay", "periodUsage")
 READING_DEFAULTS = {"readingOffset": {"x": 0, "y": 0}, "readingScale": 100}
+LABEL_MODES = ("labelMode", "rainLabelMode", "windLabelMode")
+LABEL_STYLES = ("text", "icon", "both")
 TUNING = (
+    *LABEL_MODES,
     *COLORS,
     *SPACING,
     *VISIBILITY,
@@ -23,6 +26,8 @@ CONTROLS = ("switch", "slider", "select", "button")
 
 
 def valid(prop, value, groups=()):
+    if prop in LABEL_MODES:
+        return value in LABEL_STYLES
     if prop == "readingScale":
         return type(value) is int and value in (85, 100, 115, 130)
     if prop == "readingOffset":
@@ -128,10 +133,17 @@ def targets(doc, view):
         yield root, ["cardGap", "cardOrder"], pairs
         for node in root["children"]:
             if node["id"] in weather_ids and not node.get("disabledReason"):
+                modes = []
+                if node["id"] in (weather.get("forecastId"), weather.get("hourlyId")):
+                    if weather.get("details") and weather.get("layout"):
+                        modes = ["rainLabelMode", "windLabelMode"]
+                elif weather.get("details") or node["id"] != weather["conditionId"]:
+                    modes = ["labelMode"]
                 yield (
                     node,
                     [
                         *READING_DEFAULTS,
+                        *modes,
                         *(
                             ["hideReading"]
                             if weather.get("details")
@@ -196,6 +208,8 @@ def targets(doc, view):
                     and child["id"] not in fixed
                 ):
                     principal = True
+        elif kind == "details" and n.get("label") and n.get("bindingId"):
+            yield n, ["labelMode"], []
         elif kind == "text":
             if (
                 allow_note
@@ -226,6 +240,8 @@ def targets(doc, view):
                 props.extend(COLORS)
                 if kind in READINGS and n.get("bindingId"):
                     props.extend(READING_DEFAULTS)
+                    if n.get("label"):
+                        props.append("labelMode")
                     if (
                         secondary
                         and kind in ("value", "meter")

@@ -1,6 +1,6 @@
 import { StateMotion } from "./state-motion.js";
 import { mountReading } from "./reading-position.js";
-import { displayed, tuneElement, tuneGroup } from "./tuning.js";
+import { displayed, formatReadingLabel, tuneElement, tuneGroup } from "./tuning.js";
 import { observeIcon } from "./icon-position.js";
 import { playbackControl } from "./playback.js";
 import { drawing, sizePage, measurePage } from "./page-design.js";
@@ -121,6 +121,7 @@ export class Dashboard {
     this.host.replaceChildren();
     this.revision = null;
     this.doc = null;
+    this.labelSymbols = {};
     this.values = {};
     this.bound = new Map();
     this.layouts = [];
@@ -149,6 +150,7 @@ export class Dashboard {
       if (doc.theme.locale) this.host.lang = doc.theme.locale;
       else this.host.removeAttribute("lang");
       applyPresentation(this.host, doc.theme);
+      this.labelSymbols = event.labelSymbols ?? {};
       this.values = event.values;
       this.controls = event.controls;
       this.host.style.setProperty(
@@ -407,13 +409,15 @@ export class Dashboard {
       updateVisibility();
     }
     this.editNodes?.set(node.id, element);
-    const symbol = node.readingIcon ?? node.bundledIcon;
+    const heading = node.labelMode && element.querySelector(":scope > strong,:scope > h3");
+    if (heading) formatReadingLabel(heading,node.labelMode,node.readingLabel ?? node.label);
+    const symbol = node.readingIcon ?? node.bundledIcon ?? (node.labelMode ? this.labelSymbols[node.bindingId] ?? "statusGrid" : null);
     const icons = Object.hasOwn(mediaSymbols, symbol) ? mediaSymbols : this.contract.bundledIcons ?? {};
-    if (!node.hideIcon && symbol && Object.hasOwn(icons, symbol)) {
+    if ((node.labelMode ? node.labelMode!=="text" : !node.hideIcon) && symbol && Object.hasOwn(icons, symbol)) {
       const icon = bundledTileIcon(symbol, icons[symbol]);
       icon.classList.add("bundled-node-icon");
       const label = element.firstElementChild;
-      const target = label?.matches("strong, h3") ? label : element;
+      const target = heading || (label?.matches("strong, h3") ? label : element);
       if (this.composed) {
         const base = el("span");
         base.className = "composition-icon";
@@ -421,7 +425,7 @@ export class Dashboard {
         base.dataset.iconCategory = icons[symbol].category;
         base.append(icon);
         const switchInfo = element.querySelector(":scope > .composition-switch-info");
-        const compactReading = node.type === "value"
+        const compactReading = !node.labelMode && node.type === "value"
           && (this.contentFit || this.doc.theme.presentation?.reference?.arrangement === "bands");
         (switchInfo ?? (compactReading ? element : target)).prepend(base);
       } else target.prepend(icon);

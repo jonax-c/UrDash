@@ -1,7 +1,10 @@
 import { el } from "./dashboard.js";
 import { contrast, ink } from "./tuning.js";
 
+const labelStyles = {text:"文字標籤",icon:"圖示",both:"圖示＋文字"};
+export const isLabelMode = attr => ["labelMode","rainLabelMode","windLabelMode"].includes(attr);
 export const tuningLabels = {
+  labelMode:"標籤顯示", rainLabelMode:"降水量標籤", windLabelMode:"風速標籤",
   surfaceTone:"卡面主色", accentTone:"強調色", cardPadding:"卡片內距",
   cardGap:"群組間距", hideReading:"讀值顯隱", hideIcon:"圖示顯隱", hideNote:"說明顯隱", cardOrder:"卡片排序",
 };
@@ -9,6 +12,7 @@ export const isTuning = attr => Object.hasOwn(tuningLabels,attr);
 const palette = ["#25365E","#5C49BF","#0D716B","#C44E34","#FFD18F","#FCF6E8"];
 export function tuneText(attr,value,names) {
   if (value == null) return "依原設計";
+  if (isLabelMode(attr)) return labelStyles[value];
   if (attr === "cardOrder") return value.map(row=>row.map(id=>names?.get(id)??id).join(" → ")).join("／");
   if (attr.startsWith("hide")) return "隱藏";
   return typeof value === "number" ? value + " px" : value;
@@ -36,6 +40,7 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
   const tabBar = el("div");
   tabBar.className="tune-tabs";
   for (const choice of tuneFields(session,owner)) {
+    if (isLabelMode(session.fields.get(choice).attr) !== isLabelMode(attr)) continue;
     const tab = button(tabBar,tuningLabels[session.fields.get(choice).attr],()=>switchTo(choice));
     tab.setAttribute("aria-pressed",String(choice===key));
   }
@@ -68,7 +73,22 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
   }
   locked.onchange=()=>change(read(),false,locked.checked);
 
-  if (attr.endsWith("Tone")) {
+  if (isLabelMode(attr)) {
+    const choices=el("div");
+    choices.className="tune-tabs label-choices";
+    choices.setAttribute("role","group");
+    choices.setAttribute("aria-label",title.textContent);
+    const options=Object.entries(labelStyles).map(([value,text])=>{
+      const option=button(choices,text,()=>change(value));
+      return {option,value};
+    });
+    paint=()=>{
+      const active=read() ?? (attr==="labelMode" ? null : "text");
+      for (const {option,value} of options) option.setAttribute("aria-pressed",String(value===active));
+    };
+    box.append(choices);
+    help.textContent="只改標籤，數值與單位仍由 Home Assistant 更新。選「用預設」恢復原設計。";
+  } else if (attr.endsWith("Tone")) {
     const theme=session.original.theme;
     const fallback=attr==="surfaceTone" ? theme.presentation?.cardColor ?? (theme.colorScheme==="dark"?"#182342":"#FFFFFF") : theme.accentColor ?? "#303FC5";
     const swatches=el("div"),custom=el("div");
@@ -134,6 +154,9 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
       const cap=attr==="cardPadding"?14:12;
       help.textContent=(attr==="cardGap"?"套用到同一群組。":"")+"手機最多 "+cap+" px，保留寬版設定。";
     };
+  } else if (attr==="hideIcon" && session.get(item.key+".labelMode")?.value) {
+    button(box,"調整標籤顯示方式",()=>switchTo(item.key+".labelMode"));
+    paint=()=>{help.textContent="標籤樣式已指定圖示顯示方式。選「文字標籤」可隱藏圖示，選「用預設」則恢復原本的圖示設定。";};
   } else if (attr.startsWith("hide")) {
     const toggle=button(box,"",()=>change(read()?null:true));
     paint=()=>{

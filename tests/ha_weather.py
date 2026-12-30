@@ -55,7 +55,13 @@ async def verify_weather(owner, session, url, headers, wait_job):
     title_key = "view." + doc["views"][0]["id"] + ".title"
     view = doc["views"][0]
     prefix = f"node.{view['id']}.{view['weather']['temperatureId']}."
+    forecast = f"node.{view['id']}.{view['weather']['forecastId']}."
+    hourly = f"node.{view['id']}.{view['weather']['hourlyId']}."
     edits = {
+        forecast + "rainLabelMode": "icon",
+        forecast + "windLabelMode": "both",
+        hourly + "windLabelMode": "text",
+        prefix + "labelMode": "both",
         title_key: "客廳窗外",
         prefix + "readingLabel": "窗外溫度",
         prefix + "readingIcon": "sun",

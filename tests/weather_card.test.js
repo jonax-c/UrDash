@@ -314,3 +314,40 @@ test("weather editing keeps units, wind, updates and role ordering across the fi
     painter.dispose();
   }
 });
+
+test("opt-in daily and hourly details keep units, zero and full accessible names across refreshes", async t=>{
+  const env=new Window();
+  globalThis.document=env.document;
+  t.after(()=>env.happyDOM.close());
+  const host=document.createElement("div");
+  const item={anchor:"seriesStart",count:1,offset:0,field:"value"};
+  const sample={time:"2026-12-03T00:00:00Z",value:21,precipitation:0,windSpeed:2.9};
+  const series={status:"ready",unit:"°C",precipitationUnit:"mm",windUnit:"m/s",points:[sample]};
+  for (const layout of ["cinematic","collage","ledger","fieldnotes","panorama"]) {
+    for (const type of ["chart","seriesDay"]) {
+      const options={locale:"zh-Hant",timeZone:"UTC",icons:bundledIcons,layout,details:true};
+      const node={type,item};
+      renderWeatherForecast(host,node,series,options);
+      const before=host.innerHTML;
+      assert.match(host.textContent,/風速 2.9 m\/s/);
+      assert.equal(host.querySelector(".forecast-metric"),null);
+      for (const mode of ["text","icon","both"]) {
+        const edited={...node,rainLabelMode:mode,windLabelMode:"icon"};
+        renderWeatherForecast(host,edited,series,options);
+        const rain=host.querySelector('[data-metric="rain"]');
+        const wind=host.querySelector('[data-metric="wind"]');
+        assert.equal(rain.textContent,mode==="icon" ? "0 mm" : "降水量 0 mm");
+        assert.equal(rain.getAttribute("aria-label"),"降水量 0 mm");
+        assert.equal(rain.querySelectorAll('svg[data-icon="water"]').length,mode==="text"?0:1);
+        assert.equal(wind.textContent,"2.9 m/s");
+        assert.equal(wind.getAttribute("aria-label"),"風速 2.9 m/s");
+        assert.ok(wind.querySelector('svg[data-icon="wind"] path[d]'));
+        renderWeatherForecast(host,edited,{...series,points:[{...sample,windSpeed:null,precipitation:0.1}]},options);
+        assert.ok(host.querySelector('[aria-label="降水量 0.1 mm"]'));
+        assert.ok(host.querySelector('[aria-label="風速 —"]'));
+      }
+      renderWeatherForecast(host,node,series,options);
+      assert.equal(host.innerHTML,before);
+    }
+  }
+});

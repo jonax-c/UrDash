@@ -1,4 +1,4 @@
-import { ordered } from "./tuning.js";
+import { formatReadingLabel, ordered } from "./tuning.js";
 import { translated, stateText, weatherIcons } from "./dashboard-language.js";
 import { bundledTileIcon, mediaSymbols } from "./status-tiles.js";
 import { renderReading } from "./dashboard-composition.js";
@@ -163,9 +163,14 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
   // Weather layouts own their slots. Keep each live output and its label
   // together, even when moving a ledger's dt/dd or two forecast sections.
   function custom(node) {
-    return node.readingLabel || node.readingIcon || node.cardPadding || node.surfaceTone ||
+    return node.labelMode || node.readingLabel || node.readingIcon || node.cardPadding || node.surfaceTone ||
       node.accentTone || node.readingOffset || node.readingScale || node.id===adjusting || node.hideIcon;
   }
+  const weatherLabels={
+    humidityId:[translated(locale,"Humidity"),"water"],
+    temperatureId:[translated(locale,"Current temperature"),"thermometer"],
+    conditionId:[windName,"wind"],
+  };
   function wire(name, output, group) {
     const node=role(name);
     let box=group ?? output;
@@ -178,12 +183,26 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
       }
       box.dataset.readingBlock="";
       const label=ledger?.previousElementSibling ?? box.querySelector(".weather-label,.weather-humidity-label");
-      if (node.readingLabel) {
+      if (node.labelMode) {
+        const [caption,symbol]=weatherLabels[name];
+        const heading=label ?? el("span","weather-label");
+        if (!label) box.prepend(heading);
+        box.querySelector("svg")?.remove();
+        formatReadingLabel(heading,node.labelMode,node.readingLabel ?? caption);
+        if (node.labelMode!=="text") {
+          const icon=node.readingIcon ?? symbol;
+          const glyph=bundledTileIcon(icon,icons[icon] ?? mediaSymbols[icon]);
+          glyph.classList.add("bundled-node-icon");
+          heading.prepend(glyph);
+        }
+      } else if (node.readingLabel) {
         if (label) label.textContent=node.readingLabel;
         else box.prepend(el("span","weather-label",node.readingLabel));
       }
-      if (node.readingIcon || node.hideIcon) box.querySelector("svg")?.remove();
-      addIcon(node,box);
+      if (!node.labelMode) {
+        if (node.readingIcon || node.hideIcon) box.querySelector("svg")?.remove();
+        addIcon(node,box);
+      }
     }
     register?.(node,box);
     return ledger ?? box;
@@ -225,6 +244,7 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     if (configuration.details) {
       const speed = reading?.status === "ready" && Number.isFinite(reading.windSpeed)
         ? format.format(reading.windSpeed) + " " + reading.windUnit : "—";
+      if (role("conditionId").labelMode) windValue.setAttribute("aria-label",(role("conditionId").readingLabel ?? windName)+" "+speed);
       if (windValue.parentElement) windValue.textContent=speed;
       else wind.textContent=windName+" "+speed;
       if (role("conditionId").hideReading) wind.style.display=speed==="—" ? "block" : "none";
@@ -253,6 +273,6 @@ export function renderWeatherCard(view, {read, bind, render, icons, locale, allo
     });
   }
   numeric(role("temperatureId"), temperature, translated(locale, "Current temperature"));
-  numeric(role("humidityId"), humidityValue, humidityLabel.textContent);
+  numeric(role("humidityId"), humidityValue, translated(locale, "Humidity"));
   return {card, painter};
 }

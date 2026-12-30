@@ -111,3 +111,26 @@ test("reading edits use server keys, compare without mutation and undo per prope
   const value=edit.project(false).views[0].root.children[0];
   assert.deepEqual(value,{...root.children[0],readingScale:130,readingOffset:{x:2,y:5}});
 });
+
+test("manual label options are independent, reversible, resettable and invisible to read-only sessions",()=>{
+  const root={id:"grid",type:"grid",children:[{id:"days",type:"seriesDay",label:"三日預報"}]};
+  const original={views:[{id:"weather",title:"天氣",root}]};
+  const prefix="node.weather.days.",rain=prefix+"rainLabelMode",wind=prefix+"windLabelMode";
+  const session=new EditSession({editable:[rain,wind]},original);
+  assert.equal(new EditSession({editable:[]},original).fields.size,0);
+  const options=panel(session,rain);
+  const choose=label=>[...options.querySelectorAll("button")].find(b=>b.textContent===label).click();
+  choose("圖示");
+  assert.equal(session.get(rain).protect,true);
+  assert.equal(session.get(wind).value,null);
+  assert.equal(session.project(false).views[0].root.children[0].rainLabelMode,"icon");
+  assert.deepEqual(session.project(true),original);
+  choose("圖示＋文字");
+  session.move(true);
+  assert.equal(session.get(rain).value,"icon");
+  session.move(false);
+  assert.equal(session.get(rain).value,"both");
+  choose("用預設");
+  assert.deepEqual(session.project(false),original);
+  assert.equal(session.changes.size,0);
+});

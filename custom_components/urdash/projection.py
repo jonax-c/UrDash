@@ -8,8 +8,10 @@ from .contract import CONTRACT, Problem, iter_nodes
 from .dashboard_composition import control_groups, media_groups
 from .derived import add_summaries
 from .devices import action_ready, catalog, permitted, reading
+from .icon_catalog import suggested_icon
 from .measurement import DATA_SOURCES
 from .projects import access
+from .tuning import READINGS
 
 
 def state_effect(binding, capability):
@@ -107,6 +109,8 @@ def project_view(hass, records, pid, user, preview):
         "defaults"
     ) == "content-fit" and not presentation.get("reference")
 
+    label_symbols = {}
+
     def redact(node):
         if node["type"] == "darkCard":
             card = node.copy()
@@ -165,6 +169,17 @@ def project_view(hass, records, pid, user, preview):
                 }
             return {"type": "text", "id": node["id"], "text": "Unavailable"}
         result = node.copy()
+        # Give the editor the same safe icon hint as the published card. Do
+        # not expose the entity ID or persist a choice over a custom icon.
+        if (
+            (preview or node.get("labelMode") in ("icon", "both"))
+            and node["type"] in (*READINGS, "details")
+            and node.get("bindingId") in values
+            and doc["bindings"][node["bindingId"]].get("entityId") in caps
+            and not node.get("bundledIcon")
+            and (symbol := suggested_icon(node, doc["bindings"], doc["actions"], caps))
+        ):
+            label_symbols[node["bindingId"]] = symbol
         if doc["theme"].get("stateMotion") and node.get("bindingId") in values:
             binding = doc["bindings"][node["bindingId"]]
             if effect := state_effect(binding, caps.get(binding.get("entityId"), {})):
@@ -306,4 +321,5 @@ def project_view(hass, records, pid, user, preview):
         "document": public,
         "values": values,
         "controls": actions,
+        **({"labelSymbols": label_symbols} if label_symbols else {}),
     }, entities

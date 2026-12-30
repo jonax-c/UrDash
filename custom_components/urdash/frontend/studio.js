@@ -79,7 +79,7 @@ export function studioHeader(panel) {
     btn.dataset.space = id;
     nav.append(btn);
   }
-  bar.append(home, nav, ui("span", "beta-tag", "Beta 26"));
+  bar.append(home, nav, ui("span", "beta-tag", "Beta 27"));
   return bar;
 }
 

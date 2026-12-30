@@ -48,16 +48,33 @@ export function arrangeWeather(card, layout, parts, locale, layered) {
   }
 }
 
+// The accessible name includes the live value even in icon-only mode.
+function metric(kind, mode, label, value, icons) {
+  const part=el("span","forecast-metric");
+  part.dataset.metric=kind;
+  part.setAttribute("role","img");
+  part.title=label+" "+value;
+  part.setAttribute("aria-label",part.title);
+  if (mode && mode!=="text") {
+    const icon=kind==="rain" ? "water" : "wind";
+    part.append(bundledTileIcon(icon,icons[icon]));
+  }
+  part.append(el("span",null,mode==="icon" ? value : part.title));
+  return part;
+}
+
 export function renderWeatherForecast(host, node, series, {locale, timeZone, icons, layout, details = false}) {
   const hourly = node.type === "chart";
   const zh = locale === "zh-Hant";
   const table = layout === "ledger";
+  const customized = details && (node.rainLabelMode || node.windLabelMode);
   const collection = el(table ? "table" : "ol", table ? "weather-forecast-table" : "weather-forecast-list");
   const body = table ? el("tbody") : collection;
   if (table) {
     const head = el("thead"), row = el("tr");
     const columns = hourly ? [zh ? "時間" : "Time", "Conditions", zh ? "氣溫" : "Temperature", zh ? "降水量" : "Rain"]
       : ["Date", "Conditions", "High", "Low"];
+    if (customized && hourly) columns[3]=zh ? "明細" : "Details";
     for (const text of columns) {
       const title = el("th", undefined, translated(locale, text));
       title.scope = "col";
@@ -96,21 +113,33 @@ export function renderWeatherForecast(host, node, series, {locale, timeZone, ico
     state.append(el("span", undefined, condition ? stateText(locale, "condition", condition) : unavailable));
     const high = el("strong", "weather-high", amount(sample?.high ?? value));
     const rain = Number.isFinite(sample?.precipitation)
-      ? numbers.format(sample.precipitation) + " " + series.precipitationUnit : unavailable;
+      ? numbers.format(sample.precipitation) + (series.precipitationUnit ? " " + series.precipitationUnit : "") : unavailable;
     const low = el("span", "weather-low", hourly ? rain : amount(sample?.low));
     high.setAttribute("aria-label", (hourly ? (zh ? "氣溫" : "Temperature") : translated(locale, "High")) + " " + high.textContent);
     const rainLabel = zh ? "降水量" : "Rain";
     low.setAttribute("aria-label", (hourly ? rainLabel : translated(locale, "Low")) + " " + low.textContent);
-    const metrics = [];
-    if (details && !hourly) metrics.push(rainLabel + " " + rain);
-    if (details && Number.isFinite(sample?.windSpeed)) {
-      metrics.push((zh ? "風速 " : "Wind ") + numbers.format(sample.windSpeed) + " " + series.windUnit);
+    const windLabel = zh ? "風速" : "Wind";
+    const hasWind = Number.isFinite(sample?.windSpeed);
+    const speed = hasWind
+      ? numbers.format(sample.windSpeed) + (series.windUnit ? " " + series.windUnit : "") : unavailable;
+    const note = el("small", "weather-note");
+    if (customized) {
+      const precipitation=metric("rain",node.rainLabelMode,rainLabel,rain,icons);
+      if (hourly) precipitation.classList.add("weather-low");
+      note.classList.add("forecast-metrics");
+      note.replaceChildren(precipitation,metric("wind",node.windLabelMode,windLabel,speed,icons));
     }
-    const note = el("small", "weather-note", metrics.join(" · "));
-    if (table) row.append(...[stamp,state,high,low].map((item) => region("td", "", item)));
-    else if (hourly) row.append(stamp, state, high, low);
+    const last=customized && hourly ? note : low;
+    if (table) row.append(...[stamp,state,high,last].map((item) => region("td", "", item)));
+    else if (hourly) row.append(stamp, state, high, last);
     else row.append(stamp, state, region("span", "weather-forecast-range", high, low));
-    if (metrics.length) {
+    if (customized) {
+      if (!hourly) (table ? state.parentElement : row).append(note);
+    } else if (details && (!hourly || hasWind)) {
+      const metrics = [];
+      if (!hourly) metrics.push(rainLabel + " " + rain);
+      if (hasWind) metrics.push(windLabel + " " + speed);
+      note.textContent = metrics.join(" · ");
       note.style.display = "block";
       note.style.whiteSpace = "normal";
       note.style.overflowWrap = "anywhere";

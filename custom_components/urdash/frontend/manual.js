@@ -1,5 +1,5 @@
 import { readingDefaults, readingKeys, outputSelector } from "./reading-position.js";
-import { isTuning, tuneFields, tuningEditor, tuningLabels, tuneText } from "./tuning-editor.js";
+import { isLabelMode, isTuning, tuneFields, tuningEditor, tuningLabels, tuneText } from "./tuning-editor.js";
 // A local transaction over the authorized preview. Only typed differences go to HA.
 import { iconAdjuster } from "./icon-adjuster.js";
 import { defaults, same } from "./icon-position.js";
@@ -61,7 +61,7 @@ export class EditSession {
       const title = items.get("view." + vid)?.title;
       const label = kind === "document" ? "儀表板" : title + (id ? " › " + (this.names.get(id)) : "");
       this.fields.set(field, {
-        key: path.join("."), attr, id, vid, kind, label: label + " · " + captions[attr],
+        key: path.join("."), attr, id, vid, kind, type:item.type, label: label + " · " + captions[attr],
         value: item[attr] ?? defaults[attr] ?? readingDefaults[attr] ?? (attr==="readingLabel"?this.names.get(id):attr==="readingIcon" || isTuning(attr) || Object.hasOwn(mastLabels,attr)?null:""), protect: draft.protected?.includes(field) ?? false,
       });
     }
@@ -125,6 +125,16 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     board.draw();
     for (const [key, item] of session.fields) {
       if (item.attr === "hideTitle" || item.attr === "hideIllustration") continue;
+      if (item.attr==="labelMode" && !session.fields.has(item.key+".readingOffset")) {
+        if (!trial && !comparing) {
+          const detail=board.editNodes.get(item.id);
+          if (detail) {
+            detail.dataset.manualField=key;
+            if (selected===key) detail.dataset.manualSelected="";
+          }
+        }
+        continue;
+      }
       if (isTuning(item.attr) && (item.attr!=="cardPadding" || session.fields.has(item.key+".label") || session.fields.has(item.key+".readingLabel"))) continue;
       if (item.attr==="readingScale" || Object.hasOwn(defaults, item.attr) || trial || comparing || item.vid && item.vid !== board.view) continue;
       const element = item.id ? board.editNodes.get(item.id)
@@ -301,7 +311,10 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
       if (back) props.append(panel.button("返回文字與圖示",()=>select(back)));
       return;
     }
-    const tuning=tuneFields(session,item);
+    const fields=tuneFields(session,item);
+    const modes=fields.filter(k=>isLabelMode(session.fields.get(k).attr));
+    if (modes.length) props.append(panel.button(modes.length>1 ? "預報明細標籤" : "標籤顯示方式",()=>select(modes[0],item)));
+    const tuning=fields.filter(k=>!modes.includes(k));
     const openAppearance=()=>select(tuning[0],item);
     const position = item.key + ".readingOffset";
     if (session.fields.has(position)) {
@@ -467,6 +480,14 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     } else if (item) {
       const key=item.dataset.manualField;
       const position=key.slice(0,key.lastIndexOf(".")+1)+"readingOffset";
+      const hourly=session.fields.get(key)?.type==="chart";
+      const detail=event.target.closest(hourly ? ".weather-note,.weather-low" : ".weather-note");
+      if (detail) {
+        const mode=event.target.closest("[data-metric]")?.dataset.metric ??
+          (hourly && detail.matches(".weather-note") ? "wind" : "rain");
+        const field=key.slice(0,key.lastIndexOf(".")+1)+mode+"LabelMode";
+        if (session.fields.has(field)) return select(field);
+      }
       select(session.fields.has(position) && event.target.closest(outputSelector+",.series-day,.chart-svg") ? position : key);
     }
     else notice.textContent = "請選擇可編元素。即時數值與裝置動作無法改寫。";

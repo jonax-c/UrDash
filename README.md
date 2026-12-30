@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.26
+# UrDash 3.0.0-beta.27
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -30,7 +30,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 手動安裝 GitHub 原始碼 ZIP
 
-1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.26 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.26.zip)。
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.27 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.27.zip)。
 2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
 3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
@@ -135,6 +135,10 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 3. 點選開關、滑桿或讀值旁的內建圖示，或選 **調整位置與大小**。用滑鼠或手指拖曳時，選取框會暫時隱藏，方便看清圖示與旁邊的文字。靠近中心線會自動吸附。也能按方向鍵或面板上的箭頭，每次移動 1 px。大小可選 **85%、100%、115%**，位置與大小可分別保護。
 4. 切換手機、平板、桌面檢查效果。空間不足時會自動縮小或減少位移，原設定保留。沒有安全空間的圖示無法拖曳。選 **置中並恢復原尺寸** 可一起重設位置與大小。
 5. 按 **儲存為新草稿**。除重新生成插畫外，手動編輯無須設定模型，離開前請儲存。確認後另按 **發布此修訂**，家人的 Lovelace 才會同步。可在 **修訂紀錄** 比較、切換草稿或還原先前的發布版。
+
+#### 讀值與預報標籤
+
+點選每日或逐時預報的明細，在 **降水量標籤** 或 **風速標籤** 分別選擇 **文字標籤**、**圖示**、**圖示＋文字**。一般讀值可從 **標籤顯示方式** 調整。圖示模式仍會讀出完整名稱，數值和單位隨實體更新。選 **用預設** 可恢復原設計。儲存為新草稿後，記得發布才會同步到 Lovelace。
 
 #### 標題與主視覺插畫
 

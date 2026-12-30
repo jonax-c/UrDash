@@ -212,3 +212,20 @@ test("revocation clears adjusted chart and percentage immediately, even with an 
     assert.equal(fixture.host.childElementCount,0);
   }
 });
+
+test("reading labels can show text, an accessible icon or both while values stay live", async t=>{
+  const modes=["text","icon","both"];
+  const fixture=setup(modes.map(mode=>({id:mode,type:"value",bindingId:"sensor",label:"濕度",
+    readingIcon:"water",labelMode:mode})),{sensor:ready(42,"%")});
+  t.after(fixture.close);
+  const [text,icon,both]=fixture.host.querySelectorAll(".tile");
+  assert.equal(text.querySelector("svg"),null);
+  assert.equal(text.querySelector("strong").textContent,"濕度");
+  assert.ok(icon.querySelector('strong[aria-label="濕度"] svg[data-icon="water"]'));
+  assert.ok(icon.querySelector(".reading-label-sr"));
+  assert.ok(both.querySelector('strong svg[data-icon="water"]'));
+  assert.equal(both.querySelector("strong").textContent,"濕度");
+  fixture.update({sensor:ready(0,"%")});
+  await tick();
+  for(const tile of [text,icon,both]) assert.match(tile.textContent,/0\s*%/);
+});

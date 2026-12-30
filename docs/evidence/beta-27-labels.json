@@ -1,0 +1,216 @@
+{
+  "version": "3.0.0-beta.27",
+  "date": "2026-12-30",
+  "ha": "2025.10.4",
+  "method": "Isolated HA, published with beta.26 ZIP before upgrade. Separate owner editor and viewer Lovelace sessions. Headless Chrome 1280x960 and 390x844 with touch emulation. HA template weather, temperature and simulated lights. No physical devices.",
+  "baseline": "8455c5f",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": 0,
+  "checks": [
+    {
+      "width": 1280,
+      "kind": "weather",
+      "rid": "4c2adbe1e7364eccb158725e61f38a05",
+      "draft": "a60bf40f31ec42569d8a8888c8b575aa",
+      "before": "降水量 0.1 mm · 風速 2.9 m/s",
+      "protectedKeys": [
+        "node.overview.nb873740d78d517f5e_humidity.labelMode",
+        "node.overview.prompt_forecast.rainLabelMode",
+        "node.overview.prompt_forecast.windLabelMode",
+        "node.overview.prompt_hourly.rainLabelMode",
+        "node.overview.prompt_hourly.windLabelMode"
+      ],
+      "overflow": 0,
+      "commands": 0,
+      "verified": [
+        "daily text / icon / both",
+        "undo / redo / compare",
+        "hourly both",
+        "current humidity icon",
+        "manual protections",
+        "previous viewer revision until publication",
+        "Lovelace sync"
+      ],
+      "metricCount": 18,
+      "sampleMetrics": [
+        {
+          "label": "降水量 0.1 mm",
+          "text": "0.1 mm",
+          "icon": "water",
+          "overflow": 0
+        },
+        {
+          "label": "風速 2.9 m/s",
+          "text": "2.9 m/s",
+          "icon": "wind",
+          "overflow": 0
+        },
+        {
+          "label": "降水量 0 mm",
+          "text": "0 mm",
+          "icon": "water",
+          "overflow": 0
+        },
+        {
+          "label": "風速 —",
+          "text": "—",
+          "icon": "wind",
+          "overflow": 0
+        },
+        {
+          "label": "降水量 0 mm",
+          "text": "降水量 0 mm",
+          "icon": "water",
+          "overflow": 0
+        },
+        {
+          "label": "風速 2.9 m/s",
+          "text": "風速 2.9 m/s",
+          "icon": "wind",
+          "overflow": 0
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "kind": "weather",
+      "rid": "b6b9491b255f4c4ca2e5fbe134238a8b",
+      "draft": "33a076457f884eda917e1344de6b29c2",
+      "before": "降水量 0.1 mm · 風速 2.9 m/s",
+      "protectedKeys": [
+        "node.overview.nb873740d78d517f5e_humidity.labelMode",
+        "node.overview.prompt_forecast.rainLabelMode",
+        "node.overview.prompt_forecast.windLabelMode",
+        "node.overview.prompt_hourly.rainLabelMode",
+        "node.overview.prompt_hourly.windLabelMode"
+      ],
+      "overflow": 0,
+      "commands": 0,
+      "verified": [
+        "daily text / icon / both",
+        "undo / redo / compare",
+        "hourly both",
+        "current humidity icon",
+        "manual protections",
+        "previous viewer revision until publication",
+        "Lovelace sync"
+      ],
+      "metricCount": 18,
+      "sampleMetrics": [
+        {
+          "label": "降水量 0.1 mm",
+          "text": "0.1 mm",
+          "icon": "water",
+          "overflow": 0
+        },
+        {
+          "label": "風速 2.9 m/s",
+          "text": "2.9 m/s",
+          "icon": "wind",
+          "overflow": 0
+        },
+        {
+          "label": "降水量 0 mm",
+          "text": "0 mm",
+          "icon": "water",
+          "overflow": 0
+        },
+        {
+          "label": "風速 —",
+          "text": "—",
+          "icon": "wind",
+          "overflow": 0
+        },
+        {
+          "label": "降水量 0 mm",
+          "text": "降水量 0 mm",
+          "icon": "water",
+          "overflow": 0
+        },
+        {
+          "label": "風速 2.9 m/s",
+          "text": "風速 2.9 m/s",
+          "icon": "wind",
+          "overflow": 0
+        }
+      ]
+    },
+    {
+      "kind": "living",
+      "width": 1280,
+      "measurements": {
+        "off": {
+          "checked": false,
+          "gap": 91.15625,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 88.765625,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        }
+      },
+      "labelIcon": "thermometer"
+    },
+    {
+      "kind": "living",
+      "width": 390,
+      "measurements": {
+        "off": {
+          "checked": false,
+          "gap": 8,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 8,
+          "right": 13,
+          "bottom": 13,
+          "overflow": 0
+        }
+      },
+      "labelIcon": "thermometer"
+    }
+  ],
+  "screenshots": {
+    "1280-before.png": "39b5e7fcdaa1cfbbf7489dd4f08e063512e66ba158a84b2301ac779078e08fe3",
+    "1280-both.png": "23d3cced25f5ecd13d54164d64ec36afa9ab9e48a79e78258ce4ca45b7ab9490",
+    "1280-card.png": "0b63e754d9a51ef714fe5c08a243adf35391bb91ed5fa4b2b1b991b8155b27cf",
+    "1280-compare.png": "c85385c8c7afde4a27b0c6f75a73207f96893294d35b6990c716deabb44c0f1e",
+    "1280-detail-both.png": "f3572c0ce58751307ed67d2249b0e8f45f6fd885567ce78cc498ac18afa117af",
+    "1280-detail-icon.png": "58883d8562a7cc7213d193aa9a6e2b800f13526b2c1c1d63a623aed972e5ac14",
+    "1280-detail-text.png": "801c61e7237eecad2180038a6865f34ead14451baf0aad110b65389f8173623b",
+    "1280-draft.png": "e30999b987f1aef039c3b827e87cd4065420c7d88f42f250523ffda689bdd4be",
+    "1280-hourly.png": "4e394498af04faa6231efceaf7048a40a4115c888d7461c3b61768985ed4b198",
+    "1280-humidity.png": "3e1c91a8d81892ced635590e591b3fc459959ec0a2fc0d165dc8e264cc9743f1",
+    "1280-icon.png": "db9faa2198444a2d2c8a1fb6f6ae1183aec8ee2f311f4ff650d151ce5a2e1597",
+    "1280-off.png": "0ad1ea50767b5eff443b2a136e57b699fee9ea572d93969e534d98681c08476f",
+    "1280-on.png": "2d144539d2c685868f613c3a1233ac6c8f25c6d7e7c59f352925f94cd101e91f",
+    "1280-published.png": "e99b275fc92ca46489b3c3ddad50dd4803aaa0dad2b02972202062409c7cc436",
+    "1280-reading.png": "0476e2a0337afa168684205a2aa817dc7921d9fc3eaf51bc6f7749155f265e19",
+    "1280-text.png": "56058f658ec31714e925a67933bed9be6cf0c891a64deb2986a235d563332c6c",
+    "390-before.png": "b4f8d1bf26cdb42f19427c966dd9b464f509bec4dfaa86172ef60a6e60aee227",
+    "390-both.png": "a358203bd9af50a93fb8cc9404f858c5486b9dcc3c7a86f54f66fa7bd23bd33c",
+    "390-card.png": "c3897777ef8cacfea7585a493ef9a8a20595b6d90928c53996969e1a9db213ae",
+    "390-compare.png": "5e026dea6690908e3eebcd74d419720fc3b2eb13d17cbe1a756af24cdfadc193",
+    "390-detail-both.png": "6ae34c1a9d2d5463d52f200311d13b6cb60773612b6403e44a53c784eed09ff7",
+    "390-detail-icon.png": "a5bbb9dcc00db82a54c833684cb747ee5a3a0f46bde96e9c075a8c36087067a8",
+    "390-detail-text.png": "19fcb3d14151de042b69dfc04b70c4f3a9c7716c2cf25eb5fea0129c60b8eabe",
+    "390-draft.png": "b4fd6d2e36ef7f0f2868df13c0b7787017a132040f65f3be1f5ced931360959f",
+    "390-hourly.png": "428288b31e14ea1bf1d183eb49d752294b4ba073f03e393f5f1d21e8aa36b128",
+    "390-humidity.png": "582ebed3d38f73cc6fccc828723a03326d2552d3738cf24e7ee57bc561c6af30",
+    "390-icon.png": "6a041e49659dcef9f87605b5ed2aff5ebce25d1ce78036daf3142173ee86b3ee",
+    "390-off.png": "a02df57f7332617beb946832d97439791bdfa8e699bd57b9e25cb96a9f1a7dea",
+    "390-on.png": "5fdedf83a2022d8d9766b932eb51e72f8ad4524dd76fff1a26326947337d7d37",
+    "390-published.png": "f234de0796d4a1b7c041abc5021ed4fb227ccab514b4fff2bd84234241fb7c22",
+    "390-reading.png": "4ad23ddf4d5f7fcc164c5bc7ecad5719095d2cbef3d0fb237f3b0db6263269ec",
+    "390-text.png": "b6f6e2f042aef25835a9ea957d3237a52de71fac43c51556da9e32660ee2086a"
+  }
+}
