@@ -100,7 +100,9 @@ main[data-studio] {
   gap: 9px;
   text-decoration: none;
 }
-[data-studio] :is(button, .studio-link, summary):hover:not(:disabled, .stage *, .manual-grip) {
+/* A hover (including sticky touch hover) must not mask a selection or switch state. */
+[data-studio]
+  :is(button, .studio-link, summary):hover:not(:disabled, .stage *, .manual-grip, [aria-pressed="true"], [role="switch"], .studio-project-name) {
   color: var(--cta);
   background: var(--tint);
   border-color: #aab4ff;
@@ -189,10 +191,15 @@ main[data-studio] {
 [data-studio] .studio-nav [aria-current="page"] {
   color: var(--cta);
 }
+/* No gap separates these tabs from HA's fixed toolbar on phones. */
+[data-studio] .studio-nav button:focus-visible {
+  outline-offset: -4px;
+  box-shadow: none;
+}
 .studio-nav [aria-current="page"]::after {
   content: "";
   position: absolute;
-  bottom: 0;
+  bottom: 6px;
   width: 22px;
   height: 3px;
   border-radius: 2px;
@@ -457,8 +464,9 @@ main[data-studio] {
   font-size: 14px;
   color: var(--cta);
 }
-[data-studio] .studio-drop-active button.studio-reference-drop {
-  border: 2px solid var(--cta);
+[data-studio] .studio-reference.studio-drop-active button.studio-reference-drop {
+  border: 1px solid var(--cta);
+  box-shadow: inset 0 0 0 1px var(--cta);
   background: #dfe4ff;
 }
 [data-studio] .studio-reference p:not(.studio-form-error) {
@@ -639,12 +647,20 @@ main[data-studio] {
 .studio-project > details {
   cursor: auto;
 }
+/* The project entry spans the card. Preview and shortcuts keep their own rings. */
 .studio-project:has(> .studio-project-name:focus-visible) {
   border-color: var(--cta);
+  outline: 3px solid var(--cta);
+  outline-offset: 2px;
+}
+.studio-project:has(> .studio-project-name:focus-visible) > .studio-project-name:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 @media (hover: hover) {
   .studio-project:hover:not(:has(> .studio-link:hover, > details:hover)) {
     border-color: var(--cta);
+    background: var(--tint);
   }
 }
 /* A fixed artboard keeps the grid still while visible covers arrive. */
@@ -721,6 +737,7 @@ main[data-studio] {
 }
 .project-cover[data-cover="vector"] > svg { padding: 8px; box-sizing: border-box; }
 [data-studio] .studio-project-name {
+  background: transparent;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -985,23 +1002,38 @@ main[data-studio] {
   opacity: 1;
 }
 [data-studio] details.studio-tool {
-  border-radius: 16px;
-  padding: 0 16px;
+  --tool-inset: 16px;
+  --tool-radius: 16px;
+  border-radius: var(--tool-radius);
+  padding: 0 var(--tool-inset);
   box-shadow: none;
 }
+/* Only the header reaches the inner border. Keep form controls in the gutter. */
 [data-studio] .studio-tool > summary {
-  padding: 14px 4px;
+  margin-inline: calc(-1 * var(--tool-inset));
+  padding: 14px calc(var(--tool-inset) + 4px);
+  border-radius: calc(var(--tool-radius) - 1px);
+}
+[data-studio] .studio-tool[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+[data-studio] :is(.studio-tool, .manual-picker) > summary {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   font-size: 16px;
   min-height: 54px;
 }
-.studio-tool summary::-webkit-details-marker,
+[data-studio] :is(.studio-tool, .manual-picker) > summary:focus-visible {
+  outline-offset: -4px;
+  box-shadow: none;
+}
+:is(.studio-tool, .manual-picker) > summary::-webkit-details-marker,
 .studio-companion summary::-webkit-details-marker {
   display: none;
 }
-.studio-tool > summary::after {
+:is(.studio-tool, .manual-picker) > summary::after {
   content: "";
   border: solid var(--cta);
   border-width: 0 2px 2px 0;
@@ -1011,7 +1043,7 @@ main[data-studio] {
   margin: 0 6px 4px;
   flex: none;
 }
-.studio-tool[open] > summary::after {
+:is(.studio-tool, .manual-picker)[open] > summary::after {
   transform: rotate(225deg);
   margin-top: 8px;
 }
@@ -1094,6 +1126,9 @@ main[data-studio] {
   height: 24px;
   border-radius: 16px;
   background: radial-gradient(circle at 12px center, white 8px, transparent 9px), var(--sub);
+}
+[data-studio] .animation-row button[role="switch"]:hover {
+  border-color: var(--cta);
 }
 [data-studio] .animation-row button[aria-checked="true"] {
   color: var(--indigo);
@@ -1283,11 +1318,13 @@ main[data-studio] {
   min-width:0;
 }
 [data-studio] .manual-sheet {
+  --sheet-top: 18px;
   position:sticky;
   top:76px;
   max-height:calc(100dvh - 92px);
   overflow:auto;
-  padding:18px;
+  padding:var(--sheet-top) 18px 18px;
+  scroll-padding-top: 80px;
   z-index:3;
   overscroll-behavior:contain;
 }
@@ -1298,12 +1335,22 @@ main[data-studio] {
 .manual-notice {color:var(--alert);}
 .manual-notice:empty {display:none;}
 .manual-original {color:var(--sub); font-size:14px; overflow-wrap:anywhere;}
-.manual-picker summary {cursor:pointer; line-height:44px;}
+[data-studio] .manual-picker > summary {
+  min-height: 44px;
+  padding: 10px 12px;
+}
+[data-studio] .manual-picker[open] > label { margin-top: 12px; }
 [data-studio] .manual-actions button {padding:8px 12px; min-height:44px;}
 .manual-icons {display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;max-height:216px;overflow:auto;}
 [data-studio] .manual-icons button {display:grid;place-items:center;padding:6px;min-height:46px;}
 .manual-properties svg {width:26px;height:26px;vertical-align:middle;margin-inline:4px;}
 [data-studio] .manual-icons button[aria-pressed=true] {background:var(--indigo); color:white;}
+/* Keep the entire ring inside the scrolling icon grid, including its first row. */
+[data-studio] .manual-icons button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  box-shadow: none;
+}
 .manual-sheet label {min-width:0;}
 .manual-sheet .toggle-line {min-height:44px;}
 [data-editing] .stage [data-manual-field] {cursor:pointer;}
@@ -1321,7 +1368,8 @@ main[data-studio] {
     max-height:48dvh;
     border-radius:24px 24px 0 0;
     box-shadow:0 -10px 38px #17184522;
-    padding:12px 20px calc(16px + env(safe-area-inset-bottom));
+    --sheet-top: 12px;
+    padding:var(--sheet-top) 20px calc(16px + env(safe-area-inset-bottom));
   }
   .studio-editor-grid[data-editing]:has(.manual-sheet:not([hidden])) {padding-bottom:50dvh;}
   .manual-icons {max-height:155px;}
@@ -1331,7 +1379,14 @@ main[data-studio] {
 }
 [data-studio] .studio-editor-grid[data-editing]:not([data-properties]) {grid-template-columns:minmax(0,1fr);}
 [data-editing] .stage [data-manual-field] {overflow-wrap:anywhere;}
-[data-studio] .manual-sheet .manual-actions {position:sticky; top:-12px; z-index:1; background:var(--sheet);}
+[data-studio] .manual-sheet .manual-actions {
+  position: sticky;
+  top: calc(-1 * var(--sheet-top));
+  margin-block: calc(-1 * var(--sheet-top)) -8px;
+  padding-block: var(--sheet-top) 8px;
+  z-index: 1;
+  background: var(--sheet);
+}
 
 /* The grip is outside the dashboard so no label ever embeds another button. */
 [data-editing] .studio-preview .viewport { position:relative; }

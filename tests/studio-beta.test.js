@@ -465,3 +465,81 @@ test("only the owner can confirm deletion by exact title, cancel sends no reques
   assert.equal(viewed, "d");
   assert.equal(root.querySelector(".project-delete"), null);
 });
+
+async function studioStates(t, markup) {
+  const host = document.createElement("main");
+  host.dataset.studio = "";
+  const style = document.createElement("style");
+  style.textContent = (await readFile(new URL("studio.css", assets), "utf8"))
+    .replaceAll(":hover", ".is-hover").replaceAll(":focus-visible", ".is-focused");
+  host.innerHTML = markup;
+  host.append(style);
+  document.body.append(host);
+  t.after(() => host.remove());
+  return (selector) => window.getComputedStyle(host.querySelector(selector));
+}
+
+test("disclosure highlights reach both inner edges without moving form fields or clipping keyboard focus", async (t) => {
+  const rules = await studioStates(t, `
+    <details class="studio-tool"><summary class="is-hover">修訂草稿</summary></details>
+    <details class="studio-tool studio-import" open><summary class="is-focused">匯入</summary></details>
+    <nav class="studio-nav"><button class="is-focused" aria-current="page">創作</button></nav>
+    <details class="manual-picker"><summary class="is-focused">可編元素</summary></details>`);
+  const card = rules(".studio-tool");
+  const header = rules(".studio-tool summary");
+  assert.equal(header.display, "flex");
+  assert.equal(header.marginInline, `calc(-1 * ${card.paddingLeft})`);
+  assert.equal(header.borderTopLeftRadius, `calc(${card.borderTopLeftRadius} - ${card.borderLeftWidth})`);
+  assert.equal(header.borderBottomRightRadius, header.borderTopLeftRadius);
+  assert.equal(header.backgroundColor, "#edf0ff");
+  const open = rules(".studio-import summary");
+  assert.equal(open.borderBottomRightRadius, "0px");
+  assert.equal(open.borderTopLeftRadius, header.borderTopLeftRadius);
+  const picker = rules(".manual-picker summary");
+  assert.equal(open.display, "flex");
+  assert.equal(picker.display, "flex");
+  for (const s of [open, picker, rules(".studio-nav button")]) {
+    assert.ok(parseInt(s.minHeight) >= 44);
+    assert.ok(parseInt(s.outlineOffset) + parseInt(s.outlineWidth) <= 0);
+  }
+});
+
+test("hover preserves pressed choices and icon grid focus stays within the scrollport", async (t) => {
+  const rules = await studioStates(t, `
+    <button aria-pressed="true">手機</button>
+    <button aria-pressed="true" class="is-hover">手機</button>
+    <button aria-pressed="false" class="is-hover">平板</button>
+    <div class="manual-icons"><button class="is-focused" aria-pressed="true">圖示</button></div>`);
+  const selected = rules("button");
+  const hovered = rules(".is-hover");
+  assert.equal(hovered.backgroundColor, selected.backgroundColor);
+  assert.equal(hovered.color, selected.color);
+  assert.notEqual(hovered.backgroundColor, rules('[aria-pressed="false"]').backgroundColor);
+  const icon = rules(".manual-icons button");
+  assert.ok(parseInt(icon.outlineWidth) >= 2);
+  assert.ok(parseInt(icon.outlineOffset) + parseInt(icon.outlineWidth) <= 0);
+});
+
+test("dragging over the image target does not change its border box or content inset", async (t) => {
+  const rules = await studioStates(t, `
+    <button class="studio-reference-drop">上傳</button>
+    <div class="studio-reference studio-drop-active"><button class="studio-reference-drop is-hover">上傳</button></div>`);
+  const idle = rules("button");
+  const drag = rules(".studio-drop-active button");
+  assert.equal(drag.borderTopWidth, idle.borderTopWidth);
+  assert.equal(drag.padding, idle.padding);
+  assert.notEqual(drag.backgroundColor, idle.backgroundColor);
+});
+
+test("hover on the animation switch preserves distinct on and off surfaces", async (t) => {
+  const rules = await studioStates(t, `
+    <div class="animation-row">
+      <button role="switch" aria-checked="false" class="is-hover">停用</button>
+      <button role="switch" aria-checked="true" class="is-hover">啟用</button>
+    </div>`);
+  const off = rules('[aria-checked="false"]');
+  const on = rules('[aria-checked="true"]');
+  assert.notEqual(on.backgroundColor, off.backgroundColor);
+  assert.equal(on.gap, off.gap);
+  assert.equal(on.padding, off.padding);
+});

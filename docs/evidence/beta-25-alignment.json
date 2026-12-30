@@ -1,0 +1,323 @@
+{
+  "version": "3.0.0-beta.25",
+  "date": "2026-12-30",
+  "ha": "2025.10.4",
+  "method": "Isolated packaged Home Assistant, headless Chrome at 1280x1000 and touch emulation at 390x844, CSS px. Pointer hover on closed disclosure, click or tap 6 px from alternating edges, keyboard focus and Enter to close. Simulated lights. UrDash Lovelace editor mounted in a test dialog in the HA shell. No real devices.",
+  "baseline": "ed5632c",
+  "before": {
+    "summaryInsetsLeftRightTopBottom": [
+      17,
+      17,
+      1,
+      1
+    ],
+    "summaryRadius": 13,
+    "manualPickerWidth": 60
+  },
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": [],
+  "deviceCommands": [],
+  "checks": [
+    {
+      "width": 1280,
+      "screenshots": 48,
+      "disclosures": [
+        "修訂草稿",
+        "從參考圖生成",
+        "專案提示與核准實體",
+        "Lovelace 卡片設定",
+        "儀表板照片",
+        "修訂紀錄",
+        "分享給檢視者"
+      ],
+      "closedInsetsLeftRightTopBottom": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "openInsetsLeftRightTop": [
+        1,
+        1,
+        1
+      ],
+      "headerHeight": 54,
+      "closedRadius": 15,
+      "openBottomRadius": 0,
+      "focusOffset": -4,
+      "navigationFocusOffset": -4,
+      "projectFocusWidth": 3,
+      "hoverPixels": {
+        "tint": "#edf0ff",
+        "beforeInclusiveX": [
+          960,
+          1221
+        ],
+        "afterInclusiveX": [
+          944,
+          1237
+        ],
+        "contiguousRowsWithBothEdgesPaintedPerMenu": [
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26
+        ]
+      },
+      "dragTargetBoundsUnchanged": true,
+      "selectedHoverColor": "#303fc5",
+      "controls": {
+        "entity": {
+          "bothStates": [
+            293.02,
+            67.8
+          ],
+          "padding": "12px 14px",
+          "gap": "14px"
+        },
+        "motion": {
+          "bothStates": [
+            446.17,
+            97.19
+          ],
+          "padding": "12px 14px",
+          "gap": "14px"
+        },
+        "settings": {
+          "bothStates": [
+            110,
+            44
+          ],
+          "padding": "8px 12px",
+          "gap": "12px"
+        },
+        "light": {
+          "bothStates": [
+            52,
+            44
+          ],
+          "padding": "0px",
+          "gap": "normal"
+        }
+      },
+      "scannedStates": [
+        "create",
+        "settings",
+        "library",
+        "open-0",
+        "open-1",
+        "open-2",
+        "open-3",
+        "open-4",
+        "open-5",
+        "open-6",
+        "manual-tabs",
+        "manual-grid"
+      ],
+      "horizontalOverflowCount": 0
+    },
+    {
+      "width": 390,
+      "screenshots": 48,
+      "disclosures": [
+        "修訂草稿",
+        "從參考圖生成",
+        "專案提示與核准實體",
+        "Lovelace 卡片設定",
+        "儀表板照片",
+        "修訂紀錄",
+        "分享給檢視者"
+      ],
+      "closedInsetsLeftRightTopBottom": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "openInsetsLeftRightTop": [
+        1,
+        1,
+        1
+      ],
+      "headerHeight": 54,
+      "closedRadius": 15,
+      "openBottomRadius": 0,
+      "focusOffset": -4,
+      "navigationFocusOffset": -4,
+      "projectFocusWidth": 3,
+      "hoverPixels": {
+        "tint": "#edf0ff",
+        "beforeInclusiveX": [
+          33,
+          356
+        ],
+        "afterInclusiveX": [
+          17,
+          372
+        ],
+        "contiguousRowsWithBothEdgesPaintedPerMenu": [
+          26,
+          26,
+          26,
+          26,
+          26,
+          26,
+          26
+        ]
+      },
+      "dragTargetBoundsUnchanged": true,
+      "selectedHoverColor": "#303fc5",
+      "controls": {
+        "entity": {
+          "bothStates": [
+            324,
+            67.8
+          ],
+          "padding": "12px 14px",
+          "gap": "14px"
+        },
+        "motion": {
+          "bothStates": [
+            324,
+            120.28
+          ],
+          "padding": "12px 14px",
+          "gap": "14px"
+        },
+        "settings": {
+          "bothStates": [
+            110,
+            44
+          ],
+          "padding": "8px 12px",
+          "gap": "12px"
+        },
+        "light": {
+          "bothStates": [
+            52,
+            44
+          ],
+          "padding": "0px",
+          "gap": "normal"
+        }
+      },
+      "scannedStates": [
+        "create",
+        "settings",
+        "library",
+        "open-0",
+        "open-1",
+        "open-2",
+        "open-3",
+        "open-4",
+        "open-5",
+        "open-6",
+        "manual-tabs",
+        "manual-grid"
+      ],
+      "horizontalOverflowCount": 0
+    }
+  ],
+  "screenshots": {
+    "1280-approved-filter.png": "99ba9a5e08a667be44e21e254dccd9bb816d5c4afb1e9211cf9567d98ff56c06",
+    "1280-config-copy.png": "4aa47ae22520f0d0a1255c0a49e1b2599247b4211cd02ab73b32cf41275dd1d3",
+    "1280-delete-cancel.png": "dc2ca636d8a13c7d8868116d1e8a2684e8d39d2452ee5ad06c1718a1cd80a91e",
+    "1280-edit-scope.png": "fca5b1259124c39ba5386d32b41b99dc22dc634ff163c04089c5cf1724636402",
+    "1280-editor-actions.png": "7e8d763a2aa102044d5003dca44c561dd96b9a71215e4a2fbf9129c340944482",
+    "1280-entity-false.png": "5e7385204317e4aeec75246549b42282b4003573d71a07c044ef7753ac86ed84",
+    "1280-entity-true.png": "c2ad4f532734517208557bcc31aeffcf896d6aa85a4da9778b5a5cf9b9178294",
+    "1280-icon-focus.png": "114bf31ae1735505746129a8255458a38ce610d31fce4a2fb654d37909cfebc9",
+    "1280-import.png": "0d65c50a303ea73490a5464d07789eee87968477f014541fa002d5d13ddeaf0f",
+    "1280-library-keyboard.png": "55058a8e483a8e35fde939e00bfd35f140680f9da07ebd4c78d0ae3d2b5e43e7",
+    "1280-library-link.png": "7d4649e1817d60bb7a082c23e42b361341f1083c85e90a5feeb6f8980300c5ad",
+    "1280-library.png": "a55af3ce64c18a2ade229278499289383042215f0318f8bc49a2c11322f37344",
+    "1280-light-false.png": "80b67bdb506439284ca74cea34756d7a87994cb69531b0f8ed1985c0b2a24e0d",
+    "1280-light-true.png": "04557d383d0f96bf9ab671eee711d28e099efd5f8d0be901347a177c399bede3",
+    "1280-lovelace-background.png": "16f982c766c2ba784c2bb5da007012067d2cc9a0f47b505a6e53c547a9543873",
+    "1280-lovelace-padding.png": "7e871fc32ed95c9570810a27df16da00060381479014703e12ca6dc4fc6c0c1b",
+    "1280-lovelace-project.png": "dd67363c23379e9dac66c07c7ff8903a9aeaf82510304c33ebfe72944fd94255",
+    "1280-manual-adjust.png": "76eac8f52a73623ca8c326b59b84f070fb8d1792a2ba48f20e6f8cb2de724992",
+    "1280-manual-focus.png": "bfb2eb4408cb6ee672f9798a4796e99d4e84a13084d92115916a8cb6e783be1f",
+    "1280-manual-picker.png": "0fbe6441bab71ebf47b92defff986b6f76456983e076ca584e91b8888c19f255",
+    "1280-manual-tab.png": "2ad68727bb0f348b287720012be495b474a15b81d18d9fd2ff80804fa10b113f",
+    "1280-menu-0-hover.png": "2754dcf9fb78318e45dadb0e378fab7db984d6f8db83973f1d730e9a4370db98",
+    "1280-menu-0-open.png": "412422550cad7e1248c9057f86285e8001f27ea316310ffd43678dc8f2c5a216",
+    "1280-menu-1-hover.png": "3970cddd5ad8f935a8dbc1d025bd27bc2fa9b82135260fcf2ae0ef59f4a421c9",
+    "1280-menu-1-open.png": "22208ac82b284166bd84bc65b62a3f33a8957f246304351ff690c3ac6a5319ff",
+    "1280-menu-2-hover.png": "d6bfa4ac7d15bd173a81b82e59bbf54ea43a3c0f8b8742ac2b55fce9b810f882",
+    "1280-menu-2-open.png": "f5ecf3857e0dc58cab1fbc59b937900f1c0abeac6c0ff10f7aa728777d47c1ee",
+    "1280-menu-3-hover.png": "5eb8cb9c9f25b64a19272ae07566149f79c3f166eeef63e2e854e290fddc0623",
+    "1280-menu-3-open.png": "435531ed55dec9cd8a154cca3684ff47cb30cb13318886a45477a553b082832c",
+    "1280-menu-4-hover.png": "31ab2160fcd53678e2dff6bdf9ff4e2b97eef940249c5b5f2c884d9f83f3442a",
+    "1280-menu-4-open.png": "b6e895a7e5d35053b0ed6d2773f2938afdfeba7174bc99b84af983e4a36e8ebd",
+    "1280-menu-5-hover.png": "e4d27ee39957082f5080de30c1c5b89c66143cf60f81b4c18ca65457a9d93c50",
+    "1280-menu-5-open.png": "9636e108a196db912f651891a4024cb54671c3e084090430e4774ee55eea63a2",
+    "1280-menu-6-hover.png": "c1d43e2f5273d248589bdfb81da64dfc9c4d52c7b0378da673192a914639daac",
+    "1280-menu-6-open.png": "4b80fd089d7d5a627aec4eb8fa816e51f0630fb1e45ef51dd4d65de7c2b30737",
+    "1280-motion-false.png": "7f74c978bbc1faade4abb561c85662b061b5ef04aa3e5c28ab55ca5b2d1036eb",
+    "1280-motion-true.png": "bc091092b849baeb265b860ef7670fe23cc66f55a55959738dcf02d6927572a9",
+    "1280-nav-hover.png": "6389dfa4f642db77209bc0133216248c9ac8a32e85e64349b76192e23fc445eb",
+    "1280-navigation.png": "9990d4be2d3caca9266140a47084ea36c0fe8a770560d90a4e9bd485aee8a7cc",
+    "1280-preview-size.png": "7e8d763a2aa102044d5003dca44c561dd96b9a71215e4a2fbf9129c340944482",
+    "1280-sample-selected.png": "63d6177790dafcf2751065e7e902d0d2bfdfd8e2ce29fee4bf5ab2eaf2a17d3e",
+    "1280-settings-false.png": "fdf19e9ccca2d7757548b9b1fcb153125e078bc786a5c2f1686c6edf8653df69",
+    "1280-settings-field.png": "cf98dcb13898c203ab4a65f5e46574ef9ec8399b5e2d1e56ea3b5c7b9368b95f",
+    "1280-settings-true.png": "11683c0a858707d2ee718722bc18b27c32152d6837fc9bdd4896dba096e03095",
+    "1280-sheet-focus.png": "889d5657980c8b6bcaba6ece1367ab920447d7ec617cbbc5187489e4857061f5",
+    "1280-swatch-selected.png": "43af63dd6616db84b7f34146a59e1dec928a663f2f210c97b44e344c64f08cdf",
+    "1280-upload-drag.png": "8d829836f8c01b019d01a09f8955adcc1fd374b9d18f6f165e87db041cdcae89",
+    "1280-upload-focus.png": "ccd4b19c914a0101a5c9ef1f089d3819888f94bca8a396fa7d9af1b8f53df2e1",
+    "390-approved-filter.png": "177d1e13a3650c64650402fec5bcf507896b7fb301ea271e1b17a38d5dc92a3c",
+    "390-config-copy.png": "066c937935a003a2a12442cd77dbef17e7c916e1d56acacaa562bdddfba6ccba",
+    "390-delete-cancel.png": "55f9c7047b6f335209d3b6bcd56f8a12b1f1d4e5b8e2bde8f1274f361a7ba312",
+    "390-edit-scope.png": "53ab75588b5ba058c5c6e005f8cdd3b6ca60e842cddd1f73d3d835f3db37a279",
+    "390-editor-actions.png": "37b45fd08627c52226583327f3e2f7e9231155d1ccbb6511027d79060821533d",
+    "390-entity-false.png": "52937f1ca92af37002f620b952473d65ce9d21b1ae92fc76d9d1ba8feee651c2",
+    "390-entity-true.png": "11dc1ae4fe753b8ab8ce58fd44d0cb0341cd422b94382bab9623e3ef24362e58",
+    "390-icon-focus.png": "043bb0944cc32b351accba9d1612e91a984e84a155373d5d396b8eec75046707",
+    "390-import.png": "89090bb02c021e3a37d1a62432ff97c5326c7941f17c22a2cc0bcceceecc7751",
+    "390-library-keyboard.png": "5e261234796e7d1566bf7c80a368681f9338ba31fa7c4b8ccf22f65213fd4cfc",
+    "390-library-link.png": "e88677705ee9bcfdfc425f051055a97d6ad9e755bc22e1e1601bbb368b30ac14",
+    "390-library.png": "58f3402c6f032940de8fd0e6bb62afeeeac05144c20fb1f77e31149e254a3f8e",
+    "390-light-false.png": "66e8042da843a7a3309df052de4c83853578bc8b5a7de19bc24976489b34f9f8",
+    "390-light-true.png": "db5e662bb74444ebe52843a5dc45a7946d6509907918525e91847c17b2ba3132",
+    "390-lovelace-background.png": "d569e5a81c2f5e1d74d0d503554018f04d4b69e0c9ebe51d38086f7fe2370ec8",
+    "390-lovelace-padding.png": "9af61d33e7bb3ef3f98ec32c89e30b464fb12e64aae05bf9402b2b1b7d423224",
+    "390-lovelace-project.png": "56035cf7d8ef38ce328940213ffd8613456498773a0de079f607bc8cca75305b",
+    "390-manual-adjust.png": "8e48e0f979f395b78a49885b83ee3763f2ff6b1dfe4fe0f91d792d80ed8c747a",
+    "390-manual-focus.png": "2d29a18699ad8a8221414e4864d787dda93a246d0ff5b61d1a9243aa613b3011",
+    "390-manual-picker.png": "01c5f643ba0b9b66c6355797a41fec97c3f9502042bcc37c1b97b821d117b29e",
+    "390-manual-tab.png": "59c8737d1e5ae0f6cc57b253f106029345c1e3f8b1aac4b93c2368b382db77de",
+    "390-menu-0-hover.png": "6e49201dd40c7f20008641d6ba8a3310b11e8372058985732ad5732880ad978d",
+    "390-menu-0-open.png": "5db105ff7dc45fe838bc5f4322f9b68cb75299fd8ad64f41c7edf796a74b771e",
+    "390-menu-1-hover.png": "897a247282e1fed0d510e52ed42c79611f0269c9e5fcd40ec6954f5e721c97b9",
+    "390-menu-1-open.png": "1ebefaf809caa9db4f293f18ad9b500b2791d59bc5b31a1ae0d01991960dd9b7",
+    "390-menu-2-hover.png": "4594359296c9ef0d28987d7c8c88a896faf30473ed3fb7716cfd5a3e7f624fbc",
+    "390-menu-2-open.png": "30c178db0e92ecee41ce45f5b2ea969bffb2f2de577d6860dce63f8bb00fc900",
+    "390-menu-3-hover.png": "a9b5b60e76623ee0fef378166a27dac16a14ad3ca88995906e625ebdbf38182f",
+    "390-menu-3-open.png": "259fb38a5eb9fa17d9d05eb12b25c06428c13dba3f29db4e28c14fecb24a2e4b",
+    "390-menu-4-hover.png": "85016014b32f022c00c04ca122bd683ce40b145cd546e376fa6a0926a7c451f9",
+    "390-menu-4-open.png": "b61579f608d7e0e8dc7c42dc5edf81927ea4cf32d24b7a3200411051b5325e5d",
+    "390-menu-5-hover.png": "5621074f3fccecf580bdf225179c0ec1b51847e205b46e2d388e620cbd3f6b0d",
+    "390-menu-5-open.png": "1711d4ed3ae1658fdf72f9409b70873cdf8d0bd1b4f8ac9e7cec544c48ab0543",
+    "390-menu-6-hover.png": "08da0f0eff1303f91b1fcde8ee84e04e66f8ceb6357cc6515b803e540df11b58",
+    "390-menu-6-open.png": "95a404043abe8b26ef0b452de10638a65d4b355d87cf9ace4ae7771b153345dd",
+    "390-motion-false.png": "e0d1a60a66897ba7e6d1fe6a2055c68454a13e4c5aadce49bab0904d013a742c",
+    "390-motion-true.png": "337845576ec147cc4dbf9e6c491c2be89b92cf00bdf87a1504a3264dd6ab94c0",
+    "390-nav-hover.png": "4fa7b6d9ce0daf2c5501d240a66cc2ba5c80f50df67310408102d02246f909be",
+    "390-navigation.png": "ecb176180a6bacbcb878dbb45259bc045e28e08edcc82f4e6fccaab356c6fa52",
+    "390-preview-size.png": "1b8cf409a8d90ed7207330ff62db048277ec695042f759bb34b2d02d98f00c79",
+    "390-sample-selected.png": "35c4aa2a661b3afd6e06ab25b2cdfbb51ab2c98af7f8479dbe053525985ba1cb",
+    "390-settings-false.png": "0a4988af4fa469420b7e8ddb74ab36ee990a3ab8cba2f065b061484ddb862823",
+    "390-settings-field.png": "3bbc55346b7fd7d1e32e1366b6b59fafdb666298e3cdf63ad970dbdc1f940528",
+    "390-settings-true.png": "1211d636d72933ad2fa872053029dde35b13d761f4d46464349174eeb3112761",
+    "390-sheet-focus.png": "8fdc6641859e196880c366338faea0b143d8edf1f892a33597da0197c5b37cde",
+    "390-swatch-selected.png": "80ee6f73a0f7a2dd0d8be24b11a3df9090be0df3ea99ee507782e3f225197578",
+    "390-upload-drag.png": "2ed08b6dc558ab64a3e543b0c3bfbf0fe4da2d1841af345a81b160f3ae0f5210",
+    "390-upload-focus.png": "0aa7cbc5408c5e7c0f123e3a674570b41a9b0e925bf646c1d425ed71e04a9ba7"
+  }
+}
