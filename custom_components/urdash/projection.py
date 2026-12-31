@@ -11,6 +11,7 @@ from .devices import action_ready, catalog, permitted, reading
 from .icon_catalog import suggested_icon
 from .measurement import DATA_SOURCES
 from .projects import access
+from .structure import group_fields
 from .tuning import READINGS
 
 
@@ -305,6 +306,38 @@ def project_view(hass, records, pid, user, preview):
     visible_actions = {key: doc["actions"][key] for key in actions}
     for view in doc["views"]:
         projected = {**view, "root": redact(view["root"])}
+        # Publish only the relative order, never HA room names or entity ids.
+        visible_nodes = {n["id"]: n for n in iter_nodes(projected["root"])}
+        for group in iter_nodes(view["root"]):
+            if (
+                group["type"] not in ("grid", "stack")
+                or group["id"] not in visible_nodes
+                or not (
+                    preview
+                    or group.get("roomSort") == "area"
+                    or group.get("foldBrightness")
+                )
+            ):
+                continue
+            props = group_fields(doc, view, group)
+            if "foldBrightness" in props:
+                visible_nodes[group["id"]]["brightnessIds"] = [
+                    c["id"]
+                    for c in group["children"]
+                    if visible_bindings.get(c.get("bindingId"), {}).get("field")
+                    == "brightness"
+                ]
+            if "roomSort" not in props:
+                continue
+            rooms = {}
+            for child in group["children"]:
+                key = child.get("bindingId")
+                if key in visible_bindings:
+                    area = caps.get(visible_bindings[key]["entityId"], {}).get(
+                        "area", ""
+                    )
+                    rooms[child["id"]] = (not area, area.casefold())
+            visible_nodes[group["id"]]["roomRank"] = sorted(rooms, key=rooms.get)
         if layered and "composition" in view and not view.get("weather"):
             children = projected["root"]["children"]
             projected["composition"] = {

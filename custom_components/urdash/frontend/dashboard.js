@@ -1,5 +1,7 @@
 import { StateMotion } from "./state-motion.js";
 import { mountReading } from "./reading-position.js";
+import { groupContent, plotOptions, recentSeries, powerReading } from "./region-structure.js";
+import { calendarDays } from "./energy-board.js";
 import { displayed, formatReadingLabel, tuneElement, tuneGroup } from "./tuning.js";
 import { observeIcon } from "./icon-position.js";
 import { playbackControl } from "./playback.js";
@@ -416,8 +418,8 @@ export class Dashboard {
     for (const [element, node] of this.layouts)
       applyLayout(element, node, device);
   }
-  node(node, parentAppearance) {
-    const element = this.createNode(node, parentAppearance);
+  node(node, parentAppearance, powerUnit) {
+    const element = this.createNode(node, parentAppearance, powerUnit);
     styleGeneratedCard(element, node, this.doc.theme.presentation, () => this.paintIndex++);
     tuneElement(element, node);
     mountReading(this,element,node);
@@ -462,7 +464,7 @@ export class Dashboard {
       this.layouts.push([element, node]);
     return element;
   }
-  createNode(node, parentAppearance) {
+  createNode(node, parentAppearance, powerUnit) {
     if (["grid", "stack", "layer"].includes(node.type)) {
       const container = el("div");
       container.className = node.type;
@@ -479,7 +481,9 @@ export class Dashboard {
         container.classList.add("layer-with-backdrop");
         container.append(background);
       }
-      container.append(...displayed(node).map((child) => this.node(child, node.appearance)));
+      if (node.onlyActive || node.rowLimit || node.roomSort || node.foldBrightness || node.displayPower || node.visibleReadings)
+        groupContent(this,node,container,displayed(node));
+      else container.append(...displayed(node).map((child) => this.node(child, node.appearance)));
       if (wideBlockIcons[node.appearance]) container.prepend(wideIcon(wideBlockIcons[node.appearance]));
       if (node.appearance === "darkGroup") decorateDarkGroup(container);
       if (node.appearance === "utilitiesBoard") {
@@ -695,6 +699,7 @@ export class Dashboard {
       const tile = el("section"),
         graph = el("div");
       tile.className = "tile";
+      node=plotOptions(node);
       const referenceAxes = node.axisLabels && this.doc.theme.energyBoard;
       if (referenceAxes) tile.classList.add("board-history");
       if (node.darkHours) tile.classList.add("dark-hourly-chart");
@@ -734,7 +739,7 @@ export class Dashboard {
         if (showExtrema && !resizeOnly) showExtrema(series);
         drawChart(graph, node, series, referenceAxes ? "nl-NL" : this.locale, this.doc.assets, {
           width, resizeOnly, composed: this.composed, compactBars, timeOnly, barColors: reference?.barColors,
-          contentFit: this.contentFit, featured,
+          contentFit: this.contentFit || node.plotAxes==="hidden", featured,
         });
       };
       const annotationObserver = node.annotations?.length || node.darkHours || this.composed
@@ -751,7 +756,7 @@ export class Dashboard {
         // previously authorized chart or its manually positioned latest value.
         () => this.values[node.bindingId]?.status !== "unavailable",
         () => this.fetchHistory(revision, node.bindingId),
-        (result) => { series = result; render(); },
+        (result) => { series = recentSeries(result,node.plotHours); render(); },
         this.timeZone,
       );
       this.bind(node.bindingId, data.refresh);
@@ -969,7 +974,7 @@ export class Dashboard {
       sliderValue = null,
       simulatedSwitch = null;
     const update = () => {
-      const data = this.values[node.bindingId];
+      const data = powerReading(this.values[node.bindingId],powerUnit);
       const power = this.values[node.dimmerPowerId];
       const knownPower = power?.status === "ready" && typeof power.value === "boolean";
       const pairedLevel = this.previewDimmerLevels.get(node.dimmerPowerId);
@@ -1429,7 +1434,11 @@ export class Dashboard {
           const format = new Intl.DateTimeFormat(this.locale, {
             dateStyle: "medium", timeZone: this.timeZone, ...(reading.allDay ? {} : {timeStyle: "short"}),
           });
-          state.textContent = reading.title + " · " + format.format(new Date(reading.startsAt));
+          const start=new Date(reading.startsAt);
+          const days=calendarDays(new Date(),start,this.timeZone);
+          state.textContent = reading.title + " · " + (node.eventDisplay==="days"
+            ? (this.locale.startsWith("zh") ? (days ? "剩餘 "+days+" 天" : "今天") : (days?"In "+days+" days":"Today"))
+            : format.format(start));
         } else state.textContent = this.text(reading.status === "loading" ? "Loading…"
           : reading.status === "unavailable" ? "Unavailable" : "No upcoming event");
         return;

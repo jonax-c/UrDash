@@ -1156,9 +1156,21 @@ def validate(doc, catalog):
                 "hideTitle",
                 "hideIllustration",
                 "headerArt",
+                "titleAnchor",
+                "artScale",
                 "titleScale",
             ),
         )
+        from . import structure
+
+        for prop in structure.MAST:
+            if prop in view:
+                require(
+                    structure.mast_allowed(doc, view)
+                    and structure.valid(prop, view[prop], view),
+                    p + "." + prop,
+                    "Invalid masthead option",
+                )
         if "titleScale" in view:
             require(
                 type(view["titleScale"]) is int

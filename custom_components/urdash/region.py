@@ -1,6 +1,6 @@
 """Constrain AI suggestions to a single authorized presentation target."""
 
-from . import forecast_edit
+from . import forecast_edit, region_commands, structure
 from .contract import Problem
 from .icon_catalog import DISPLAY_ICONS
 from .illustrations import redraw
@@ -32,6 +32,12 @@ SCHEMAS = {
     "readingIcon": SYMBOL,
     "bundledIcon": SYMBOL,
     "iconScale": {"type": "integer", "enum": [85, 100, 115]},
+    **{
+        k: {"type": "integer" if k == "artScale" else "string", "enum": list(options)}
+        for k, options in structure.CHOICES.items()
+    },
+    "rowLimit": {"type": "integer"},
+    "plotHours": {"type": "integer"},
     **{k: TEXT for k in COLORS},
     **{k: NUMBER for k in SPACING},
     **{k: {"type": "string", "enum": list(LABEL_STYLES)} for k in LABEL_MODES},
@@ -71,7 +77,14 @@ def scope(base, catalog, key, pending):
         if selected == "headerArt":
             if attr == "headerArt":
                 allowed[attr] = field
-        elif attr in SCHEMAS or attr in FORECAST:
+        elif selected in structure.MAST or attr in structure.MAST:
+            if selected in structure.MAST and attr in structure.MAST:
+                allowed[attr] = field
+        elif (
+            attr in SCHEMAS
+            or attr in FORECAST
+            or attr in ("visibleReadings", "cardOrder")
+        ):
             allowed[attr] = field
     if not allowed:
         raise Problem(
@@ -97,9 +110,27 @@ async def propose_region(provider, project, base, request, catalog, current):
         None,
     )
     forecast = bool(weather and weather.get("layout"))
-    if not provider:
+    local = (
+        None
+        if forecast
+        else region_commands.local(
+            doc,
+            target,
+            key,
+            allowed,
+            request["instruction"],
+            {
+                f.rsplit(".", 1)[-1]
+                for f in base.get("protected", [])
+                if f.rsplit(".", 1)[0] == key.rsplit(".", 1)[0]
+            },
+        )
+    )
+    if local:
+        patch = local
+    elif not provider:
         raise Problem("provider_unavailable")
-    if "headerArt" in allowed:
+    elif "headerArt" in allowed:
         art = await redraw(
             provider,
             project,
@@ -111,6 +142,13 @@ async def propose_region(provider, project, base, request, catalog, current):
     else:
         props = {attr: SCHEMAS[attr] for attr in allowed if attr in SCHEMAS}
         instructions = INSTRUCTIONS
+        if not forecast:
+            region_commands.layout_schema(allowed, props)
+            props["unsupported"] = {
+                "type": "string",
+                "enum": ["outside", "protected", "group", "measurement", "unavailable"],
+            }
+            instructions += " For ANY unsupported part, specify unsupported (outside, protected, group, measurement, unavailable) and null ALL other properties. plotHours trims rolling data, plotStyle and plotAxes change only the plot. onlyActive=on filters, roomSort=area sorts. eventDisplay=days shows days to next future event. Never substitute a label change for structure. For movePair and keepLabels only copy member names literally from the instruction. movePair below puts first immediately after second. For power conversions displayPower affects displayed members only. Report unsupported if any other request cannot be represented."
         if forecast:
             extra, baseline = forecast_edit.forecast_options(
                 target, allowed, weather.get("details")
@@ -122,7 +160,11 @@ async def propose_region(provider, project, base, request, catalog, current):
         context = {
             "instruction": request["instruction"],
             "region": "forecast" if forecast else target.get("type", "title"),
-            "current": {attr: target.get(attr, defaults.get(attr)) for attr in allowed},
+            "current": {
+                attr: target.get(attr, defaults.get(attr))
+                for attr in allowed
+                if attr in props
+            },
         }
         if forecast:
             context["period"] = "daily" if target["type"] == "seriesDay" else "hourly"
@@ -135,6 +177,22 @@ async def propose_region(provider, project, base, request, catalog, current):
                 + " 請只描述藍框內的修改，例如「標題放大一點」或「預報改為五天」。",
             )
         check_shape(patch, schema)
+        if not forecast:
+            reason = patch.pop("unsupported")
+            if reason:
+                if reason == "protected":
+                    region_commands.reject(
+                        "要求的欄位已受保護，請先儲存草稿再解除該欄保護。"
+                    )
+                hint = next((k for k in region_commands.GUIDE if k in allowed), "")
+                region_commands.reject("選取區域無法完整套用這項要求。", hint)
+            patch = region_commands.named_patch(
+                doc,
+                key,
+                target,
+                request["instruction"],
+                {k: v for k, v in patch.items() if v is not None},
+            )
         if forecast:
             patch = forecast_edit.resolve_forecast(
                 target, allowed, request["instruction"], patch, baseline
@@ -142,8 +200,19 @@ async def propose_region(provider, project, base, request, catalog, current):
     # Re-read ownership, permissions and version after the untrusted round trip.
     caps = catalog(current()["scope"])
     _, target, fresh = scope(base, caps, key, pending)
-    if fresh != allowed:
+    if fresh != allowed or set(patch) - allowed.keys():
         raise Problem("region_scope", OUTSIDE)
+    if "plotHours" in patch:
+        limit = doc["bindings"][target["bindingId"]]["hours"]
+        if not 1 <= patch["plotHours"] <= limit:
+            region_commands.reject(
+                f"現有歷史只可顯示最近 1 至 {limit} 小時。", "plotHours"
+            )
+    if "rowLimit" in patch and not 1 <= patch["rowLimit"] <= 64:
+        region_commands.reject("清單上限為 1 至 64 列。", "onlyActive")
+    if "cardOrder" in patch:
+        region_commands.check_order(doc, target, caps)
+    region_commands.check_power(doc, target, caps, patch)
     changes = []
     for attr, value in patch.items():
         if value is None or value == target.get(attr, defaults.get(attr)):
@@ -155,10 +224,11 @@ async def propose_region(provider, project, base, request, catalog, current):
                 target,
                 "same" if any(v is not None for v in patch.values()) else "unknown",
             )
-        raise Problem(
-            "region_unchanged",
-            "這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。",
+        hint = next(
+            (v for k, v in region_commands.GUIDE.items() if k in allowed),
+            "請選取名稱，輸入「標題放大一點」，或改選對應群組調整順序。",
         )
+        raise Problem("region_unchanged", "設定已相同或無法完整套用。" + hint)
     # Validate exactly the transaction that the editor could save, without writing it.
     combined = {c["field"]: c for c in pending + changes}
     candidate, _ = apply_changes(base, list(combined.values()), caps)

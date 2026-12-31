@@ -1,0 +1,505 @@
+{
+  "version": "3.0.0-beta.31",
+  "date": "2026-12-31",
+  "baseline": "43117d4",
+  "ha": "2025.10.4",
+  "method": "Isolated HA beta.30 to beta.31 upgrade. The pre-change scan measured eligible properties and errors with an empty model reply. After the upgrade, seven complete commands resolved locally. Fixture inputs used seeded documents and a provider double for initial artwork. No live language-model quality claim. Owner UI and separate viewer Lovelace session at 1280×960 and 390×844. Tested mixed binding rejection, undo, redo, compare, exact document and lock deltas, draft isolation, explicit publication, viewer edit denial.",
+  "baselineScan": [
+    "1 只顯示最近 24 小時，改成折線，隱藏軸線",
+    "allowed label,cardPadding,surfaceTone,accentTone,readingScale,labelMode,readingIcon",
+    "region_unchanged 這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。",
+    "2 只顯示開啟中的，依房間排序，最多五列",
+    "allowed cardGap",
+    "region_unchanged 這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。",
+    "3 把燈光和窗簾交換位置，亮度滑桿收起來",
+    "allowed cardGap",
+    "region_unchanged 這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。",
+    "4 只留播放鍵和進度條，音量移到右邊",
+    "invalid_input 這個區塊已無法編輯。",
+    "5 只顯示太陽能和電池，數值改成 kW",
+    "allowed cardGap",
+    "region_unchanged 這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。",
+    "6 只顯示下一個事件，改成顯示剩餘天數",
+    "allowed labelMode",
+    "region_unchanged 這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。",
+    "7 標題移到左下，插畫縮小一半",
+    "allowed title",
+    "region_unchanged 這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。",
+    "8 把能源區移到天氣下面，間距加大",
+    "allowed cardGap",
+    "region_unchanged 這個區塊只能調整可編輯的文字與樣式。若要修改預報天數或欄位，請選取每日預報，輸入「改成五天，只留高低溫」。"
+  ],
+  "media": {
+    "prompt": "只留播放鍵和進度條，音量移到右邊",
+    "result": "Composite player locked on selection. Command rejected on another editable target with guidance. No change."
+  },
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": 0,
+  "checks": [
+    {
+      "kind": "controls",
+      "width": 1280,
+      "prompt": "把燈光和窗簾交換位置，亮度滑桿收起來",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "cardOrder": [
+          [
+            "curtain",
+            "lamp",
+            "level"
+          ]
+        ],
+        "foldBrightness": "collapsed"
+      },
+      "protected": [
+        "node.main.group.cardOrder",
+        "node.main.group.foldBrightness",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "2ca3c6047eb74d75b9aa1242a34ae2b7",
+      "published": "847672216b834d07be39381128f16f6a",
+      "original": {
+        "overflow": 0,
+        "height": 372
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "controls",
+      "width": 390,
+      "prompt": "把燈光和窗簾交換位置，亮度滑桿收起來",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "cardOrder": [
+          [
+            "curtain",
+            "lamp",
+            "level"
+          ]
+        ],
+        "foldBrightness": "collapsed"
+      },
+      "protected": [
+        "node.main.group.cardOrder",
+        "node.main.group.foldBrightness",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "03c6bc5ffcd34d889c9bcca938f8ffa4",
+      "published": "4001b8daf94d4b5fb47fa1451be8b3d6",
+      "original": {
+        "overflow": 0,
+        "height": 372
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "calendar",
+      "width": 1280,
+      "prompt": "只顯示下一個事件，改成顯示剩餘天數",
+      "key": "node.main.event.labelMode",
+      "patch": {
+        "eventDisplay": "days"
+      },
+      "protected": [
+        "node.main.event.eventDisplay",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "8ed8b8604a874a62b5a2891db1945191",
+      "published": "061b1f452a9b45cdaf4d0b80fe0653c7",
+      "original": {
+        "overflow": 0,
+        "height": 183
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "calendar",
+      "width": 390,
+      "prompt": "只顯示下一個事件，改成顯示剩餘天數",
+      "key": "node.main.event.labelMode",
+      "patch": {
+        "eventDisplay": "days"
+      },
+      "protected": [
+        "node.main.event.eventDisplay",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "586523ec4cd74b82b650026a3b628bbb",
+      "published": "c8e29304196f494dabab1ee7de3e2808",
+      "original": {
+        "overflow": 0,
+        "height": 183
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "power",
+      "width": 1280,
+      "prompt": "只顯示太陽能和電池，數值改成 kW",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "visibleReadings": [
+          "solar",
+          "battery"
+        ],
+        "displayPower": "kW"
+      },
+      "protected": [
+        "node.main.group.displayPower",
+        "node.main.group.visibleReadings",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "7d55e77725fa4d5e8a634245adae868e",
+      "published": "83305b65bb1f45c887050d10c2f4a19f",
+      "original": {
+        "overflow": 0,
+        "height": 185
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "power",
+      "width": 390,
+      "prompt": "只顯示太陽能和電池，數值改成 kW",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "visibleReadings": [
+          "solar",
+          "battery"
+        ],
+        "displayPower": "kW"
+      },
+      "protected": [
+        "node.main.group.displayPower",
+        "node.main.group.visibleReadings",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "951ddac5da8249b0a8272ad342a34c17",
+      "published": "d63e54a99a8a40a89efd32999e10bf8c",
+      "original": {
+        "overflow": 0,
+        "height": 185
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "page",
+      "width": 1280,
+      "prompt": "把能源區移到天氣下面，間距加大",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "cardOrder": [
+          [
+            "weather",
+            "energy"
+          ]
+        ],
+        "cardGap": 20
+      },
+      "protected": [
+        "node.main.group.cardGap",
+        "node.main.group.cardOrder",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "0c740924a26343688c84fe9f32731219",
+      "published": "743523c91bd8458b9c88b5c9a44494f5",
+      "original": {
+        "overflow": 0,
+        "height": 342
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "page",
+      "width": 390,
+      "prompt": "把能源區移到天氣下面，間距加大",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "cardOrder": [
+          [
+            "weather",
+            "energy"
+          ]
+        ],
+        "cardGap": 20
+      },
+      "protected": [
+        "node.main.group.cardGap",
+        "node.main.group.cardOrder",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "46899be99d3f418b8bea12cc2ffd5396",
+      "published": "7c32932c90414684ba2ffe3c9488e818",
+      "original": {
+        "overflow": 0,
+        "height": 342
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "mast",
+      "width": 1280,
+      "prompt": "標題移到左下，插畫縮小一半",
+      "key": "view.overview.titleAnchor",
+      "patch": {
+        "titleAnchor": "bottom-left",
+        "artScale": 50
+      },
+      "protected": [
+        "view.overview.artScale",
+        "view.overview.titleAnchor"
+      ],
+      "oldRevision": "8c65bb2239c84d9b917366f9022a2baf",
+      "published": "36c92ffd86074a8dbe495d39faff56d2",
+      "original": {
+        "overflow": 0,
+        "height": 151
+      },
+      "overflow": 0,
+      "commands": 0,
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 217.921875,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 200.546875,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "mast",
+      "width": 390,
+      "prompt": "標題移到左下，插畫縮小一半",
+      "key": "view.overview.titleAnchor",
+      "patch": {
+        "titleAnchor": "bottom-left",
+        "artScale": 50
+      },
+      "protected": [
+        "view.overview.artScale",
+        "view.overview.titleAnchor"
+      ],
+      "oldRevision": "25afc99a1498492fbd6faca05eaed18f",
+      "published": "e7a684ed691645bb8f821bcbee1bdb9b",
+      "original": {
+        "overflow": 0,
+        "height": 109
+      },
+      "overflow": 0,
+      "commands": 0,
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 73.390625,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 56.015625,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "chart",
+      "width": 1280,
+      "prompt": "只顯示最近 24 小時，改成折線，隱藏軸線",
+      "key": "node.main.chart.label",
+      "patch": {
+        "plotHours": 24,
+        "plotStyle": "line",
+        "plotAxes": "hidden"
+      },
+      "protected": [
+        "node.main.chart.plotAxes",
+        "node.main.chart.plotHours",
+        "node.main.chart.plotStyle",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "69bb8ce9db664ac6856a23a70eaebbda",
+      "published": "555d68d854d6481fbac8b54eac009a91",
+      "original": {
+        "overflow": 0,
+        "height": 276
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "chart",
+      "width": 390,
+      "prompt": "只顯示最近 24 小時，改成折線，隱藏軸線",
+      "key": "node.main.chart.label",
+      "patch": {
+        "plotHours": 24,
+        "plotStyle": "line",
+        "plotAxes": "hidden"
+      },
+      "protected": [
+        "node.main.chart.plotAxes",
+        "node.main.chart.plotHours",
+        "node.main.chart.plotStyle",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "86c87af3aa324bf096007a1460cf2614",
+      "published": "f2d5445259934dc5ad7c811ca6a9b848",
+      "original": {
+        "overflow": 0,
+        "height": 268
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "list",
+      "width": 1280,
+      "prompt": "只顯示開啟中的，依房間排序，最多五列",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "onlyActive": "on",
+        "roomSort": "area",
+        "rowLimit": 5
+      },
+      "protected": [
+        "node.main.group.onlyActive",
+        "node.main.group.roomSort",
+        "node.main.group.rowLimit",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "4ce5ef88ba2047f0a67d63ddcfb4a737",
+      "published": "6c3b3e0ed20248d2866f77b2a91d908f",
+      "original": {
+        "overflow": 0,
+        "height": 675
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    },
+    {
+      "kind": "list",
+      "width": 390,
+      "prompt": "只顯示開啟中的，依房間排序，最多五列",
+      "key": "node.main.group.cardGap",
+      "patch": {
+        "onlyActive": "on",
+        "roomSort": "area",
+        "rowLimit": 5
+      },
+      "protected": [
+        "node.main.group.onlyActive",
+        "node.main.group.roomSort",
+        "node.main.group.rowLimit",
+        "node.main.untouched.text"
+      ],
+      "oldRevision": "61459f99f11244b4b184ed2a9cf2c773",
+      "published": "06ec5989825941718e8c5c76d960961d",
+      "original": {
+        "overflow": 0,
+        "height": 675
+      },
+      "overflow": 0,
+      "commands": 0,
+      "unchangedOutsidePatch": true,
+      "permissions": "forbidden"
+    }
+  ],
+  "screenshots": {
+    "1280-calendar-preview.png": "4a8cb080df8d388d0ed7c8f4d2e56b0378964c00e8906e28cda861d34dc258cf",
+    "1280-calendar-prompt.png": "30a35c6f9c5cffffb681119fddd44ffdc87745031d71faf31dc0a8df0bbc034d",
+    "1280-calendar-published.png": "da1967edc3b397443e7c760f7d680e935413cf8690145fcb1b43c63707a7ace6",
+    "1280-chart-preview.png": "ca4d907fd7b5deb2f342c18dc2a29c97eb5a0eb1dee88eb1d679a4cb766cea4c",
+    "1280-chart-prompt.png": "f399f2c4e333c91806bb9c1cde7f9d5a84d0925632c9f45dbcff0b1f3e5c28b3",
+    "1280-chart-published.png": "2b9553b7febb124056f10bc366314843d85d2a2f1c7ec2342f716c741cb9df46",
+    "1280-controls-preview.png": "392585df8379de64dc2c62f8b87a336ecf7f59697528ba5b4754fab50b72d484",
+    "1280-controls-prompt.png": "dbec8411066180a941e5ec7875d54bde81be25ab65ec6445f02836d21c13decb",
+    "1280-controls-published.png": "4a20ad60f9a6d7957d2d2584f684ada28a0a4388638a9edcd3ef1112df21a218",
+    "1280-list-preview.png": "d24f8d9c92b5fc114bb817f4888e019906073d9ffa1fd9c70af8605c938b8b21",
+    "1280-list-prompt.png": "cee86aa48dc4fa09d278f94f91090e936451e88835cedf54a23b8a2be80c6188",
+    "1280-list-published.png": "a12343e1379fcac2149d4afd93f0f8aef891ea0e88e4209273689f3b36d7c7a1",
+    "1280-mast-preview.png": "7806ff59516dea297a91fb0ce20fb7603f0cd338a63d970fa548c9ee180ff31c",
+    "1280-mast-prompt.png": "32b8291d7d84284aa64fd372bb9f9b111b73c13fdea8b923d670f72894909b15",
+    "1280-mast-published.png": "c813dd7729b822d6186fdd7a27c8c51c2cb6bc64e0833baac5d52b187f9b7754",
+    "1280-media-denied.png": "c8e13006f190d8bf8aa81c5a682e3204b180e55a47cd7c2e0a66048b9ade3fc4",
+    "1280-media-locked.png": "91c9f81f2292b6b796daceb0cd15ec3c6ffe22e47b1cd79c382d265465f0eb86",
+    "1280-off.png": "1a03d44ed793faea17413e9f841855a27bcf169ba9963883ebde5c9884e247ab",
+    "1280-on.png": "b5b1262d1d035109396cac1c3dd9c6c085ad26c7071371a98c1e386456913c26",
+    "1280-page-preview.png": "ae1450ad2d9e8a64cc3c0ac8705110923b0216654797ce79d417bde96974525a",
+    "1280-page-prompt.png": "973c673e0d641d99e610ca78f427a049852428e4f29b8b22e5cc8732ec291c46",
+    "1280-page-published.png": "4ed5562104fd9a680337bddf75ce9e3cced1a7527c6e3942e4ca44ff3d4da5a5",
+    "1280-power-preview.png": "9a31924d87e7e984ba5ca8040634041af6d68ac475b7b05594e625c27bb2ec83",
+    "1280-power-prompt.png": "2f7281c964c45828bc382a43c8a18d0dbb21f7cee17a2bc563aeda9cba6c1b22",
+    "1280-power-published.png": "9b48550208e59bf5e810907c6044f47ef65a8efd1c0534fe4a193d5cb1d14e30",
+    "390-calendar-preview.png": "349909d432a39660607145442c7abf7919be3eda12be3ac759509468728f9a87",
+    "390-calendar-prompt.png": "0888040426d60917c8b468acf1f480974c650e4f95e301660810d65abdc9d6db",
+    "390-calendar-published.png": "96bae828822e38491fc89f72f1b8a67d577d8f8ab5ec1970329ec6c371ad023e",
+    "390-chart-preview.png": "9e4779c19b7445c2530e198a7b2430c89983b24fe80d2162b7aaa4afcca399cb",
+    "390-chart-prompt.png": "1e1ad7c344e10d2c2a6b9cb4938d4773cf5cb087544496b4e04d610d5416f372",
+    "390-chart-published.png": "97f99b7753386c58af4b3c38fdf1775d2a0ed7a8747ba93b2bdfb1568a1556ad",
+    "390-controls-preview.png": "9212786b1358a6b0370be9d1095503736437a2e9c90ed753c3af371aa0a1868e",
+    "390-controls-prompt.png": "2679c09d5d989f2166693af9ead933e3a88cadc6ae01b57dfb4416ff72ca2312",
+    "390-controls-published.png": "575bc852e56df0a35e2d14afa3c1ec92297ec491edfc1d08265caad5a0f050cd",
+    "390-list-preview.png": "c91c36432c2a24d3d5c86453e98ddfd0ff86d27b4815a5dfb2d2234bc2cf91fa",
+    "390-list-prompt.png": "f967357cff7918bd307f46a4b5fe590f69010f7b1215d3014408f3d1b23fbcc4",
+    "390-list-published.png": "d6356044a1552cda41b44baab4be4a865d88bf2811f2b211412ac5b402e84d5b",
+    "390-mast-preview.png": "44700d655fff0057f7a87b3b1bc81df81463038d913d9b4dd66e03deffee8759",
+    "390-mast-prompt.png": "ed8360eca0dd17b119ffbd7a7c5b23a0db5423d0ef805d49986eb07f5920d31f",
+    "390-mast-published.png": "9a80db554600f69f03f8cd886027c7bd2a09d505da961e10b04b37f8a3212b68",
+    "390-media-denied.png": "714993cb7fb11efe7dd1192ee0986be4ab8b15d7245eb56fd81336b209bf1058",
+    "390-media-locked.png": "1c68a477593b4ed22dc1c82e4869ff95cec2bff300ae6183f6a770039d98061a",
+    "390-off.png": "f259b7066bfa7fdc12754d762c2e8485d50aca9a48cbd0d3e82eff11a04702cb",
+    "390-on.png": "01e2123f977ae564e89fd9dd6e8eea74eabf81e5ed6fad3f66fa083b269be171",
+    "390-page-preview.png": "205210fa8b0c38ceb930215ec5bbc9e3cd4ddad99dd7937dc8d678976dab1825",
+    "390-page-prompt.png": "a0f61fe7ffee6c77023c26491db88721440922919892d933a5d0f49c6eb0a2f6",
+    "390-page-published.png": "ef837d0cf0cd78790eea9711a5c86ee1e0c9f3b2569de799ebb726b120d39efb",
+    "390-power-preview.png": "7e9f78153b713d1efecb018edd4a0453cf1ef0ba09d1128597bcd7d3a40f5d9b",
+    "390-power-prompt.png": "4c6137f4b0622dd41bb6989d760e3d485f9d11ce544a31a8b81342ca801a12c9",
+    "390-power-published.png": "9a1121520bfc5cc6b891e698f56ad3a72ed09db652addcae4e32776b183ecf9d"
+  }
+}

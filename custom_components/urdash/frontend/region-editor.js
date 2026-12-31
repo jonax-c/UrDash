@@ -17,7 +17,7 @@ export function regionPrompt(panel, submit) {
   const back=panel.button("返回手動調整",()=>{close();toggle.focus();});
   const actions=el("div");
   actions.append(back,send);
-  form.append(title,scope,input,actions,el("small","只送出提示與選取區的設計資訊。已保護欄位與裝置綁定會保留。"));
+  form.append(title,scope,input,actions,el("small","能辨識的結構調整在本機完成，其餘只送出提示與選取區的設計資訊。已保護欄位與裝置綁定會保留。"));
   root.append(toggle,form,status);
   let active;
   const prompts=new Map();

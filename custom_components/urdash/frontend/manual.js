@@ -1,6 +1,6 @@
 import { regionPrompt } from "./region-editor.js";
 import { readingDefaults, readingKeys, outputSelector } from "./reading-position.js";
-import { isForecastOption, isLabelMode, isTuning, tuneFields, tuningEditor, tuningLabels, tuneText } from "./tuning-editor.js";
+import { isStructure, isForecastOption, isLabelMode, isTuning, tuneFields, tuningEditor, tuningLabels, tuneText } from "./tuning-editor.js";
 // A local transaction over the authorized preview. Only typed differences go to HA.
 import { iconAdjuster } from "./icon-adjuster.js";
 import { defaults, same } from "./icon-position.js";
@@ -10,6 +10,7 @@ import { bundledTileIcon, mediaSymbols } from "./status-tiles.js";
 import { studioElement as ui, studioError } from "./studio.js";
 
 const captions = { ...mastLabels, ...tuningLabels, ...readingKeys, title: "標題", text: "固定文字", label: "顯示名稱", bundledIcon: "圖示", iconOffset: "位置與大小", iconScale: "圖示大小" };
+const isMast=attr=>attr==="titleAnchor" || attr==="artScale";
 const limits = { readingLabel:120, title: 160, text: 500, label: 120 };
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -41,7 +42,8 @@ export class EditSession {
     this.names = new Map();
     for (const [key,node] of items) {
       if (!key.startsWith("node.")) continue;
-      this.names.set(node.id,node.readingLabel ?? (windSlots.has(key) ? "風速" : node.label) ?? node.text ?? (node.children?"卡片群組":node.id));
+      const group=node.children?.map(child=>child.label ?? child.text ?? child.children?.find(n=>n.headingLevel)?.text).filter(Boolean).slice(0,3).join("、");
+      this.names.set(node.id,node.readingLabel ?? (windSlots.has(key) ? "風速" : node.label) ?? node.text ?? (node.children?"群組 · "+(group||node.id):node.id));
       for (const child of node.children ?? [])
         this.parents.set(key.slice(0,key.lastIndexOf(".")+1)+child.id,key);
     }
@@ -86,7 +88,7 @@ export class EditSession {
     const seen=new Set();
     for (const change of changes) {
       const target=this.fields.get(change.field);
-      if (!target || target.key!==selected.key || seen.has(change.field) ||
+      if (!target || target.key!==selected.key || isMast(target.attr)!==isMast(selected.attr) || seen.has(change.field) ||
           (selected.attr==="headerArt") !== (target.attr==="headerArt") ||
           this.get(change.field).protect || change.protect!==true)
         throw new Error("AI 修改超出選取範圍或碰到受保護欄位，已拒絕整次修改。");
@@ -177,7 +179,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     // The blue frame encloses the complete authorized region, even when
     // the selected property is a glyph or a live number inside that region.
     if (editing) {
-      const area=editing.id ? board.editNodes.get(editing.id) : host.querySelector("[data-manual-selected]");
+      const area=isMast(editing.attr) ? host.querySelector(".edition-plate") : editing.id ? board.editNodes.get(editing.id) : host.querySelector("[data-manual-selected]");
       region.root.hidden=!area || !!session.get(visibilityKey(editing))?.value;
       if (area && !region.root.hidden) {
         for (const part of area.querySelectorAll("[data-manual-selected]")) delete part.dataset.manualSelected;
@@ -188,7 +190,12 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     for (const button of shortcuts.children) {
       const key = button.dataset.key, item = session.fields.get(key);
       button.hidden = !!(item.vid && item.vid !== board.view);
-      const hidden = session.get(visibilityKey(item)).value;
+      const hidden = session.get(visibilityKey(item))?.value;
+      if (isMast(item.attr)) {
+        button.textContent="標題與插畫";
+        button.setAttribute("aria-pressed",String(isMast(editing?.attr) && editing.key===item.key));
+        continue;
+      }
       button.textContent = (hidden ? "顯示" : "微調") + (item.attr === "title" ? "標題" : "插畫");
       button.setAttribute("aria-pressed", String(key === selected));
     }
@@ -314,7 +321,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
       properties();
       const labels=changes.map(c=>{
         const attr=session.fields.get(c.field).attr;
-        return isForecastOption(attr) ? captions[attr]+" "+tuneText(attr,c.value,session.names) : captions[attr];
+        return isForecastOption(attr) || isStructure(attr) ? captions[attr]+" "+tuneText(attr,c.value,session.names) : captions[attr];
       });
       region.result("已預覽修改："+labels.join("、")+"。尚未儲存，可復原。");
       sheet.scrollTop=0;
@@ -344,12 +351,23 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     const current = session.get(key);
     const forecast=session.fields.has(item.key+".forecastFields");
     const heading=item.attr==="title";
-    const areaName=heading ? "標題 · "+current.value : item.attr==="headerArt" ? "主視覺插畫" :
+    const group=item.type==="grid" || item.type==="stack";
+    const areaName=isMast(item.attr) ? "標題與插畫 · 位置與比例" : group ? session.names.get(item.id) : heading ? "標題 · "+current.value : item.attr==="headerArt" ? "主視覺插畫" :
       session.names.get(item.id) ?? item.label;
     region.reset(item.key+(item.attr==="headerArt"?".art":""),areaName,
+      isMast(item.attr) ? "例如：標題移到左下，插畫縮小一半" :
+      session.fields.has(item.key+".plotHours") ? "例如：只顯示最近 24 小時，改成折線，隱藏軸線" :
+      session.fields.has(item.key+".eventDisplay") ? "例如：顯示下一個事件的剩餘天數" :
+      session.fields.has(item.key+".onlyActive") ? "例如：只顯示開啟中的，依房間排序，最多五列" :
+      session.fields.has(item.key+".visibleReadings") ? "例如：只顯示太陽能和電池，數值改成 kW" :
+      session.fields.has(item.key+".foldBrightness") ? "例如：收起亮度滑桿" :
+      group ? "例如：間距加大" :
       forecast ? (item.type==="chart" ? "例如：顯示 6 筆，只留天氣與氣溫" : "例如：改成五天，只留天氣、高低溫與降雨量") : heading ? "例如：標題放大一點" :
       item.attr==="headerArt" ? "例如：改成夜晚的山景" : "例如：改成暖橘色，增加內距");
     const name = ui("div", "manual-path", item.label);
+    const parent=session.parents.get(item.key);
+    if (parent && session.fields.has(parent+".cardGap") && board.editNodes.has(session.fields.get(parent+".cardGap").id))
+      props.append(panel.button("選取上層群組",()=>select(parent+".cardGap")));
     const placement = item.key + ".iconOffset";
     const flag = visibilityKey(item);
     const art = item.attr === "headerArt";
@@ -396,7 +414,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     }
     if (isTuning(item.attr)) {
       const owner=tuneOwner??item;
-      name.textContent=session.get(owner.key+".label")?.value ?? session.names.get(owner.id);
+      name.textContent=isMast(item.attr)?areaName:session.get(owner.key+".label")?.value ?? session.names.get(owner.id);
       props.append(name);
       tuningEditor(props,session,key,item,owner,refresh,choice=>select(choice,owner));
       const back=[owner.key+".readingLabel",owner.key+".label",owner.key+".text"].find(k=>session.fields.has(k));
@@ -584,7 +602,9 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
       }
       select(session.fields.has(position) && event.target.closest(outputSelector+",.series-day,.chart-svg") ? position : key);
     }
-    else notice.textContent = "請選擇可編元素。即時數值與裝置動作無法改寫。";
+    else notice.textContent = event.target.closest('[data-generated-card="media"]')
+      ? "複合播放器不可拆分或移動音量，請保留整張播放器，或選取獨立音量讀值。"
+      : "請選擇可編元素。即時數值與裝置動作無法改寫。";
   }
   function keys(event) {
     if (redrawing || saving) return;
@@ -709,6 +729,12 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     }), save);
     shortcuts = ui("div","mast-shortcuts");
     for (const [key, item] of session.fields) {
+      if (item.attr==="titleAnchor") {
+        const target=panel.button("標題與插畫",()=>select(key));
+        target.dataset.key=key;
+        shortcuts.append(target);
+        continue;
+      }
       if (!["title","headerArt"].includes(item.attr) || !session.fields.has(visibilityKey(item))) continue;
       const button = panel.button("", () => {
         if (session.get(visibilityKey(item)).value) toggleVisibility(key);

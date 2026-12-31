@@ -6,7 +6,15 @@ export const isLabelMode = attr => ["labelMode","rainLabelMode","windLabelMode"]
 const forecastNames = {condition:"天氣",temperature:"高溫",low:"低溫",rain:"降水量",probability:"降雨機率",wind:"風速"};
 const densities={compact:"精簡",detailed:"詳細"};
 export const isForecastOption = attr=>["forecastDays","forecastSlots","forecastFields","forecastDensity"].includes(attr);
+const layouts={
+  plotHours:"圖表時段",plotStyle:"圖表類型",plotAxes:"座標軸",onlyActive:"開啟狀態篩選",roomSort:"房間排序",rowLimit:"列數上限",
+  visibleReadings:"保留讀數",displayPower:"功率單位",foldBrightness:"亮度滑桿",eventDisplay:"行程倒數",titleAnchor:"標題位置",artScale:"插畫比例",
+};
+const values={line:"折線",bars:"長條",area:"面積",visible:"顯示",hidden:"隱藏",on:"只顯示開啟中",all:"全部",original:"原順序",
+  collapsed:"收合",expanded:"展開",days:"剩餘天數",date:"日期","bottom-left":"左下","bottom-right":"右下","top-left":"左上","top-right":"右上"};
+export const isStructure=attr=>Object.hasOwn(layouts,attr);
 export const tuningLabels = {
+  ...layouts,
   forecastDays:"預報天數",forecastSlots:"預報筆數",forecastFields:"顯示欄位",forecastDensity:"詳細程度",
   labelMode:"標籤顯示", rainLabelMode:"降水量標籤", windLabelMode:"風速標籤",
   surfaceTone:"卡面主色", accentTone:"強調色", cardPadding:"卡片內距",
@@ -16,6 +24,12 @@ export const isTuning = attr => Object.hasOwn(tuningLabels,attr);
 const palette = ["#25365E","#5C49BF","#0D716B","#C44E34","#FFD18F","#FCF6E8"];
 export function tuneText(attr,value,names) {
   if (value == null) return "依原設計";
+  if (attr==="visibleReadings") return value.map(id=>names?.get(id)??id).join("、");
+  if (attr==="plotHours") return value+" 小時";
+  if (attr==="artScale") return value+"%";
+  if (attr==="rowLimit") return value+" 列";
+  if (attr==="roomSort" && value==="area") return "依房間";
+  if (isStructure(attr)) return values[value]??value;
   if (isLabelMode(attr)) return labelStyles[value];
   if (attr==="forecastDays") return value+" 天";
   if (attr==="forecastSlots") return value+" 筆";
@@ -82,7 +96,12 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
   }
   locked.onchange=()=>change(read(),false,locked.checked);
 
-  if (attr==="forecastFields") {
+  if (isStructure(attr)) {
+    const value=el("output");
+    box.append(value);
+    paint=()=>{value.textContent=tuneText(attr,read(),session.names);};
+    help.textContent="從上方輸入區塊提示調整。請先解除要重改的欄位保護，或選「用預設」。";
+  } else if (attr==="forecastFields") {
     const hourly=item.type==="chart";
     const names={...forecastNames};
     if (hourly) {

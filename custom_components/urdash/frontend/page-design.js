@@ -304,6 +304,11 @@ export function renderPage(view, cards) {
   const plate = element("div","edition-plate");
   const banner = drawing(art.banner,"banner",page.colors);
   banner.setAttribute("viewBox","-5 -5 410 130");
+  if (view.artScale) {
+    banner.dataset.artScale=String(view.artScale);
+    banner.style.scale=String(view.artScale/100);
+  }
+  if (view.titleAnchor) plate.dataset.titleAnchor=view.titleAnchor;
   if (!view.hideTitle) plate.append(title);
   if (!view.hideIllustration) plate.append(banner);
   if (view.hideTitle || view.hideIllustration) {

@@ -4,7 +4,7 @@ from copy import deepcopy
 from hashlib import sha256
 from json import dumps
 
-from . import tuning
+from . import structure, tuning
 from .contract import ADJUSTABLE, ICON_DEFAULTS, Problem, iter_nodes, valid_geometry
 from .dashboard_composition import media_groups
 from .icon_catalog import DISPLAY_ICONS
@@ -35,6 +35,9 @@ def fields(doc, catalog, *, carry_icons=False, groups_out=None):
                     "hideTitle",
                     (bool(view.get("weather")),),
                 )
+            if structure.mast_allowed(doc, view):
+                for attr in structure.MAST:
+                    result[f"view.{vid}.{attr}"] = (view, attr, ("mast",))
             if has_illustration(view, doc["theme"]):
                 for attr in ("headerArt", "hideIllustration"):
                     result[f"view.{vid}.{attr}"] = (view, attr, ())
@@ -100,7 +103,11 @@ def fields(doc, catalog, *, carry_icons=False, groups_out=None):
         for node, props, groups in tuning.targets(doc, view):
             key = f"node.{vid}.{node['id']}."
             members = [node]
-            if groups:
+            if set(props).intersection(
+                (*structure.FILTER, *structure.POWER, "foldBrightness")
+            ):
+                members = structure.members(node)
+            elif groups:
                 ids = {k for group in groups for k in group}
                 members = [child for child in node["children"] if child["id"] in ids]
             signature = []
@@ -181,7 +188,7 @@ def apply_changes(base, changes, catalog):
                 validate_art(value)
             elif type(value) is not bool:
                 raise Problem("invalid_input", "請選擇顯示或隱藏。")
-        elif attr in tuning.TUNING:
+        elif attr in tuning.TUNING or attr in structure.MAST:
             if value is None:
                 if change["protect"]:
                     raise Problem("invalid_input", "還原預設值時請解除保護。")
@@ -234,7 +241,14 @@ def carry(base, generated, catalog, release):
             continue
         target, attr, _ = after[key]
         if (
-            attr in ("headerArt", "hideTitle", "hideIllustration", "titleScale")
+            attr
+            in (
+                *structure.MAST,
+                "headerArt",
+                "hideTitle",
+                "hideIllustration",
+                "titleScale",
+            )
             and key in release
         ):
             continue

@@ -1494,6 +1494,10 @@ main[data-studio] {
   min-height:44px;
   scroll-margin-block:12px;
 }
+@media (max-width: 540px) {
+  [data-studio] .mast-shortcuts {gap:6px}
+  [data-studio] .mast-shortcuts button {padding-inline:3px;font-size:14px}
+}
 .mast-progress:empty {display:none;}
 .mast-progress {color:var(--sub); font-size:14px;}
 

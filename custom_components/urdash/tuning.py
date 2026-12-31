@@ -1,5 +1,6 @@
 """Presentation-only edits. The same policy applies to imports and manual changes."""
 
+from . import structure
 from .contract import COLOR, CONTRACT, iter_nodes, require, valid_geometry
 from .dashboard_composition import control_groups, media_groups
 from .dashboard_theme import PRESET_FLAGS
@@ -21,6 +22,7 @@ FORECAST_FIELDS = ("condition", "temperature", "low", "rain", "probability", "wi
 FORECAST_DENSITIES = ("compact", "detailed")
 FORECAST = (*FORECAST_LENGTHS, "forecastFields", "forecastDensity")
 TUNING = (
+    *structure.STRUCTURE,
     *FORECAST,
     *LABEL_MODES,
     *COLORS,
@@ -35,6 +37,8 @@ CONTROLS = ("switch", "slider", "select", "button")
 
 
 def valid(prop, value, groups=(), *, node=None):
+    if prop in structure.STRUCTURE or prop in structure.MAST:
+        return structure.valid(prop, value, node)
     if prop in FORECAST_LENGTHS:
         offset = node["item"]["offset"] if prop == "forecastDays" and node else 0
         return type(value) is int and 1 <= value <= FORECAST_LENGTHS[prop] - offset
@@ -219,7 +223,7 @@ def targets(doc, view):
         kind = n["type"]
         if kind in ("grid", "stack"):
             groups = order_groups(doc, view, n)
-            props = ["cardGap"]
+            props = ["cardGap", *structure.group_fields(doc, view, n)]
             if groups:
                 props.append("cardOrder")
             yield n, props, groups
@@ -239,7 +243,14 @@ def targets(doc, view):
                 ):
                     principal = True
         elif kind == "details" and n.get("label") and n.get("bindingId"):
-            yield n, ["labelMode"], []
+            props = ["labelMode"]
+            if (
+                structure.general(doc, view)
+                and n.get("nextEvent")
+                and not n.get("kioskDetails")
+            ):
+                props.append("eventDisplay")
+            yield n, props, []
         elif kind == "text":
             if (
                 allow_note
@@ -259,6 +270,8 @@ def targets(doc, view):
             "periodUsage",
         ):
             props = ["cardPadding"]
+            if kind == "chart":
+                props.extend(structure.chart_fields(doc, view, n))
             binding = doc["bindings"].get(n.get("bindingId"), {})
             if kind in ("switch", "select", *READINGS) and binding.get("field") not in (
                 "active",
@@ -303,6 +316,14 @@ def validate_tuning(doc, view, path):
     allowed = {n["id"]: (props, groups) for n, props, groups in targets(doc, view)}
     for node in edited:
         props, groups = allowed.get(node["id"], ((), ()))
+        if "plotHours" in node:
+            require(
+                "plotHours" in props
+                and type(node["plotHours"]) is int
+                and node["plotHours"] <= doc["bindings"][node["bindingId"]]["hours"],
+                path,
+                "Chart exceeds its history window",
+            )
         for prop in node.keys() & set(TUNING):
             require(
                 prop in props and valid(prop, node[prop], groups, node=node),
