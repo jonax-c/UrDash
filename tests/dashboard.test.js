@@ -195,6 +195,42 @@ async function loadLovelace() {
   }
 }
 
+test("Lovelace picker lists only current user's publications and rejects stale responses", async () => {
+  await loadLovelace();
+  const type="urdash-dashboard";
+  assert.equal(globalThis.customCards.filter(c=>c.type===type && c.name==="UrDash").length,1);
+  const editor=customElements.get(type).getConfigElement();
+  editor.setConfig({type:"custom:"+type,...customElements.get(type).getStubConfig()});
+  const select=editor.shadowRoot.querySelector('[name="project"]');
+  let resolve,changed;
+  editor.addEventListener("config-changed",e=>{changed=e.detail.config;});
+  editor.hass={connection:{},callWS:()=>new Promise(r=>{resolve=r;})};
+  assert.equal(select.disabled,true);
+  const rows=[
+    {id:"a".repeat(32),title:"草稿",owner:true},
+    {id:"b".repeat(32),title:"天氣卡",owner:true,published:"r1"},
+    {id:"c".repeat(32),title:"客廳",owner:false,published:"r2"},
+  ];
+  const requests=[];
+  editor.hass={connection:{},callWS:async message=>{requests.push(message);return rows;}};
+  resolve([{id:"d".repeat(32),title:"舊帳號",published:"r1"}]);
+  await new Promise(r=>setTimeout(r,0));
+  assert.deepEqual(requests,[{type:"urdash/projects/list",compact:true}]);
+  assert.equal(select.options.length,3);
+  assert.doesNotMatch(select.textContent,/草稿|舊帳號/);
+  assert.match(select.textContent,/客廳（分享）/);
+  select.value=rows[2].id;
+  select.dispatchEvent(new window.Event("change"));
+  assert.equal(changed.project,rows[2].id);
+  editor.setConfig(changed);
+  editor.hass={connection:{},callWS:async()=>[]};
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(select.disabled,true);
+  assert.equal(select.value,rows[2].id);
+  assert.doesNotMatch(select.textContent,/客廳/);
+  assert.match(editor.shadowRoot.querySelector("#error").textContent,/分享/);
+});
+
 test("Lovelace editor round-trips background without changing project or other options", async () => {
   await loadLovelace();
   const editor = customElements.get("urdash-dashboard").getConfigElement();
@@ -207,8 +243,8 @@ test("Lovelace editor round-trips background without changing project or other o
     changes.push(event.detail.config);
   });
   editor.setConfig(original);
-  const choice = editor.shadowRoot.querySelector("select");
-  const id = editor.shadowRoot.querySelector("input");
+  const choice = editor.shadowRoot.querySelector('[name="background"]');
+  const id = editor.shadowRoot.querySelector('[name="project"]');
   assert.equal(choice.value, "project");
   assert.equal(id.value, original.project);
   assert.match(editor.shadowRoot.querySelector("#hint").textContent, /文字.*清楚/);
@@ -221,9 +257,9 @@ test("Lovelace editor round-trips background without changing project or other o
   choice.dispatchEvent(new window.Event("change"));
   assert.deepEqual(changes[1], { ...original, background: "project" });
   id.value = "bad";
-  id.dispatchEvent(new window.Event("input"));
+  id.dispatchEvent(new window.Event("change"));
   assert.equal(changes.length, 2);
-  assert.match(editor.shadowRoot.querySelector("[role=alert]").textContent, /32 碼/);
+  assert.match(editor.shadowRoot.querySelector("[role=alert]").textContent, /選擇.*專案/);
 });
 
 test("Lovelace padding editor preserves zero, custom pixels, transparency and the omitted default", async () => {
@@ -640,7 +676,7 @@ test("prompt form through generated preview and publication uses the HA command 
   );
   await button(root, "發布此修訂").onclick();
   assert.ok(root.querySelector('.studio-project-actions a[href="/urdash/kitchen"]'));
-  assert.deepEqual(menu()[1], ["發布", "Lovelace 卡片設定", "複製儀表板路徑"]);
+  assert.deepEqual(menu()[1], ["發布", "發布到 Lovelace", "Lovelace 卡片設定（YAML）", "複製儀表板路徑"]);
   const companion = root.querySelector('.studio-project-actions > a[href^="homeassistant:"]');
   assert.equal(companion.getAttribute("href"), "homeassistant://navigate/urdash/kitchen");
   assert.equal(companion.textContent, "在 Companion 開啟");

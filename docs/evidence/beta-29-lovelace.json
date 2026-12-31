@@ -1,0 +1,115 @@
+{
+  "version": "3.0.0-beta.29",
+  "date": "2026-12-31",
+  "baseline": "bb0a23b",
+  "ha": "2025.10.4",
+  "method": "Upgraded isolated HA from beta.28, no Lovelace resource entry. Headless Chrome at 1280x960 and emulated touch 390x844. Native HA picker with published weather card, transparency and 0px inset. Direct publish to default masonry, existing sections and a new tab; real HA config read-back and a non-admin user. Simulated light controls. No physical phone or concurrent edit guarantee between the last read and write.",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": 0,
+  "scope": "Final run using HA internal navigation and native Done. One earlier forced page reload encountered HA _applyTheme reading recovery_mode before config was ready. Not reproduced in the final flow.",
+  "checks": [
+    {
+      "width": 1280,
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 237.3125,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 237.3125,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "autoRegister": true,
+      "projectOptions": 4,
+      "chosen": "雨夜天氣 1280",
+      "background": "transparent",
+      "padding": 0,
+      "existing": "sections",
+      "added": "閱讀時光",
+      "nonAdmin": "unauthorized",
+      "checks": [
+        "default dashboard masonry append and undo",
+        "panel disabled",
+        "duplicate blocked",
+        "concurrent change preserved",
+        "downloaded JSON identical",
+        "undo exact",
+        "viewer card loaded",
+        "existing content identical"
+      ]
+    },
+    {
+      "width": 390,
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 147.3125,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 147.3125,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "autoRegister": true,
+      "projectOptions": 4,
+      "chosen": "雨夜天氣 390",
+      "background": "transparent",
+      "padding": 0,
+      "existing": "sections",
+      "added": "閱讀時光",
+      "nonAdmin": "unauthorized",
+      "checks": [
+        "default dashboard masonry append and undo",
+        "panel disabled",
+        "duplicate blocked",
+        "concurrent change preserved",
+        "downloaded JSON identical",
+        "undo exact",
+        "viewer card loaded",
+        "existing content identical"
+      ]
+    }
+  ],
+  "screenshots": {
+    "1280-conflict.png": "32eb67ba0104e33aca5974003b40be86bf102fd67553d584e7b88dca4ccd846e",
+    "1280-duplicate.png": "8d3ada929e2fb87ff82323f3729fcf907c12f0ba1ec9a6e2e380e7708cd867c2",
+    "1280-editor.png": "b01e45176877da58a13d3482e45e8053b2b516d7e7499c81490a917da9c17c1b",
+    "1280-existing-done.png": "6e2875c631d7c728aa23807b9249e4bec7549a72a08d95149e23d9faf94937b3",
+    "1280-existing.png": "2f242548711366e3f21a5839d0e034a805547d2ad7bea0c83d307273595018f9",
+    "1280-new-card.png": "77c5b56db2990ff5b3da37ec2d269e887681d96fb02f474a83c82d0a90a4b611",
+    "1280-new-done.png": "43805562d07bd7460843ab7a3d1e986cf89af0a63e99432e407bcf833765c0a1",
+    "1280-new.png": "e88f6c66991965985b6de8971fe3d0fa797d39645e6c0ecdd12f40cbdeafd6fe",
+    "1280-off.png": "27b212a74a6bf07013355b98b8c5bfef2ee76ed13a6ba408fc70381e756d3891",
+    "1280-on.png": "f15ec06352cf80f42424a9da6fd73519af80ac206142d9a54778ab8dc8c34b80",
+    "1280-picker.png": "0b8951615a750f86507f3017e61167de22b9bcb11d6c3f922f9d9b56ccd3a91f",
+    "1280-undone.png": "ddd8a3263b2760869c889e9e0fa3c21269dc632e2f1806cb4c21cd68c9d13840",
+    "1280-weather-card.png": "705903a5ab3e2773f81b5124960c0675ba20a83552ad94e9d08aecaf5215ffc2",
+    "390-conflict.png": "9d1610d2d6bb045f14b068a93b31e7f3acc3ed88c6216b64952dd9304689bd1e",
+    "390-duplicate.png": "367e3279dc944bd9ba18d7b7a8934d830dd65956b17c1a15e4f7a82ee8c089d4",
+    "390-editor.png": "424d942725a6ddfd750885239e51d96f0c70c228f3ee4f695909cf370f45381c",
+    "390-existing-done.png": "1f3d6ece8a3aa6ff84904566959275df787d66a8eafe269416def737773fa4a7",
+    "390-existing.png": "fa144b85cf028b0e7feb37d0ae025ce16c7a23570d9484c610ceac86d375861b",
+    "390-new-card.png": "4bd07834a0821c0e382ecb02a64a5562513626dae20ec8bd452b1c882f55ef9c",
+    "390-new-done.png": "5034e54fc4e5715dd1da79e519840b163542d9820da74568c95abc497966f04b",
+    "390-new.png": "488ea6f26baa3215a7256b62a417c0c01cc0f43cbbdcc0578bffe35bb60b3540",
+    "390-off.png": "2d0450e4b8d3edb0e6bcfa809688c89367df0943c0ac618871a225af85b6824e",
+    "390-on.png": "89cc94c80483b3292dd89d469b99bbf215b7187a9bef92a108c73b71b8faa020",
+    "390-picker.png": "7e01b68b470bda92af7c63d1bcc476f8cd14fe5b06ce758c9d6b5e90f73d18d2",
+    "390-undone.png": "08284554050ef01a1d845d534a4a34379950589ac49770a50eb15f3bb23f3958",
+    "390-weather-card.png": "47369e5efbd595720b61c8214e8fd9fea467583232141f7aeaad3f7e13f19624"
+  }
+}

@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.28
+# UrDash 3.0.0-beta.29
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -30,7 +30,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 手動安裝 GitHub 原始碼 ZIP
 
-1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.28 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.28.zip)。
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.29 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.29.zip)。
 2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
 3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
@@ -175,9 +175,13 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 卡片直接顯示專案內容。預設背景、圓角與內距沿用儀表板的設計，嵌入時不會額外加上頁面標題或白色外框。
 
-1. 在 Home Assistant 的儀表板資源中新增 `/urdash-assets/lovelace.js`，類型選 **JavaScript 模組**。同一個 Home Assistant 只需設定一次。
-2. 在已發布的 UrDash 專案展開 **Lovelace 卡片設定**，按 **複製卡片設定**。
-3. 編輯目標儀表板，選 **新增卡片 → 手動**，貼上設定並儲存。日後發布或還原版本，卡片會跟著更新。
+**從 Home Assistant 加入**　重啟 HA 並重新整理頁面後，編輯儀表板，選 **新增卡片**，搜尋 **UrDash**。從下拉選單選擇自己已發布或獲分享的專案，調整背景與內距，按 **儲存**。整合會自動載入卡片；先前登記的資源可以保留。
+
+**從 UrDash 加入**　用 HA 管理員帳號開啟自己已發布的專案，在 **發布 → 發布到 Lovelace** 選擇儀表板、既有分頁或 **新增分頁**，確認後按 **確認加入**。只加入已發布版本，不會一併發布未完成的草稿。日後發布或還原時會同步更新，家人仍需取得專案檢視權限。
+
+- 支援 HA 介面管理且已儲存的儀表板。一般與側邊欄分頁會在末尾加卡片，區段分頁會新增一個區段。單一卡片、自動生成或自訂分頁可改選新分頁。未接管的總覽與 YAML 儀表板不會自動覆寫。
+- 同分頁已有該專案時會提示。操作前可 **下載原設定備份**，請妥善保管。HA 每次儲存整份儀表板，請避免多人同時編輯。成功後留在本頁可 **撤回這次加入**，設定已改變就會停止。離頁後可手動刪除新增的卡片或分頁，或核對備份後在 HA 原始設定編輯器還原。
+- 使用 YAML 時，在 **Lovelace 卡片設定（YAML）** 複製設定貼到手動卡片。舊卡片可繼續使用。
 
 #### 調整卡片背景與內距
 

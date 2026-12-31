@@ -1,3 +1,4 @@
+import { publishToLovelace } from "./lovelace-publish.js";
 import { readingKeys } from "./reading-position.js";
 import { isLabelMode, isTuning, tuningLabels, tuneText } from "./tuning-editor.js";
 import { adjustmentText } from "./icon-adjuster.js";
@@ -743,15 +744,15 @@ export async function projectTools(panel, project, container, sharing) {
     }, !draft));
   }
   if (project.published) {
-    const lovelace = disclosure("Lovelace 卡片設定");
-    lovelace.classList.add("lovelace-guide");
+    const guide = disclosure("發布到 Lovelace");
+    guide.classList.add("lovelace-guide");
+    publishToLovelace(panel,project,guide);
+    const lovelace = disclosure("Lovelace 卡片設定（YAML）");
     const config = `type: custom:urdash-dashboard\nproject: ${projectId}`;
     const snippet = el("pre", config);
     snippet.tabIndex = 0;
     lovelace.append(
-      el("p", "1. 在 HA 儀表板的資源中加入下列網址，類型選 JavaScript 模組。每個 HA 只需加入一次。"),
-      el("code", "/urdash-assets/lovelace.js"),
-      el("p", "2. 編輯目標儀表板，新增手動卡片並貼上設定。其他人仍須取得檢視權限。"),
+      el("p", "新增卡片時搜尋 UrDash 即可選擇專案。若使用手動卡片，可複製下方 YAML。"),
       snippet,
       panel.button("複製卡片設定", async () => {
         try {
@@ -792,7 +793,7 @@ export async function projectTools(panel, project, container, sharing) {
       }
       feedback.hidden = false;
     });
-    publish.append(lovelace, copyPath, manual, feedback);
+    publish.append(guide, lovelace, copyPath, manual, feedback);
   } else {
     publish.append(el("p", draft
       ? "按上方「發布此修訂」後，就能取得 Lovelace 卡片設定並在 Companion 開啟。"

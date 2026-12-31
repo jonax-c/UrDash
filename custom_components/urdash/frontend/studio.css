@@ -1008,6 +1008,17 @@ main[data-studio] {
   padding: 0 var(--tool-inset);
   box-shadow: none;
 }
+[data-studio] .lovelace-publish > div {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+[data-studio] .lovelace-publish [hidden],
+[data-studio] .lovelace-publish p:empty {display:none;}
+[data-studio] .lovelace-publish :is(select,input) {width:100%; min-width:0; text-overflow:ellipsis;}
+[data-studio] .lovelace-publish :is(p,label) {min-width:0; overflow-wrap:anywhere;}
+[data-studio] .lovelace-publish [role=status] {color:var(--ink);font-weight:600;}
+[data-studio] .lovelace-publish a {display:grid;min-height:44px;align-items:center;}
 /* Only the header reaches the inner border. Keep form controls in the gutter. */
 [data-studio] .studio-tool > summary {
   margin-inline: calc(-1 * var(--tool-inset));

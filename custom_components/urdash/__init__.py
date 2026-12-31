@@ -39,6 +39,7 @@ async def async_setup(hass, config):
         [StaticPathConfig("/urdash-assets", str(assets), False)]
     )
     frontend.add_extra_js_url(hass, "/urdash-assets/brand.js")
+    frontend.add_extra_js_url(hass, "/urdash-assets/lovelace.js")
     register(hass)
     hass.http.register_view(UrDashImages)
     hass.http.register_view(UrDashReferenceGeneration)

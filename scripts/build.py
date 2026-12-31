@@ -95,6 +95,7 @@ def build():
             "frontend/energy-board.js",
             "frontend/editor.js",
             "frontend/lovelace.js",
+            "frontend/lovelace-publish.js",
             "frontend/panel.css",
             "frontend/contract.json",
             "translations/en.json",
