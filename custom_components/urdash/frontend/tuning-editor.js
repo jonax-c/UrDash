@@ -3,7 +3,11 @@ import { contrast, ink } from "./tuning.js";
 
 const labelStyles = {text:"文字標籤",icon:"圖示",both:"圖示＋文字"};
 export const isLabelMode = attr => ["labelMode","rainLabelMode","windLabelMode"].includes(attr);
+const forecastNames = {condition:"天氣",temperature:"高溫",low:"低溫",rain:"降水量",probability:"降雨機率",wind:"風速"};
+const densities={compact:"精簡",detailed:"詳細"};
+export const isForecastOption = attr=>["forecastDays","forecastSlots","forecastFields","forecastDensity"].includes(attr);
 export const tuningLabels = {
+  forecastDays:"預報天數",forecastSlots:"預報筆數",forecastFields:"顯示欄位",forecastDensity:"詳細程度",
   labelMode:"標籤顯示", rainLabelMode:"降水量標籤", windLabelMode:"風速標籤",
   surfaceTone:"卡面主色", accentTone:"強調色", cardPadding:"卡片內距",
   cardGap:"群組間距", hideReading:"讀值顯隱", hideIcon:"圖示顯隱", hideNote:"說明顯隱", cardOrder:"卡片排序",
@@ -13,6 +17,10 @@ const palette = ["#25365E","#5C49BF","#0D716B","#C44E34","#FFD18F","#FCF6E8"];
 export function tuneText(attr,value,names) {
   if (value == null) return "依原設計";
   if (isLabelMode(attr)) return labelStyles[value];
+  if (attr==="forecastDays") return value+" 天";
+  if (attr==="forecastSlots") return value+" 筆";
+  if (attr==="forecastDensity") return densities[value];
+  if (attr==="forecastFields") return value.map(f=>f==="temperature"?"氣溫":forecastNames[f]).join("、");
   if (attr === "cardOrder") return value.map(row=>row.map(id=>names?.get(id)??id).join(" → ")).join("／");
   if (attr.startsWith("hide")) return "隱藏";
   return typeof value === "number" ? value + " px" : value;
@@ -40,6 +48,7 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
   const tabBar = el("div");
   tabBar.className="tune-tabs";
   for (const choice of tuneFields(session,owner)) {
+    if (isForecastOption(session.fields.get(choice).attr)!==isForecastOption(attr)) continue;
     if (isLabelMode(session.fields.get(choice).attr) !== isLabelMode(attr)) continue;
     const tab = button(tabBar,tuningLabels[session.fields.get(choice).attr],()=>switchTo(choice));
     tab.setAttribute("aria-pressed",String(choice===key));
@@ -73,7 +82,52 @@ export function tuningEditor(root,session,key,item,owner,refresh,switchTo) {
   }
   locked.onchange=()=>change(read(),false,locked.checked);
 
-  if (isLabelMode(attr)) {
+  if (attr==="forecastFields") {
+    const hourly=item.type==="chart";
+    const names={...forecastNames};
+    if (hourly) {
+      names.temperature="氣溫";
+      delete names.low;
+    }
+    const keys=Object.keys(names);
+    const defaultFields=keys.filter(f=>f!=="probability" && (item.forecastDetails || !["rain","wind"].includes(f) || (hourly && f==="rain")));
+    const group=el("div");
+    group.className="tune-tabs";
+    group.setAttribute("role","group");
+    group.setAttribute("aria-label","顯示欄位");
+    box.append(group);
+    const options=keys.map(f=>{
+      const option=button(group,names[f],()=>{
+        const current=read()??defaultFields;
+        const next=keys.filter(k=>k===f ? !current.includes(k) : current.includes(k));
+        if(next.length) change(next);
+      });
+      return {option,f};
+    });
+    paint=()=>{
+      const current=read()??defaultFields;
+      for(const {option,f} of options){
+        option.setAttribute("aria-pressed",String(current.includes(f)));
+        option.disabled=current.length===1 && current.includes(f);
+      }
+    };
+    help.textContent="日期或時間固定顯示，至少保留一項讀值。資料不足時顯示 —。";
+  } else if (isForecastOption(attr)) {
+    const size=attr==="forecastDays"?14:48;
+    const choices=attr==="forecastDensity"?Object.entries(densities):
+      Array.from({length:size},(_,i)=>[String(i+1),tuneText(attr,i+1)]);
+    const input=el("select");
+    input.setAttribute("aria-label",title.textContent);
+    for (const [value,text] of choices) {
+      const option=el("option",text);
+      option.value=value;
+      input.append(option);
+    }
+    input.onchange=()=>change(attr==="forecastDensity"?input.value:Number(input.value));
+    box.append(input);
+    paint=()=>{input.value=String(read()??(attr==="forecastDensity"?"detailed":item.forecastDefault??6));};
+    help.textContent=attr==="forecastDensity"?"調整排版密度，內容請在「顯示欄位」選擇。":"實際可用的預報範圍與時間間隔由天氣來源決定。";
+  } else if (isLabelMode(attr)) {
     const choices=el("div");
     choices.className="tune-tabs label-choices";
     choices.setAttribute("role","group");

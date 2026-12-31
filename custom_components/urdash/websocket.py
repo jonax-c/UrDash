@@ -53,6 +53,7 @@ EDIT_LIST = [
                     }
                 ),
                 vol.All([[ID]], vol.Length(min=1, max=128)),
+                vol.All([str], vol.Length(min=1, max=6)),
                 vol.Schema({vol.Required("x"): int, vol.Required("y"): int}),
             ),
             vol.Required("protect"): bool,

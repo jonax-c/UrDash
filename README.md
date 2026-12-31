@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.29
+# UrDash 3.0.0-beta.30
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -30,7 +30,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 手動安裝 GitHub 原始碼 ZIP
 
-1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.29 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.29.zip)。
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.30 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.30.zip)。
 2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
 3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
@@ -143,6 +143,12 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 每次只處理一個可編元素。每日和逐時預報分開調整。這項功能需要已設定的模型服務，會送出這次提示與該區塊所需的設計資訊，可能產生費用。請勿在提示內填入機密資料。讀值、裝置綁定與其他區塊不交給模型修改。越界或驗證失敗時整次拒絕。
 
 一批 AI 調整可以一起復原、重做或比較原稿。新欄位預設逐項保護。要再改同一欄，請先儲存草稿，再解除該欄保護。按 **發布此修訂** 才會更新 Lovelace。
+
+#### 改變預報天數與內容
+
+在 **手動微調** 選取 **每日天氣預報**，按 **AI 微調這個區塊**，試著輸入「預報改成五天預報，精簡顯示內容，只需要預報天氣 高低溫與降雨量」。日期會保留，風速會從每日預報移除。目前天氣和分時預報不受影響。
+
+也可以直接打開 **預報內容**，調整筆數、顯示欄位與精簡程度。每日預報最多 14 天，起始日往後移時可用天數會減少。分時預報最多 48 筆，每筆間隔由天氣服務決定。可選天氣、氣溫、降水量、降雨機率、風速，每日預報也能分別選擇高溫與低溫。資料仍取自原本的天氣實體，缺值顯示「—」。先在預覽確認，再儲存草稿並發布。
 
 #### 讀值與預報標籤
 

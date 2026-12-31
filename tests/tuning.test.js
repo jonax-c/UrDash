@@ -156,3 +156,29 @@ test("a scoped AI proposal is a single undo step and rejects cross-region or pro
   session.move(false);
   assert.deepEqual(session.project(false),after);
 });
+
+test("forecast field controls, protected proposal, compare, undo and reset keep the original forecast item",()=>{
+  const prefix="node.weather.days.";
+  const node={id:"days",type:"seriesDay",bindingId:"source",item:{count:3}};
+  const original={views:[{id:"weather",weather:{details:true},root:{id:"container",children:[node]}}]};
+  const fields=["condition","temperature","low","rain"];
+  const values={forecastDays:5,forecastFields:fields,forecastDensity:"compact"};
+  const session=new EditSession({editable:Object.keys(values).map(k=>prefix+k)},original);
+  session.applyRegion(prefix+"forecastDays",Object.entries(values).map(([k,value])=>({field:prefix+k,value,protect:true})));
+  assert.deepEqual(session.project(true),original);
+  session.move(true);
+  assert.deepEqual(session.project(false),original);
+  session.move(false);
+  assert.deepEqual(session.project(false).views[0].root.children[0],{...node,...values});
+  const fieldPanel=panel(session,prefix+"forecastFields");
+  const wind=[...fieldPanel.querySelectorAll("button")].find(b=>b.textContent==="風速");
+  assert.equal(wind.getAttribute("aria-pressed"),"false");
+  wind.click();
+  assert.deepEqual(session.get(prefix+"forecastFields").value,[...fields,"wind"]);
+  const days=panel(session,prefix+"forecastDays").querySelector("select");
+  assert.equal(days.value,"5");
+  days.value="14";
+  days.onchange();
+  assert.equal(session.get(prefix+"forecastDays").value,14);
+  assert.equal(session.project(false).views[0].root.children[0].item.count,3);
+});

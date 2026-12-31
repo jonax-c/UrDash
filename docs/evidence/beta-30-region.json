@@ -1,0 +1,354 @@
+{
+  "version": "3.0.0-beta.30",
+  "date": "2026-12-31",
+  "baseline": "e1e3919",
+  "ha": "2025.10.4",
+  "method": "Isolated beta.29 to beta.30 HA upgrade. Local OpenAI Responses API test double (invalid bindingId, overlong forecast, then 1280: complete structured forecast and 390: all null for the same request), template devices. Headless Chrome, desktop and emulated touch. Owner and separate Lovelace viewer. Compared entire saved draft against old document with just the expected forecast overrides or title scale changed. No external AI or physical hardware.",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": 0,
+  "checks": [
+    {
+      "kind": "weather",
+      "width": 1280,
+      "prompt": "預報改成五天預報，精簡顯示內容，只需要預報天氣 高低溫與降雨量",
+      "field": "node.overview.prompt_forecast.forecastDays",
+      "rect": {
+        "width": 483.40625,
+        "height": 126.0625,
+        "overflow": 0,
+        "outline": "2px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "每日天氣預報\n12/31\n局部多雲\n26 °C\n19 °C\n降水量 0.1 mm\n1/1\n下雨\n23 °C\n17 °C\n降水量 12.5 mm\n1/2\n晴朗\n25 °C\n18 °C\n降"
+      },
+      "rings": 1,
+      "beforeFont": null,
+      "afterFont": null,
+      "permissions": "forbidden",
+      "commands": 0,
+      "difference": [
+        "node.overview.prompt_forecast.forecastDays",
+        "node.overview.prompt_forecast.forecastDensity",
+        "node.overview.prompt_forecast.forecastFields"
+      ],
+      "rows": [
+        {
+          "text": "12/31\n局部多雲\n26 °C\n19 °C\n降水量 0.1 mm",
+          "condition": "局部多雲",
+          "high": "26 °C",
+          "low": "19 °C",
+          "rain": "降水量 0.1 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/1\n下雨\n23 °C\n17 °C\n降水量 12.5 mm",
+          "condition": "下雨",
+          "high": "23 °C",
+          "low": "17 °C",
+          "rain": "降水量 12.5 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/2\n晴朗\n25 °C\n18 °C\n降水量 0 mm",
+          "condition": "晴朗",
+          "high": "25 °C",
+          "low": "18 °C",
+          "rain": "降水量 0 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/3\n陰天\n24 °C\n16 °C\n降水量 0.3 mm",
+          "condition": "陰天",
+          "high": "24 °C",
+          "low": "16 °C",
+          "rain": "降水量 0.3 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/4\n下雨\n20 °C\n15 °C\n降水量 6 mm",
+          "condition": "下雨",
+          "high": "20 °C",
+          "low": "15 °C",
+          "rain": "降水量 6 mm",
+          "overflow": 0
+        }
+      ],
+      "protected": [
+        "node.overview.prompt_forecast.forecastDays",
+        "node.overview.prompt_forecast.forecastDensity",
+        "node.overview.prompt_forecast.forecastFields"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "19a8750ab3e02f7b81510881291c346d3fd82f42ecc5923f609c9de827db8909",
+      "actions": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "old": "6488086f48594187bb01f6738830f851",
+      "published": "4ef9042b49da4d828e50f5b1218df068",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    },
+    {
+      "kind": "weather",
+      "width": 390,
+      "prompt": "預報改成五天預報，精簡顯示內容，只需要預報天氣 高低溫與降雨量",
+      "field": "node.overview.prompt_forecast.forecastDays",
+      "rect": {
+        "width": 246,
+        "height": 253.140625,
+        "overflow": 0,
+        "outline": "2px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "每日天氣預報\n12/31\n局部多雲\n26 °C\n19 °C\n降水量 0.1 mm\n1/1\n下雨\n23 °C\n17 °C\n降水量 12.5 mm\n1/2\n晴朗\n25 °C\n18 °C\n降"
+      },
+      "rings": 1,
+      "beforeFont": null,
+      "afterFont": null,
+      "permissions": "forbidden",
+      "commands": 0,
+      "difference": [
+        "node.overview.prompt_forecast.forecastDays",
+        "node.overview.prompt_forecast.forecastDensity",
+        "node.overview.prompt_forecast.forecastFields"
+      ],
+      "rows": [
+        {
+          "text": "12/31\n局部多雲\n26 °C\n19 °C\n降水量 0.1 mm",
+          "condition": "局部多雲",
+          "high": "26 °C",
+          "low": "19 °C",
+          "rain": "降水量 0.1 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/1\n下雨\n23 °C\n17 °C\n降水量 12.5 mm",
+          "condition": "下雨",
+          "high": "23 °C",
+          "low": "17 °C",
+          "rain": "降水量 12.5 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/2\n晴朗\n25 °C\n18 °C\n降水量 0 mm",
+          "condition": "晴朗",
+          "high": "25 °C",
+          "low": "18 °C",
+          "rain": "降水量 0 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/3\n陰天\n24 °C\n16 °C\n降水量 0.3 mm",
+          "condition": "陰天",
+          "high": "24 °C",
+          "low": "16 °C",
+          "rain": "降水量 0.3 mm",
+          "overflow": 0
+        },
+        {
+          "text": "1/4\n下雨\n20 °C\n15 °C\n降水量 6 mm",
+          "condition": "下雨",
+          "high": "20 °C",
+          "low": "15 °C",
+          "rain": "降水量 6 mm",
+          "overflow": 0
+        }
+      ],
+      "protected": [
+        "node.overview.prompt_forecast.forecastDays",
+        "node.overview.prompt_forecast.forecastDensity",
+        "node.overview.prompt_forecast.forecastFields"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "19a8750ab3e02f7b81510881291c346d3fd82f42ecc5923f609c9de827db8909",
+      "actions": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "old": "e5a679d0df9b4abca19fa3e599ae834b",
+      "published": "96145fdc736e4284bfb7daf573fd7c3e",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    },
+    {
+      "kind": "living",
+      "width": 1280,
+      "prompt": "標題放大一點",
+      "field": "view.overview.titleScale",
+      "rect": {
+        "width": 518.34375,
+        "height": 37.75,
+        "overflow": 0,
+        "outline": "3px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "Home"
+      },
+      "rings": 1,
+      "beforeFont": 21.7,
+      "afterFont": 24.955,
+      "permissions": "forbidden",
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 225.84375,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 200.546875,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "commands": 0,
+      "difference": [
+        "view.overview.titleScale"
+      ],
+      "protected": [
+        "view.overview.titleScale"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "58bbef1b0756ffc8f2a97d1231fcb397e8e54eead9c75ca7c4994f7ca41fae7f",
+      "actions": "4b32938f0e6ead0677795fac0075f806895bb76ebccc6889a24d816f43c77cf3",
+      "old": "f7c1d145a31c4a549bb358c284127085",
+      "published": "2a425c40f72d474d9800e85ba7f145cb",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    },
+    {
+      "kind": "living",
+      "width": 390,
+      "prompt": "標題放大一點",
+      "field": "view.overview.titleScale",
+      "rect": {
+        "width": 264,
+        "height": 36.71875,
+        "overflow": 0,
+        "outline": "3px",
+        "marked": true
+      },
+      "viewMetrics": {
+        "overflow": 0,
+        "lines": "Home"
+      },
+      "rings": 1,
+      "beforeFont": 21.7,
+      "afterFont": 24.955,
+      "permissions": "forbidden",
+      "controls": {
+        "off": {
+          "checked": false,
+          "gap": 81.3125,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        },
+        "on": {
+          "checked": true,
+          "gap": 56.015625,
+          "right": 12,
+          "bottom": 10,
+          "overflow": 0
+        }
+      },
+      "commands": 0,
+      "difference": [
+        "view.overview.titleScale"
+      ],
+      "protected": [
+        "view.overview.titleScale"
+      ],
+      "otherPropertiesIdentical": true,
+      "bindings": "58bbef1b0756ffc8f2a97d1231fcb397e8e54eead9c75ca7c4994f7ca41fae7f",
+      "actions": "4b32938f0e6ead0677795fac0075f806895bb76ebccc6889a24d816f43c77cf3",
+      "old": "56c22ba69d7a47fea4f95447a1071661",
+      "published": "429b67e9d09b41e38722691101039380",
+      "checked": [
+        "scope rejection",
+        "loading",
+        "preview",
+        "undo",
+        "redo",
+        "compare",
+        "draft isolation",
+        "viewer sync"
+      ]
+    }
+  ],
+  "screenshots": {
+    "1280-living-busy.png": "589fd852e162285f3dad3b4e10715ac18682c7c232d3d824ff1189073a299543",
+    "1280-living-compare.png": "56bbca572ca08dc75aff135ce78008ef41924695a34bfb2d3c952c8d6d47775b",
+    "1280-living-denied.png": "f159217d9b7f654bd1e1724de54bbff73aa181cd8b4ed1afe2544f9b37d96b45",
+    "1280-living-draft.png": "9a916a720ee952c8f929d0be6dfc89cdd1d0afece1709e71046dca29da8727a4",
+    "1280-living-original.png": "7b8375e286a9c617a870ccdaf143b5d53253e48da545fc0644d37aa176f911fb",
+    "1280-living-preview.png": "263f7f0fb99ad20e193cc31ff4428df68beaede6f93caa497d21c3e6e65f4ad0",
+    "1280-living-prompt.png": "3bbf7cfa3b4694544b61ba3ba444556d97cb0878607416b6942a346aefeff800",
+    "1280-living-published.png": "15ba755b151edd72cbb1d92bcba84efd80e3fb55c5d9cc553a4db8d22c78ac5f",
+    "1280-living-selected.png": "9bcd5583a9e081f5b3bd8564937bb2d2afca22538610807bf00aef4f171f5adf",
+    "1280-off.png": "1fdd443e88a979deecbc083058c50f1632231e23f99796f563f633a8f18639b8",
+    "1280-on.png": "85772783001752c596d0e8725f1e5f56a82e52afaedf3f2b7e1730460adf2c9c",
+    "1280-weather-busy.png": "083e58544870e1a20ef6684f595d2ccbd977ac4e5c7213ea383839b05fe073e0",
+    "1280-weather-compare.png": "fbd4d77da3b09cf225bef21238bb92d6d4ce4ee85e49c110c61a16d2a3c8d68b",
+    "1280-weather-denied.png": "97d5ffae701b6385dbe20d0431108ff77fa8b12acf59b742e925559942b4c87e",
+    "1280-weather-draft.png": "2e09e86e93be035da30155b9f1afedb5d616783d31a82337c31eb1b19d1476ee",
+    "1280-weather-fields.png": "6b40398af0872ffbbb73d2d2fb222d6e878bd998e31b1e19b691120d46f0a4f8",
+    "1280-weather-original.png": "e2554351304f509c874e3a169b5cb07289f929cd97ab1092dc68befcd62fc764",
+    "1280-weather-preview.png": "15d2d5c2f9f799b4eec3429af1aecef00554e9d1df14021fad9045f8b4aa5692",
+    "1280-weather-prompt.png": "da41d577a347d610a05e4c2a4bfd1cc9428e18220ed7bb06f31436c7d263825f",
+    "1280-weather-published.png": "53f45acf854072c5cd938dc9c00e75fd33cc1b1c4092599007aede23a6b58118",
+    "1280-weather-selected.png": "e83f43b00941ed187956ad9a7c6f8b52f5587ed1aad7014e2c5b778e4796874a",
+    "1280-weather-unsupported.png": "f6f2625aebde890297a04b6b61d0ef240db41c2fb18674730ceb83f84af4f348",
+    "390-living-busy.png": "3123c2b5471dec3c2886086265b9697599945872338e8dc4405aa1d43ea90197",
+    "390-living-compare.png": "444c967451f4e0ed9de7da0b4b554a91cb52dd5a55d2c147fdc709c1543744c9",
+    "390-living-denied.png": "9c2a2d6d50ce134305f8ef21720bb96bb6a86136eed317c3286170a9eed9cc14",
+    "390-living-draft.png": "07c7cf638bca6f309a8e4dd6e8878672dbf60dca95943e110e31ee38c0435e4e",
+    "390-living-original.png": "b4cea05ef021c6bb379ee674e8a47b938972df694e2f3c41eb0e18fec8f8bf3b",
+    "390-living-preview.png": "6921ea283f58f7ed0b897f145d34ad4552e870b693584e2ea60b6fc7556c86c9",
+    "390-living-prompt.png": "7d1a8736b821f9732e574e9bbc65512b562afa51a6ed2d0b703ac93e1cf2f8cd",
+    "390-living-published.png": "c0777e1644f6fd10243b7dc960b25db121ce8717e18c215ad62ed13889883607",
+    "390-living-selected.png": "afb874ec3d1e3dafea124e5ba222e6e7d9678d5350cc9b3accbee66eab9cc413",
+    "390-off.png": "bf3271b29a27162c437f7786c55e9cb58e81ae413d8ec0c566325f86355d56e5",
+    "390-on.png": "aedae2e299752496399134a69accac7b4a3efe6f33b38ee9432a6cec7606ae2b",
+    "390-weather-busy.png": "bf1b18d552e3db34f6bca7cef0f73cb8884d8cafece0813716488d505310fa4a",
+    "390-weather-compare.png": "e63132ad10c6f9ad512eae7a1b7113c46ed54eb7da9dbb306996bf42969c9d5a",
+    "390-weather-denied.png": "a05e7af273fb8dda615a2da68d1686bad9bb7aef71dbe5223c57c4c6f0a1b117",
+    "390-weather-draft.png": "f9f0ec8883d42a71eba2fea3b3d86c7705b72074d56a527e5ce01e90ce3ca459",
+    "390-weather-fields.png": "0c527f587f0ea4d090a1bd9e69772bafe2879acd7c0435c8c9c206162a9d70c1",
+    "390-weather-original.png": "23bdcebf17622f87f10d1938304084fc89ea434aa9091e23324552823a7c10d3",
+    "390-weather-preview.png": "2ae398630c66112db9675b12e68abd77e7f9174595d18624c8ebe6a504e4bdc9",
+    "390-weather-prompt.png": "34524adfbc93e9ac6f54af504adc3e178f538a6d2835617c983d9a22767aec96",
+    "390-weather-published.png": "e35fc349509b8cf5ff497c7bcba9f987b34e4686f361b7d081d20accb319de41",
+    "390-weather-selected.png": "f64425803cd49e6ffddb29c7ddd0585f77190e845956158e496ccda636474c7f",
+    "390-weather-unsupported.png": "8446d5997c0f5b6161e62c53822711ea8190f53ad2d61715ac12baa1fa2dd81b"
+  }
+}

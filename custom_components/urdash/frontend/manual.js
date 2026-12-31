@@ -1,6 +1,6 @@
 import { regionPrompt } from "./region-editor.js";
 import { readingDefaults, readingKeys, outputSelector } from "./reading-position.js";
-import { isLabelMode, isTuning, tuneFields, tuningEditor, tuningLabels, tuneText } from "./tuning-editor.js";
+import { isForecastOption, isLabelMode, isTuning, tuneFields, tuningEditor, tuningLabels, tuneText } from "./tuning-editor.js";
 // A local transaction over the authorized preview. Only typed differences go to HA.
 import { iconAdjuster } from "./icon-adjuster.js";
 import { defaults, same } from "./icon-position.js";
@@ -62,7 +62,8 @@ export class EditSession {
       const title = items.get("view." + vid)?.title;
       const label = kind === "document" ? "儀表板" : title + (id ? " › " + (this.names.get(id)) : "");
       this.fields.set(field, {
-        key: path.join("."), attr, id, vid, kind, type:item.type, label: label + " · " + captions[attr],
+        key: path.join("."), attr, id, vid, kind, type:item.type,
+        forecastDefault:item.item?.count, forecastDetails:items.get("view."+vid)?.weather?.details, label: label + " · " + captions[attr],
         value: item[attr] ?? defaults[attr] ?? readingDefaults[attr] ?? (attr==="readingLabel"?this.names.get(id):attr==="readingIcon" || isTuning(attr) || Object.hasOwn(mastLabels,attr)?null:""), protect: draft.protected?.includes(field) ?? false,
       });
     }
@@ -311,7 +312,10 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
       if (epoch!==panel.epoch || session!==transaction || stale || key!==selected) return;
       transaction.applyRegion(key,changes);
       properties();
-      const labels=changes.map(c=>captions[session.fields.get(c.field).attr]);
+      const labels=changes.map(c=>{
+        const attr=session.fields.get(c.field).attr;
+        return isForecastOption(attr) ? captions[attr]+" "+tuneText(attr,c.value,session.names) : captions[attr];
+      });
       region.result("已預覽修改："+labels.join("、")+"。尚未儲存，可復原。");
       sheet.scrollTop=0;
     } catch (error) {
@@ -338,12 +342,12 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     if (!selected) return;
     const key = selected, item = session.fields.get(key);
     const current = session.get(key);
-    const forecast=session.fields.has(item.key+".rainLabelMode");
+    const forecast=session.fields.has(item.key+".forecastFields");
     const heading=item.attr==="title";
     const areaName=heading ? "標題 · "+current.value : item.attr==="headerArt" ? "主視覺插畫" :
       session.names.get(item.id) ?? item.label;
     region.reset(item.key+(item.attr==="headerArt"?".art":""),areaName,
-      forecast ? "例如：把降水量改成圖示" : heading ? "例如：標題放大一點" :
+      forecast ? (item.type==="chart" ? "例如：顯示 6 筆，只留天氣與氣溫" : "例如：改成五天，只留天氣、高低溫與降雨量") : heading ? "例如：標題放大一點" :
       item.attr==="headerArt" ? "例如：改成夜晚的山景" : "例如：改成暖橘色，增加內距");
     const name = ui("div", "manual-path", item.label);
     const placement = item.key + ".iconOffset";
@@ -402,7 +406,9 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     const fields=tuneFields(session,item);
     const modes=fields.filter(k=>isLabelMode(session.fields.get(k).attr));
     if (modes.length) props.append(panel.button(modes.length>1 ? "預報明細標籤" : "標籤顯示方式",()=>select(modes[0],item)));
-    const tuning=fields.filter(k=>!modes.includes(k));
+    const structure=fields.filter(k=>isForecastOption(session.fields.get(k).attr));
+    if (structure.length) props.append(panel.button("預報內容",()=>select(structure[0],item)));
+    const tuning=fields.filter(k=>!modes.includes(k) && !structure.includes(k));
     const openAppearance=()=>select(tuning[0],item);
     const position = item.key + ".readingOffset";
     if (session.fields.has(position)) {

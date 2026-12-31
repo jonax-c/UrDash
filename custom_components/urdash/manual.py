@@ -185,7 +185,7 @@ def apply_changes(base, changes, catalog):
             if value is None:
                 if change["protect"]:
                     raise Problem("invalid_input", "還原預設值時請解除保護。")
-            elif not tuning.valid(attr, value, groups.get(key, ())):
+            elif not tuning.valid(attr, value, groups.get(key, ()), node=node):
                 raise Problem("invalid_input", "請檢查標籤樣式、色碼、間距或排序範圍。")
         elif attr in ICON_DEFAULTS:
             if not valid_geometry(attr, value):

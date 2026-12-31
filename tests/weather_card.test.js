@@ -351,3 +351,46 @@ test("opt-in daily and hourly details keep units, zero and full accessible names
     }
   }
 });
+
+test("forecast overrides apply to one series, preserve units and dates, and never invent unavailable days",async t=>{
+  const env=new Window();
+  globalThis.document=env.document;
+  t.after(()=>env.happyDOM.close());
+  const host=document.createElement("div");
+  const current={type:"seriesDay",item:{anchor:"seriesStart",count:3,offset:0,field:"value"}};
+  const points=Array.from({length:5},(_,i)=>({
+    time:"2026-12-0"+(i+1)+"T04:00:00Z",condition:"rainy",value:21+i,low:15+i,
+    precipitation:i,windSpeed:2.9,precipitationProbability:40+i,
+  }));
+  const series={status:"ready",unit:"°C",precipitationUnit:"mm",windUnit:"m/s",points};
+  const edited={...current,forecastDays:5,forecastDensity:"compact",forecastFields:["condition","temperature","low","rain"]};
+  for(const layout of ["cinematic","panorama","fieldnotes","collage","ledger"]){
+    const options={locale:"zh-Hant",timeZone:"UTC",icons:bundledIcons,layout,details:true};
+    const render=(node,data=series)=>renderWeatherForecast(host,node,data,options);
+    render(current);
+    assert.equal(host.querySelectorAll(".series-day").length,3);
+    assert.match(host.textContent,/風速/);
+    const initial=host.innerHTML;
+    render(edited);
+    assert.ok(host.querySelector('[data-forecast-density="compact"]'));
+    const days=host.querySelectorAll(".series-day");
+    assert.equal(days.length,5);
+    assert.equal(days[4].querySelector(".weather-high").textContent,"25 °C");
+    assert.equal(days[4].querySelector(".weather-low").textContent,"19 °C");
+    assert.equal(days[0].querySelector("[data-metric=rain]").getAttribute("aria-label"),"降水量 0 mm");
+    assert.doesNotMatch(host.textContent,/風速|m\/s|降雨機率/);
+    render(edited,{...series,points:points.slice(0,3)});
+    assert.equal(host.querySelectorAll(".series-day").length,5);
+    assert.equal(host.querySelectorAll("[data-metric=rain]")[4].textContent,"降水量 —");
+    render({...edited,forecastDensity:"detailed",rainLabelMode:"icon",forecastFields:["rain","probability"]});
+    assert.equal(host.querySelector(".weather-high,.weather-low,.bundled-forecast"),null);
+    assert.ok(host.querySelector("svg[data-icon=water]"));
+    assert.equal(host.querySelector("[data-metric=probability]").textContent,"降雨機率 40%");
+    render({type:"chart",forecastSlots:2,forecastFields:["temperature","wind"]});
+    assert.equal(host.querySelectorAll(".series-day").length,2);
+    assert.match(host.textContent,/風速 2.9 m\/s/);
+    assert.doesNotMatch(host.textContent,/降水量/);
+    render(current);
+    assert.equal(host.innerHTML,initial);
+  }
+});

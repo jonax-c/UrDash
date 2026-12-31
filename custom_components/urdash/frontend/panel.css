@@ -8661,3 +8661,48 @@ button[data-switch-state][aria-busy="true"],
   clip-path:inset(50%);
   white-space:nowrap;
 }
+
+/* Scope the responsive layout to forecasts with an explicit content edit. */
+.weather-card .forecast-flow[data-forecast-density] {
+  display: flex;
+  flex-wrap: wrap;
+}
+.weather-card .forecast-flow[data-forecast-density] > .series-day {
+  flex: 1 1 7.6rem;
+  min-width: 0;
+  box-sizing: border-box;
+  align-content: start;
+}
+.weather-card .forecast-flow[data-forecast-density="compact"] > .series-day {
+  flex-basis: 5.5rem;
+}
+.weather-card [data-forecast-density] .series-day > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.weather-card [data-forecast-density] .bundled-forecast {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.weather-card [data-forecast-density] .forecast-metric {
+  min-width: 0;
+  max-width: 100%;
+}
+.weather-card table[data-forecast-density] {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.weather-card [data-forecast-density="compact"] .series-day {
+  padding: .45rem;
+  gap: .2rem;
+  font-size: .8rem;
+  line-height: 1.35;
+}
+.weather-card [data-forecast-density="compact"] .weather-high { font-size: .94rem; }
+.weather-card [data-forecast-density="compact"] :is(td, th) { padding-block: .36rem; }
+.weather-card [data-forecast-density="compact"] small.forecast-metrics {
+  gap: .15rem .45rem;
+  font-size: .74rem;
+}

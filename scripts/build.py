@@ -47,6 +47,7 @@ def build():
             "frontend/icon-adjuster.js",
             "manual.py",
             "region.py",
+            "forecast_edit.py",
             "frontend/region-editor.js",
             "frontend/studio.js",
             "frontend/project-cover.js",

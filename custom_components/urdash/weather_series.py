@@ -9,9 +9,7 @@ from homeassistant.util.dt import utcnow
 
 from .devices import number
 from .vector_contract import CONDITIONS
-from .weather_data import PERIODS, attribute_forecasts, quantity, timestamp
-
-MAX_PERIODS = {"hourly": 48, "daily": 14}
+from .weather_data import MAX_PERIODS, PERIODS, attribute_forecasts, quantity, timestamp
 
 
 def forecast_points(records, period, zone, *, units=None, attrs=None):

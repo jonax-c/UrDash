@@ -4,6 +4,7 @@ from .contract import COLOR, CONTRACT, iter_nodes, require, valid_geometry
 from .dashboard_composition import control_groups, media_groups
 from .dashboard_theme import PRESET_FLAGS
 from .icon_catalog import DISPLAY_ICONS
+from .weather_data import MAX_PERIODS
 
 COLORS = ("surfaceTone", "accentTone")
 SPACING = {"cardPadding": (8, 32), "cardGap": (8, 32)}
@@ -12,7 +13,15 @@ READINGS = ("value", "meter", "slider", "chart", "seriesDay", "periodUsage")
 READING_DEFAULTS = {"readingOffset": {"x": 0, "y": 0}, "readingScale": 100}
 LABEL_MODES = ("labelMode", "rainLabelMode", "windLabelMode")
 LABEL_STYLES = ("text", "icon", "both")
+FORECAST_LENGTHS = {
+    "forecastDays": MAX_PERIODS["daily"],
+    "forecastSlots": MAX_PERIODS["hourly"],
+}
+FORECAST_FIELDS = ("condition", "temperature", "low", "rain", "probability", "wind")
+FORECAST_DENSITIES = ("compact", "detailed")
+FORECAST = (*FORECAST_LENGTHS, "forecastFields", "forecastDensity")
 TUNING = (
+    *FORECAST,
     *LABEL_MODES,
     *COLORS,
     *SPACING,
@@ -25,7 +34,20 @@ TUNING = (
 CONTROLS = ("switch", "slider", "select", "button")
 
 
-def valid(prop, value, groups=()):
+def valid(prop, value, groups=(), *, node=None):
+    if prop in FORECAST_LENGTHS:
+        offset = node["item"]["offset"] if prop == "forecastDays" and node else 0
+        return type(value) is int and 1 <= value <= FORECAST_LENGTHS[prop] - offset
+    if prop == "forecastDensity":
+        return value in FORECAST_DENSITIES
+    if prop == "forecastFields":
+        return (
+            isinstance(value, list)
+            and 1 <= len(value) <= len(FORECAST_FIELDS)
+            and all(isinstance(v, str) and v in FORECAST_FIELDS for v in value)
+            and len(set(value)) == len(value)
+            and not (node and node["type"] == "chart" and "low" in value)
+        )
     if prop in LABEL_MODES:
         return value in LABEL_STYLES
     if prop == "readingScale":
@@ -135,8 +157,16 @@ def targets(doc, view):
             if node["id"] in weather_ids and not node.get("disabledReason"):
                 modes = []
                 if node["id"] in (weather.get("forecastId"), weather.get("hourlyId")):
-                    if weather.get("details") and weather.get("layout"):
-                        modes = ["rainLabelMode", "windLabelMode"]
+                    if weather.get("layout"):
+                        modes = [
+                            "forecastDays"
+                            if node["type"] == "seriesDay"
+                            else "forecastSlots",
+                            "forecastFields",
+                            "forecastDensity",
+                        ]
+                        if weather.get("details"):
+                            modes.extend(["rainLabelMode", "windLabelMode"])
                 elif weather.get("details") or node["id"] != weather["conditionId"]:
                     modes = ["labelMode"]
                 yield (
@@ -275,7 +305,7 @@ def validate_tuning(doc, view, path):
         props, groups = allowed.get(node["id"], ((), ()))
         for prop in node.keys() & set(TUNING):
             require(
-                prop in props and valid(prop, node[prop], groups),
+                prop in props and valid(prop, node[prop], groups, node=node),
                 path + "." + prop,
                 "Invalid card appearance or sibling order",
             )

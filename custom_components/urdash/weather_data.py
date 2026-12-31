@@ -8,6 +8,7 @@ from homeassistant.components.weather.const import WeatherEntityFeature as Weath
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.dt import parse_datetime
 
+MAX_PERIODS = {"hourly": 48, "daily": 14}
 PERIODS = {"hourly": Weather.FORECAST_HOURLY, "daily": Weather.FORECAST_DAILY}
 
 

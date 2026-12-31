@@ -45,7 +45,9 @@ class RegionTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(schema["additionalProperties"])
         return {**dict.fromkeys(schema["properties"]), **self.answer}
 
-    async def ask(self, key=None, pending=None, actor="owner"):
+    async def ask(
+        self, key=None, pending=None, actor="owner", instruction="只改選取區"
+    ):
         return await self.jobs.refine_region(
             self.pid,
             actor,
@@ -54,7 +56,7 @@ class RegionTest(unittest.IsolatedAsyncioTestCase):
                 "baseRevisionId": self.rid,
                 "pending": pending or [],
                 "field": key or self.rain,
-                "instruction": "只改選取區",
+                "instruction": instruction,
             },
             lambda _: self.caps,
         )
@@ -166,3 +168,106 @@ class RegionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(error.exception.code, "stale_revision")
         self.assertFalse(self.jobs.illustrating)
         self.assertEqual(self.project["draft"], self.rid)
+
+    async def test_forecast_sentence_recovers_missing_model_fields_and_round_trips(
+        self,
+    ):
+        self.answer = {}
+        text = "預報改成五天預報，精簡顯示內容，只需要預報天氣 高低溫與降雨量"
+        before = deepcopy(self.project)
+        changes = (await self.ask(instruction=text))["changes"]
+        self.assertEqual(self.project, before)
+        _, _, context, schema = self.model.await_args.args
+        self.assertEqual(context["instruction"], text)
+        self.assertEqual(context["current"]["forecastDays"], 3)
+        self.assertEqual(context["period"], "daily")
+        self.assertNotIn("forecastSlots", schema["properties"])
+        props = {
+            "forecastDays": 5,
+            "forecastDensity": "compact",
+            "forecastFields": ["condition", "temperature", "low", "rain"],
+        }
+        locks = [self.zone + k for k in props]
+        self.assertCountEqual(
+            changes, [update(self.zone + k, v) for k, v in props.items()]
+        )
+        result = await self.db.manual_edit(
+            self.pid, "owner", 2, self.rid, "days", changes, lambda _: self.caps
+        )
+        p = self.db.records[self.pid]
+        self.assertEqual(p["published"], self.rid)
+        draft = p["revisions"][result["revisionId"]]
+        self.assertCountEqual(draft["protected"], locks)
+        expected = deepcopy(self.doc)
+        view = expected["views"][0]
+        daily = next(
+            n
+            for n in view["root"]["children"]
+            if n["id"] == view["weather"]["forecastId"]
+        )
+        daily.update(props)
+        self.assertEqual(draft["document"], expected)
+        carried, protected, _ = carry(
+            draft, self.doc, self.caps, [self.zone + "forecastDensity"]
+        )
+        self.assertEqual(set(protected), set(locks) - {self.zone + "forecastDensity"})
+        daily.pop("forecastDensity")
+        self.assertEqual(carried, expected)
+
+    async def test_hourly_fields_and_period_cannot_cross_regions(self):
+        hourly = "node.overview." + self.doc["views"][0]["weather"]["hourlyId"] + "."
+        self.answer = {
+            "forecastSlots": 9,
+            "forecastFields": ["rain", "wind", "temperature"],
+        }
+        changes = (
+            await self.ask(
+                hourly + "forecastFields", instruction="下九筆顯示風速、雨量與氣溫"
+            )
+        )["changes"]
+        self.assertEqual(len(changes), 2)
+        self.assertTrue(all(row["field"].startswith(hourly) for row in changes))
+        self.assertNotIn("forecastDays", self.model.await_args.args[3]["properties"])
+        for bad in (
+            {"forecastDays": 5},
+            {"forecastFields": ["low"]},
+            {"forecastSlots": 49},
+            {"forecastFields": ["temperature", "humidity"]},
+        ):
+            self.answer = bad
+            with self.assertRaises(Problem):
+                await self.ask(hourly + "forecastFields")
+        self.answer = {}
+        with self.assertRaisesRegex(Problem, "分時預報"):
+            await self.ask(hourly + "forecastSlots", instruction="改成五天")
+
+    async def test_forecast_refuses_partial_or_invalid_and_explains(self):
+        before = deepcopy(self.project)
+        for bad, word in [
+            ({"forecastDays": 15}, "14"),
+            ({"forecastDays": 0}, "14"),
+            ({"forecastFields": []}, "風速"),
+            ({"forecastFields": ["rain", "rain"]}, "風速"),
+            ({"forecastFields": ["humidity"]}, "風速"),
+            ({"forecastDensity": "verbose"}, "詳細"),
+            ({"limitation": "measurement"}, "例如"),
+            ({"limitation": "scope"}, "資料來源"),
+            ({"forecastDays": 5, "bindingId": "other"}, "拒絕"),
+        ]:
+            self.answer = bad
+            with self.subTest(bad=bad), self.assertRaisesRegex(Problem, word):
+                await self.ask(instruction="改成五天")
+        self.answer = {}
+        self.answer = {"forecastDays": 5}
+        with self.assertRaisesRegex(Problem, "紫外線"):
+            await self.ask(instruction="顯示 5 天並加上紫外線")
+        self.answer = {}
+        for phrase in ("改成十五天", "改成20日", "顯示 0 天"):
+            with self.assertRaisesRegex(Problem, "1 至 14 天"):
+                await self.ask(instruction=phrase)
+        with self.assertRaisesRegex(Problem, "保護"):
+            await self.ask(
+                instruction="精簡並改為五天",
+                pending=[update(self.zone + "forecastDays", 4, False)],
+            )
+        self.assertEqual(self.project, before)
