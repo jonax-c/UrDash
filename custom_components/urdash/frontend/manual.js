@@ -126,9 +126,10 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
   const icons = {...board.contract.bundledIcons, ...mediaSymbols};
   const mode = bar.querySelector(".studio-preview-mode");
   const changed = () => !!session?.changes.size;
-  const leave = () => !session || !saving && (!changed() || globalThis.confirm("尚未儲存。要放棄這次微調嗎？"));
+  const pending = () => session && (changed() || region?.dirty || redrawing);
+  const leave = () => !session || !saving && (!pending() || globalThis.confirm("尚未儲存。要放棄這次微調嗎？"));
   function beforeUnload(event) {
-    if (changed()) { event.preventDefault(); event.returnValue = true; }
+    if (pending()) { event.preventDefault(); event.returnValue = true; }
   }
   function repaint() {
     if (!session || stale || !board.doc) return;
@@ -214,6 +215,8 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     compare.setAttribute("aria-pressed", String(comparing));
     compare.textContent = comparing ? "返回修改" : "比較原稿";
     simulate.textContent = trial ? "回到微調" : "試用";
+    if (panel.workspaceBack)
+      panel.workspaceBack.textContent = comparing || trial ? "返回微調" : "返回專案編輯";
     simulate.disabled = comparing;
     mode.textContent = comparing ? "原稿" : trial ? "模擬控制" : "點選要微調的元素";
     save.disabled = redrawing || stale || !count || invalid || count > 64 || comparing || saving;
@@ -629,6 +632,7 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     adjuster?.detach();
     adjuster = null;
     board.adjustingIcon = board.adjustingReading = null;
+    if (panel.workspaceBack) panel.workspaceBack.textContent = "返回專案庫";
     sheet.remove();
     toolbar.remove();
     inspector.hidden = tools.hidden = enter.hidden = false;
@@ -777,5 +781,20 @@ export function mountManual(panel, project, draft, { layout, inspector, tools, b
     session.original = fresh.original;
     repaint();
   }
-  return {dispose, snapshot, leave};
+  return {
+    dispose, snapshot, leave,
+    get active() { return Boolean(session); },
+    back() {
+      if (trial || comparing) {
+        const origin = trial ? simulate : compare;
+        trial = comparing = false;
+        refresh();
+        origin.focus();
+        return;
+      }
+      if (!leave()) return;
+      dispose();
+      enter.focus();
+    },
+  };
 }

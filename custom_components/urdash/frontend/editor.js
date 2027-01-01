@@ -47,6 +47,7 @@ export function scopePicker(parent, catalog, selected = []) {
   count.className = "studio-scope-count";
   count.setAttribute("role", "status");
   const chosen = new Set(selected);
+  scope.scopeChanged = () => chosen.size !== selected.length || selected.some(id => !chosen.has(id));
   const options = el("div");
   options.className = "studio-entity-list";
   const all = { ...catalog };

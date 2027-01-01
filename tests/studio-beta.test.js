@@ -545,3 +545,98 @@ test("hover on the animation switch preserves distinct on and off surfaces", asy
   assert.equal(on.gap, off.gap);
   assert.equal(on.padding, off.padding);
 });
+
+test("a published deep link returns its owner to the same editor and readers to the library, never history.back", async (t) => {
+  const root = await workspace(t);
+  const panel = root.host;
+  const calls = [];
+  panel.watch = async () => {};
+  for (const owner of [true, false, null]) {
+    const ws = panel.ws.bind(panel);
+    panel.ws = async (type, fields) => {
+      if (type !== "projects/get") return ws(type, fields);
+      if (owner === null) throw Error("revoked");
+      return {owner};
+    };
+    panel.edit = async id => calls.push(id);
+    window.history.replaceState({}, "", "/urdash/abc");
+    await panel.openPublished("abc");
+    await tick();
+    const back = root.querySelector(".published-heading > button.urdash-back");
+    assert.equal(back.type, "button");
+    assert.equal(back.textContent, owner ? "返回專案編輯" : "返回專案庫");
+    await back.onclick();
+    assert.equal(location.pathname, "/urdash");
+    assert.deepEqual(calls, ["abc"]);
+    if (!owner) assert.equal(root.querySelector("main").dataset.spaceView, "projects");
+    panel.ws = ws;
+  }
+});
+
+test("workspace returns unwind settings and library without clearing the creative brief", async (t) => {
+  const root = await workspace(t);
+  const back = root.querySelector("main > .urdash-back");
+  assert.ok(back.hidden);
+  root.querySelector("textarea").value = "雨夜天氣";
+  root.host.switchSpace("projects");
+  root.host.switchSpace("settings");
+  assert.equal(back.textContent, "返回專案庫");
+  back.click();
+  assert.equal(back.textContent, "返回創作");
+  back.click();
+  assert.ok(back.hidden);
+  assert.equal(root.querySelector("textarea").value, "雨夜天氣");
+  assert.equal(root.activeElement,root.querySelector("h1"));
+});
+
+test("return guards keep an unsaved provider form on cancellation and discard only after confirmation", async (t) => {
+  const root = await workspace(t, {admin:true, api:async () => ({
+    flow_id:"local", data_schema:[{name:"base_url"}, {name:"model",default:"original"}],
+  })});
+  const previous = globalThis.confirm;
+  t.after(()=>{globalThis.confirm=previous;});
+  let allow=false, count=0;
+  globalThis.confirm=()=>{count++;return allow;};
+  root.host.switchSpace("settings");
+  await tick();
+  const model = root.querySelectorAll(".settings-form input")[1];
+  model.value="changed";
+  const back=root.querySelector("main > .urdash-back");
+  back.click();
+  assert.equal(root.querySelector("main").dataset.spaceView,"settings");
+  assert.equal(model.value,"changed");
+  allow=true;
+  back.click();
+  assert.equal(root.querySelector("main").dataset.spaceView,"create");
+  assert.equal(count,2);
+  assert.equal(root.querySelector(".settings-form input"),null);
+});
+
+test("editor returns preserve collapsed tool inputs and restore summary focus; reject discard of a hidden selection", async (t) => {
+  const root=await workspace(t,{catalog:{"light.entry":{label:"玄關"}}});
+  const panel=root.host, ws=panel.ws.bind(panel);
+  panel.ws=async(type,args)=>{
+    if(type==="projects/get")return {id:"abc",owner:true,title:"入口",brief:"燈光",scope:[],version:1,viewers:[]};
+    if(type==="revisions/list")return [];
+    return ws(type,args);
+  };
+  await panel.edit("abc");
+  const tool=root.querySelector(".studio-inspector .studio-scope").closest("details");
+  tool.open=true;
+  const search=tool.querySelector("[type=search]");
+  tool.querySelector(".studio-entity input").click();
+  search.value="missing";
+  search.oninput();
+  await tool.querySelector(".urdash-back").onclick();
+  assert.ok(!tool.open);
+  assert.equal(root.activeElement,tool.querySelector("summary"));
+  const previous=globalThis.confirm;
+  t.after(()=>{globalThis.confirm=previous;});
+  globalThis.confirm=()=>false;
+  await root.querySelector("main > .urdash-back").onclick();
+  assert.equal(panel.editing,"abc");
+  assert.match(tool.querySelector(".studio-scope-count").textContent,/1/);
+  globalThis.confirm=()=>true;
+  await root.querySelector("main > .urdash-back").onclick();
+  assert.equal(root.querySelector("main").dataset.spaceView,"projects");
+});

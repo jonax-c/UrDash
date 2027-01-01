@@ -234,6 +234,7 @@ export function publishToLovelace(panel, project, box) {
         throw new Refusal("專案發布版或權限已變更，請重新開啟專案。");
       await checkedSave(panel.ha,path,snapshot,next);
       written=next;
+      delete box.dataset.pending;
       const i = target() === NEW ? next.views.length-1 : target();
       link.href = "/" + (path || "lovelace") + "/" + encodeURIComponent(next.views[i].path || i);
       busy=false;
@@ -243,6 +244,7 @@ export function publishToLovelace(panel, project, box) {
       fail(error);
     }
   }
+  form.addEventListener("input", () => { box.dataset.pending = ""; });
   dashboards.onchange = choose;
   tabs.onchange = title.oninput = refresh;
   submit.onclick = ()=>save();

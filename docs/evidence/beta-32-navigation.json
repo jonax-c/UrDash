@@ -1,0 +1,1113 @@
+{
+  "version": "3.0.0-beta.32",
+  "date": "2027-01-01",
+  "baseline": "bc533c8",
+  "ha": "2025.10.4",
+  "method": "Isolated loopback HA Core, upgraded beta.31 to beta.32, synthetic owner and shared viewer, simulated provider. Headless Chrome 390x844 touch and 1280x960 desktop. Both tested publication links from library and editor, direct shared link, root URL after return, editor identity, focus on each of eight collapsed tools, retained reference file, cancel/discard, cancellation of generation, simulator and no navigation in the Lovelace embed.",
+  "domFixtures": 44,
+  "domComparisons": 121,
+  "pageErrors": 0,
+  "simulatedDeviceCommands": 0,
+  "confirmations": [
+    "生成服務設定尚未儲存。要放棄修改並離開嗎？",
+    "生成服務設定尚未儲存。要放棄修改並離開嗎？",
+    "專案中的變更尚未儲存。要放棄修改並離開嗎？",
+    "尚未儲存。要放棄這次微調嗎？",
+    "尚未儲存。要放棄這次微調嗎？",
+    "尚未儲存。要放棄這次微調嗎？",
+    "生成服務設定尚未儲存。要放棄修改並離開嗎？",
+    "生成服務設定尚未儲存。要放棄修改並離開嗎？",
+    "專案中的變更尚未儲存。要放棄修改並離開嗎？",
+    "尚未儲存。要放棄這次微調嗎？",
+    "尚未儲存。要放棄這次微調嗎？",
+    "尚未儲存。要放棄這次微調嗎？"
+  ],
+  "screens": [
+    {
+      "file": "390-create.png",
+      "title": "創作",
+      "sha256": "a13432fe11e30c1a3474d606ec2e54112dc77a32d5d246c2c2ba3eccb154b6b9",
+      "overflow": 0,
+      "buttons": []
+    },
+    {
+      "file": "1280-create.png",
+      "title": "創作",
+      "sha256": "94356239de0f214206a3eaa63e457d82671b2523739b0ab115f62a34b615cf30",
+      "overflow": 0,
+      "buttons": []
+    },
+    {
+      "file": "390-library.png",
+      "title": "專案庫",
+      "sha256": "582a31c5789c43e029e21986844890106756a25a25cc69fd3ad63456d42136e6",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-library.png",
+      "title": "專案庫",
+      "sha256": "d2e005b20aa75d5d7e94c3c20ba459f6a45808e6c5d4554657d65d61639fa44b",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-settings.png",
+      "title": "設定",
+      "sha256": "7178d5f4d3d28803bc046f3d76af69622b55eed0d5b5e494dc7b5af396e36e86",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-settings.png",
+      "title": "設定",
+      "sha256": "84f0ff179b2d6e8f4c3831eb8dea953618136beed4a82f20168c7bfec4d45a94",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-settings-back.png",
+      "title": "設定返回專案庫",
+      "sha256": "31b4e49f8a3bb18b7fb2854e8c7d8eda2a0794da78399ec917f9dbbe1f99aadc",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-settings-back.png",
+      "title": "設定返回專案庫",
+      "sha256": "85b170cd2830360cb6ea5acff351607f1084579d5c419757fa31f420c4c8205b",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-library-back.png",
+      "title": "專案庫返回創作",
+      "sha256": "a13432fe11e30c1a3474d606ec2e54112dc77a32d5d246c2c2ba3eccb154b6b9",
+      "overflow": 0,
+      "buttons": []
+    },
+    {
+      "file": "1280-library-back.png",
+      "title": "專案庫返回創作",
+      "sha256": "94356239de0f214206a3eaa63e457d82671b2523739b0ab115f62a34b615cf30",
+      "overflow": 0,
+      "buttons": []
+    },
+    {
+      "file": "390-import.png",
+      "title": "匯入專案修訂",
+      "sha256": "0ddbcecd909b9e1f6fa11aedb133ec2d2360ac0669cdf02f5d1ba25d8aa6134c",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ],
+        [
+          "返回專案庫",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-import.png",
+      "title": "匯入專案修訂",
+      "sha256": "c77a66fb28de640fb4881c770a10e72ff5e2508221b73ed9503b79669971597f",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ],
+        [
+          "返回專案庫",
+          908,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-editor.png",
+      "title": "專案編輯",
+      "sha256": "27a997e6feb2fbc44b35a63160b536ccc33e100f6ae8367325964a26d5e7ac2a",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-editor.png",
+      "title": "專案編輯",
+      "sha256": "f535644892f48badea42040cf06c859105d9cb2f919ef3db4be88c75512df3c4",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-preview.png",
+      "title": "發布頁返回入口",
+      "sha256": "1a04101deeba75dfaf18378f9fb9f8e2b2d4c3c2dd5326ce3d18c1054af7500c",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案編輯",
+          140,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-preview.png",
+      "title": "發布頁返回入口",
+      "sha256": "cb9ec3fe41b5cd04f4ec8882e6d52bc06bb68de8ca2e96975568d3c78600ef89",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案編輯",
+          140,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-preview-back.png",
+      "title": "已返回同一專案",
+      "sha256": "27a997e6feb2fbc44b35a63160b536ccc33e100f6ae8367325964a26d5e7ac2a",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-preview-back.png",
+      "title": "已返回同一專案",
+      "sha256": "ce3d84a636046654e9314c4fcca591a5525624f9efbd1d68962f48cdc1fde16e",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-delete.png",
+      "title": "刪除確認與取消",
+      "sha256": "6541a3f2c75b261b525c9280607ae278269745999e46034eb11820681ceaf1de",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-delete.png",
+      "title": "刪除確認與取消",
+      "sha256": "927b67b055b30e39d51698a3f083ba817d07ac593361ae6bc2595bd5e21d63ff",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-publish.png",
+      "title": "發布後的 Lovelace 選單",
+      "sha256": "08c8d966ca54caeb8d449bcfb14c320a69f9588ae7658ea01b31cdc71562faf9",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-publish.png",
+      "title": "發布後的 Lovelace 選單",
+      "sha256": "b8003a5391c8d2a7bdf4872c17b8bbee02fc6cf907e016b1b6d71f7979644775",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-0.png",
+      "title": "修訂草稿",
+      "sha256": "8069cf65b786589807cad17f5b1df9f16bc612f3a0bcc4dfdf93d198ad13058a",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-0.png",
+      "title": "修訂草稿",
+      "sha256": "a89dbcc200e9bdddfb7c2e3e4684f385d0e8e3b9e8ab16f0f8bef3184677f716",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-0-back.png",
+      "title": "修訂草稿 · 返回選單",
+      "sha256": "9ef9e54c7afd421f235fbc8c96a929c1d881c1bcc2afbd5555ab4c8f1e059e49",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-0-back.png",
+      "title": "修訂草稿 · 返回選單",
+      "sha256": "d7322213bfb471c85045bfbcab35735d2fb21e8bf57b9006cf60a431732b2384",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-1.png",
+      "title": "從參考圖生成",
+      "sha256": "2c0cf6c4aa04c4e225eecaf45399564b2b44a46a85ee383a5e394fadbd271407",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-1.png",
+      "title": "從參考圖生成",
+      "sha256": "5ce6bc10d4bb444582fe9b7f6f63196bc148deaee79e66aa6834996e6ccf17c2",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-1-back.png",
+      "title": "從參考圖生成 · 返回選單",
+      "sha256": "9cca60e881170edb18e865af907fbce812e6ad5ae478e6f09c1dcd6057c555d3",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-1-back.png",
+      "title": "從參考圖生成 · 返回選單",
+      "sha256": "ea4179e89479fb57dba18a1acabef9f8452910b1cdea2323b0b00ac7ee99ea97",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-2.png",
+      "title": "專案提示與核准實體",
+      "sha256": "753772d1a773565d96a5de509c58a981ffea66c9e0b3497d4e3c948d56bded21",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-2.png",
+      "title": "專案提示與核准實體",
+      "sha256": "b82e43506b4e52795fef609e7e278d08d5827d3c1fa58675be5c10b316019911",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-2-back.png",
+      "title": "專案提示與核准實體 · 返回選單",
+      "sha256": "747e8918ccdb188ba708ce389a505ca0f6c08e1be105adac98f3cd1e54c70027",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-2-back.png",
+      "title": "專案提示與核准實體 · 返回選單",
+      "sha256": "cc088a08420b276caf08bb23ccd0c777a63b6d540be4053040b08d9f95e3f1c5",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-3.png",
+      "title": "發布到 Lovelace",
+      "sha256": "07c98a35c19377f732c8839c0317c5054106b0ec3ff657a985d3443f9d24cd6e",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-3.png",
+      "title": "發布到 Lovelace",
+      "sha256": "52b42303c621be6d51b77840b921fa55d47960b88d300220d5eb178ef8dc98b3",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-3-back.png",
+      "title": "發布到 Lovelace · 返回選單",
+      "sha256": "8b93fcd16b52eea677e9635e11eac625f83177fceb650bfa53d61a36ce33ac44",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-3-back.png",
+      "title": "發布到 Lovelace · 返回選單",
+      "sha256": "8f2f45bf918b5be9fba970540d6eb9f068054aa0d40119c0c011fd9cf8aaa695",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-4.png",
+      "title": "Lovelace 卡片設定（YAML）",
+      "sha256": "e0826a71a527ec76e24ceb37de1e5ca099cc1c89debb5ba07a4cb233ce003fb3",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-4.png",
+      "title": "Lovelace 卡片設定（YAML）",
+      "sha256": "48279ed6e5579935218760a4f94ed2ab49a47b15a0959973dd39a7a627f78937",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-4-back.png",
+      "title": "Lovelace 卡片設定（YAML） · 返回選單",
+      "sha256": "3eefee6a4edfa0b39715f79cef160a10774d02953227cbcdd53b994ce569354f",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-4-back.png",
+      "title": "Lovelace 卡片設定（YAML） · 返回選單",
+      "sha256": "0427444fb42adadd8371a9008d25686a7f1e24de1ade686c49b6a89e4b15b7c7",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-5.png",
+      "title": "儀表板照片",
+      "sha256": "50d28500494b97ff1ed19d71133de9ef798f499c312caaab44110727d9311dbd",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-5.png",
+      "title": "儀表板照片",
+      "sha256": "b18275ef0822518c68447b05a32050b8f3577b1849a47d348edd7655088e632b",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-5-back.png",
+      "title": "儀表板照片 · 返回選單",
+      "sha256": "3eefee6a4edfa0b39715f79cef160a10774d02953227cbcdd53b994ce569354f",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-5-back.png",
+      "title": "儀表板照片 · 返回選單",
+      "sha256": "a70f497f7871eff440d30e8345fc61fc3b9505e37b656aea4713c60609b41e1b",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-6.png",
+      "title": "修訂紀錄",
+      "sha256": "12b39c3372ec9ba93a338e3ab436b6954341d30d459b4768dcf7d12e5e266526",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-6.png",
+      "title": "修訂紀錄",
+      "sha256": "d49648d37e669457294cb4d673fa4b3a2699b5f9fbc39e3799635690bd3d05b0",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-6-back.png",
+      "title": "修訂紀錄 · 返回選單",
+      "sha256": "3eefee6a4edfa0b39715f79cef160a10774d02953227cbcdd53b994ce569354f",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-6-back.png",
+      "title": "修訂紀錄 · 返回選單",
+      "sha256": "aece98d2f99bedf9c5db18fcac4015008dc1400ef45ffa83f982b63f77993556",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-7.png",
+      "title": "分享給檢視者",
+      "sha256": "883c3328744617c34932c4a853f8352ceb4b0d7dc8a4d3e9b9a19eedd4ad527a",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          324,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-7.png",
+      "title": "分享給檢視者",
+      "sha256": "96e4389165365745e16f456c9f50ee24e10ca43a6501a5e633b8f45c34dbe348",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ],
+        [
+          "返回專案選單",
+          262,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-tool-7-back.png",
+      "title": "分享給檢視者 · 返回選單",
+      "sha256": "3eefee6a4edfa0b39715f79cef160a10774d02953227cbcdd53b994ce569354f",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-tool-7-back.png",
+      "title": "分享給檢視者 · 返回選單",
+      "sha256": "afbccd7b67a0eee09de175642bbb69f695d453becbd41f73ed7e9cf204e59b6c",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-manual.png",
+      "title": "手動微調",
+      "sha256": "4daa2e5324e3f89dbfde0986c3b443d7860d45744c47d70275514cf2fecb2107",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案編輯",
+          140,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-manual.png",
+      "title": "手動微調",
+      "sha256": "487a7ad277f4de951423ee14b5b35a9aa12ed3db5d9514080bca037c7f30c049",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案編輯",
+          140,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-region.png",
+      "title": "區域提示",
+      "sha256": "2d682154c22de6271c3931044e916d57788201fcc00793e5d1acebfb8120d7a8",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案編輯",
+          140,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-region.png",
+      "title": "區域提示",
+      "sha256": "2a371b1da2cff989c454b88149a248dc7178350ab5cbf05639423c8f8175d4a9",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案編輯",
+          140,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-compare.png",
+      "title": "比較原稿",
+      "sha256": "0fb029e476f5b6973023f27f62d1033f1f27b99fd1fd58d0d3a5d2dea0d9eb67",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回微調",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-compare.png",
+      "title": "比較原稿",
+      "sha256": "0632c7d49dbc7313e7cdb221cfb5d81c7247cf793920fd1b66ce22994389ea87",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回微調",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-off.png",
+      "title": "試用 · 關閉",
+      "sha256": "9932fb096534fecb1af107359f533575d9e3fc8b8b43a2272b829cf540ff1ec0",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回微調",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-off.png",
+      "title": "試用 · 關閉",
+      "sha256": "6552d85174ef1bffc1a45da0be8dab32248ed28a149c4412e8994efcedfbab58",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回微調",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-on.png",
+      "title": "試用 · 開啟",
+      "sha256": "8fa965c78272fe284c5500e0bb56c1c4a2837d683b58b81d4395bb89d3666f59",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回微調",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-on.png",
+      "title": "試用 · 開啟",
+      "sha256": "3270dd88de88ea4634f30e8bb2e2dcdf495f9f9d1f70fe43b61ba03c6f17f23e",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回微調",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-manual-back.png",
+      "title": "微調返回專案編輯",
+      "sha256": "d7ffef9deb31213c552dc0ae2c46b0a5e166a1b6bb8fb9d10a7560f4fc8d41a9",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-manual-back.png",
+      "title": "微調返回專案編輯",
+      "sha256": "03db43bb5a843fb43624e67cc3538ca72a6a59ca8b43f556687b70129d567b8b",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-editor-back.png",
+      "title": "編輯返回專案庫",
+      "sha256": "c98b20204ad47dcde287308052c003fcbf983b57ebf43f357a70bb7d0b4a3a48",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-editor-back.png",
+      "title": "編輯返回專案庫",
+      "sha256": "85b170cd2830360cb6ea5acff351607f1084579d5c419757fa31f420c4c8205b",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-generating.png",
+      "title": "生成中取消",
+      "sha256": "cadb7f97fa1d6b412c2de13c4ef604e822852ff2f4cc22ca80652f570e8ee780",
+      "overflow": 0,
+      "buttons": []
+    },
+    {
+      "file": "1280-generating.png",
+      "title": "生成中取消",
+      "sha256": "4a1d4c19aca48143d017781e6cb3fd0d42afb9b1395b93eb97d5f2c05de2ea30",
+      "overflow": 0,
+      "buttons": []
+    },
+    {
+      "file": "390-generation-back.png",
+      "title": "生成取消後返回專案",
+      "sha256": "33cfb660b6e6ca24030bca63a27f5a41f4b0f0513ef662aed1a9e119941b1fb3",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-generation-back.png",
+      "title": "生成取消後返回專案",
+      "sha256": "042db8f1ce4dc8614461edbbd1e4f952a7b68c57272eac01029ff84341bef92d",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-shared.png",
+      "title": "分享連結 · 檢視者",
+      "sha256": "fa091b74286bda8295b842862ff46883187f977b7418d85667d15ebd8d9cdf5a",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-shared.png",
+      "title": "分享連結 · 檢視者",
+      "sha256": "42b81dd58806f501c15f03562d51e9266ccbbfe04c1f960c131c1feff5bb45d4",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回專案庫",
+          125,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "390-shared-back.png",
+      "title": "檢視者返回專案庫",
+      "sha256": "cf589b969ab810a4cee0df2c89fe6c518032e3368f88cf2354b1c3100aec1b4a",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    },
+    {
+      "file": "1280-shared-back.png",
+      "title": "檢視者返回專案庫",
+      "sha256": "5d4c7ae8f051aadda7acf55b3d353c276ca1a22040d3e70c7d60d8b73bfd7218",
+      "overflow": 0,
+      "buttons": [
+        [
+          "返回創作",
+          110,
+          44
+        ]
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "width": 390,
+      "checked": false,
+      "gap": 73.390625,
+      "right": 12,
+      "bottom": 10,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "checked": false,
+      "gap": 217.921875,
+      "right": 12,
+      "bottom": 10,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "checked": true,
+      "gap": 56.015625,
+      "right": 12,
+      "bottom": 10,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "checked": true,
+      "gap": 200.546875,
+      "right": 12,
+      "bottom": 10,
+      "overflow": 0
+    }
+  ]
+}

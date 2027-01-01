@@ -1,4 +1,4 @@
-# UrDash 3.0.0-beta.31
+# UrDash 3.0.0-beta.32
 
 <img src="https://raw.githubusercontent.com/jonax-c/UrDash/master/custom_components/urdash/brand/icon.png" alt="UrDash" width="48" height="48" align="center">　**一句話，畫出你的家。**
 
@@ -30,7 +30,7 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 
 ### 手動安裝 GitHub 原始碼 ZIP
 
-1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.31 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.31.zip)。
+1. 到 [UrDash GitHub 儲存庫](https://github.com/jonax-c/UrDash)，選 **Code → Download ZIP** 下載 `master` 分支的最新原始碼。若要安裝本版，請直接下載 [v3.0.0-beta.32 原始碼 ZIP](https://github.com/jonax-c/UrDash/archive/refs/tags/v3.0.0-beta.32.zip)。
 2. 解壓縮後，開啟最外層的專案資料夾，進入 `custom_components`，將其中的 **`urdash` 整個資料夾**複製到 Home Assistant 的 `/config/custom_components/`。若沒有 `custom_components` 資料夾，請先建立。
 3. 確認檔案路徑為 `/config/custom_components/urdash/manifest.json`，再依下方「完成安裝」步驟重新啟動 Home Assistant。
 
@@ -45,6 +45,8 @@ UrDash 需要 **Home Assistant Core 2025.10.0 或更新版本**。UrDash 使用 
 **找不到圖示？**　HACS 2.0.5 清單可能顯示「icon not available」。請核對作者與儲存庫 `jonax-c/UrDash`，這不影響操作，無須重裝。安裝後，Home Assistant Core 2026.3 起可在 **設定 → 裝置與服務** 看到隨附的 UrDash 圖示。使用 2026.11 起內建的 **Marketplace** 時，已安裝的整合也可使用本機圖示。較舊版本與尚未安裝時的清單可能仍顯示通用圖示。
 
 手機上點左上角的 **☰** 即可開啟 Home Assistant 側邊欄，切換到其他儀表板或設定。點標頭的 **UrDash** 可從專案庫或設定回到創作。桌面若已顯示側邊欄，可直接從側邊欄切換。
+
+在 UrDash 開啟已發布的儀表板時，按左上方 **返回專案編輯** 即可回到同一個專案。若是別人分享的儀表板，按 **返回專案庫** 即可離開。編輯頁展開的表單可按底部 **返回專案選單** 收合，已填內容會留在原處。離開前若有尚未儲存的修改，請依提示選擇是否放棄。
 
 ## 設定生成服務
 

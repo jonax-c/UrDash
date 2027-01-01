@@ -91,12 +91,14 @@ export function settingsView(panel, current, changed) {
   const api = (path, data) => panel.ha.callApi("POST", path, data);
   let opened = false;
   let session = 0;
-  let flowUrl;
+  let flowUrl, dirty;
+
   const close = () => {
     session++;
     opened = false;
     if (flowUrl) void panel.ha.callApi("DELETE", flowUrl).catch(() => {});
     flowUrl = null;
+    dirty = null;
     card.replaceChildren();
     card.oninput = null;
   };
@@ -136,6 +138,9 @@ export function settingsView(panel, current, changed) {
       const model = field(cloud, "模型名稱");
       model.value = schema.model.default;
       const key = field(cloud, "API 金鑰");
+      const saved = [provider.value, endpoint.value, model.value];
+      dirty = () => provider.value !== saved[0] || endpoint.value !== saved[1] ||
+        model.value !== saved[2] || Boolean(key.value);
       key.type = "password";
       key.autocomplete = "new-password";
       key.placeholder = "留空沿用已儲存的金鑰";
@@ -179,6 +184,7 @@ export function settingsView(panel, current, changed) {
             return;
           }
           if (reply.type !== "create_entry") throw Error();
+          dirty = null;
           key.value = "";
           current.name = values.provider;
           changed();
@@ -224,5 +230,5 @@ export function settingsView(panel, current, changed) {
       );
     }
   };
-  return { section, open, close };
+  return { section, open, close, dirty: () => dirty?.() };
 }

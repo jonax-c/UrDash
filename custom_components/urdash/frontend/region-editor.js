@@ -48,6 +48,7 @@ export function regionPrompt(panel, submit) {
   };
   return {
     root,
+    get dirty() { return [...prompts.values()].some(text => text.trim()); },
     reset(key,label,hint) {
       active=key;
       close();

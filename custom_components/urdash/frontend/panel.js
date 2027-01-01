@@ -73,7 +73,8 @@ export class UrDashPanel extends HTMLElement {
     if (title.tagName === "BUTTON") {
       title.type = "button";
       title.setAttribute("aria-label", "UrDash 創作首頁");
-      title.onclick = () => this.switchSpace ? this.switchSpace("create") : this.home();
+      title.onclick = () => this.publishedBack ? this.returnFromPublication(true) :
+        this.switchSpace ? this.switchSpace("create") : this.home();
     }
     const mark = el("img");
     mark.alt = "";
@@ -87,6 +88,9 @@ export class UrDashPanel extends HTMLElement {
   set route(value) {
     if (this.routeInfo?.path === value?.path) return;
     this.routeInfo = value;
+    // HA echoes the root route after our in-panel return. Keep the editor
+    // (and its draft subscription) that was opened by the return action.
+    if (this.main?.dataset.studio && /^\/urdash\/?$/.test(location.pathname)) return;
     if (this.isConnected && this.ha) this.navigate();
   }
   connectedCallback() {
@@ -100,6 +104,10 @@ export class UrDashPanel extends HTMLElement {
     this.manual = null;
     this.epoch++;
     this.switchSpace = null;
+    this.unsaved = null;
+    this.publishedBack = null;
+    this.returnProject = null;
+    this.workspaceBack = null;
     this.closeLibrary?.();
     this.closeLibrary = null;
     this.closeSettings?.();
@@ -144,6 +152,28 @@ export class UrDashPanel extends HTMLElement {
     };
     return btn;
   }
+  backButton(text, action) {
+    const button = this.button(text, action);
+    button.className = "urdash-back";
+    return button;
+  }
+  canLeave() {
+    if (this.manual && !this.manual.leave()) return false;
+    const reason = this.unsaved?.();
+    return !reason || globalThis.confirm(reason + "尚未儲存。要放棄修改並離開嗎？");
+  }
+  addToolReturns(container, label) {
+    for (const tool of container.querySelectorAll("details.studio-tool")) {
+      if (tool.parentElement.closest(".studio-tool")) continue;
+      const summary = tool.querySelector("summary");
+      tool.append(this.backButton(label, () => {
+        // Collapse in place, preserving all inputs, selections and undo.
+        tool.open = false;
+        summary.focus({preventScroll:true});
+        summary.scrollIntoView?.({block:"center"});
+      }));
+    }
+  }
   frame(title, { page, description } = {}) {
     this.reset();
     this.editing = null;
@@ -167,11 +197,29 @@ export class UrDashPanel extends HTMLElement {
       const header = studioHeader(this);
       if (page === "generate")
         header.querySelectorAll("button").forEach((button) => (button.disabled = true));
-      this.main.append(header, this.pageHeading, this.notice);
+      this.main.append(header);
+      if (page !== "generate") {
+        const back = this.workspaceBack = this.backButton("返回專案庫", () => {
+          if (this.manual?.active) return this.manual.back();
+          return this.home(true, "projects");
+        });
+        back.hidden = page === "library";
+        this.main.append(back);
+      }
+      this.main.addEventListener("click", event => {
+        const link = event.target.closest("a[href]");
+        if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.altKey || link.target === "_blank" || link.download ||
+          !link.getAttribute("href").startsWith("/")) return;
+        if (!this.canLeave()) event.preventDefault();
+      }, true);
+      this.main.append(this.pageHeading, this.notice);
       this.shadowRoot.replaceChildren(css, style, appBar, this.main);
     } else {
       const header = el("header");
-      header.append(el("h1", title));
+      header.className = "published-heading";
+      this.publishedBack = this.backButton("返回專案庫", () => this.returnFromPublication());
+      header.append(this.publishedBack, el("h1", title));
       this.main.append(header, this.notice);
       this.shadowRoot.replaceChildren(css, appBar, this.main);
     }
@@ -183,10 +231,33 @@ export class UrDashPanel extends HTMLElement {
   async navigate() {
     await this.openPublished(location.pathname.split("/")[2]);
   }
+  async returnFromPublication(toCreate = false) {
+    const epoch = this.epoch;
+    const editorId = !toCreate && await this.returnProject;
+    if (this.epoch !== epoch) return;
+    // Direct links and Companion launches need no prior browser history.
+    // Replace the live URL so reload doesn't reopen the dashboard.
+    const win = this.ownerDocument.defaultView;
+    const root = editorId ? this.edit(editorId) : this.home(true, toCreate ? "create" : "projects");
+    if (location.pathname !== "/urdash") {
+      win.history.replaceState(win.history.state, "", "/urdash");
+      win.dispatchEvent(new CustomEvent("location-changed", {detail:{replace:true}}));
+    }
+    await root;
+  }
   async openPublished(pid) {
     try {
       if (pid) {
         this.frame("已發布的儀表板");
+        // Lovelace renders a bare card with no navigation or metadata request.
+        if (this.publishedBack) {
+          const back = this.publishedBack;
+          this.returnProject = this.ws("projects/get", {projectId: pid}).then(project => {
+            if (!project?.owner) return null;
+            back.textContent = "返回專案編輯";
+            return pid;
+          }).catch(() => null);
+        }
         await this.watch(pid, false);
       } else await this.home(false);
     } catch (e) {
@@ -194,7 +265,7 @@ export class UrDashPanel extends HTMLElement {
     }
   }
   async home(focus = true, initial = "create") {
-    if (this.manual && !this.manual.leave()) return;
+    if (!this.canLeave()) return;
     const epoch = this.frame("一句話，畫出你的家。", { page: "library" });
     const loading = studioProgress("正在載入工作區", "正在取得專案與可以使用的裝置。");
     this.main.append(loading.panel);
@@ -315,8 +386,16 @@ export class UrDashPanel extends HTMLElement {
     importer.className = "studio-tool studio-import";
     let shelf = projectLibrary(this, projects);
     library.append(shelf, importer);
+    this.addToolReturns(library, "返回專案庫");
     const settings = settingsView(this, provider, refresh);
     this.closeSettings = settings.close;
+    this.unsaved = () => {
+      if (settings.dirty?.()) return "生成服務設定";
+      if (brief.value.trim() || title.value.trim() || image.file || chosen.size || !motion.checked)
+        return "創作內容";
+      if (importer.querySelector("input[type=file]")?.files?.length) return "匯入內容";
+      return "";
+    };
     const pages = {
       create: [form, "一句話，畫出你的家。", "描述你的想法或放入參考圖，再選擇要使用的裝置。"],
       projects: [
@@ -364,7 +443,20 @@ export class UrDashPanel extends HTMLElement {
         this.closeLibrary = null;
       };
     };
+    const trail = ["create"];
     this.switchSpace = (page, move = true) => {
+      if (page !== "settings" && settings.dirty?.() &&
+          !globalThis.confirm("生成服務設定尚未儲存。要放棄修改並離開嗎？")) return;
+      const previous = trail.indexOf(page);
+      if (previous < 0) trail.push(page);
+      else trail.splice(previous + 1);
+      const parent = trail.at(-2);
+      const back = this.workspaceBack;
+      back.hidden = !parent;
+      if (parent) {
+        back.textContent = parent === "create" ? "返回創作" : "返回專案庫";
+        back.onclick = () => this.switchSpace(parent);
+      }
       for (const [id, [part]] of Object.entries(pages)) part.hidden = page !== id;
       for (const tab of this.main.querySelectorAll("[data-space]")) {
         if (tab.dataset.space === page) tab.setAttribute("aria-current", "page");
@@ -474,7 +566,9 @@ export class UrDashPanel extends HTMLElement {
     }
   }
   async edit(pid) {
-    if (this.manual && !this.manual.leave()) return;
+    if (this.editing !== pid) {
+      if (!this.canLeave()) return;
+    } else if (this.manual && !this.manual.leave()) return;
     const epoch = this.frame("正在開啟專案", { page: "editor" });
     this.editing = pid;
     const loading = studioProgress("正在載入專案", "正在從 Home Assistant 取得草稿與發布資訊。");
@@ -596,7 +690,23 @@ export class UrDashPanel extends HTMLElement {
           this.button("重新載入專案", () => this.edit(pid)),
         );
       })
-      .finally(() => inspectorLoading.remove());
+      .finally(() => {
+        inspectorLoading.remove();
+        if (epoch !== this.epoch) return;
+        this.addToolReturns(inspector, "返回專案選單");
+        const initial = [...inspector.querySelectorAll("input, textarea, select")]
+          .filter(input => !input.readOnly && input.type !== "search" &&
+            !input.closest(".studio-entity-list, .lovelace-publish"));
+        const read = field => field.type === "checkbox" ? field.checked : field.value;
+        const values = initial.map(read);
+        this.unsaved = () => {
+          if (initial.some((input, i) => read(input) !== values[i]) ||
+              inspector.querySelector(".studio-scope")?.scopeChanged?.() ||
+              inspector.querySelector(".studio-reference-preview:not([hidden])") ||
+              inspector.querySelector(".lovelace-publish[data-pending]")) return "專案中的變更";
+          return "";
+        };
+      });
     const previewLoad =
       p.draft &&
       this.watch(pid, true, preview).catch((error) => {
